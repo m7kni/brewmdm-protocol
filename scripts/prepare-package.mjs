@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { normalizeGzipHeader, PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const artifacts = path.join(root, "artifacts");
@@ -16,3 +18,6 @@ execFileSync("pnpm", ["--dir", "typescript", "pack", "--pack-destination", artif
   cwd: root,
   stdio: "inherit",
 });
+
+const artifactPath = path.join(artifacts, PACKAGE_ARCHIVE_NAME);
+await writeFile(artifactPath, normalizeGzipHeader(await readFile(artifactPath)));

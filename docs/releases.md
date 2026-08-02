@@ -46,8 +46,10 @@ The published assets are `brewmdm-protocol-0.1.0.tgz`,
 `brewmdm-protocol-v0.1.0.tar.gz`, and `SHA256SUMS`. The source schemas, fixed
 vectors, generators, generated TypeScript and Swift bindings, licence files,
 and committed npm package are deterministic release-bundle inputs. The
-manifest uses SHA-256 and contains deterministic asset names. It does not claim
-a digital signature.
+gzip operating-system header is fixed to the format-neutral value `255`, so
+both archives reproduce byte-for-byte on macOS and Linux. The manifest uses
+SHA-256 and contains deterministic asset names. It does not claim a digital
+signature.
 
 GitHub's automatically generated source archives are convenience downloads and
 are not listed in the committed manifest because GitHub creates them after the

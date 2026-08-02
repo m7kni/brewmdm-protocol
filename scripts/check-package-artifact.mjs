@@ -10,7 +10,7 @@ import {
   validatePackageEntries,
   validatePackedManifest,
 } from "./package-artifact.mjs";
-import { PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs";
+import { normalizeGzipHeader, PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const committedPath = path.join(root, "artifacts", PACKAGE_ARCHIVE_NAME);
@@ -37,8 +37,13 @@ try {
   });
 
   const committed = await readFile(committedPath);
-  const reproduced = await readFile(path.join(temporaryDirectory, PACKAGE_ARCHIVE_NAME));
+  const reproduced = normalizeGzipHeader(
+    await readFile(path.join(temporaryDirectory, PACKAGE_ARCHIVE_NAME)),
+  );
   const findings = [];
+  if (!committed.equals(normalizeGzipHeader(committed))) {
+    findings.push("committed TypeScript package artifact has a platform-specific gzip header");
+  }
   if (!committed.equals(reproduced)) {
     findings.push("committed TypeScript package artifact is stale or non-deterministic");
   }

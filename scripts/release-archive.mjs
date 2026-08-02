@@ -55,7 +55,17 @@ export async function buildReleaseArchive(root, relativePaths) {
   }
 
   chunks.push(Buffer.alloc(BLOCK_SIZE * 2));
-  return gzipSync(Buffer.concat(chunks), { level: 9 });
+  return normalizeGzipHeader(gzipSync(Buffer.concat(chunks), { level: 9 }));
+}
+
+export function normalizeGzipHeader(archive) {
+  if (archive.length < 10 || archive[0] !== 0x1f || archive[1] !== 0x8b || archive[2] !== 0x08) {
+    throw new Error("artifact is not a supported gzip archive");
+  }
+
+  const normalized = Buffer.from(archive);
+  normalized[9] = 0xff;
+  return normalized;
 }
 
 export function sha256(value) {

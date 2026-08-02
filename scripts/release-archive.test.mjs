@@ -23,6 +23,7 @@ test("builds byte-identical archives from sorted paths and normalized metadata",
   const second = await buildReleaseArchive(root, ["schema/a.json", "schema/z.json"]);
 
   assert.deepEqual(first, second);
+  assert.equal(first[9], 255, "gzip archives must use the format-neutral OS identifier");
   assert.deepEqual(listTarPaths(gunzipSync(first)), [
     "brewmdm-protocol-v0.1.0/schema/a.json",
     "brewmdm-protocol-v0.1.0/schema/z.json",
