@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "stringUtf8Bytes": 8192,
+  "packageRecords": 20000,
+  "installedVersionsPerFormula": 128,
+  "installedVersionRecords": 20000,
+  "canonicalContentBytes": 33554432,
+  "ingressBytes": {
+    "content": 33554432,
+    "metadata": 65536,
+    "snapshot": 35651584
+  },
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 1000000
+}

@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-inventory-content:v1",
+  "title": "BrewMDM Homebrew inventory content v1",
+  "description": "Normalized, deterministically ordered Homebrew inventory facts covered by the content digest.",
+  "type": "object",
+  "required": ["hashRevision", "sourceFormat", "formulae", "casks"],
+  "properties": {
+    "hashRevision": {
+      "const": "brewmdm.homebrew-inventory-content/v1"
+    },
+    "sourceFormat": {
+      "const": "homebrew-info-json-v2"
+    },
+    "formulae": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/formula"
+      }
+    },
+    "casks": {
+      "type": "array",
+      "maxItems": 20000,
+      "items": {
+        "$ref": "#/$defs/cask"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "scalarText": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]*$",
+      "$comment": "maxLength is a necessary code-point bound. Implementations also enforce the normative 8192-byte UTF-8 bound from protocol-limits.v1.json."
+    },
+    "nonEmptyText": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/scalarText"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "token": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        {
+          "type": "string",
+          "pattern": "^[^/]+$"
+        }
+      ]
+    },
+    "tap": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        {
+          "type": "string",
+          "pattern": "^[^/]+/[^/]+$"
+        }
+      ]
+    },
+    "nullableTap": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/tap"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "version": {
+      "$ref": "#/$defs/nonEmptyText"
+    },
+    "formulaIdentity": {
+      "type": "object",
+      "required": ["kind", "tap", "token"],
+      "properties": {
+        "kind": {
+          "const": "formula"
+        },
+        "tap": {
+          "$ref": "#/$defs/nullableTap"
+        },
+        "token": {
+          "$ref": "#/$defs/token"
+        }
+      },
+      "additionalProperties": false
+    },
+    "caskIdentity": {
+      "type": "object",
+      "required": ["kind", "tap", "token"],
+      "properties": {
+        "kind": {
+          "const": "cask"
+        },
+        "tap": {
+          "$ref": "#/$defs/nullableTap"
+        },
+        "token": {
+          "$ref": "#/$defs/token"
+        }
+      },
+      "additionalProperties": false
+    },
+    "installedVersion": {
+      "type": "object",
+      "required": ["version", "installedOnRequest"],
+      "properties": {
+        "version": {
+          "$ref": "#/$defs/version"
+        },
+        "installedOnRequest": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "formula": {
+      "type": "object",
+      "required": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated"],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/formulaIdentity"
+        },
+        "installed": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 128,
+          "items": {
+            "$ref": "#/$defs/installedVersion"
+          }
+        },
+        "linkedVersion": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kegOnly": {
+          "type": "boolean"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "outdated": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cask": {
+      "type": "object",
+      "required": [
+        "identity",
+        "installedVersion",
+        "pinned",
+        "pinnedVersion",
+        "autoUpdates",
+        "outdated"
+      ],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/caskIdentity"
+        },
+        "installedVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "pinnedVersion": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "autoUpdates": {
+          "type": ["boolean", "null"]
+        },
+        "outdated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["pinned", "pinnedVersion"],
+          "properties": {
+            "pinned": {
+              "const": true
+            },
+            "pinnedVersion": {
+              "$ref": "#/$defs/version"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["pinned", "pinnedVersion"],
+          "properties": {
+            "pinned": {
+              "const": false
+            },
+            "pinnedVersion": {
+              "type": "null"
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$comment": "The combined package count, combined installed-version count, UTF-8 byte limits, array ordering and uniqueness, linked-version membership, canonical byte limit, depth, aggregate-node and byte-ingress rules are normative rules in docs/canonicalization.md that JSON Schema cannot fully express."
+}

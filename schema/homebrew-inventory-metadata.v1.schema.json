@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1",
+  "title": "BrewMDM Homebrew inventory metadata v1",
+  "description": "Collection metadata excluded from the inventory content digest.",
+  "type": "object",
+  "required": ["collectedAt", "agentVersion", "sourceVersions"],
+  "properties": {
+    "collectedAt": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-([0-2][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]\\.[0-9]{3}Z$",
+      "$comment": "Implementations additionally reject calendar-invalid dates such as 2023-02-29."
+    },
+    "agentVersion": {
+      "$ref": "#/$defs/nonEmptyText"
+    },
+    "sourceVersions": {
+      "$ref": "#/$defs/sourceVersions"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "scalarText": {
+      "type": "string",
+      "maxLength": 8192,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\ud800-\\udfff]*$",
+      "$comment": "Implementations also enforce the normative 8192-byte UTF-8 bound."
+    },
+    "nonEmptyText": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/scalarText"
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
+    },
+    "versionToken": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/nonEmptyText"
+        },
+        {
+          "type": "string",
+          "pattern": "^(?!.*[\\p{White_Space}\\p{Cc}]).+$"
+        }
+      ]
+    },
+    "sourceVersions": {
+      "type": "object",
+      "required": ["homebrewVersion", "workbrewVersion"],
+      "properties": {
+        "homebrewVersion": {
+          "$ref": "#/$defs/versionToken"
+        },
+        "workbrewVersion": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/versionToken"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

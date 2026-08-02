@@ -1,0 +1,460 @@
+{
+  "formatVersion": 1,
+  "description": "Invalid inputs are applied to the valid golden document or generated exactly as described. All sizes are UTF-8 encoded byte counts.",
+  "errorCodes": [
+    "invalid-json",
+    "duplicate-key",
+    "limit-exceeded",
+    "invalid-content",
+    "digest-mismatch"
+  ],
+  "cases": [
+    {
+      "id": "invalid-utf8",
+      "document": "content",
+      "phase": "predecode",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "hex-bytes",
+        "description": "A JSON object whose string value contains the invalid UTF-8 byte sequence C3 28.",
+        "hex": "7b2278223a22c328227d"
+      }
+    },
+    {
+      "id": "duplicate-json-key",
+      "document": "content",
+      "phase": "predecode",
+      "expectedError": "duplicate-key",
+      "source": {
+        "kind": "raw-file",
+        "file": "duplicate-content-key.raw"
+      }
+    },
+    {
+      "id": "content-ingress-byte-limit",
+      "document": "content",
+      "phase": "predecode",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-text",
+        "recipe": "pad-json-to-encoded-bytes",
+        "base": "content",
+        "encodedBytes": 33554433
+      }
+    },
+    {
+      "id": "metadata-ingress-byte-limit",
+      "document": "metadata",
+      "phase": "predecode",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-text",
+        "recipe": "pad-json-to-encoded-bytes",
+        "base": "metadata",
+        "encodedBytes": 65537
+      }
+    },
+    {
+      "id": "snapshot-ingress-byte-limit",
+      "document": "snapshot",
+      "phase": "predecode",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-text",
+        "recipe": "pad-json-to-encoded-bytes",
+        "base": "snapshot",
+        "encodedBytes": 35651585
+      }
+    },
+    {
+      "id": "nesting-depth-limit",
+      "document": "content",
+      "phase": "predecode",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-text",
+        "recipe": "nested-arrays",
+        "depth": 9
+      }
+    },
+    {
+      "id": "aggregate-json-node-limit",
+      "document": "content",
+      "phase": "predecode",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-text",
+        "recipe": "flat-null-array",
+        "scalarNodes": 1000000
+      }
+    },
+    {
+      "id": "unknown-content-field",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "add",
+            "path": "/unknown",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "unknown-nested-field",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "add",
+            "path": "/formulae/0/installed/0/unknown",
+            "value": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "formula-order",
+      "document": "content",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/formulae/0/identity/tap",
+            "value": "homebrew/core"
+          },
+          {
+            "op": "replace",
+            "path": "/formulae/0/identity/token",
+            "value": "zzz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "formula-duplicate",
+      "document": "content",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/formulae/1/identity/tap",
+            "value": null
+          },
+          {
+            "op": "replace",
+            "path": "/formulae/1/identity/token",
+            "value": "shared"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cask-order",
+      "document": "content",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/casks/0/identity/tap",
+            "value": "z/tap"
+          },
+          {
+            "op": "replace",
+            "path": "/casks/0/identity/token",
+            "value": "zzz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "installed-order",
+      "document": "content",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/formulae/1/installed/0/version",
+            "value": "é"
+          },
+          {
+            "op": "replace",
+            "path": "/formulae/1/installed/2/version",
+            "value": "é"
+          }
+        ]
+      }
+    },
+    {
+      "id": "installed-duplicate",
+      "document": "content",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/formulae/1/installed/1/version",
+            "value": "é"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c0-control",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/casks/0/installedVersion",
+            "value": "bad\u0001value"
+          }
+        ]
+      }
+    },
+    {
+      "id": "c1-control",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/casks/0/installedVersion",
+            "value": "badvalue"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unpaired-surrogate",
+      "document": "content",
+      "phase": "predecode",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "raw-file",
+        "file": "unpaired-surrogate.raw"
+      }
+    },
+    {
+      "id": "string-utf8-byte-limit",
+      "document": "content",
+      "phase": "limit",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-value",
+        "recipe": "repeat-string-at-pointer",
+        "base": "content",
+        "path": "/casks/0/installedVersion",
+        "text": "é",
+        "count": 4097,
+        "encodedBytes": 8194
+      }
+    },
+    {
+      "id": "package-record-limit",
+      "document": "content",
+      "phase": "limit",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-value",
+        "recipe": "indexed-casks",
+        "count": 20001
+      }
+    },
+    {
+      "id": "installed-per-formula-limit",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-value",
+        "recipe": "indexed-installed-versions",
+        "formulaCount": 1,
+        "versionsPerFormula": 129
+      }
+    },
+    {
+      "id": "installed-total-limit",
+      "document": "content",
+      "phase": "limit",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-value",
+        "recipe": "installed-version-total",
+        "fullFormulae": 156,
+        "versionsPerFullFormula": 128,
+        "finalFormulaVersions": 33,
+        "total": 20001
+      }
+    },
+    {
+      "id": "canonical-content-byte-limit",
+      "document": "content",
+      "phase": "limit",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-value",
+        "recipe": "oversize-canonical-casks",
+        "caskCount": 4097,
+        "installedVersionText": "v",
+        "installedVersionBytes": 8192,
+        "minimumCanonicalBytes": 33554433
+      }
+    },
+    {
+      "id": "linked-version-mismatch",
+      "document": "content",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/formulae/0/linkedVersion",
+            "value": "not-installed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pinned-false-with-version",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/casks/0/pinnedVersion",
+            "value": "1.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pinned-true-without-version",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/casks/1/pinnedVersion",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "timestamp-grammar",
+      "document": "metadata",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "metadata",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/collectedAt",
+            "value": "2026-08-01T18:42:36Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "timestamp-calendar",
+      "document": "metadata",
+      "phase": "semantic",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "metadata",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/collectedAt",
+            "value": "2023-02-29T00:00:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "digest-grammar",
+      "document": "snapshot",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "snapshot",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/contentHash",
+            "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB"
+          }
+        ]
+      }
+    },
+    {
+      "id": "content-tampering",
+      "document": "snapshot",
+      "phase": "digest",
+      "expectedError": "digest-mismatch",
+      "source": {
+        "kind": "patched",
+        "base": "snapshot",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/content/formulae/0/outdated",
+            "value": true
+          }
+        ]
+      }
+    }
+  ]
+}

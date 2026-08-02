@@ -1,0 +1,43 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  expectedPackageEntries,
+  validatePackageEntries,
+  validatePackedManifest,
+} from "./package-artifact.mjs";
+
+test("accepts only the frozen runtime, declarations, vectors, and package metadata", () => {
+  assert.deepEqual(validatePackageEntries(expectedPackageEntries), []);
+  assert.deepEqual(validatePackageEntries([...expectedPackageEntries, "package/.env"]), [
+    "package artifact contains unexpected entries: package/.env",
+  ]);
+});
+
+test("requires the Apache NOTICE in the published package", () => {
+  assert.deepEqual(
+    validatePackageEntries(expectedPackageEntries.filter((entry) => entry !== "package/NOTICE")),
+    ["package artifact is missing entries: package/NOTICE"],
+  );
+});
+
+test("requires the exact package identity and public vector exports", () => {
+  const manifest = {
+    name: "@brewmdm/protocol",
+    version: "0.1.0",
+    license: "Apache-2.0",
+    type: "module",
+    sideEffects: false,
+    exports: {
+      ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
+      "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+      "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
+      "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
+      "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
+    },
+  };
+  assert.deepEqual(validatePackedManifest(manifest), []);
+  assert.deepEqual(validatePackedManifest({ ...manifest, license: "AGPL-3.0-or-later" }), [
+    "packed package must declare Apache-2.0",
+  ]);
+});

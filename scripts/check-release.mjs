@@ -1,0 +1,22 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  buildReleaseArchive,
+  collectReleaseInputs,
+  PACKAGE_ARCHIVE_NAME,
+  RELEASE_ARCHIVE_NAME,
+  sha256,
+  verifyChecksumManifest,
+} from "./release-archive.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const packageArchive = await readFile(path.join(root, "artifacts", PACKAGE_ARCHIVE_NAME));
+const archive = await buildReleaseArchive(root, await collectReleaseInputs(root));
+const manifest = await readFile(path.join(root, "release/v0.1.0/SHA256SUMS"), "utf8");
+
+verifyChecksumManifest(manifest, [
+  { digest: sha256(packageArchive), name: PACKAGE_ARCHIVE_NAME },
+  { digest: sha256(archive), name: RELEASE_ARCHIVE_NAME },
+]);

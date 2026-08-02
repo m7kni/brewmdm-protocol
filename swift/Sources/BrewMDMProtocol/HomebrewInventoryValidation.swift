@@ -1,0 +1,261 @@
+import Foundation
+
+enum HomebrewInventoryValidator {
+    static func validate(
+        _ content: HomebrewInventoryContentV1,
+        checkCanonicalSize: Bool = true
+    ) throws {
+        guard content.hashRevision == HomebrewInventoryProtocolV1.contentHashRevision,
+              content.sourceFormat == HomebrewInventoryProtocolV1.sourceFormat
+        else {
+            throw invalid()
+        }
+        guard content.formulae.count + content.casks.count <=
+            HomebrewInventoryLimits.maximumPackageRecords
+        else {
+            throw limit()
+        }
+
+        var installedCount = 0
+        for index in content.formulae.indices {
+            let formula = content.formulae[index]
+            try validateIdentity(formula.identity, expectedKind: .formula)
+            if index > content.formulae.startIndex {
+                guard compareIdentity(content.formulae[index - 1].identity, formula.identity) < 0 else {
+                    throw invalid(path: ["formulae", String(index), "identity"])
+                }
+            }
+
+            guard !formula.installed.isEmpty else {
+                throw invalid(path: ["formulae", String(index), "installed"])
+            }
+            guard formula.installed.count <=
+                HomebrewInventoryLimits.maximumInstalledVersionsPerFormula
+            else {
+                throw limit(path: ["formulae", String(index), "installed"])
+            }
+            installedCount += formula.installed.count
+            guard installedCount <= HomebrewInventoryLimits.maximumInstalledVersionRecords else {
+                throw limit(path: ["formulae", String(index), "installed"])
+            }
+
+            for versionIndex in formula.installed.indices {
+                let installed = formula.installed[versionIndex]
+                try validateVersion(
+                    installed.version,
+                    path: ["formulae", String(index), "installed", String(versionIndex), "version"]
+                )
+                if versionIndex > formula.installed.startIndex {
+                    guard compareUTF8(
+                        formula.installed[versionIndex - 1].version,
+                        installed.version
+                    ) < 0 else {
+                        throw invalid(
+                            path: [
+                                "formulae", String(index), "installed", String(versionIndex), "version",
+                            ]
+                        )
+                    }
+                }
+            }
+
+            if let linkedVersion = formula.linkedVersion {
+                try validateVersion(linkedVersion, path: ["formulae", String(index), "linkedVersion"])
+                guard formula.installed.contains(where: {
+                    compareUTF8($0.version, linkedVersion) == 0
+                }) else {
+                    throw invalid(path: ["formulae", String(index), "linkedVersion"])
+                }
+            }
+        }
+
+        for index in content.casks.indices {
+            let cask = content.casks[index]
+            try validateIdentity(cask.identity, expectedKind: .cask)
+            if index > content.casks.startIndex {
+                guard compareIdentity(content.casks[index - 1].identity, cask.identity) < 0 else {
+                    throw invalid(path: ["casks", String(index), "identity"])
+                }
+            }
+            try validateVersion(cask.installedVersion, path: ["casks", String(index), "installedVersion"])
+            if let pinnedVersion = cask.pinnedVersion {
+                try validateVersion(pinnedVersion, path: ["casks", String(index), "pinnedVersion"])
+            }
+            guard cask.pinned == (cask.pinnedVersion != nil) else {
+                throw invalid(path: ["casks", String(index), "pinnedVersion"])
+            }
+        }
+
+        if checkCanonicalSize {
+            _ = try HomebrewInventoryCanonicalWriter.write(content, collect: false)
+        }
+    }
+
+    static func validate(_ metadata: HomebrewInventoryMetadataV1) throws {
+        guard isCanonicalTimestamp(metadata.collectedAt) else {
+            throw invalid(path: ["collectedAt"])
+        }
+        try validateNonemptyText(metadata.agentVersion, path: ["agentVersion"])
+        try validateVersionToken(
+            metadata.sourceVersions.homebrewVersion,
+            path: ["sourceVersions", "homebrewVersion"]
+        )
+        if let workbrewVersion = metadata.sourceVersions.workbrewVersion {
+            try validateVersionToken(
+                workbrewVersion,
+                path: ["sourceVersions", "workbrewVersion"]
+            )
+        }
+    }
+
+    static func validate(_ snapshot: HomebrewInventorySnapshotV1) throws {
+        try validate(
+            .init(
+                collectedAt: snapshot.collectedAt,
+                agentVersion: snapshot.agentVersion,
+                sourceVersions: snapshot.sourceVersions
+            )
+        )
+        try validate(snapshot.content)
+        guard isCanonicalDigest(snapshot.contentHash) else {
+            throw invalid(path: ["contentHash"])
+        }
+    }
+
+    private static func validateIdentity(
+        _ identity: HomebrewInventoryIdentityV1,
+        expectedKind: HomebrewInventoryPackageKindV1
+    ) throws {
+        guard identity.kind == expectedKind else { throw invalid(path: ["identity", "kind"]) }
+        try validateToken(identity.token, path: ["identity", "token"])
+        if let tap = identity.tap {
+            try validateNonemptyText(tap, path: ["identity", "tap"])
+            let components = tap.split(separator: "/", omittingEmptySubsequences: false)
+            guard components.count == 2, components.allSatisfy({ !$0.isEmpty }) else {
+                throw invalid(path: ["identity", "tap"])
+            }
+        }
+    }
+
+    private static func validateToken(_ value: String, path: [String]) throws {
+        try validateNonemptyText(value, path: path)
+        guard !value.contains("/") else { throw invalid(path: path) }
+    }
+
+    private static func validateVersion(_ value: String, path: [String]) throws {
+        try validateNonemptyText(value, path: path)
+    }
+
+    private static func validateVersionToken(_ value: String, path: [String]) throws {
+        try validateNonemptyText(value, path: path)
+        guard !value.unicodeScalars.contains(where: isUnicodeWhitespace) else {
+            throw invalid(path: path)
+        }
+    }
+
+    private static func validateNonemptyText(_ value: String, path: [String]) throws {
+        guard !value.isEmpty else { throw invalid(path: path) }
+        guard value.utf8.count <= HomebrewInventoryLimits.maximumStringUTF8Bytes else {
+            throw limit(path: path)
+        }
+        guard !value.unicodeScalars.contains(where: { scalar in
+            (0x00 ... 0x1F).contains(scalar.value) || (0x7F ... 0x9F).contains(scalar.value)
+        }) else {
+            throw invalid(path: path)
+        }
+    }
+
+    private static func compareIdentity(
+        _ left: HomebrewInventoryIdentityV1,
+        _ right: HomebrewInventoryIdentityV1
+    ) -> Int {
+        switch (left.tap, right.tap) {
+        case (nil, .some):
+            return -1
+        case (.some, nil):
+            return 1
+        case let (.some(leftTap), .some(rightTap)):
+            let tapComparison = compareUTF8(leftTap, rightTap)
+            if tapComparison != 0 { return tapComparison }
+        case (nil, nil):
+            break
+        }
+        return compareUTF8(left.token, right.token)
+    }
+
+    private static func compareUTF8(_ left: String, _ right: String) -> Int {
+        left.utf8.lexicographicallyPrecedes(right.utf8) ? -1
+            : right.utf8.lexicographicallyPrecedes(left.utf8) ? 1 : 0
+    }
+
+    private static func isCanonicalTimestamp(_ value: String) -> Bool {
+        let bytes = Array(value.utf8)
+        guard bytes.count == 24,
+              bytes[4] == 0x2D,
+              bytes[7] == 0x2D,
+              bytes[10] == 0x54,
+              bytes[13] == 0x3A,
+              bytes[16] == 0x3A,
+              bytes[19] == 0x2E,
+              bytes[23] == 0x5A,
+              let year = decimal(bytes, 0, 4),
+              let month = decimal(bytes, 5, 2),
+              let day = decimal(bytes, 8, 2),
+              let hour = decimal(bytes, 11, 2),
+              let minute = decimal(bytes, 14, 2),
+              let second = decimal(bytes, 17, 2),
+              decimal(bytes, 20, 3) != nil,
+              (1 ... 12).contains(month),
+              (0 ... 23).contains(hour),
+              (0 ... 59).contains(minute),
+              (0 ... 59).contains(second)
+        else {
+            return false
+        }
+        let leap = year.isMultiple(of: 4) && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
+        let monthLengths = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        return day >= 1 && day <= monthLengths[month - 1]
+    }
+
+    private static func decimal(_ bytes: [UInt8], _ start: Int, _ count: Int) -> Int? {
+        var result = 0
+        for index in start..<(start + count) {
+            guard (0x30 ... 0x39).contains(bytes[index]) else { return nil }
+            result = result * 10 + Int(bytes[index] - 0x30)
+        }
+        return result
+    }
+
+    private static func isUnicodeWhitespace(_ scalar: UnicodeScalar) -> Bool {
+        switch scalar.value {
+        case 0x0009 ... 0x000D, 0x0020, 0x0085, 0x00A0, 0x1680,
+             0x2000 ... 0x200A, 0x2028 ... 0x2029, 0x202F, 0x205F, 0x3000:
+            true
+        default:
+            false
+        }
+    }
+
+    private static func isCanonicalDigest(_ value: String) -> Bool {
+        let bytes = Array(value.utf8)
+        guard bytes.count == 43 else { return false }
+        guard bytes.dropLast().allSatisfy(isBase64URLByte) else { return false }
+        return [UInt8]("AEIMQUYcgkosw048".utf8).contains(bytes[42])
+    }
+
+    private static func isBase64URLByte(_ byte: UInt8) -> Bool {
+        (0x41 ... 0x5A).contains(byte)
+            || (0x61 ... 0x7A).contains(byte)
+            || (0x30 ... 0x39).contains(byte)
+            || byte == 0x2D
+            || byte == 0x5F
+    }
+
+    private static func invalid(path: [String] = []) -> HomebrewInventoryProtocolError {
+        HomebrewInventoryProtocolError(.invalidContent, path: path)
+    }
+
+    private static func limit(path: [String] = []) -> HomebrewInventoryProtocolError {
+        HomebrewInventoryProtocolError(.limitExceeded, path: path)
+    }
+}

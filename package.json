@@ -1,0 +1,38 @@
+{
+  "name": "@brewmdm/protocol-repository",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "scripts": {
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "lint": "biome lint .",
+    "schema:check": "node --test schema/**/*.test.mjs",
+    "typescript:check": "pnpm --dir typescript check",
+    "swift:check": "swift test",
+    "generate:check": "node scripts/check-generated.mjs",
+    "license:check": "node scripts/check-license.mjs",
+    "secrets:check": "node scripts/check-secrets.mjs",
+    "policy:test": "node --test scripts/**/*.test.mjs",
+    "package:prepare": "node scripts/prepare-package.mjs",
+    "package:check": "node scripts/check-package-artifact.mjs",
+    "release:prepare": "node scripts/prepare-release.mjs",
+    "release:check": "node scripts/check-release.mjs",
+    "test": "pnpm schema:check && pnpm typescript:check && pnpm swift:check",
+    "check:node": "pnpm format:check && pnpm lint && pnpm policy:test && pnpm schema:check && pnpm typescript:check && pnpm generate:check && pnpm license:check && pnpm secrets:check && pnpm package:check && pnpm release:check",
+    "check": "pnpm check:node && pnpm swift:check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.6",
+    "@types/node": "24.13.3",
+    "ajv": "8.20.0",
+    "tsx": "4.23.1",
+    "typescript": "7.0.2",
+    "vitest": "4.1.10"
+  }
+}

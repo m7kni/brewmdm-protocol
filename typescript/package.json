@@ -1,0 +1,42 @@
+{
+  "name": "@brewmdm/protocol",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brewmdm/protocol.git",
+    "directory": "typescript"
+  },
+  "homepage": "https://github.com/brewmdm/protocol#readme",
+  "bugs": {
+    "url": "https://github.com/brewmdm/protocol/security"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+    "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
+    "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
+    "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw"
+  },
+  "files": [
+    "dist",
+    "vectors",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "generate": "node --import tsx scripts/generate.mts",
+    "generate:check": "node --import tsx scripts/generate.mts --check",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "check": "pnpm generate:check && pnpm test && pnpm typecheck && pnpm build"
+  },
+  "engines": {
+    "node": ">=24.18.0 <25"
+  }
+}

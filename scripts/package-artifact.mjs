@@ -1,0 +1,69 @@
+import { isDeepStrictEqual } from "node:util";
+
+export const expectedPackageEntries = Object.freeze(
+  [
+    "package/LICENSE",
+    "package/NOTICE",
+    "package/README.md",
+    "package/dist/errors.d.ts",
+    "package/dist/errors.js",
+    "package/dist/generated.d.ts",
+    "package/dist/generated.js",
+    "package/dist/index.d.ts",
+    "package/dist/index.js",
+    "package/dist/ingress.d.ts",
+    "package/dist/ingress.js",
+    "package/dist/reference.d.ts",
+    "package/dist/reference.js",
+    "package/package.json",
+    "package/vectors/duplicate-content-key.raw",
+    "package/vectors/homebrew-inventory-v1.json",
+    "package/vectors/invalid-manifest.json",
+    "package/vectors/unpaired-surrogate.raw",
+  ].sort(),
+);
+
+const expectedExports = {
+  ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
+  "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+  "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
+  "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
+  "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
+};
+
+export function validatePackageEntries(entries) {
+  const actual = [...new Set(entries)].sort();
+  const missing = expectedPackageEntries.filter((entry) => !actual.includes(entry));
+  const unexpected = actual.filter((entry) => !expectedPackageEntries.includes(entry));
+  const findings = [];
+  if (missing.length > 0) {
+    findings.push(`package artifact is missing entries: ${missing.join(", ")}`);
+  }
+  if (unexpected.length > 0) {
+    findings.push(`package artifact contains unexpected entries: ${unexpected.join(", ")}`);
+  }
+  return findings;
+}
+
+export function validatePackedManifest(manifest) {
+  const findings = [];
+  if (manifest.name !== "@brewmdm/protocol") {
+    findings.push("packed package must be named @brewmdm/protocol");
+  }
+  if (manifest.version !== "0.1.0") {
+    findings.push("packed package must be version 0.1.0");
+  }
+  if (manifest.license !== "Apache-2.0") {
+    findings.push("packed package must declare Apache-2.0");
+  }
+  if (manifest.type !== "module" || manifest.sideEffects !== false) {
+    findings.push("packed package must be a side-effect-free ES module");
+  }
+  if (!isDeepStrictEqual(manifest.exports, expectedExports)) {
+    findings.push("packed package exports do not match the frozen v0.1 surface");
+  }
+  if (Object.hasOwn(manifest, "dependencies") || Object.hasOwn(manifest, "optionalDependencies")) {
+    findings.push("packed package must have no runtime dependencies");
+  }
+  return findings;
+}
