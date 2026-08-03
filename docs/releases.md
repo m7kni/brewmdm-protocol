@@ -6,21 +6,21 @@ Every consumer pins a full Git commit object ID. A release tag or GitHub
 release helps humans discover that commit but never overrides it. Lockfiles
 must resolve the same object and retain the dependency integrity digest.
 
-The TypeScript dependency is the committed
-`artifacts/brewmdm-protocol-0.1.0.tgz`, fetched through a raw GitHub URL whose
+The v0.2 TypeScript dependency is the committed
+`artifacts/brewmdm-protocol-0.2.0.tgz`, fetched through a raw GitHub URL whose
 path contains the full 40-hex release commit. pnpm must retain its independent
 SHA-512 integrity. The package has no install/prepare authority and is
 reproduced byte-for-byte by `pnpm package:check`. SwiftPM consumers use the
 repository URL with `.revision("<full-commit>")` and the root
 `BrewMDMProtocol` product.
 
-## Preparing a release
+## Preparing the v0.2.0 release
 
 1. Regenerate both language bindings and review the changed output.
 2. Build the committed TypeScript package artifact.
 3. Build the release bundle and committed checksum manifest from those tracked
    inputs.
-4. Run the complete local gate and verify regeneration/repacking makes no
+4. Run the complete local gate and verify regeneration and repacking make no
    changes.
 5. Push the commit and wait for terminal CI success for that exact SHA.
 6. Confirm the released-tag ruleset prevents updating or deleting `v*` tags.
@@ -28,7 +28,7 @@ repository URL with `.revision("<full-commit>")` and the root
    artifacts and checksum manifest, then publish it.
 8. Read back the published release, tag object, asset sizes, and checksums.
 
-For v0.1, artifact preparation and the final no-drift gate are:
+For v0.2.0, prepare and check the artifacts with:
 
 ```bash
 pnpm package:prepare
@@ -36,30 +36,40 @@ pnpm release:prepare
 pnpm check
 ```
 
-GitHub immutable releases must be enabled before publication. Once published,
-the associated tag and assets cannot be changed. Release artifacts are not
-dependency inputs if immutability cannot be independently read back.
+The release commands produce and verify:
 
-## Artifacts
+- `artifacts/brewmdm-protocol-0.2.0.tgz`
+- `dist/release/brewmdm-protocol-v0.2.0.tar.gz`
+- `release/v0.2.0/SHA256SUMS`
 
-The published assets are `brewmdm-protocol-0.1.0.tgz`,
-`brewmdm-protocol-v0.1.0.tar.gz`, and `SHA256SUMS`. The source schemas, fixed
-vectors, generators, generated TypeScript and Swift bindings, licence files,
-and committed npm package are deterministic release-bundle inputs. The
-gzip operating-system header is fixed to the format-neutral value `255`, so
-both archives reproduce byte-for-byte on macOS and Linux. The manifest uses
-SHA-256 and contains deterministic asset names. It does not claim a digital
-signature.
+Attach the `.tgz`, `.tar.gz`, and `SHA256SUMS` as the v0.2.0 GitHub release
+assets. GitHub immutable releases must be enabled before publication. Once
+published, the associated tag and assets cannot be changed. Release artifacts
+are not dependency inputs if immutability cannot be independently read back.
 
-GitHub's automatically generated source archives are convenience downloads and
-are not listed in the committed manifest because GitHub creates them after the
-commit.
+The v0.2.0 bundle contains the frozen device-enrollment and device-
+authentication schemas, shared TypeScript/Swift conformance vectors and
+bindings, strict byte-oriented transport decoders, and the retained v0.1
+inventory contract. Its authentication evidence includes distinct genuine
+low-S ES256 signatures for both exact proof tuples, signed-byte digests,
+positive verification and field-substitution checks, and raw duplicate-key and
+unpaired-surrogate inputs. The gzip operating-system header is fixed to the
+format-neutral value `255`, so both archives reproduce byte-for-byte on macOS
+and Linux. The manifest uses SHA-256 and deterministic asset names; it does not
+claim a digital signature.
+
+## v0.1 historical release line
+
+The v0.1.0 release published `brewmdm-protocol-0.1.0.tgz`,
+`brewmdm-protocol-v0.1.0.tar.gz`, and `SHA256SUMS` for the inventory-only
+surface. Those assets remain valid evidence for consumers pinned to that exact
+release commit, but do not describe the v0.2.0 package or release bundle.
 
 ## SBOM, provenance, and signing
 
-The v0.1 repository gate uses a read-only GitHub token. It does not publish a
-signed artifact, SPDX SBOM, SLSA provenance statement, or GitHub artifact
-attestation. Release notes must state that plainly.
+The repository gate uses a read-only GitHub token. It does not publish a signed
+artifact, SPDX SBOM, SLSA provenance statement, or GitHub artifact attestation.
+Release notes must state that plainly.
 
 Adding any of those artifacts requires a separately reviewed workflow change:
 generate the evidence from the exact release commit, grant only the documented

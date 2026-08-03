@@ -44,7 +44,17 @@ describe("deterministic TypeScript generation", () => {
     const repositoryRoot = new URL("../", packageRoot);
     for (const [source, packaged] of [
       ["vectors/valid/homebrew-inventory-v1.json", "vectors/homebrew-inventory-v1.json"],
+      ["vectors/valid/device-authentication-v1.json", "vectors/device-authentication-v1.json"],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
+      [
+        "vectors/invalid/device-authentication-v1.json",
+        "vectors/device-authentication-invalid-v1.json",
+      ],
+      ["vectors/invalid/device-auth-duplicate-key.raw", "vectors/device-auth-duplicate-key.raw"],
+      [
+        "vectors/invalid/device-enrollment-unpaired-surrogate.raw",
+        "vectors/device-enrollment-unpaired-surrogate.raw",
+      ],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
     ] as const) {
@@ -57,7 +67,11 @@ describe("deterministic TypeScript generation", () => {
     };
     expect(Object.keys(manifest.exports).filter((name) => name.startsWith("./vectors/"))).toEqual([
       "./vectors/homebrew-inventory-v1.json",
+      "./vectors/device-authentication-v1.json",
       "./vectors/invalid-manifest.json",
+      "./vectors/device-authentication-invalid-v1.json",
+      "./vectors/device-auth-duplicate-key.raw",
+      "./vectors/device-enrollment-unpaired-surrogate.raw",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

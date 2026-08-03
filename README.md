@@ -1,28 +1,63 @@
 # BrewMDM Protocol
 
 This repository is the language-neutral source for independently consumable
-BrewMDM wire contracts. Version 0.1 contains only the normalized Homebrew
-inventory protocol shared by the AGPL control plane and the future Apache-2.0
-macOS agent.
+BrewMDM wire contracts. Version 0.2.0 retains the normalized Homebrew inventory
+protocol introduced in v0.1 and adds the frozen v1 device-enrollment and
+device-authentication surface shared by the AGPL control plane and the future
+Apache-2.0 macOS agent.
 
 The authoritative source is JSON Schema 2020-12 under `schema/`. TypeScript and
 Swift bindings are generated deterministically and checked against the same
-golden vectors. Neither implementation defines the wire format.
+fixed vectors. Neither implementation defines the wire format.
 
-## Version 0.1 surface
+## Version 0.2.0 surface
 
-- `urn:brewmdm:protocol:homebrew-inventory-content:v1`
-- `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`
-- `urn:brewmdm:protocol:homebrew-inventory-snapshot:v1`
-- canonical JSON for the number-free schema subset
-- SHA-256 content digests encoded as unpadded base64url
-- byte-oriented ingress limits and duplicate-member rejection
-- TypeScript and Swift conformance APIs
+- Homebrew inventory v1: `urn:brewmdm:protocol:homebrew-inventory-content:v1`,
+  `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`, and
+  `urn:brewmdm:protocol:homebrew-inventory-snapshot:v1`.
+- Interactive device enrollment v1:
+  `urn:brewmdm:protocol:device-enrollment:v1`.
+- P-256 device authentication v1:
+  `urn:brewmdm:protocol:device-authentication:v1` and its fixed ingress limits.
+- Canonical JSON for the number-free inventory schema subset, SHA-256 content
+  digests encoded as unpadded base64url, byte-oriented ingress limits, and
+  duplicate-member rejection.
+- Strict byte-oriented TypeScript and Swift enrollment/authentication transport
+  decoders, plus literal, hand-derived authentication signed-byte vectors.
+
+Device authentication has exactly two registered `(proof kind, method, route)`
+tuples:
+
+- proof kind `enrollment-key-possession`, method `POST`, route
+  `/agent/v1/enrollment/complete`;
+- proof kind `device-session`, method `POST`, route
+  `/agent/v1/authentication/session`; its response carries a newly issued
+  32-byte bearer credential.
+
+Enrollment proves possession twice, in order. Claim creation carries the first
+pre-approval `enrollment-key-possession` challenge; after owner approval, claim
+consumption supplies a fresh challenge whose proof completes enrollment. The
+two challenges are not interchangeable or reusable.
+
+The signed envelope binds its proof kind, challenge and IDs, method, registered
+route, issuance and expiry times, and body digest. Both bindings consume
+`vectors/valid/device-authentication-v1.json` and
+`vectors/invalid/device-authentication-v1.json`; the valid file fixes literal
+framed bytes, signed-byte digests, and distinct genuine low-S ES256 signatures
+for both tuples. TypeScript and Swift positively verify both signatures and
+prove that every signed field, including proof-kind substitution in either
+direction, changes the verification result. The invalid vectors also cover
+strict encoding, raw ingress, key, signature, and envelope rejection.
+
+The enrollment decoder applies its 16,384-byte bound and the authentication
+decoder its 8,192-byte bound before strict UTF-8 and JSON decoding. Both reject
+a BOM, malformed UTF-8, unpaired surrogates, duplicate decoded member names,
+unknown fields, invalid transport values, and non-registered proof tuples.
 
 Application authority does not live here. Tenant, membership, session,
-recovery, WebAuthn, persistence, policy, operation, enrollment, and deployment
-contracts remain in their implementation repositories until a later protocol
-version deliberately extracts them.
+recovery, WebAuthn, persistence, policy, operation, approval, and deployment
+semantics remain in their implementation repositories. The protocol specifies
+wire shapes and proof construction, not authorization or replay-storage policy.
 
 ## Development
 
@@ -51,10 +86,16 @@ discovery metadata, not dependency authority. See
 [`docs/releases.md`](docs/releases.md).
 
 TypeScript consumers install the committed
-`artifacts/brewmdm-protocol-0.1.0.tgz` through a
-`raw.githubusercontent.com/brewmdm/protocol/<full-commit>/...` URL. SwiftPM
-consumers use this repository URL with an exact revision and the
-`BrewMDMProtocol` product. Neither lane uses a floating branch or tag.
+`artifacts/brewmdm-protocol-0.2.0.tgz` through a
+`raw.githubusercontent.com/brewmdm/protocol/<full-commit>/...` URL. The
+package's root export provides inventory and strict device transport/
+authentication APIs; its fixed vector subpaths are listed in
+[`typescript/README.md`](typescript/README.md). SwiftPM consumers use this
+repository URL with an exact revision and the `BrewMDMProtocol` product. Neither
+lane uses a floating branch or tag.
+
+The v0.1.0 artifact and release line remain historical compatibility evidence
+for inventory-only consumers; new consumers should use the v0.2.0 release line.
 
 ## Licence
 

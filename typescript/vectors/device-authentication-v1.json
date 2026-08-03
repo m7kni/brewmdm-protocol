@@ -1,0 +1,110 @@
+{
+  "formatVersion": 1,
+  "description": "Hand-derived P-256 structural values and fixed-order uint16-length-framed signed bytes for enrollment and authentication proof kinds.",
+  "domain": "brewmdm.device-authentication",
+  "publicKey": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+  "envelopes": [
+    {
+      "id": "enrollment-key-possession",
+      "envelope": {
+        "protocolVersion": 1,
+        "proofKind": "enrollment-key-possession",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/enrollment/complete",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+      },
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e0001010019656e726f6c6c6d656e742d6b65792d706f7373657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f5354001d2f6167656e742f76312f656e726f6c6c6d656e742f636f6d706c6574650008000000006a7070000008000000006a70712c0020202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "signedBytesSha256Hex": "aee256686a49d31a1d8aece246b6148de1fbd3fc96032becdcc50b5422505284",
+      "signature": "HheLzEh965EYXdMvz9YPjw2CJLPOpry9yPrdIMamoLJB5aoo4i7CfYw28_U5OqEzr1qfzD-lezluUiZX9bmNRQ",
+      "frames": [
+        {
+          "name": "domain",
+          "length": 29,
+          "valueHex": "627265776d646d2e6465766963652d61757468656e7469636174696f6e"
+        },
+        { "name": "version", "length": 1, "valueHex": "01" },
+        {
+          "name": "proofKind",
+          "length": 25,
+          "valueHex": "656e726f6c6c6d656e742d6b65792d706f7373657373696f6e"
+        },
+        {
+          "name": "challenge",
+          "length": 32,
+          "valueHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        },
+        { "name": "challengeId", "length": 16, "valueHex": "00112233445566778899aabbccddeeff" },
+        { "name": "deviceId", "length": 16, "valueHex": "102132435465768798a9bacbdcedfe0f" },
+        { "name": "keyId", "length": 16, "valueHex": "ffeeddccbbaa99887766554433221100" },
+        { "name": "method", "length": 4, "valueHex": "504f5354" },
+        {
+          "name": "registeredRoute",
+          "length": 29,
+          "valueHex": "2f6167656e742f76312f656e726f6c6c6d656e742f636f6d706c657465"
+        },
+        { "name": "issuedAt", "length": 8, "valueHex": "000000006a707000" },
+        { "name": "expiresAt", "length": 8, "valueHex": "000000006a70712c" },
+        {
+          "name": "bodyDigest",
+          "length": 32,
+          "valueHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+        }
+      ]
+    },
+    {
+      "id": "device-session",
+      "envelope": {
+        "protocolVersion": 1,
+        "proofKind": "device-session",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/authentication/session",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+      },
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000101000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c0020202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "signedBytesSha256Hex": "54ca878e00d78bf140837e81fae50f5b21380675b9c80a695ae2c14baeab593d",
+      "signature": "VR2mUo8IYDKk4TMEHvIgxEqI-CQukXsIrftWftQMQe86tqBMXz8InfGOvrW34kveywqN3aTi4nnfqlbwcT1E1A",
+      "frames": [
+        {
+          "name": "domain",
+          "length": 29,
+          "valueHex": "627265776d646d2e6465766963652d61757468656e7469636174696f6e"
+        },
+        { "name": "version", "length": 1, "valueHex": "01" },
+        { "name": "proofKind", "length": 14, "valueHex": "6465766963652d73657373696f6e" },
+        {
+          "name": "challenge",
+          "length": 32,
+          "valueHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+        },
+        { "name": "challengeId", "length": 16, "valueHex": "00112233445566778899aabbccddeeff" },
+        { "name": "deviceId", "length": 16, "valueHex": "102132435465768798a9bacbdcedfe0f" },
+        { "name": "keyId", "length": 16, "valueHex": "ffeeddccbbaa99887766554433221100" },
+        { "name": "method", "length": 4, "valueHex": "504f5354" },
+        {
+          "name": "registeredRoute",
+          "length": 32,
+          "valueHex": "2f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e"
+        },
+        { "name": "issuedAt", "length": 8, "valueHex": "000000006a707000" },
+        { "name": "expiresAt", "length": 8, "valueHex": "000000006a70712c" },
+        {
+          "name": "bodyDigest",
+          "length": 32,
+          "valueHex": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+        }
+      ]
+    }
+  ]
+}

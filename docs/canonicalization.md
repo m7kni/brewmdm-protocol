@@ -153,3 +153,118 @@ Generated identity and installed-version indices are strictly increasing in unsi
 order. Generated booleans and other cask/formula fields retain their golden values. These
 recipes deliberately avoid storing tens of megabytes or a million-node document in Git while
 still producing identical boundary inputs in each implementation.
+
+## Device enrollment and authentication v1
+
+`schema/device-enrollment.v1.schema.json` and
+`schema/device-authentication.v1.schema.json` define closed JSON transport messages. Their
+shared non-schema limits are frozen in `schema/device-authentication-limits.v1.json`. A
+conforming byte-ingress implementation must enforce the 16,384-byte enrollment limit or the
+8,192-byte authentication limit before JSON decoding. It must also stop before descending into
+container depth 9 or accepting aggregate JSON node 4,097. Device depth and node counting use the
+same rules defined above: the root container has depth 1, scalar values do not increase depth,
+every value counts as one node, and member names do not. JSON Schema character counts are only a
+necessary bound: device name, placement, verification URI, and registered route limits are UTF-8
+byte counts.
+
+Interactive enrollment uses a 32-byte claim secret, an eight-character uppercase Crockford
+Base32 locator, a proposed device name of 1 through 128 UTF-8 bytes, and an optional placement
+of 1 through 256 UTF-8 bytes. The locator alphabet is `0-9A-HJKMNP-TV-Z`; it excludes `I`, `L`,
+`O`, and `U`. The locator locates a claim and never authenticates or consumes one. Claim and
+session secrets are returned as plaintext only in their defined one-time response and are not
+signed-envelope fields. A verification URI is `https://` plus at least one subsequent byte; no
+code point may be `U+0000` through `U+0020` or `U+007F` through `U+009F`.
+
+The interactive sequence is fixed: initiation returns the claim secret/code plus a
+server-issued pre-approval `enrollment-key-possession` challenge; the agent proves that key;
+the owner approves; secret-authenticated claim consumption returns a fresh
+`claim-consumption-challenge`; and the final proof atomically creates device/key authority and
+the initial session. `expiresAt` is the claim lifetime, while `challengeExpiresAt` is the
+server-owned lifetime of each enrollment proof. Created and consumption-challenge responses
+carry the reserved DeviceId/keyId and the complete signed-envelope fields. Raw credentials are
+never persistence or audit fields.
+
+### Device JSON ingress
+
+Device transport decoders are byte-oriented. They enforce the 16,384-byte enrollment or
+8,192-byte authentication maximum before decoding, then reject malformed UTF-8, a leading BOM,
+unpaired Unicode surrogates (including escaped surrogates), malformed JSON, and duplicate object
+member names at every depth. Duplicate comparison occurs after JSON escape decoding, so `name`
+and `\u006eame` collide. Only after this preflight may an implementation construct a JSON data
+model and apply the closed message schema, UTF-8 field bounds, canonical encoding, P-256,
+timestamp, and exact proof-registration rules. APIs accepting already-parsed values are not raw
+wire-ingress decoders.
+
+All JSON binary values use the RFC 4648 URL-safe alphabet without `=` padding. Decoders must
+reject padding, the standard `+` and `/` alphabet, whitespace, ignored characters, impossible
+lengths, non-zero unused pad bits, and any spelling that does not round-trip byte-for-byte to
+the same unpadded text. A 32-byte challenge, credential, or digest is exactly 43 characters; a
+65-byte public key is 87; and a 64-byte signature is 86.
+
+Public keys are exactly the 65-byte SEC1/X9.63 uncompressed P-256 form `0x04 || X[32] || Y[32]`.
+Compressed points, hybrid points, infinity, and coordinates not on P-256 are invalid.
+Signatures are exactly 64-byte IEEE-P1363 `r[32] || s[32]`, never ASN.1 DER. Both components
+are unsigned big-endian integers in `1...n-1`, where:
+
+- `n = ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551`
+- the accepted low-S maximum is
+  `7fffffff800000007fffffffffffffffde737d56d38bcf4279dce5617e3192a8`
+
+Receivers reject high-S signatures. A Swift signer normalizes a valid high-S signature before
+transmission by replacing `s` with `n-s`; it never repairs an invalid `r` or `s`.
+
+### Signed bytes
+
+Device proof signs protocol-owned binary bytes with ES256/SHA-256. It never signs transport
+JSON. The domain is the 29 ASCII bytes `brewmdm.device-authentication`; version is the single
+byte `0x01`. Every field, including fixed-size fields, is preceded by a two-byte unsigned
+big-endian length. There are exactly twelve frames in this order, and trailing bytes are
+invalid:
+
+| Frame | Value bytes | Bound or exact size |
+| --- | --- | --- |
+| 1 | domain | exactly 29 ASCII bytes |
+| 2 | protocol version | exactly one byte, `0x01` |
+| 3 | proof kind | ASCII `enrollment-key-possession` or `device-session` |
+| 4 | raw server challenge | exactly 32 bytes |
+| 5 | challenge UUID | exactly 16 network-order bytes |
+| 6 | DeviceId UUID | exactly 16 network-order bytes |
+| 7 | keyId UUID | exactly 16 network-order bytes |
+| 8 | HTTP method | 1 through 16 uppercase ASCII `A-Z` bytes |
+| 9 | registered route template | 1 through 128 ASCII bytes |
+| 10 | PostgreSQL-issued time | exactly eight-byte unsigned big-endian Unix seconds |
+| 11 | PostgreSQL expiry time | exactly eight-byte unsigned big-endian Unix seconds |
+| 12 | unsigned request-body SHA-256 | exactly 32 bytes |
+
+UUID JSON spellings are lowercase canonical `8-4-4-4-12` hexadecimal. Signed bytes remove the
+hyphens and carry the resulting 16 bytes in displayed hexadecimal order. Unix seconds are in
+`0...253402300799`, and expiry must be strictly greater than issue time. PostgreSQL supplies
+both times; a client only echoes them. Proof freshness is the half-open server interval
+`issuedAt <= serverNow < expiresAt`, so equality at expiry fails closed.
+
+The method is the intended uppercase method, not caller-preserved casing. The route is the
+registered template identifier, not a concrete request URL, query string, absolute URI, or
+percent-decoded alternative. Its grammar is `/` followed by lowercase ASCII letters, digits,
+`.`, `_`, `~`, `/`, `{`, `}`, or `-`. The body digest is SHA-256 over the exact unsigned request
+payload bytes, up to 65,536 bytes; an empty body uses SHA-256 of zero bytes. Method, route,
+timestamps, and digest are checked against server-held challenge state rather than accepted as
+client-selected authority.
+
+The v1 proof-kind and route registrations are exact:
+
+- `enrollment-key-possession` signs `POST /agent/v1/enrollment/complete`.
+- `device-session` signs `POST /agent/v1/authentication/session`.
+
+`vectors/valid/device-authentication-v1.json` contains hand-derived literal bytes shared by the
+TypeScript and Swift implementations. Its public key is a fixed, deliberately insecure test-only
+key; no private or production credential is stored. Each enrollment/authentication envelope has
+a distinct genuine low-S ES256 signature, a literal signed-byte SHA-256 digest, and all twelve
+decoded frame values for independent audit. Both runtimes positively verify the signatures and
+prove that method, route, body, and either direction of proof-kind substitution fail verification.
+The paired invalid vector file covers strict encodings, raw ingress, SEC1 and P1363 structure,
+truncated/trailing/ambiguous frames, substitution of every proof-kind/challenge/identity/request/
+time field, exact component boundaries, and expiry equality.
+
+The `device-session` JSON message transports a newly issued 32-byte bearer credential only.
+Enrollment completion receipt and idempotency replay state are application/persistence
+semantics and are deliberately outside this v1 protocol codec.

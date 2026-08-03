@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-authentication:v1",
+  "title": "BrewMDM P-256 device authentication v1 messages",
+  "oneOf": [
+    { "$ref": "#/$defs/proofChallenge" },
+    { "$ref": "#/$defs/proofSubmission" },
+    { "$ref": "#/$defs/deviceSession" }
+  ],
+  "$defs": {
+    "protocolVersion": { "const": 1 },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "unixSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 253402300799
+    },
+    "canonicalBase64url32": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "proofChallenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "proofKind": { "const": "enrollment-key-possession" } } },
+          "then": {
+            "properties": {
+              "method": { "const": "POST" },
+              "registeredRoute": { "const": "/agent/v1/enrollment/complete" }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "proofKind": { "const": "device-session" } } },
+          "then": {
+            "properties": {
+              "method": { "const": "POST" },
+              "registeredRoute": { "const": "/agent/v1/authentication/session" }
+            }
+          }
+        }
+      ],
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "expiresAt",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": { "const": "proof-challenge" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proofKind": { "enum": ["enrollment-key-possession", "device-session"] },
+        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "method": { "type": "string", "pattern": "^[A-Z]{1,16}$" },
+        "registeredRoute": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^/[a-z0-9._~/{\\}-]+$"
+        },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+      }
+    },
+    "proofSubmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "signature",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": { "const": "proof-submission" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+      }
+    },
+    "deviceSession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "authorizationScheme",
+        "sessionToken",
+        "issuedAt",
+        "idleExpiresAt",
+        "expiresAt"
+      ],
+      "properties": {
+        "messageType": { "const": "device-session" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "authorizationScheme": { "const": "Bearer" },
+        "sessionToken": { "$ref": "#/$defs/canonicalBase64url32" },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "idleExpiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" }
+      }
+    }
+  }
+}

@@ -24,14 +24,20 @@ test("requires the Apache NOTICE in the published package", () => {
 test("requires the exact package identity and public vector exports", () => {
   const manifest = {
     name: "@brewmdm/protocol",
-    version: "0.1.0",
+    version: "0.2.0",
     license: "Apache-2.0",
     type: "module",
     sideEffects: false,
     exports: {
       ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
       "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+      "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
       "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
+      "./vectors/device-authentication-invalid-v1.json":
+        "./vectors/device-authentication-invalid-v1.json",
+      "./vectors/device-auth-duplicate-key.raw": "./vectors/device-auth-duplicate-key.raw",
+      "./vectors/device-enrollment-unpaired-surrogate.raw":
+        "./vectors/device-enrollment-unpaired-surrogate.raw",
       "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
     },

@@ -7,6 +7,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/README.md",
     "package/dist/errors.d.ts",
     "package/dist/errors.js",
+    "package/dist/device-authentication.d.ts",
+    "package/dist/device-authentication.js",
     "package/dist/generated.d.ts",
     "package/dist/generated.js",
     "package/dist/index.d.ts",
@@ -17,6 +19,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/reference.js",
     "package/package.json",
     "package/vectors/duplicate-content-key.raw",
+    "package/vectors/device-authentication-invalid-v1.json",
+    "package/vectors/device-authentication-v1.json",
+    "package/vectors/device-auth-duplicate-key.raw",
+    "package/vectors/device-enrollment-unpaired-surrogate.raw",
     "package/vectors/homebrew-inventory-v1.json",
     "package/vectors/invalid-manifest.json",
     "package/vectors/unpaired-surrogate.raw",
@@ -26,7 +32,13 @@ export const expectedPackageEntries = Object.freeze(
 const expectedExports = {
   ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
   "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+  "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
   "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
+  "./vectors/device-authentication-invalid-v1.json":
+    "./vectors/device-authentication-invalid-v1.json",
+  "./vectors/device-auth-duplicate-key.raw": "./vectors/device-auth-duplicate-key.raw",
+  "./vectors/device-enrollment-unpaired-surrogate.raw":
+    "./vectors/device-enrollment-unpaired-surrogate.raw",
   "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
   "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
 };
@@ -50,8 +62,8 @@ export function validatePackedManifest(manifest) {
   if (manifest.name !== "@brewmdm/protocol") {
     findings.push("packed package must be named @brewmdm/protocol");
   }
-  if (manifest.version !== "0.1.0") {
-    findings.push("packed package must be version 0.1.0");
+  if (manifest.version !== "0.2.0") {
+    findings.push("packed package must be version 0.2.0");
   }
   if (manifest.license !== "Apache-2.0") {
     findings.push("packed package must declare Apache-2.0");
@@ -60,7 +72,7 @@ export function validatePackedManifest(manifest) {
     findings.push("packed package must be a side-effect-free ES module");
   }
   if (!isDeepStrictEqual(manifest.exports, expectedExports)) {
-    findings.push("packed package exports do not match the frozen v0.1 surface");
+    findings.push("packed package exports do not match the frozen v0.2 surface");
   }
   if (Object.hasOwn(manifest, "dependencies") || Object.hasOwn(manifest, "optionalDependencies")) {
     findings.push("packed package must have no runtime dependencies");

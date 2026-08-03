@@ -1,25 +1,89 @@
 # `@brewmdm/protocol`
 
-TypeScript bindings and the reference implementation for the BrewMDM Homebrew
-inventory protocol. JSON Schema 2020-12 and the language-neutral rules in the
+TypeScript bindings and the reference implementation for the BrewMDM v0.2.0
+protocol surface. JSON Schema 2020-12 and the language-neutral rules in the
 [`brewmdm/protocol`](https://github.com/brewmdm/protocol) repository are
 authoritative.
 
+The root export includes the v0.1 Homebrew inventory decoders, parsers,
+canonicalization, snapshot, hash, and verification helpers, plus the v0.2
+device-authentication API:
+
+- `buildDeviceAuthenticationSignedBytesV1` and
+  `parseDeviceAuthenticationSignedBytesV1`
+- `decodeDeviceEnrollmentTransportV1` and
+  `decodeDeviceAuthenticationTransportV1`, with their transport result types
+- `DeviceAuthenticationProofKindV1` and
+  `DeviceAuthenticationSignedEnvelopeV1`
+- `deviceAuthenticationDomainV1`, canonical base64url encode/decode, P-256
+  public-key and low-S P1363-signature validation, freshness validation, and
+  `verifyDeviceAuthenticationSignatureV1`
+- `DeviceAuthenticationProtocolError`
+
 ```ts
 import {
-  decodeHomebrewInventoryContentV1,
-  hashHomebrewInventoryContentV1,
+  buildDeviceAuthenticationSignedBytesV1,
+  type DeviceAuthenticationSignedEnvelopeV1,
 } from "@brewmdm/protocol";
 
-const content = decodeHomebrewInventoryContentV1(receivedBytes);
-const digest = await hashHomebrewInventoryContentV1(content);
+const envelope: DeviceAuthenticationSignedEnvelopeV1 = {
+  protocolVersion: 1,
+  proofKind: "device-session",
+  challenge: "...",
+  challengeId: "...",
+  deviceId: "...",
+  keyId: "...",
+  method: "POST",
+  registeredRoute: "/agent/v1/authentication/session",
+  issuedAt: 1_785_753_600,
+  expiresAt: 1_785_753_900,
+  bodyDigest: "...",
+};
+const signedBytes = buildDeviceAuthenticationSignedBytesV1(envelope);
 ```
 
-Use the byte-oriented decoders for untrusted wire input. Parsed-value validators
-cannot prove that original JSON bytes had unique member names or remained within
-the encoded-byte ingress limit.
+There are exactly two registered `(proof kind, method, route)` tuples:
+`(enrollment-key-possession, POST, /agent/v1/enrollment/complete)` and
+`(device-session, POST, /agent/v1/authentication/session)`. The APIs reject
+cross-combinations. The signed bytes bind the tuple, challenge and IDs,
+issuance/expiry, and body digest.
 
-Fixed conformance data is exported under `@brewmdm/protocol/vectors/*`. Consumers
-pin the package artifact through the full release commit URL and lockfile
-integrity; no package registry version, branch, tag, or release asset is
-dependency authority for v0.1.
+Enrollment uses two ordered `enrollment-key-possession` challenges. The first
+is returned with claim creation and proves key possession before owner approval;
+claim consumption returns a fresh post-approval challenge whose second proof
+completes enrollment.
+
+Use the byte-oriented decoders for all untrusted JSON. Enrollment is limited to
+16,384 bytes and authentication to 8,192 bytes before decoding. Their strict
+preflight rejects a BOM, malformed UTF-8, escaped or literal unpaired
+surrogates, malformed JSON, and duplicate member names after JSON escape
+decoding; closed transport validation then rejects unknown fields and invalid
+or non-registered values. Parsed-value validators cannot prove those original
+wire properties.
+
+## Package exports and conformance vectors
+
+The package exports only its root API and these fixed vector subpaths:
+
+- `@brewmdm/protocol/vectors/homebrew-inventory-v1.json`
+- `@brewmdm/protocol/vectors/device-authentication-v1.json`
+- `@brewmdm/protocol/vectors/device-authentication-invalid-v1.json`
+- `@brewmdm/protocol/vectors/device-auth-duplicate-key.raw`
+- `@brewmdm/protocol/vectors/device-enrollment-unpaired-surrogate.raw`
+- `@brewmdm/protocol/vectors/invalid-manifest.json`
+- `@brewmdm/protocol/vectors/duplicate-content-key.raw`
+- `@brewmdm/protocol/vectors/unpaired-surrogate.raw`
+
+`device-authentication-v1.json` contains hand-derived framed bytes and digests,
+a fixed test-only public key, and a distinct genuine low-S ES256 signature for
+each proof tuple. TypeScript and Swift positively verify both signatures. Their
+substitution checks show that every signed field, including either direction
+of coherent proof-kind/route substitution, fails verification. The paired
+invalid JSON and raw exports check strict ingress, P-256 key/signature,
+envelope, duplicate-key, unpaired-surrogate, and field-substitution rejection.
+Consumers must not rely on unexported package paths.
+
+Consumers pin the v0.2.0 package artifact through the full release-commit URL
+and lockfile integrity; no package registry version, branch, tag, or release
+asset is dependency authority. The v0.1.0 artifact remains only for
+inventory-only consumers pinned to its historical release commit.

@@ -13,14 +13,37 @@ const sourcePaths = {
   snapshot: resolve(repositoryRoot, "schema/homebrew-inventory-snapshot.v1.schema.json"),
   limits: resolve(repositoryRoot, "schema/protocol-limits.v1.json"),
   golden: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v1.json"),
+  deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
+  deviceAuthenticationInvalid: resolve(
+    repositoryRoot,
+    "vectors/invalid/device-authentication-v1.json",
+  ),
+  deviceAuthenticationDuplicate: resolve(
+    repositoryRoot,
+    "vectors/invalid/device-auth-duplicate-key.raw",
+  ),
+  deviceEnrollmentSurrogate: resolve(
+    repositoryRoot,
+    "vectors/invalid/device-enrollment-unpaired-surrogate.raw",
+  ),
   duplicate: resolve(repositoryRoot, "vectors/invalid/duplicate-content-key.raw"),
   surrogate: resolve(repositoryRoot, "vectors/invalid/unpaired-surrogate.raw"),
 } as const;
 const outputPath = resolve(typescriptRoot, "src/generated.ts");
 const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
+  deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
   invalid: resolve(typescriptRoot, "vectors/invalid-manifest.json"),
+  deviceAuthenticationInvalid: resolve(
+    typescriptRoot,
+    "vectors/device-authentication-invalid-v1.json",
+  ),
+  deviceAuthenticationDuplicate: resolve(typescriptRoot, "vectors/device-auth-duplicate-key.raw"),
+  deviceEnrollmentSurrogate: resolve(
+    typescriptRoot,
+    "vectors/device-enrollment-unpaired-surrogate.raw",
+  ),
   duplicate: resolve(typescriptRoot, "vectors/duplicate-content-key.raw"),
   surrogate: resolve(typescriptRoot, "vectors/unpaired-surrogate.raw"),
 } as const;
@@ -204,7 +227,15 @@ export function renderGeneratedSource(): string {
 const generated = `// biome-ignore-all format: generated source\n${renderGeneratedSource()}`;
 const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
+  [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
+  [vectorOutputs.deviceAuthenticationInvalid]: readFileSync(
+    sourcePaths.deviceAuthenticationInvalid,
+  ),
+  [vectorOutputs.deviceAuthenticationDuplicate]: readFileSync(
+    sourcePaths.deviceAuthenticationDuplicate,
+  ),
+  [vectorOutputs.deviceEnrollmentSurrogate]: readFileSync(sourcePaths.deviceEnrollmentSurrogate),
   [vectorOutputs.duplicate]: readFileSync(sourcePaths.duplicate),
   [vectorOutputs.surrogate]: readFileSync(sourcePaths.surrogate),
 };

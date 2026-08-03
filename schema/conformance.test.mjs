@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
@@ -15,6 +15,10 @@ const paths = {
   limits: resolve(root, "schema/protocol-limits.v1.json"),
   golden: resolve(root, "vectors/valid/homebrew-inventory-v1.json"),
   invalid: resolve(root, "vectors/invalid/manifest.json"),
+  deviceEnrollmentSchema: resolve(root, "schema/device-enrollment.v1.schema.json"),
+  deviceAuthenticationSchema: resolve(root, "schema/device-authentication.v1.schema.json"),
+  deviceAuthenticationLimits: resolve(root, "schema/device-authentication-limits.v1.json"),
+  deviceAuthenticationInvalid: resolve(root, "vectors/invalid/device-authentication-v1.json"),
 };
 
 function readJson(path) {
@@ -209,6 +213,188 @@ function generatedText(source, golden) {
 test("the complete language-neutral schema and vector source exists", () => {
   for (const path of Object.values(paths)) {
     assert.equal(existsSync(path), true, `required protocol source is missing: ${path}`);
+  }
+});
+
+test("the v1 device enrollment and authentication schemas freeze bounded closed messages", () => {
+  const enrollment = readJson(paths.deviceEnrollmentSchema);
+  const authentication = readJson(paths.deviceAuthenticationSchema);
+  const limits = readJson(paths.deviceAuthenticationLimits);
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  const validateEnrollment = ajv.compile(enrollment);
+  const validateAuthentication = ajv.compile(authentication);
+
+  assert.equal(enrollment.$id, "urn:brewmdm:protocol:device-enrollment:v1");
+  assert.equal(authentication.$id, "urn:brewmdm:protocol:device-authentication:v1");
+  assert.deepEqual(limits, {
+    formatVersion: 1,
+    deviceNameUtf8Bytes: 128,
+    placementUtf8Bytes: 256,
+    verificationUriUtf8Bytes: 2048,
+    registeredRouteUtf8Bytes: 128,
+    methodAsciiBytes: 16,
+    publicKeyBytes: 65,
+    signatureBytes: 64,
+    credentialBytes: 32,
+    challengeBytes: 32,
+    digestBytes: 32,
+    locatorCodeCharacters: 8,
+    unsignedRequestBodyBytes: 65536,
+    enrollmentIngressBytes: 16384,
+    authenticationIngressBytes: 8192,
+    nestingDepth: 8,
+    aggregateJsonNodes: 4096,
+  });
+
+  const publicKey =
+    "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW" + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU";
+  const challenge = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8";
+  const signature =
+    "VR2mUo8IYDKk4TMEHvIgxEqI-CQukXsIrftWftQMQe8" + "6tqBMXz8InfGOvrW34kveywqN3aTi4nnfqlbwcT1E1A";
+  const digest = "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8";
+  const uuid = "00112233-4455-6677-8899-aabbccddeeff";
+
+  assert.equal(
+    validateEnrollment({
+      messageType: "interactive-claim-initiation",
+      protocolVersion: 1,
+      proposedDeviceName: "Camden Mac mini",
+      proposedPlacement: "lab/camden",
+      publicKey,
+    }),
+    true,
+    JSON.stringify(validateEnrollment.errors),
+  );
+  assert.equal(
+    validateAuthentication({
+      messageType: "proof-submission",
+      protocolVersion: 1,
+      challengeId: uuid,
+      deviceId: "10213243-5465-7687-98a9-bacbdcedfe0f",
+      keyId: "ffeeddcc-bbaa-9988-7766-554433221100",
+      signature,
+      bodyDigest: digest,
+    }),
+    true,
+    JSON.stringify(validateAuthentication.errors),
+  );
+
+  assert.equal(validateEnrollment({}), false);
+  assert.equal(
+    validateEnrollment({
+      messageType: "interactive-claim-initiation",
+      protocolVersion: 1,
+      proposedDeviceName: "Camden",
+      proposedPlacement: null,
+      publicKey: `${publicKey}=`,
+    }),
+    false,
+  );
+  const authenticationChallenge = {
+    messageType: "proof-challenge",
+    protocolVersion: 1,
+    proofKind: "device-session",
+    challenge,
+    challengeId: uuid,
+    deviceId: "10213243-5465-7687-98a9-bacbdcedfe0f",
+    keyId: "ffeeddcc-bbaa-9988-7766-554433221100",
+    method: "POST",
+    registeredRoute: "/agent/v1/authentication/session",
+    issuedAt: 1785753600,
+    expiresAt: 1785753900,
+    bodyDigest: digest,
+  };
+  assert.equal(validateAuthentication(authenticationChallenge), true);
+  assert.equal(
+    validateAuthentication({
+      ...authenticationChallenge,
+      proofKind: "enrollment-key-possession",
+    }),
+    false,
+  );
+  assert.equal(validateAuthentication({ ...authenticationChallenge, method: "PUT" }), false);
+  assert.equal(validateAuthentication({ ...authenticationChallenge, registeredRoute: "/" }), false);
+  assert.equal(
+    validateAuthentication({
+      messageType: "proof-challenge",
+      protocolVersion: 1,
+      proofKind: "device-session",
+      challenge,
+      challengeId: uuid,
+      deviceId: uuid,
+      keyId: uuid,
+      method: "post",
+      registeredRoute: "/agent/v1/authentication/session",
+      issuedAt: 1785753600,
+      expiresAt: 1785753900,
+      bodyDigest: digest,
+    }),
+    false,
+  );
+
+  const enrollmentChallenge = {
+    protocolVersion: 1,
+    claimId: uuid,
+    proofKind: "enrollment-key-possession",
+    challenge,
+    challengeId: uuid,
+    deviceId: "10213243-5465-7687-98a9-bacbdcedfe0f",
+    keyId: "ffeeddcc-bbaa-9988-7766-554433221100",
+    method: "POST",
+    registeredRoute: "/agent/v1/enrollment/complete",
+    issuedAt: 1785753600,
+    challengeExpiresAt: 1785753900,
+    bodyDigest: digest,
+  };
+  assert.equal(
+    validateEnrollment({
+      messageType: "interactive-claim-created",
+      ...enrollmentChallenge,
+      claimSecret: challenge,
+      locatorCode: "01ABCDEFG".slice(0, 8),
+      verificationUri: "https://brewmdm.example/claim/01ABCDEF",
+      expiresAt: 1785754200,
+    }),
+    true,
+    JSON.stringify(validateEnrollment.errors),
+  );
+  assert.equal(
+    validateEnrollment({
+      messageType: "claim-consumption-challenge",
+      ...enrollmentChallenge,
+    }),
+    true,
+    JSON.stringify(validateEnrollment.errors),
+  );
+  assert.equal(
+    validateEnrollment({
+      messageType: "claim-consumption-challenge",
+      ...enrollmentChallenge,
+      registeredRoute: "/agent/v1/authentication/session",
+    }),
+    false,
+  );
+
+  const verificationUriCases = readJson(paths.deviceAuthenticationInvalid).cases.filter(
+    ({ operation }) => operation === "reject-verification-uri",
+  );
+  assert.deepEqual(
+    verificationUriCases.map(({ id }) => id),
+    ["verification-uri-bare-scheme", "verification-uri-ascii-space"],
+  );
+  for (const { id, value } of verificationUriCases) {
+    assert.equal(
+      validateEnrollment({
+        messageType: "interactive-claim-created",
+        ...enrollmentChallenge,
+        claimSecret: challenge,
+        locatorCode: "01ABCDEF",
+        verificationUri: value,
+        expiresAt: 1785754200,
+      }),
+      false,
+      id,
+    );
   }
 });
 

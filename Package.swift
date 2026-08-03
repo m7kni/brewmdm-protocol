@@ -4,6 +4,9 @@ import PackageDescription
 
 let package = Package(
     name: "BrewMDMProtocol",
+    platforms: [
+        .macOS(.v14),
+    ],
     products: [
         .library(name: "BrewMDMProtocol", targets: ["BrewMDMProtocol"]),
     ],

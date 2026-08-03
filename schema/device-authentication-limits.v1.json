@@ -1,0 +1,19 @@
+{
+  "formatVersion": 1,
+  "deviceNameUtf8Bytes": 128,
+  "placementUtf8Bytes": 256,
+  "verificationUriUtf8Bytes": 2048,
+  "registeredRouteUtf8Bytes": 128,
+  "methodAsciiBytes": 16,
+  "publicKeyBytes": 65,
+  "signatureBytes": 64,
+  "credentialBytes": 32,
+  "challengeBytes": 32,
+  "digestBytes": 32,
+  "locatorCodeCharacters": 8,
+  "unsignedRequestBodyBytes": 65536,
+  "enrollmentIngressBytes": 16384,
+  "authenticationIngressBytes": 8192,
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 4096
+}

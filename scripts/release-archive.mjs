@@ -3,9 +3,9 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-const ARCHIVE_ROOT = "brewmdm-protocol-v0.1.0";
+const ARCHIVE_ROOT = "brewmdm-protocol-v0.2.0";
 export const RELEASE_ARCHIVE_NAME = `${ARCHIVE_ROOT}.tar.gz`;
-export const PACKAGE_ARCHIVE_NAME = "brewmdm-protocol-0.1.0.tgz";
+export const PACKAGE_ARCHIVE_NAME = "brewmdm-protocol-0.2.0.tgz";
 const BLOCK_SIZE = 512;
 const ROOT_RELEASE_FILES = [
   "README.md",
@@ -17,7 +17,6 @@ const ROOT_RELEASE_FILES = [
   "typescript/package.json",
 ];
 const RELEASE_DIRECTORIES = [
-  "artifacts",
   "docs",
   "schema",
   "vectors",
@@ -28,7 +27,7 @@ const RELEASE_DIRECTORIES = [
 ];
 
 export async function collectReleaseInputs(root) {
-  const paths = [...ROOT_RELEASE_FILES];
+  const paths = [...ROOT_RELEASE_FILES, `artifacts/${PACKAGE_ARCHIVE_NAME}`];
   for (const directory of RELEASE_DIRECTORIES) {
     await collectFiles(root, directory, paths);
   }

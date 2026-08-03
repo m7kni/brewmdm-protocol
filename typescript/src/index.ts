@@ -1,3 +1,23 @@
+export {
+  buildDeviceAuthenticationSignedBytesV1,
+  decodeCanonicalBase64urlV1,
+  decodeDeviceAuthenticationTransportV1,
+  decodeDeviceEnrollmentTransportV1,
+  deviceAuthenticationDomainV1,
+  DeviceAuthenticationProtocolError,
+  encodeCanonicalBase64urlV1,
+  isDeviceAuthenticationProofFreshV1,
+  parseDeviceAuthenticationSignedBytesV1,
+  validateP1363SignatureV1,
+  validateP256PublicKeyV1,
+  verifyDeviceAuthenticationSignatureV1,
+} from "./device-authentication.js";
+export type {
+  DeviceAuthenticationTransportV1,
+  DeviceAuthenticationProofKindV1,
+  DeviceAuthenticationSignedEnvelopeV1,
+  DeviceEnrollmentTransportV1,
+} from "./device-authentication.js";
 export type {
   HomebrewInventoryProtocolErrorCategory,
   HomebrewInventoryProtocolLimit,

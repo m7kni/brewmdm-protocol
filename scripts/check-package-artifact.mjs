@@ -74,10 +74,17 @@ try {
       "--eval",
       `
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
+        import deviceAuthentication from "@brewmdm/protocol/vectors/device-authentication-v1.json" with { type: "json" };
         import {
+          buildDeviceAuthenticationSignedBytesV1,
           canonicalizeHomebrewInventoryContentV1,
+          decodeDeviceAuthenticationTransportV1,
           hashHomebrewInventoryContentV1,
+          parseDeviceAuthenticationSignedBytesV1,
           parseHomebrewInventoryContentV1,
+          validateP1363SignatureV1,
+          validateP256PublicKeyV1,
+          verifyDeviceAuthenticationSignatureV1,
         } from "@brewmdm/protocol";
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
@@ -86,6 +93,36 @@ try {
         if (await hashHomebrewInventoryContentV1(content) !== golden.sha256Base64url) {
           throw new Error("installed package digest differs from its fixed vector");
         }
+        validateP256PublicKeyV1(deviceAuthentication.publicKey);
+        for (const testCase of deviceAuthentication.envelopes) {
+          validateP1363SignatureV1(testCase.signature);
+          const signedBytes = buildDeviceAuthenticationSignedBytesV1(testCase.envelope);
+          if (Buffer.from(signedBytes).toString("hex") !== testCase.signedBytesHex) {
+            throw new Error("installed package differs from device vector " + testCase.id);
+          }
+          if (parseDeviceAuthenticationSignedBytesV1(signedBytes).proofKind !== testCase.id) {
+            throw new Error("installed package cannot parse device vector " + testCase.id);
+          }
+          if (!verifyDeviceAuthenticationSignatureV1(
+            deviceAuthentication.publicKey,
+            testCase.signature,
+            testCase.envelope,
+          )) {
+            throw new Error("installed package cannot verify device vector " + testCase.id);
+          }
+        }
+        const authenticationMessage = {
+          messageType: "proof-submission",
+          protocolVersion: 1,
+          challengeId: deviceAuthentication.envelopes[1].envelope.challengeId,
+          deviceId: deviceAuthentication.envelopes[1].envelope.deviceId,
+          keyId: deviceAuthentication.envelopes[1].envelope.keyId,
+          bodyDigest: deviceAuthentication.envelopes[1].envelope.bodyDigest,
+          signature: deviceAuthentication.envelopes[1].signature,
+        };
+        decodeDeviceAuthenticationTransportV1(
+          new TextEncoder().encode(JSON.stringify(authenticationMessage)),
+        );
       `,
     ],
     { cwd: consumerDirectory, stdio: "inherit" },
