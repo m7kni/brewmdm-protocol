@@ -15,7 +15,7 @@ of any BrewMDM control plane or endpoint.
 These rules apply to `0.x` releases. A pre-1.0 version is not permission for a
 silent breaking change.
 
-Each schema ID is immutable. The released v1 IDs through v0.3.0 are:
+Each schema ID is immutable. The released v1 IDs through v0.4.0 are:
 
 - `urn:brewmdm:protocol:homebrew-inventory-content:v1`
 - `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`
@@ -23,6 +23,9 @@ Each schema ID is immutable. The released v1 IDs through v0.3.0 are:
 - `urn:brewmdm:protocol:device-enrollment:v1`
 - `urn:brewmdm:protocol:device-authentication:v1`
 - `urn:brewmdm:protocol:device-lifecycle:v1`
+- `urn:brewmdm:protocol:effective-policy:v1`
+- `urn:brewmdm:protocol:policy-trust-bootstrap:v1`
+- `urn:brewmdm:protocol:policy-trust-transition:v1`
 
 A changed wire or canonicalization contract receives a new schema ID. Existing
 IDs must never be reassigned to revised semantics. The inventory hash revision
@@ -62,7 +65,7 @@ duplicate member names after escape decoding, unknown fields, invalid transport
 values, and non-registered proof tuples. An API accepting an already-parsed
 value is not a conforming raw-wire decoder.
 
-For the v0.3.0 release line, BrewMDM consumers pin the protocol by the full Git
+For the v0.4.0 release line, BrewMDM consumers pin the protocol by the full Git
 commit object ID. A tag or release is discovery metadata, not dependency
 authority. Compatibility claims cover the checked-in schemas, limits, vectors,
 canonicalization rules, generated TypeScript and Swift conformance APIs, and
@@ -74,6 +77,14 @@ enrollment or authentication surface by implication.
 
 The v0.2.0 line remains immutable for enrollment and authentication consumers.
 It does not gain v0.3.0 lifecycle messages, proof registrations or exports by
+implication. The v0.3.0 line remains immutable for lifecycle consumers and does
+not gain v0.4.0 policy schemas, trust roots, verifiers or evaluators by
 implication. Lifecycle v1 compatibility is defined by
 [`device-lifecycle-v1.md`](device-lifecycle-v1.md); tenant authority, replay,
 storage and key custody remain implementation responsibilities.
+
+Effective-policy v1 compatibility is defined by [`policy-v1.md`](policy-v1.md).
+Its bootstrap self-signature proves root possession only; accepting a new root
+remains caller-bound enrollment/re-enrollment authority. Policy activation,
+signing-key custody, tenant authorization, persistence and local atomic storage
+remain implementation responsibilities.

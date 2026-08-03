@@ -37,6 +37,8 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
   ),
+  effectivePolicy: resolve(repositoryRoot, "vectors/valid/effective-policy-v1.json"),
+  effectivePolicyInvalid: resolve(repositoryRoot, "vectors/invalid/effective-policy-v1.json"),
   duplicate: resolve(repositoryRoot, "vectors/invalid/duplicate-content-key.raw"),
   surrogate: resolve(repositoryRoot, "vectors/invalid/unpaired-surrogate.raw"),
 } as const;
@@ -61,6 +63,8 @@ const vectorOutputs = {
     typescriptRoot,
     "vectors/device-lifecycle-unpaired-surrogate.raw",
   ),
+  effectivePolicy: resolve(typescriptRoot, "vectors/effective-policy-v1.json"),
+  effectivePolicyInvalid: resolve(typescriptRoot, "vectors/effective-policy-invalid-v1.json"),
   duplicate: resolve(typescriptRoot, "vectors/duplicate-content-key.raw"),
   surrogate: resolve(typescriptRoot, "vectors/unpaired-surrogate.raw"),
 } as const;
@@ -257,6 +261,8 @@ const vectorCopies = {
   [vectorOutputs.deviceLifecycleInvalid]: readFileSync(sourcePaths.deviceLifecycleInvalid),
   [vectorOutputs.deviceLifecycleDuplicate]: readFileSync(sourcePaths.deviceLifecycleDuplicate),
   [vectorOutputs.deviceLifecycleSurrogate]: readFileSync(sourcePaths.deviceLifecycleSurrogate),
+  [vectorOutputs.effectivePolicy]: readFileSync(sourcePaths.effectivePolicy),
+  [vectorOutputs.effectivePolicyInvalid]: readFileSync(sourcePaths.effectivePolicyInvalid),
   [vectorOutputs.duplicate]: readFileSync(sourcePaths.duplicate),
   [vectorOutputs.surrogate]: readFileSync(sourcePaths.surrogate),
 };

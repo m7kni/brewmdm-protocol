@@ -1,0 +1,19 @@
+{
+  "formatVersion": 1,
+  "outerIngressBytes": 1048576,
+  "canonicalPayloadBytes": 1048576,
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 4096,
+  "maximumSafeInteger": 9007199254740991,
+  "uuidBytes": 16,
+  "unsignedIntegerFrameBytes": 8,
+  "payloadDigestBytes": 32,
+  "publicKeyBytes": 65,
+  "signatureBytes": 64,
+  "frameLengthBytes": 2,
+  "effectivePolicySignedFrames": 10,
+  "trustBootstrapSignedFrames": 10,
+  "trustTransitionRootSignedFrames": 9,
+  "trustTransitionNewKeyProofFrames": 9,
+  "canonicalOriginUtf8Bytes": 253
+}

@@ -76,7 +76,9 @@ try {
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
         import deviceAuthentication from "@brewmdm/protocol/vectors/device-authentication-v1.json" with { type: "json" };
         import deviceLifecycle from "@brewmdm/protocol/vectors/device-lifecycle-v1.json" with { type: "json" };
+        import effectivePolicy from "@brewmdm/protocol/vectors/effective-policy-v1.json" with { type: "json" };
         import {
+          buildEffectivePolicySignedBytesV1,
           buildDeviceAuthenticationSignedBytesV1,
           buildDeviceLifecycleSignedBytesV1,
           canonicalizeHomebrewInventoryContentV1,
@@ -89,6 +91,9 @@ try {
           validateP256PublicKeyV1,
           verifyDeviceAuthenticationSignatureV1,
           verifyDeviceLifecycleSignatureV1,
+          verifyEffectivePolicyBundleV1,
+          verifyPolicyTrustBootstrapSignatureV1,
+          verifyPolicyTrustTransitionV1,
         } from "@brewmdm/protocol";
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
@@ -141,6 +146,28 @@ try {
           if (!verifyDeviceLifecycleSignatureV1(publicKey, testCase.signature, testCase.envelope)) {
             throw new Error("installed package cannot verify lifecycle vector " + testCase.id);
           }
+        }
+        const policySignedBytes = buildEffectivePolicySignedBytesV1(effectivePolicy.bundle);
+        if (Buffer.from(policySignedBytes).toString("hex") !== effectivePolicy.signedEnvelope.signedBytesHex) {
+          throw new Error("installed package differs from effective-policy vector");
+        }
+        if (!verifyEffectivePolicyBundleV1({
+          organizationId: effectivePolicy.pinnedTrust.organizationId,
+          deviceId: effectivePolicy.pinnedTrust.deviceId,
+          signingKeyEpoch: effectivePolicy.pinnedTrust.policyKeyEpoch,
+          policyRootPublicKey: effectivePolicy.pinnedTrust.policyRootPublicKey,
+          policyRootFingerprint: effectivePolicy.pinnedTrust.policyRootFingerprint,
+        }, effectivePolicy.bundle)) {
+          throw new Error("installed package cannot verify effective-policy vector");
+        }
+        if (!verifyPolicyTrustBootstrapSignatureV1(effectivePolicy.bootstrap)) {
+          throw new Error("installed package cannot verify policy bootstrap vector");
+        }
+        if (!verifyPolicyTrustTransitionV1(
+          effectivePolicy.rootPublicKey,
+          effectivePolicy.transition,
+        )) {
+          throw new Error("installed package cannot verify policy transition vector");
         }
       `,
     ],

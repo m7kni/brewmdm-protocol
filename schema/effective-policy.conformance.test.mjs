@@ -1,0 +1,275 @@
+import assert from "node:assert/strict";
+import { createPublicKey, verify } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import Ajv2020 from "ajv/dist/2020.js";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const paths = {
+  effectivePolicy: resolve(root, "schema/effective-policy.v1.schema.json"),
+  bootstrap: resolve(root, "schema/policy-trust-bootstrap.v1.schema.json"),
+  transition: resolve(root, "schema/policy-trust-transition.v1.schema.json"),
+  limits: resolve(root, "schema/effective-policy-limits.v1.json"),
+  valid: resolve(root, "vectors/valid/effective-policy-v1.json"),
+  invalid: resolve(root, "vectors/invalid/effective-policy-v1.json"),
+};
+
+function readJson(path) {
+  assert.equal(existsSync(path), true, `required policy protocol source is missing: ${path}`);
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+function publicKeyFromSec1Base64url(text) {
+  const sec1 = Buffer.from(text, "base64url");
+  assert.equal(sec1.length, 65);
+  assert.equal(sec1[0], 4);
+  return createPublicKey({
+    key: {
+      kty: "EC",
+      crv: "P-256",
+      x: sec1.subarray(1, 33).toString("base64url"),
+      y: sec1.subarray(33).toString("base64url"),
+    },
+    format: "jwk",
+  });
+}
+
+function assertTwoByteFrames(signedBytesHex, frameHexes) {
+  const signedBytes = Buffer.from(signedBytesHex, "hex");
+  let offset = 0;
+  for (const frameHex of frameHexes) {
+    const expected = Buffer.from(frameHex, "hex");
+    assert.ok(offset + 2 <= signedBytes.length, "missing two-byte frame length");
+    const length = signedBytes.readUInt16BE(offset);
+    offset += 2;
+    assert.equal(
+      length,
+      expected.length,
+      `frame at byte ${offset - 2} has its exact two-byte length`,
+    );
+    assert.deepEqual(signedBytes.subarray(offset, offset + length), expected);
+    offset += length;
+  }
+  assert.equal(offset, signedBytes.length, "signed bytes have no trailing data");
+}
+
+function assertCanonicalBase64url(text, byteLength) {
+  const bytes = Buffer.from(text, "base64url");
+  assert.equal(bytes.length, byteLength);
+  assert.equal(bytes.toString("base64url"), text);
+}
+
+test("the complete language-neutral effective-policy source exists", () => {
+  for (const path of Object.values(paths)) {
+    assert.equal(existsSync(path), true, `required policy protocol source is missing: ${path}`);
+  }
+});
+
+test("the three policy schemas are closed and the limits freeze portable bounds", () => {
+  const effectivePolicy = readJson(paths.effectivePolicy);
+  const bootstrap = readJson(paths.bootstrap);
+  const transition = readJson(paths.transition);
+  const limits = readJson(paths.limits);
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  const validateEffectivePolicy = ajv.compile(effectivePolicy);
+  const validateBootstrap = ajv.compile(bootstrap);
+  const validateTransition = ajv.compile(transition);
+  const valid = readJson(paths.valid);
+
+  assert.equal(effectivePolicy.$id, "urn:brewmdm:protocol:effective-policy:v1");
+  assert.equal(bootstrap.$id, "urn:brewmdm:protocol:policy-trust-bootstrap:v1");
+  assert.equal(transition.$id, "urn:brewmdm:protocol:policy-trust-transition:v1");
+  assert.deepEqual(limits, {
+    formatVersion: 1,
+    outerIngressBytes: 1048576,
+    canonicalPayloadBytes: 1048576,
+    nestingDepth: 8,
+    aggregateJsonNodes: 4096,
+    maximumSafeInteger: 9007199254740991,
+    uuidBytes: 16,
+    unsignedIntegerFrameBytes: 8,
+    payloadDigestBytes: 32,
+    publicKeyBytes: 65,
+    signatureBytes: 64,
+    frameLengthBytes: 2,
+    effectivePolicySignedFrames: 10,
+    trustBootstrapSignedFrames: 10,
+    trustTransitionRootSignedFrames: 9,
+    trustTransitionNewKeyProofFrames: 9,
+    canonicalOriginUtf8Bytes: 253,
+  });
+
+  assert.equal(
+    validateEffectivePolicy(valid.bundle),
+    true,
+    JSON.stringify(validateEffectivePolicy.errors),
+  );
+  assert.equal(validateBootstrap(valid.bootstrap), true, JSON.stringify(validateBootstrap.errors));
+  assert.equal(
+    validateTransition(valid.transition),
+    true,
+    JSON.stringify(validateTransition.errors),
+  );
+  assert.equal(validateEffectivePolicy({ ...valid.bundle, extra: true }), false);
+  assert.equal(validateBootstrap({ ...valid.bootstrap, extra: true }), false);
+  assert.equal(validateTransition({ ...valid.transition, extra: true }), false);
+  assert.equal(
+    validateBootstrap({
+      ...valid.bootstrap,
+      canonicalOrigin: "https://control.brewmdm.example:443",
+    }),
+    false,
+  );
+});
+
+test("policy vectors freeze literal signed bytes and required negative coverage", () => {
+  const valid = readJson(paths.valid);
+  assert.equal(valid.domain, "brewmdm.effective-policy");
+  assert.equal(valid.signedEnvelope.signedBytesHex.length / 2 > 0, true);
+  assert.equal(valid.bootstrapSignedBytes.signedBytesHex.length / 2 > 0, true);
+  assert.equal(valid.transitionSignedBytes.rootSignedBytesHex.length / 2 > 0, true);
+  assert.equal(valid.transitionSignedBytes.newKeyProofBytesHex.length / 2 > 0, true);
+  assert.equal(valid.signedEnvelope.signatureFrames.length, 10);
+  assert.equal(valid.bootstrapSignedBytes.signatureFrames.length, 10);
+  assert.equal(valid.transitionSignedBytes.rootSignatureFrames.length, 9);
+  assert.equal(valid.transitionSignedBytes.newKeyProofFrames.length, 9);
+  assert.deepEqual(valid.pinnedTrust, {
+    organizationId: valid.organizationId,
+    deviceId: valid.deviceId,
+    policyKeyEpoch: 3,
+    policyRootPublicKey: valid.rootPublicKey,
+    policyRootFingerprint: valid.rootFingerprint,
+  });
+  assert.deepEqual(valid.postTransitionTrust, {
+    organizationId: valid.organizationId,
+    deviceId: valid.deviceId,
+    policyKeyEpoch: 4,
+    policyRootPublicKey: valid.nextRootPublicKey,
+    policyRootFingerprint: valid.nextRootFingerprint,
+  });
+  assertTwoByteFrames(valid.signedEnvelope.signedBytesHex, valid.signedEnvelope.signatureFrames);
+  assertTwoByteFrames(
+    valid.bootstrapSignedBytes.signedBytesHex,
+    valid.bootstrapSignedBytes.signatureFrames,
+  );
+  assertTwoByteFrames(
+    valid.transitionSignedBytes.rootSignedBytesHex,
+    valid.transitionSignedBytes.rootSignatureFrames,
+  );
+  assertTwoByteFrames(
+    valid.transitionSignedBytes.newKeyProofBytesHex,
+    valid.transitionSignedBytes.newKeyProofFrames,
+  );
+  assertCanonicalBase64url(valid.rootPublicKey, 65);
+  assertCanonicalBase64url(valid.nextRootPublicKey, 65);
+  assertCanonicalBase64url(valid.bootstrap.deviceKeyFingerprint, 32);
+  assertCanonicalBase64url(valid.rootFingerprint, 32);
+  assertCanonicalBase64url(valid.nextRootFingerprint, 32);
+  assertCanonicalBase64url(valid.bundle.signatures[0].signature, 64);
+  assertCanonicalBase64url(valid.bootstrap.signature, 64);
+  assertCanonicalBase64url(valid.transition.rootSignature, 64);
+  assertCanonicalBase64url(valid.transition.newKeyProof, 64);
+
+  const rootPublicKey = publicKeyFromSec1Base64url(valid.rootPublicKey);
+  const nextPublicKey = publicKeyFromSec1Base64url(valid.nextRootPublicKey);
+  const verifies = (publicKey, bytes, signature) =>
+    verify(
+      "sha256",
+      Buffer.from(bytes, "hex"),
+      { key: publicKey, dsaEncoding: "ieee-p1363" },
+      Buffer.from(signature, "base64url"),
+    );
+  assert.equal(
+    verifies(
+      rootPublicKey,
+      valid.signedEnvelope.signedBytesHex,
+      valid.bundle.signatures[0].signature,
+    ),
+    true,
+  );
+  assert.equal(
+    verifies(rootPublicKey, valid.bootstrapSignedBytes.signedBytesHex, valid.bootstrap.signature),
+    true,
+  );
+  assert.equal(
+    verifies(
+      rootPublicKey,
+      valid.transitionSignedBytes.rootSignedBytesHex,
+      valid.transition.rootSignature,
+    ),
+    true,
+  );
+  assert.equal(
+    verifies(
+      nextPublicKey,
+      valid.transitionSignedBytes.newKeyProofBytesHex,
+      valid.transition.newKeyProof,
+    ),
+    true,
+  );
+
+  const invalid = readJson(paths.invalid);
+  const ids = new Set(invalid.cases.map(({ id }) => id));
+  for (const id of [
+    "open-open-default",
+    "allowlist-empty-deny-all",
+    "required-prohibited-overlap",
+    "formula-cask-separation",
+    "local-path-denied",
+    "dependency-handoff",
+    "identity-order",
+    "identity-duplicate",
+    "required-denied-by-admission",
+    "wrong-organization",
+    "wrong-device",
+    "baseline-revision-substitution",
+    "effective-revision-substitution",
+    "signing-key-epoch-substitution",
+    "issued-at-substitution",
+    "payload-hash-substitution",
+    "payload-length-substitution",
+    "payload-substitution",
+    "signature-substitution",
+    "padded-base64url",
+    "der-signature",
+    "high-s-signature",
+    "compressed-sec1-key",
+    "off-curve-sec1-key",
+    "truncated-frame",
+    "trailing-frame-byte",
+    "duplicate-signature-epoch",
+    "unsorted-signatures",
+    "missing-current-signer",
+    "raw-duplicate-key",
+    "raw-bom",
+    "raw-invalid-utf8",
+    "raw-unpaired-surrogate",
+    "raw-depth-over-limit",
+    "raw-nodes-over-limit",
+    "raw-over-1mib",
+    "bootstrap-context-substitution",
+    "bootstrap-explicit-default-port",
+    "bootstrap-root-fingerprint-substitution",
+    "transition-current-key-substitution",
+    "transition-next-key-substitution",
+    "transition-next-fingerprint-substitution",
+    "transition-successor-equals-current-root",
+    "transition-epoch-substitution",
+    "transition-proof-failure",
+    "lower-epoch",
+    "lower-revision",
+    "lower-baseline-only",
+    "lower-effective-only",
+    "same-revision-equivocation",
+    "exact-retry",
+    "pinned-root-fingerprint-mismatch",
+    "post-transition-old-root-only",
+    "absent-local-trust",
+    "corrupt-local-trust",
+  ]) {
+    assert.equal(ids.has(id), true, `missing policy invalid vector ${id}`);
+  }
+});

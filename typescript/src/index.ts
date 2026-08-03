@@ -30,6 +30,7 @@ export {
   validateDeviceKeyRotationChallengePairV1,
   verifyDeviceLifecycleSignatureV1,
 } from "./device-lifecycle.js";
+export * from "./effective-policy.js";
 export type {
   DeviceLifecycleProofKindV1,
   DeviceLifecycleSignedEnvelopeV1,

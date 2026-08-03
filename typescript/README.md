@@ -1,6 +1,6 @@
 # `@brewmdm/protocol`
 
-TypeScript bindings and the reference implementation for the BrewMDM v0.3.0
+TypeScript bindings and the reference implementation for the BrewMDM v0.4.0
 protocol surface. JSON Schema 2020-12 and the language-neutral rules in the
 [`brewmdm/protocol`](https://github.com/brewmdm/protocol) repository are
 authoritative.
@@ -27,6 +27,10 @@ authentication and lifecycle APIs:
 - `computeDeviceLifecycleKeyFingerprintV1`,
   `validateDeviceKeyRotationChallengePairV1`, and
   `isDeviceLifecycleProofFreshV1`
+- byte-first effective-policy/bootstrap/transition decoders, canonical signed
+  frames, low-S signature verifiers and policy-root fingerprinting
+- pure effective-policy presence/admission evaluators and monotonic
+  retry/rollback/equivocation validation
 
 ```ts
 import {
@@ -82,6 +86,8 @@ The package exports only its root API and these fixed vector subpaths:
 - `@brewmdm/protocol/vectors/device-lifecycle-invalid-v1.json`
 - `@brewmdm/protocol/vectors/device-lifecycle-duplicate-key.raw`
 - `@brewmdm/protocol/vectors/device-lifecycle-unpaired-surrogate.raw`
+- `@brewmdm/protocol/vectors/effective-policy-v1.json`
+- `@brewmdm/protocol/vectors/effective-policy-invalid-v1.json`
 - `@brewmdm/protocol/vectors/invalid-manifest.json`
 - `@brewmdm/protocol/vectors/duplicate-content-key.raw`
 - `@brewmdm/protocol/vectors/unpaired-surrogate.raw`
@@ -95,9 +101,10 @@ invalid JSON and raw exports check strict ingress, P-256 key/signature,
 envelope, duplicate-key, unpaired-surrogate, and field-substitution rejection.
 Consumers must not rely on unexported package paths.
 
-Consumers pin the v0.3.0 package artifact through the full release-commit URL
+Consumers pin the v0.4.0 package artifact through the full release-commit URL
 and lockfile integrity; no package registry version, branch, tag, or release
 asset is dependency authority. The v0.1.0 artifact remains only for
 inventory-only consumers pinned to its historical release commit. The v0.2.0
 line remains available to consumers that need enrollment and authentication
-without lifecycle v1.
+without lifecycle v1; v0.3.0 remains the immutable lifecycle line without
+effective-policy v1.

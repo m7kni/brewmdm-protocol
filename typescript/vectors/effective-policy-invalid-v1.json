@@ -1,0 +1,445 @@
+{
+  "formatVersion": 1,
+  "description": "Literal policy v1 negatives. Cases mutate the valid effective-policy vector only when sourceBundle is named; no implementation may regenerate a positive signature for a mutated value.",
+  "cases": [
+    {
+      "id": "open-open-default",
+      "operation": "evaluate",
+      "payload": "open-open",
+      "input": { "kind": "formula", "identity": "homebrew/core/wget", "isLocalPath": false },
+      "expected": "admitted"
+    },
+    {
+      "id": "allowlist-empty-deny-all",
+      "operation": "evaluate",
+      "payload": "allowlist-empty",
+      "input": { "kind": "formula", "identity": "homebrew/core/wget", "isLocalPath": false },
+      "expected": "denied"
+    },
+    {
+      "id": "required-prohibited-overlap",
+      "operation": "validate-payload",
+      "payload": "required-prohibited-overlap",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "formula-cask-separation",
+      "operation": "evaluate",
+      "payload": "formula-allow-wget",
+      "input": { "kind": "cask", "identity": "homebrew/core/wget", "isLocalPath": false },
+      "expected": "denied"
+    },
+    {
+      "id": "local-path-denied",
+      "operation": "evaluate",
+      "payload": "open-open",
+      "input": { "kind": "formula", "identity": null, "isLocalPath": true },
+      "expected": "denied"
+    },
+    {
+      "id": "dependency-handoff",
+      "operation": "evaluate-resolved-collection",
+      "payload": "formula-allow-wget",
+      "input": [
+        { "kind": "formula", "identity": "homebrew/core/wget", "isLocalPath": false },
+        { "kind": "formula", "identity": "homebrew/core/libidn2", "isLocalPath": false }
+      ],
+      "expected": ["admitted", "denied"]
+    },
+    {
+      "id": "identity-order",
+      "operation": "validate-payload",
+      "payload": "unsorted-allowed",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "identity-duplicate",
+      "operation": "validate-payload",
+      "payload": "duplicate-required",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "required-denied-by-admission",
+      "operation": "validate-payload",
+      "payload": "required-not-allowed",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "wrong-organization",
+      "operation": "substitute-bundle",
+      "field": "organizationId",
+      "value": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "expectedError": "binding-mismatch"
+    },
+    {
+      "id": "wrong-device",
+      "operation": "substitute-bundle",
+      "field": "deviceId",
+      "value": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+      "expectedError": "binding-mismatch"
+    },
+    {
+      "id": "baseline-revision-substitution",
+      "operation": "substitute-bundle",
+      "field": "baselineRevision",
+      "value": 8,
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "effective-revision-substitution",
+      "operation": "substitute-bundle",
+      "field": "effectiveRevision",
+      "value": 12,
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "signing-key-epoch-substitution",
+      "operation": "substitute-bundle",
+      "field": "signingKeyEpoch",
+      "value": 4,
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "issued-at-substitution",
+      "operation": "substitute-bundle",
+      "field": "issuedAt",
+      "value": 1785753601,
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "payload-hash-substitution",
+      "operation": "substitute-bundle",
+      "field": "canonicalPayloadSha256",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "payload-mismatch"
+    },
+    {
+      "id": "payload-length-substitution",
+      "operation": "substitute-bundle",
+      "field": "canonicalPayloadLength",
+      "value": 194,
+      "expectedError": "payload-mismatch"
+    },
+    {
+      "id": "payload-substitution",
+      "operation": "substitute-bundle",
+      "field": "payload.formulae.admission",
+      "value": "allowlist",
+      "expectedError": "payload-mismatch"
+    },
+    {
+      "id": "signature-substitution",
+      "operation": "substitute-bundle",
+      "field": "signatures.0.signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "padded-base64url",
+      "operation": "decode-base64url",
+      "value": "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0=",
+      "expectedError": "invalid-base64url"
+    },
+    {
+      "id": "der-signature",
+      "operation": "validate-signature",
+      "value": "MAYCAQECAQE",
+      "expectedError": "invalid-signature"
+    },
+    {
+      "id": "high-s-signature",
+      "operation": "validate-signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF_____gAAAAH__________3nN9VtOLz0J53OVhfjGSqQ",
+      "expectedError": "invalid-signature"
+    },
+    {
+      "id": "compressed-sec1-key",
+      "operation": "validate-public-key",
+      "value": "A1ZAT9TlAGdaXki3RPVKk2jqoMnKUO7cVyDc_ju0lGks",
+      "expectedError": "invalid-public-key"
+    },
+    {
+      "id": "off-curve-sec1-key",
+      "operation": "validate-public-key",
+      "value": "BFZAT9TlAGdaXki3RPVKk2jqoMnKUO7cVyDc_ju0lGksVpyNh1XoJDo6BSQVNXZs8ZmpbgcSS1_wfqHKMAhmQoo",
+      "expectedError": "invalid-public-key"
+    },
+    {
+      "id": "truncated-frame",
+      "operation": "parse-signed-bytes",
+      "source": "bundle",
+      "dropBytes": 1,
+      "expectedError": "invalid-frame"
+    },
+    {
+      "id": "trailing-frame-byte",
+      "operation": "parse-signed-bytes",
+      "source": "bundle",
+      "appendHex": "00",
+      "expectedError": "invalid-frame"
+    },
+    {
+      "id": "duplicate-signature-epoch",
+      "operation": "mutate-signatures",
+      "mutation": "duplicate-epoch",
+      "expectedError": "invalid-signatures"
+    },
+    {
+      "id": "unsorted-signatures",
+      "operation": "mutate-signatures",
+      "mutation": "descending-epochs",
+      "expectedError": "invalid-signatures"
+    },
+    {
+      "id": "missing-current-signer",
+      "operation": "mutate-signatures",
+      "mutation": "remove-current-epoch",
+      "expectedError": "invalid-signatures"
+    },
+    {
+      "id": "raw-duplicate-key",
+      "operation": "decode-effective-policy-raw",
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v1\",\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v1\"}"
+      },
+      "expectedError": "duplicate-key"
+    },
+    {
+      "id": "raw-bom",
+      "operation": "decode-effective-policy-raw",
+      "source": { "kind": "hex-bytes", "hex": "efbbbf7b7d" },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-invalid-utf8",
+      "operation": "decode-effective-policy-raw",
+      "source": { "kind": "hex-bytes", "hex": "7b2278223a22c328227d" },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-unpaired-surrogate",
+      "operation": "decode-effective-policy-raw",
+      "source": { "kind": "literal-utf8", "text": "{\"x\":\"\\ud800\"}" },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-depth-over-limit",
+      "operation": "decode-effective-policy-raw",
+      "source": { "kind": "nested-arrays", "depth": 9 },
+      "expectedError": "limit-exceeded"
+    },
+    {
+      "id": "raw-nodes-over-limit",
+      "operation": "decode-effective-policy-raw",
+      "source": { "kind": "flat-null-array", "scalarNodes": 4096 },
+      "expectedError": "limit-exceeded"
+    },
+    {
+      "id": "raw-over-1mib",
+      "operation": "decode-effective-policy-raw",
+      "source": { "kind": "generated-spaces", "encodedBytes": 1048577 },
+      "expectedError": "limit-exceeded"
+    },
+    {
+      "id": "bootstrap-context-substitution",
+      "operation": "validate-bootstrap-context",
+      "field": "deviceAuthorityVersion",
+      "value": 10,
+      "expectedError": "binding-mismatch"
+    },
+    {
+      "id": "bootstrap-explicit-default-port",
+      "operation": "decode-bootstrap-raw",
+      "field": "canonicalOrigin",
+      "value": "https://control.brewmdm.example:443",
+      "expectedError": "invalid-transport"
+    },
+    {
+      "id": "bootstrap-root-fingerprint-substitution",
+      "operation": "substitute-bootstrap",
+      "field": "policyRootFingerprint",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "invalid-transport"
+    },
+    {
+      "id": "transition-current-key-substitution",
+      "operation": "substitute-transition",
+      "field": "currentKeyFingerprint",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "binding-mismatch"
+    },
+    {
+      "id": "transition-next-key-substitution",
+      "operation": "substitute-transition",
+      "field": "nextPolicyRootPublicKey",
+      "value": "BAxmGUp99lQHETZ5O49D8rpBacfO2Xahvbu8uAHmOZhIUSgo_BWABiePBwZXWMyYQI0zsiUNdYdgKxO34xR_sTA",
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "transition-next-fingerprint-substitution",
+      "operation": "substitute-transition",
+      "field": "nextKeyFingerprint",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "invalid-transition"
+    },
+    {
+      "id": "transition-successor-equals-current-root",
+      "operation": "substitute-transition",
+      "field": "nextPolicyRootPublicKey",
+      "value": "BFZAT9TlAGdaXki3RPVKk2jqoMnKUO7cVyDc_ju0lGksVpyNh1XoJDo6BSQVNXZs8ZmpbgcSS1_wfqHKMAhmQok",
+      "pairedField": "nextKeyFingerprint",
+      "pairedValue": "WKL9LGmV-FjaC9p6iBfYraFsIUFVMyfWyF7cteK0FZ4",
+      "expectedError": "invalid-transition"
+    },
+    {
+      "id": "transition-epoch-substitution",
+      "operation": "substitute-transition",
+      "field": "nextKeyEpoch",
+      "value": 5,
+      "expectedError": "invalid-transition"
+    },
+    {
+      "id": "transition-proof-failure",
+      "operation": "substitute-transition",
+      "field": "newKeyProof",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "lower-epoch",
+      "operation": "compare-local-state",
+      "candidate": { "signingKeyEpoch": 2, "baselineRevision": 7, "effectiveRevision": 11 },
+      "expectedError": "rollback"
+    },
+    {
+      "id": "lower-revision",
+      "operation": "compare-local-state",
+      "candidate": { "signingKeyEpoch": 3, "baselineRevision": 6, "effectiveRevision": 10 },
+      "expectedError": "rollback"
+    },
+    {
+      "id": "lower-baseline-only",
+      "operation": "compare-local-state",
+      "candidate": { "signingKeyEpoch": 3, "baselineRevision": 6, "effectiveRevision": 11 },
+      "expectedError": "rollback"
+    },
+    {
+      "id": "lower-effective-only",
+      "operation": "compare-local-state",
+      "candidate": { "signingKeyEpoch": 3, "baselineRevision": 7, "effectiveRevision": 10 },
+      "expectedError": "rollback"
+    },
+    {
+      "id": "same-revision-equivocation",
+      "operation": "compare-local-state",
+      "candidate": {
+        "signingKeyEpoch": 3,
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "authenticatedDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      },
+      "expectedError": "equivocation"
+    },
+    {
+      "id": "exact-retry",
+      "operation": "compare-local-state",
+      "candidate": {
+        "signingKeyEpoch": 3,
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "authenticatedDigest": "same-as-valid"
+      },
+      "expected": "idempotent"
+    },
+    {
+      "id": "pinned-root-fingerprint-mismatch",
+      "operation": "validate-pinned-trust",
+      "trustContext": "pinnedTrust",
+      "field": "policyRootFingerprint",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "expectedError": "trust-unavailable"
+    },
+    {
+      "id": "post-transition-old-root-only",
+      "operation": "verify-effective-policy",
+      "trustContext": "postTransitionTrust",
+      "sourceBundle": "bundle",
+      "expectedError": "signature-invalid"
+    },
+    {
+      "id": "absent-local-trust",
+      "operation": "validate-local-trust",
+      "source": "absent",
+      "expectedError": "trust-unavailable"
+    },
+    {
+      "id": "corrupt-local-trust",
+      "operation": "validate-local-trust",
+      "source": "corrupt",
+      "expectedError": "trust-unavailable"
+    }
+  ],
+  "payloads": {
+    "open-open": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+    },
+    "allowlist-empty": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": { "admission": "allowlist", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+    },
+    "formula-allow-wget": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": {
+        "admission": "allowlist",
+        "allowed": ["homebrew/core/wget"],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": { "admission": "allowlist", "allowed": [], "required": [], "prohibited": [] }
+    },
+    "required-prohibited-overlap": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": ["homebrew/core/wget"],
+        "prohibited": ["homebrew/core/wget"]
+      },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+    },
+    "unsorted-allowed": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": {
+        "admission": "allowlist",
+        "allowed": ["homebrew/core/wget", "homebrew/core/libidn2"],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+    },
+    "duplicate-required": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": ["homebrew/core/wget", "homebrew/core/wget"],
+        "prohibited": []
+      },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+    },
+    "required-not-allowed": {
+      "schemaRevision": "brewmdm.effective-policy/v1",
+      "formulae": {
+        "admission": "allowlist",
+        "allowed": ["homebrew/core/libidn2"],
+        "required": ["homebrew/core/wget"],
+        "prohibited": []
+      },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+    }
+  }
+}

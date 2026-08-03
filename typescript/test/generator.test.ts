@@ -65,6 +65,8 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
         "vectors/device-lifecycle-unpaired-surrogate.raw",
       ],
+      ["vectors/valid/effective-policy-v1.json", "vectors/effective-policy-v1.json"],
+      ["vectors/invalid/effective-policy-v1.json", "vectors/effective-policy-invalid-v1.json"],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
     ] as const) {
@@ -86,6 +88,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-lifecycle-invalid-v1.json",
       "./vectors/device-lifecycle-duplicate-key.raw",
       "./vectors/device-lifecycle-unpaired-surrogate.raw",
+      "./vectors/effective-policy-v1.json",
+      "./vectors/effective-policy-invalid-v1.json",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);
