@@ -15,13 +15,14 @@ of any BrewMDM control plane or endpoint.
 These rules apply to `0.x` releases. A pre-1.0 version is not permission for a
 silent breaking change.
 
-Each schema ID is immutable. The v0.2.0 v1 IDs are:
+Each schema ID is immutable. The released v1 IDs through v0.3.0 are:
 
 - `urn:brewmdm:protocol:homebrew-inventory-content:v1`
 - `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`
 - `urn:brewmdm:protocol:homebrew-inventory-snapshot:v1`
 - `urn:brewmdm:protocol:device-enrollment:v1`
 - `urn:brewmdm:protocol:device-authentication:v1`
+- `urn:brewmdm:protocol:device-lifecycle:v1`
 
 A changed wire or canonicalization contract receives a new schema ID. Existing
 IDs must never be reassigned to revised semantics. The inventory hash revision
@@ -61,7 +62,7 @@ duplicate member names after escape decoding, unknown fields, invalid transport
 values, and non-registered proof tuples. An API accepting an already-parsed
 value is not a conforming raw-wire decoder.
 
-For the v0.2.0 release line, BrewMDM consumers pin the protocol by the full Git
+For the v0.3.0 release line, BrewMDM consumers pin the protocol by the full Git
 commit object ID. A tag or release is discovery metadata, not dependency
 authority. Compatibility claims cover the checked-in schemas, limits, vectors,
 canonicalization rules, generated TypeScript and Swift conformance APIs, and
@@ -70,3 +71,9 @@ package exports at that immutable object.
 The v0.1.0 inventory-only line remains compatible for consumers which pin its
 exact historical commit and artifact. It does not gain the v0.2.0 device
 enrollment or authentication surface by implication.
+
+The v0.2.0 line remains immutable for enrollment and authentication consumers.
+It does not gain v0.3.0 lifecycle messages, proof registrations or exports by
+implication. Lifecycle v1 compatibility is defined by
+[`device-lifecycle-v1.md`](device-lifecycle-v1.md); tenant authority, replay,
+storage and key custody remain implementation responsibilities.

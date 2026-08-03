@@ -3,9 +3,9 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-const ARCHIVE_ROOT = "brewmdm-protocol-v0.2.0";
+const ARCHIVE_ROOT = "brewmdm-protocol-v0.3.0";
 export const RELEASE_ARCHIVE_NAME = `${ARCHIVE_ROOT}.tar.gz`;
-export const PACKAGE_ARCHIVE_NAME = "brewmdm-protocol-0.2.0.tgz";
+export const PACKAGE_ARCHIVE_NAME = "brewmdm-protocol-0.3.0.tgz";
 const BLOCK_SIZE = 512;
 const ROOT_RELEASE_FILES = [
   "README.md",

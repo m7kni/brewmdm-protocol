@@ -1,16 +1,16 @@
 # BrewMDM Protocol
 
 This repository is the language-neutral source for independently consumable
-BrewMDM wire contracts. Version 0.2.0 retains the normalized Homebrew inventory
-protocol introduced in v0.1 and adds the frozen v1 device-enrollment and
-device-authentication surface shared by the AGPL control plane and the future
-Apache-2.0 macOS agent.
+BrewMDM wire contracts. Version 0.3.0 retains the normalized Homebrew inventory
+and v1 device enrollment/authentication contracts, and adds the frozen v1
+device lifecycle surface shared by the AGPL control plane and the Apache-2.0
+macOS agent.
 
 The authoritative source is JSON Schema 2020-12 under `schema/`. TypeScript and
 Swift bindings are generated deterministically and checked against the same
 fixed vectors. Neither implementation defines the wire format.
 
-## Version 0.2.0 surface
+## Version 0.3.0 surface
 
 - Homebrew inventory v1: `urn:brewmdm:protocol:homebrew-inventory-content:v1`,
   `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`, and
@@ -19,6 +19,8 @@ fixed vectors. Neither implementation defines the wire format.
   `urn:brewmdm:protocol:device-enrollment:v1`.
 - P-256 device authentication v1:
   `urn:brewmdm:protocol:device-authentication:v1` and its fixed ingress limits.
+- P-256 device key rotation, owner-approved re-enrollment and immutable public
+  lifecycle receipts: `urn:brewmdm:protocol:device-lifecycle:v1`.
 - Canonical JSON for the number-free inventory schema subset, SHA-256 content
   digests encoded as unpadded base64url, byte-oriented ingress limits, and
   duplicate-member rejection.
@@ -58,6 +60,9 @@ Application authority does not live here. Tenant, membership, session,
 recovery, WebAuthn, persistence, policy, operation, approval, and deployment
 semantics remain in their implementation repositories. The protocol specifies
 wire shapes and proof construction, not authorization or replay-storage policy.
+The lifecycle proof framing, exact registrations, closed messages and public
+receipt shapes are documented in
+[`docs/device-lifecycle-v1.md`](docs/device-lifecycle-v1.md).
 
 ## Development
 
@@ -86,7 +91,7 @@ discovery metadata, not dependency authority. See
 [`docs/releases.md`](docs/releases.md).
 
 TypeScript consumers install the committed
-`artifacts/brewmdm-protocol-0.2.0.tgz` through a
+`artifacts/brewmdm-protocol-0.3.0.tgz` through a
 `raw.githubusercontent.com/brewmdm/protocol/<full-commit>/...` URL. The
 package's root export provides inventory and strict device transport/
 authentication APIs; its fixed vector subpaths are listed in
@@ -94,8 +99,8 @@ authentication APIs; its fixed vector subpaths are listed in
 repository URL with an exact revision and the `BrewMDMProtocol` product. Neither
 lane uses a floating branch or tag.
 
-The v0.1.0 artifact and release line remain historical compatibility evidence
-for inventory-only consumers; new consumers should use the v0.2.0 release line.
+The v0.1.0 and v0.2.0 release lines remain historical compatibility evidence;
+new consumers should use v0.3.0.
 
 ## Licence
 

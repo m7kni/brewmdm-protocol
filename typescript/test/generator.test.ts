@@ -55,6 +55,16 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/device-enrollment-unpaired-surrogate.raw",
         "vectors/device-enrollment-unpaired-surrogate.raw",
       ],
+      ["vectors/valid/device-lifecycle-v1.json", "vectors/device-lifecycle-v1.json"],
+      ["vectors/invalid/device-lifecycle-v1.json", "vectors/device-lifecycle-invalid-v1.json"],
+      [
+        "vectors/invalid/device-lifecycle-duplicate-key.raw",
+        "vectors/device-lifecycle-duplicate-key.raw",
+      ],
+      [
+        "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
+        "vectors/device-lifecycle-unpaired-surrogate.raw",
+      ],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
     ] as const) {
@@ -72,6 +82,10 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-authentication-invalid-v1.json",
       "./vectors/device-auth-duplicate-key.raw",
       "./vectors/device-enrollment-unpaired-surrogate.raw",
+      "./vectors/device-lifecycle-v1.json",
+      "./vectors/device-lifecycle-invalid-v1.json",
+      "./vectors/device-lifecycle-duplicate-key.raw",
+      "./vectors/device-lifecycle-unpaired-surrogate.raw",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

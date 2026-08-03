@@ -24,7 +24,7 @@ test("requires the Apache NOTICE in the published package", () => {
 test("requires the exact package identity and public vector exports", () => {
   const manifest = {
     name: "@brewmdm/protocol",
-    version: "0.2.0",
+    version: "0.3.0",
     license: "Apache-2.0",
     type: "module",
     sideEffects: false,
@@ -38,6 +38,12 @@ test("requires the exact package identity and public vector exports", () => {
       "./vectors/device-auth-duplicate-key.raw": "./vectors/device-auth-duplicate-key.raw",
       "./vectors/device-enrollment-unpaired-surrogate.raw":
         "./vectors/device-enrollment-unpaired-surrogate.raw",
+      "./vectors/device-lifecycle-v1.json": "./vectors/device-lifecycle-v1.json",
+      "./vectors/device-lifecycle-invalid-v1.json": "./vectors/device-lifecycle-invalid-v1.json",
+      "./vectors/device-lifecycle-duplicate-key.raw":
+        "./vectors/device-lifecycle-duplicate-key.raw",
+      "./vectors/device-lifecycle-unpaired-surrogate.raw":
+        "./vectors/device-lifecycle-unpaired-surrogate.raw",
       "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
     },

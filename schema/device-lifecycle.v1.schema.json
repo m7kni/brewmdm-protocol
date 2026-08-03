@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-lifecycle:v1",
+  "title": "BrewMDM device lifecycle v1 messages",
+  "oneOf": [
+    { "$ref": "#/$defs/rotationInitiation" },
+    { "$ref": "#/$defs/rotationChallenges" },
+    { "$ref": "#/$defs/rotationCompletion" },
+    { "$ref": "#/$defs/rotationResult" },
+    { "$ref": "#/$defs/reEnrollmentInitiation" },
+    { "$ref": "#/$defs/reEnrollmentClaimCreated" },
+    { "$ref": "#/$defs/reEnrollmentPossession" },
+    { "$ref": "#/$defs/reEnrollmentChallenge" },
+    { "$ref": "#/$defs/reEnrollmentCompletion" },
+    { "$ref": "#/$defs/reEnrollmentResult" },
+    { "$ref": "#/$defs/revocationResult" }
+  ],
+  "$defs": {
+    "protocolVersion": { "const": 1 },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "zeroUuid": { "const": "00000000-0000-0000-0000-000000000000" },
+    "unixSeconds": { "type": "integer", "minimum": 0, "maximum": 253402300799 },
+    "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "canonicalBase64url32": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "p256PublicKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]{87}$" },
+    "p1363Signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "proofKind": {
+      "enum": [
+        "device-key-rotation-authorize",
+        "device-key-rotation-possession",
+        "device-re-enrollment-possession",
+        "device-re-enrollment-completion"
+      ]
+    },
+    "proofChallenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "operationId",
+        "deviceId",
+        "currentKeyId",
+        "newKeyId",
+        "expectedAuthorityVersion",
+        "expectedGeneration",
+        "proposedKeyFingerprint",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "expiresAt",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": { "const": "proof-challenge" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proofKind": { "$ref": "#/$defs/proofKind" },
+        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "operationId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "currentKeyId": { "$ref": "#/$defs/uuid" },
+        "newKeyId": { "$ref": "#/$defs/uuid" },
+        "expectedAuthorityVersion": { "$ref": "#/$defs/safeInteger" },
+        "expectedGeneration": { "$ref": "#/$defs/safeInteger" },
+        "proposedKeyFingerprint": { "$ref": "#/$defs/canonicalBase64url32" },
+        "method": { "const": "POST" },
+        "registeredRoute": {
+          "enum": ["/agent/v1/device-key-rotation/complete", "/agent/v1/re-enrollment/complete"]
+        },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "proofKind": {
+                "enum": ["device-key-rotation-authorize", "device-key-rotation-possession"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "registeredRoute": { "const": "/agent/v1/device-key-rotation/complete" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "proofKind": {
+                "enum": ["device-re-enrollment-possession", "device-re-enrollment-completion"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "registeredRoute": { "const": "/agent/v1/re-enrollment/complete" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "proofKind": { "const": "device-re-enrollment-possession" }
+            }
+          },
+          "then": {
+            "properties": {
+              "deviceId": { "$ref": "#/$defs/zeroUuid" },
+              "currentKeyId": { "$ref": "#/$defs/zeroUuid" },
+              "expectedAuthorityVersion": { "const": 0 },
+              "expectedGeneration": { "const": 0 }
+            }
+          }
+        }
+      ]
+    },
+    "authorizeSubmission": {
+      "$ref": "#/$defs/proofSubmission",
+      "type": "object",
+      "properties": { "proofKind": { "const": "device-key-rotation-authorize" } }
+    },
+    "rotationPossessionSubmission": {
+      "$ref": "#/$defs/proofSubmission",
+      "type": "object",
+      "properties": { "proofKind": { "const": "device-key-rotation-possession" } }
+    },
+    "proofSubmission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proofKind", "challengeId", "signature"],
+      "properties": {
+        "proofKind": { "$ref": "#/$defs/proofKind" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "signature": { "$ref": "#/$defs/p1363Signature" }
+      }
+    },
+    "session": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "authorizationScheme",
+        "sessionToken",
+        "issuedAt",
+        "idleExpiresAt",
+        "expiresAt"
+      ],
+      "properties": {
+        "messageType": { "const": "device-session" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "authorizationScheme": { "const": "Bearer" },
+        "sessionToken": { "$ref": "#/$defs/canonicalBase64url32" },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "idleExpiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" }
+      }
+    },
+    "activeReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "deviceId",
+        "oldKeyId",
+        "newKeyId",
+        "generation",
+        "authorityVersion",
+        "committedAt",
+        "publicState"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "oldKeyId": { "$ref": "#/$defs/uuid" },
+        "newKeyId": { "$ref": "#/$defs/uuid" },
+        "generation": { "$ref": "#/$defs/safeInteger" },
+        "authorityVersion": { "$ref": "#/$defs/safeInteger" },
+        "committedAt": { "$ref": "#/$defs/unixSeconds" },
+        "publicState": { "const": "active" }
+      }
+    },
+    "revocationReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "deviceId",
+        "oldKeyId",
+        "generation",
+        "authorityVersion",
+        "committedAt",
+        "publicState"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "oldKeyId": { "$ref": "#/$defs/uuid" },
+        "generation": { "$ref": "#/$defs/safeInteger" },
+        "authorityVersion": { "$ref": "#/$defs/safeInteger" },
+        "committedAt": { "$ref": "#/$defs/unixSeconds" },
+        "publicState": { "const": "revoked" }
+      }
+    },
+    "rotationInitiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "proposedPublicKey"],
+      "properties": {
+        "messageType": { "const": "device-key-rotation-initiation" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proposedPublicKey": { "$ref": "#/$defs/p256PublicKey" }
+      }
+    },
+    "rotationChallenges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "authorizeProof", "possessionProof"],
+      "properties": {
+        "messageType": { "const": "device-key-rotation-challenges" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "authorizeProof": {
+          "allOf": [
+            { "$ref": "#/$defs/proofChallenge" },
+            {
+              "type": "object",
+              "properties": { "proofKind": { "const": "device-key-rotation-authorize" } }
+            }
+          ]
+        },
+        "possessionProof": {
+          "allOf": [
+            { "$ref": "#/$defs/proofChallenge" },
+            {
+              "type": "object",
+              "properties": { "proofKind": { "const": "device-key-rotation-possession" } }
+            }
+          ]
+        }
+      }
+    },
+    "rotationCompletion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "authorizeProof", "possessionProof"],
+      "properties": {
+        "messageType": { "const": "device-key-rotation-completion" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "authorizeProof": { "$ref": "#/$defs/authorizeSubmission" },
+        "possessionProof": { "$ref": "#/$defs/rotationPossessionSubmission" }
+      }
+    },
+    "rotationResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messageType", "protocolVersion", "credentialState", "receipt", "session"],
+          "properties": {
+            "messageType": { "const": "device-key-rotation-result" },
+            "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+            "credentialState": { "const": "issued" },
+            "receipt": { "$ref": "#/$defs/activeReceipt" },
+            "session": { "$ref": "#/$defs/session" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messageType", "protocolVersion", "credentialState", "receipt"],
+          "properties": {
+            "messageType": { "const": "device-key-rotation-result" },
+            "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+            "credentialState": { "const": "not-reissued" },
+            "receipt": { "$ref": "#/$defs/activeReceipt" }
+          }
+        }
+      ]
+    },
+    "reEnrollmentInitiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "proposedPublicKey"],
+      "properties": {
+        "messageType": { "const": "device-re-enrollment-initiation" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proposedPublicKey": { "$ref": "#/$defs/p256PublicKey" }
+      }
+    },
+    "reEnrollmentClaimCreated": {
+      "type": "object",
+      "$comment": "expiresAt MUST equal possessionProof.issuedAt plus 600 seconds; codecs enforce this cross-field semantic constraint.",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "claimId",
+        "locatorCode",
+        "verificationUri",
+        "expiresAt",
+        "possessionProof"
+      ],
+      "properties": {
+        "messageType": { "const": "device-re-enrollment-claim-created" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "claimId": { "$ref": "#/$defs/uuid" },
+        "locatorCode": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{8}$" },
+        "verificationUri": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 2048,
+          "pattern": "^https://[^\\u0000-\\u0020\\u007f-\\u009f]+$"
+        },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "possessionProof": {
+          "allOf": [
+            { "$ref": "#/$defs/proofChallenge" },
+            {
+              "type": "object",
+              "properties": { "proofKind": { "const": "device-re-enrollment-possession" } }
+            }
+          ]
+        }
+      }
+    },
+    "reEnrollmentPossession": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "proofKind", "challengeId", "signature"],
+      "properties": {
+        "messageType": { "const": "device-re-enrollment-possession" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proofKind": { "const": "device-re-enrollment-possession" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "signature": { "$ref": "#/$defs/p1363Signature" }
+      }
+    },
+    "reEnrollmentChallenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "completionProof"],
+      "properties": {
+        "messageType": { "const": "device-re-enrollment-challenge" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "completionProof": {
+          "allOf": [
+            { "$ref": "#/$defs/proofChallenge" },
+            {
+              "type": "object",
+              "properties": { "proofKind": { "const": "device-re-enrollment-completion" } }
+            }
+          ]
+        }
+      }
+    },
+    "reEnrollmentCompletion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "proofKind", "challengeId", "signature"],
+      "properties": {
+        "messageType": { "const": "device-re-enrollment-completion" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proofKind": { "const": "device-re-enrollment-completion" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "signature": { "$ref": "#/$defs/p1363Signature" }
+      }
+    },
+    "reEnrollmentResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messageType", "protocolVersion", "credentialState", "receipt", "session"],
+          "properties": {
+            "messageType": { "const": "device-re-enrollment-result" },
+            "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+            "credentialState": { "const": "issued" },
+            "receipt": { "$ref": "#/$defs/activeReceipt" },
+            "session": { "$ref": "#/$defs/session" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["messageType", "protocolVersion", "credentialState", "receipt"],
+          "properties": {
+            "messageType": { "const": "device-re-enrollment-result" },
+            "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+            "credentialState": { "const": "not-reissued" },
+            "receipt": { "$ref": "#/$defs/activeReceipt" }
+          }
+        }
+      ]
+    },
+    "revocationResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "receipt"],
+      "properties": {
+        "messageType": { "const": "device-revocation-result" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "receipt": { "$ref": "#/$defs/revocationReceipt" }
+      }
+    }
+  }
+}

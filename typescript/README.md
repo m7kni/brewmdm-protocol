@@ -1,13 +1,13 @@
 # `@brewmdm/protocol`
 
-TypeScript bindings and the reference implementation for the BrewMDM v0.2.0
+TypeScript bindings and the reference implementation for the BrewMDM v0.3.0
 protocol surface. JSON Schema 2020-12 and the language-neutral rules in the
 [`brewmdm/protocol`](https://github.com/brewmdm/protocol) repository are
 authoritative.
 
 The root export includes the v0.1 Homebrew inventory decoders, parsers,
-canonicalization, snapshot, hash, and verification helpers, plus the v0.2
-device-authentication API:
+canonicalization, snapshot, hash, and verification helpers, plus the device
+authentication and lifecycle APIs:
 
 - `buildDeviceAuthenticationSignedBytesV1` and
   `parseDeviceAuthenticationSignedBytesV1`
@@ -19,6 +19,14 @@ device-authentication API:
   public-key and low-S P1363-signature validation, freshness validation, and
   `verifyDeviceAuthenticationSignatureV1`
 - `DeviceAuthenticationProtocolError`
+- `buildDeviceLifecycleSignedBytesV1`,
+  `parseDeviceLifecycleSignedBytesV1`, and
+  `verifyDeviceLifecycleSignatureV1`
+- `decodeDeviceKeyRotationTransportV1` and
+  `decodeDeviceReEnrollmentTransportV1`
+- `computeDeviceLifecycleKeyFingerprintV1`,
+  `validateDeviceKeyRotationChallengePairV1`, and
+  `isDeviceLifecycleProofFreshV1`
 
 ```ts
 import {
@@ -70,6 +78,10 @@ The package exports only its root API and these fixed vector subpaths:
 - `@brewmdm/protocol/vectors/device-authentication-invalid-v1.json`
 - `@brewmdm/protocol/vectors/device-auth-duplicate-key.raw`
 - `@brewmdm/protocol/vectors/device-enrollment-unpaired-surrogate.raw`
+- `@brewmdm/protocol/vectors/device-lifecycle-v1.json`
+- `@brewmdm/protocol/vectors/device-lifecycle-invalid-v1.json`
+- `@brewmdm/protocol/vectors/device-lifecycle-duplicate-key.raw`
+- `@brewmdm/protocol/vectors/device-lifecycle-unpaired-surrogate.raw`
 - `@brewmdm/protocol/vectors/invalid-manifest.json`
 - `@brewmdm/protocol/vectors/duplicate-content-key.raw`
 - `@brewmdm/protocol/vectors/unpaired-surrogate.raw`
@@ -83,7 +95,9 @@ invalid JSON and raw exports check strict ingress, P-256 key/signature,
 envelope, duplicate-key, unpaired-surrogate, and field-substitution rejection.
 Consumers must not rely on unexported package paths.
 
-Consumers pin the v0.2.0 package artifact through the full release-commit URL
+Consumers pin the v0.3.0 package artifact through the full release-commit URL
 and lockfile integrity; no package registry version, branch, tag, or release
 asset is dependency authority. The v0.1.0 artifact remains only for
-inventory-only consumers pinned to its historical release commit.
+inventory-only consumers pinned to its historical release commit. The v0.2.0
+line remains available to consumers that need enrollment and authentication
+without lifecycle v1.

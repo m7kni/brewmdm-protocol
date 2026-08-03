@@ -18,6 +18,22 @@ export type {
   DeviceAuthenticationSignedEnvelopeV1,
   DeviceEnrollmentTransportV1,
 } from "./device-authentication.js";
+export {
+  buildDeviceLifecycleSignedBytesV1,
+  computeDeviceLifecycleKeyFingerprintV1,
+  decodeDeviceKeyRotationTransportV1,
+  decodeDeviceReEnrollmentTransportV1,
+  deviceLifecycleDomainV1,
+  DeviceLifecycleProtocolError,
+  isDeviceLifecycleProofFreshV1,
+  parseDeviceLifecycleSignedBytesV1,
+  validateDeviceKeyRotationChallengePairV1,
+  verifyDeviceLifecycleSignatureV1,
+} from "./device-lifecycle.js";
+export type {
+  DeviceLifecycleProofKindV1,
+  DeviceLifecycleSignedEnvelopeV1,
+} from "./device-lifecycle.js";
 export type {
   HomebrewInventoryProtocolErrorCategory,
   HomebrewInventoryProtocolLimit,

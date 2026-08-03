@@ -75,9 +75,12 @@ try {
       `
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
         import deviceAuthentication from "@brewmdm/protocol/vectors/device-authentication-v1.json" with { type: "json" };
+        import deviceLifecycle from "@brewmdm/protocol/vectors/device-lifecycle-v1.json" with { type: "json" };
         import {
           buildDeviceAuthenticationSignedBytesV1,
+          buildDeviceLifecycleSignedBytesV1,
           canonicalizeHomebrewInventoryContentV1,
+          computeDeviceLifecycleKeyFingerprintV1,
           decodeDeviceAuthenticationTransportV1,
           hashHomebrewInventoryContentV1,
           parseDeviceAuthenticationSignedBytesV1,
@@ -85,6 +88,7 @@ try {
           validateP1363SignatureV1,
           validateP256PublicKeyV1,
           verifyDeviceAuthenticationSignatureV1,
+          verifyDeviceLifecycleSignatureV1,
         } from "@brewmdm/protocol";
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
@@ -123,6 +127,21 @@ try {
         decodeDeviceAuthenticationTransportV1(
           new TextEncoder().encode(JSON.stringify(authenticationMessage)),
         );
+        if (computeDeviceLifecycleKeyFingerprintV1(deviceLifecycle.proposedPublicKey) !== deviceLifecycle.proposedKeyFingerprint) {
+          throw new Error("installed package derives a different lifecycle key fingerprint");
+        }
+        for (const testCase of deviceLifecycle.envelopes) {
+          const signedBytes = buildDeviceLifecycleSignedBytesV1(testCase.envelope);
+          if (Buffer.from(signedBytes).toString("hex") !== testCase.signedBytesHex) {
+            throw new Error("installed package differs from lifecycle vector " + testCase.id);
+          }
+          const publicKey = testCase.envelope.proofKind === "device-key-rotation-authorize"
+            ? deviceLifecycle.currentPublicKey
+            : deviceLifecycle.proposedPublicKey;
+          if (!verifyDeviceLifecycleSignatureV1(publicKey, testCase.signature, testCase.envelope)) {
+            throw new Error("installed package cannot verify lifecycle vector " + testCase.id);
+          }
+        }
       `,
     ],
     { cwd: consumerDirectory, stdio: "inherit" },

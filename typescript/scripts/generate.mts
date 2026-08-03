@@ -27,6 +27,16 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/invalid/device-enrollment-unpaired-surrogate.raw",
   ),
+  deviceLifecycle: resolve(repositoryRoot, "vectors/valid/device-lifecycle-v1.json"),
+  deviceLifecycleInvalid: resolve(repositoryRoot, "vectors/invalid/device-lifecycle-v1.json"),
+  deviceLifecycleDuplicate: resolve(
+    repositoryRoot,
+    "vectors/invalid/device-lifecycle-duplicate-key.raw",
+  ),
+  deviceLifecycleSurrogate: resolve(
+    repositoryRoot,
+    "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
+  ),
   duplicate: resolve(repositoryRoot, "vectors/invalid/duplicate-content-key.raw"),
   surrogate: resolve(repositoryRoot, "vectors/invalid/unpaired-surrogate.raw"),
 } as const;
@@ -43,6 +53,13 @@ const vectorOutputs = {
   deviceEnrollmentSurrogate: resolve(
     typescriptRoot,
     "vectors/device-enrollment-unpaired-surrogate.raw",
+  ),
+  deviceLifecycle: resolve(typescriptRoot, "vectors/device-lifecycle-v1.json"),
+  deviceLifecycleInvalid: resolve(typescriptRoot, "vectors/device-lifecycle-invalid-v1.json"),
+  deviceLifecycleDuplicate: resolve(typescriptRoot, "vectors/device-lifecycle-duplicate-key.raw"),
+  deviceLifecycleSurrogate: resolve(
+    typescriptRoot,
+    "vectors/device-lifecycle-unpaired-surrogate.raw",
   ),
   duplicate: resolve(typescriptRoot, "vectors/duplicate-content-key.raw"),
   surrogate: resolve(typescriptRoot, "vectors/unpaired-surrogate.raw"),
@@ -236,6 +253,10 @@ const vectorCopies = {
     sourcePaths.deviceAuthenticationDuplicate,
   ),
   [vectorOutputs.deviceEnrollmentSurrogate]: readFileSync(sourcePaths.deviceEnrollmentSurrogate),
+  [vectorOutputs.deviceLifecycle]: readFileSync(sourcePaths.deviceLifecycle),
+  [vectorOutputs.deviceLifecycleInvalid]: readFileSync(sourcePaths.deviceLifecycleInvalid),
+  [vectorOutputs.deviceLifecycleDuplicate]: readFileSync(sourcePaths.deviceLifecycleDuplicate),
+  [vectorOutputs.deviceLifecycleSurrogate]: readFileSync(sourcePaths.deviceLifecycleSurrogate),
   [vectorOutputs.duplicate]: readFileSync(sourcePaths.duplicate),
   [vectorOutputs.surrogate]: readFileSync(sourcePaths.surrogate),
 };

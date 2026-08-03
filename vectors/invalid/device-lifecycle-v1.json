@@ -1,0 +1,160 @@
+{
+  "formatVersion": 1,
+  "description": "Literal lifecycle framing, cryptographic, substitution, and strict-ingress negatives.",
+  "cases": [
+    {
+      "id": "padded-base64url",
+      "operation": "decode-base64url",
+      "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "expectedByteCount": 32
+    },
+    {
+      "id": "compressed-sec1-key",
+      "operation": "validate-public-key",
+      "value": "A3zyexiNA09-ilI4AwS1GsPAiWnid_IbNaYLSPxHZpl4"
+    },
+    {
+      "id": "off-curve-sec1-key",
+      "operation": "validate-public-key",
+      "value": "BHzyexiNA09-ilI4AwS1GsPAiWnid_IbNaYLSPxHZpl4B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9A"
+    },
+    { "id": "der-signature", "operation": "validate-signature", "value": "MAYCAQECAQE" },
+    {
+      "id": "high-s-signature",
+      "operation": "validate-signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF_____gAAAAH__________3nN9VtOLz0J53OVhfjGSqQ"
+    },
+    {
+      "id": "truncated-frame",
+      "operation": "parse-signed-bytes",
+      "sourceEnvelope": "rotation-authorize",
+      "dropBytes": 1
+    },
+    {
+      "id": "trailing-frame-byte",
+      "operation": "parse-signed-bytes",
+      "sourceEnvelope": "rotation-authorize",
+      "appendHex": "00"
+    },
+    {
+      "id": "proof-kind-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "rotation-authorize",
+      "field": "proofKind",
+      "value": "device-key-rotation-possession"
+    },
+    {
+      "id": "wrong-key-signature",
+      "operation": "verify-wrong-key",
+      "sourceEnvelope": "rotation-possession",
+      "publicKeySource": "currentPublicKey"
+    },
+    {
+      "id": "stage-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "re-enrollment-possession",
+      "field": "deviceId",
+      "value": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    },
+    {
+      "id": "route-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "re-enrollment-completion",
+      "field": "registeredRoute",
+      "value": "/agent/v1/device-key-rotation/complete"
+    },
+    {
+      "id": "body-digest-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "rotation-possession",
+      "field": "bodyDigest",
+      "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+    },
+    {
+      "id": "version-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "rotation-authorize",
+      "field": "expectedAuthorityVersion",
+      "value": 8
+    },
+    {
+      "id": "generation-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "re-enrollment-completion",
+      "field": "expectedGeneration",
+      "value": 5
+    },
+    {
+      "id": "fingerprint-substitution",
+      "operation": "substitute",
+      "sourceEnvelope": "rotation-possession",
+      "field": "proposedKeyFingerprint",
+      "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+    },
+    {
+      "id": "expiry-equality",
+      "operation": "expiry-equality",
+      "sourceEnvelope": "rotation-authorize"
+    },
+    {
+      "id": "raw-duplicate-key",
+      "operation": "decode-rotation-raw",
+      "expectedError": "duplicate-key",
+      "source": { "kind": "raw-file", "file": "device-lifecycle-duplicate-key.raw" }
+    },
+    {
+      "id": "raw-unpaired-surrogate",
+      "operation": "decode-rotation-raw",
+      "expectedError": "invalid-json",
+      "source": { "kind": "raw-file", "file": "device-lifecycle-unpaired-surrogate.raw" }
+    },
+    {
+      "id": "raw-invalid-utf8",
+      "operation": "decode-rotation-raw",
+      "expectedError": "invalid-json",
+      "source": { "kind": "hex-bytes", "hex": "7b2278223a22c328227d" }
+    },
+    {
+      "id": "raw-bom",
+      "operation": "decode-rotation-raw",
+      "expectedError": "invalid-json",
+      "source": { "kind": "hex-bytes", "hex": "efbbbf7b7d" }
+    },
+    {
+      "id": "verification-uri-ascii-space",
+      "operation": "reject-verification-uri",
+      "expectedError": "invalid-transport",
+      "value": "https:// "
+    },
+    {
+      "id": "verification-uri-c1-control",
+      "operation": "reject-verification-uri",
+      "expectedError": "invalid-transport",
+      "value": "https://\u0085"
+    },
+    {
+      "id": "raw-rotation-over-limit",
+      "operation": "decode-rotation-raw",
+      "expectedError": "limit-exceeded",
+      "source": { "kind": "generated-spaces", "encodedBytes": 8193 }
+    },
+    {
+      "id": "raw-re-enrollment-over-limit",
+      "operation": "decode-re-enrollment-raw",
+      "expectedError": "limit-exceeded",
+      "source": { "kind": "generated-spaces", "encodedBytes": 16385 }
+    },
+    {
+      "id": "raw-depth-over-limit",
+      "operation": "decode-rotation-raw",
+      "expectedError": "limit-exceeded",
+      "source": { "kind": "nested-arrays", "depth": 9 }
+    },
+    {
+      "id": "raw-nodes-over-limit",
+      "operation": "decode-re-enrollment-raw",
+      "expectedError": "limit-exceeded",
+      "source": { "kind": "flat-zero-array", "scalarNodes": 4096 }
+    }
+  ]
+}

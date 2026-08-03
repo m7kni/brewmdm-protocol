@@ -252,6 +252,51 @@ describe("device transport raw JSON ingress", () => {
       ),
     ).toThrow();
   });
+
+  it("rejects terminal escaped high surrogates while accepting supplementary scalar pairs", () => {
+    const enrollment =
+      '{"messageType":"interactive-claim-initiation","protocolVersion":1,"proposedDeviceName":"Camden\\ud800","proposedPlacement":null,"publicKey":"' +
+      publicKey +
+      '"}';
+    const authentication =
+      '{"messageType":"proof-challenge\\ud800","protocolVersion":1,"proofKind":"device-session","challenge":"' +
+      challenge +
+      '","challengeId":"' +
+      envelope.challengeId +
+      '","deviceId":"' +
+      envelope.deviceId +
+      '","keyId":"' +
+      envelope.keyId +
+      '","method":"POST","registeredRoute":"/agent/v1/authentication/session","issuedAt":' +
+      envelope.issuedAt +
+      ',"expiresAt":' +
+      envelope.expiresAt +
+      ',"bodyDigest":"' +
+      bodyDigest +
+      '"}';
+
+    for (const [decode, raw] of [
+      [decodeDeviceEnrollmentTransportV1, enrollment],
+      [decodeDeviceAuthenticationTransportV1, authentication],
+    ] as const) {
+      try {
+        decode(Buffer.from(raw));
+        throw new Error("expected terminal high surrogate rejection");
+      } catch (error) {
+        expect(error).toMatchObject({ code: "invalid-json" });
+      }
+    }
+
+    expect(
+      decodeDeviceEnrollmentTransportV1(
+        Buffer.from(
+          '{"messageType":"interactive-claim-initiation","protocolVersion":1,"proposedDeviceName":"Camden \\ud83d\\ude80","proposedPlacement":null,"publicKey":"' +
+            publicKey +
+            '"}',
+        ),
+      ),
+    ).toMatchObject({ proposedDeviceName: "Camden 🚀" });
+  });
 });
 
 describe("shared device authentication vectors", () => {
