@@ -23,6 +23,9 @@ function expectedAuthV2() {
   const challenge = expected.$defs.proofChallenge;
   challenge.required.splice(2, 0, "instanceId");
   challenge.properties.instanceId = { $ref: "#/$defs/uuid" };
+  const submission = expected.$defs.proofSubmission;
+  submission.required.splice(2, 0, "challenge");
+  submission.properties.challenge = { $ref: "#/$defs/canonicalBase64url32" };
   return expected;
 }
 
@@ -43,7 +46,7 @@ function expectedEnrollmentV2() {
   return expected;
 }
 
-test("v2 schemas are exact v1 constraints with only version and instance-identity changes", () => {
+test("v2 schemas are exact v1 constraints with instance identity and raw proof challenge", () => {
   assert.deepEqual(authV2, expectedAuthV2());
   assert.deepEqual(enrollmentV2, expectedEnrollmentV2());
 });
@@ -151,6 +154,20 @@ test("v2 schemas retain exact UUID, canonical encoding, and numeric boundary con
   };
 
   assert.equal(validateAuth(authChallenge), true, JSON.stringify(validateAuth.errors));
+  assert.equal(
+    validateAuth({
+      messageType: "proof-submission",
+      protocolVersion: limits.protocolVersion,
+      challenge,
+      challengeId: uuid,
+      deviceId: uuid,
+      keyId: uuid,
+      signature,
+      bodyDigest: digest,
+    }),
+    true,
+    JSON.stringify(validateAuth.errors),
+  );
   assert.equal(
     validateEnrollment(enrollmentChallenge),
     true,

@@ -653,6 +653,7 @@ function validateAuthenticationTransportV2(value: Record<string, unknown>): void
     exactKeysV2(value, [
       "messageType",
       "protocolVersion",
+      "challenge",
       "challengeId",
       "deviceId",
       "keyId",
@@ -660,6 +661,10 @@ function validateAuthenticationTransportV2(value: Record<string, unknown>): void
       "bodyDigest",
     ]);
     for (const key of ["challengeId", "deviceId", "keyId"]) uuidFieldV2(value, key);
+    decodeCanonicalBase64urlV1(
+      textFieldV2(value, "challenge", deviceAuthenticationLimitsV2.registeredRouteUtf8Bytes),
+      deviceAuthenticationLimitsV2.challengeBytes,
+    );
     validateP1363SignatureV2(
       textFieldV2(value, "signature", deviceAuthenticationLimitsV2.registeredRouteUtf8Bytes),
     );

@@ -195,6 +195,27 @@ describe("device authentication v2 transport", () => {
     ).toThrow(expect.objectContaining({ code: "invalid-transport" }));
   });
 
+  it("requires the raw challenge in compact proof submissions", () => {
+    const submission = {
+      messageType: "proof-submission",
+      protocolVersion,
+      challenge,
+      challengeId: proof.challengeId,
+      deviceId: proof.deviceId,
+      keyId: proof.keyId,
+      bodyDigest,
+      signature:
+        "kxG4oPi4phkLPPVGB5HN1d1YIlkqPn72m8EWuS274YNGTQkLoaBQPy5DDjZmu9nXmjMBKLvAr0y_5Wti36DjqQ",
+    } as const;
+    expect(decodeDeviceAuthenticationTransportV2(Buffer.from(JSON.stringify(submission)))).toEqual(
+      submission,
+    );
+    const { challenge: _challenge, ...withoutChallenge } = submission;
+    expect(() =>
+      decodeDeviceAuthenticationTransportV2(Buffer.from(JSON.stringify(withoutChallenge))),
+    ).toThrow(expect.objectContaining({ code: "invalid-transport" }));
+  });
+
   it("consumes every v2 malformed-frame and instance identity vector", async () => {
     const invalid = JSON.parse(
       await readFile(
@@ -260,6 +281,7 @@ describe("device authentication v2 transport", () => {
               JSON.stringify({
                 messageType: "proof-submission",
                 protocolVersion,
+                challenge,
                 challengeId: proof.challengeId,
                 deviceId: proof.deviceId,
                 keyId: proof.keyId,

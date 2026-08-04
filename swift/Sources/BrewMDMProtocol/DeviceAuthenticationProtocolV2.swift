@@ -375,8 +375,11 @@ public enum DeviceAuthenticationProtocolV2 {
       try exactKeys(value, ["messageType", "protocolVersion"] + proofKeys(expiry: "expiresAt"))
       try validateProof(value, expiry: "expiresAt")
     case "proof-submission":
-      try exactKeys(value, ["messageType", "protocolVersion", "challengeId", "deviceId", "keyId", "signature", "bodyDigest"])
+      try exactKeys(value, ["messageType", "protocolVersion", "challenge", "challengeId", "deviceId", "keyId", "signature", "bodyDigest"])
       for key in ["challengeId", "deviceId", "keyId"] { try uuid(value, key) }
+      _ = try decodeCanonicalBase64URL(
+        text(value, "challenge", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes),
+        expectedByteCount: Int(DeviceAuthenticationV2Limits.challengeBytes))
       _ = try validateP1363Signature(
         text(value, "signature", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes))
       _ = try decodeCanonicalBase64URL(

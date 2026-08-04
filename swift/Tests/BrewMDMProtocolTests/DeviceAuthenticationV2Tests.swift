@@ -147,14 +147,15 @@ func deviceAuthenticationV2BindsInstanceIdentity() throws {
   }
 }
 
-@Test("device authentication v2 proof submission stays compact")
-func deviceAuthenticationV2ProofSubmissionRejectsEnvelopeFields() throws {
+@Test("device authentication v2 proof submission carries only locked proof material")
+func deviceAuthenticationV2ProofSubmissionCarriesChallenge() throws {
   let vector = try validDeviceAuthenticationV2Vector()
   let item = (vector["envelopes"] as! [[String: Any]])[0]
   let envelope = item["envelope"] as! [String: Any]
   var submission: [String: Any] = [
     "messageType": "proof-submission",
     "protocolVersion": DeviceAuthenticationV2Limits.protocolVersion,
+    "challenge": envelope["challenge"]!,
     "challengeId": envelope["challengeId"]!,
     "deviceId": envelope["deviceId"]!,
     "keyId": envelope["keyId"]!,
@@ -168,7 +169,6 @@ func deviceAuthenticationV2ProofSubmissionRejectsEnvelopeFields() throws {
   for (field, value) in [
     ("instanceId", envelope["instanceId"]!),
     ("proofKind", envelope["proofKind"]!),
-    ("challenge", envelope["challenge"]!),
     ("method", envelope["method"]!),
     ("registeredRoute", envelope["registeredRoute"]!),
     ("issuedAt", envelope["issuedAt"]!),
@@ -353,8 +353,8 @@ func deviceAuthenticationV2ConsumesSharedInvalidCorpus() throws {
       expectV2Rejection(id) { _ = try DeviceAuthenticationProtocolV2.decodeEnrollmentTransport(JSONSerialization.data(withJSONObject: message)) }
     case "duplicate-authentication-key":
       let data = try JSONSerialization.data(withJSONObject: authenticationChallengeV2(baseline))
-      let marker = "\"instanceId\":\"\(baseline.instanceId)\","
-      let duplicate = String(decoding: data, as: UTF8.self).replacingOccurrences(of: marker, with: marker + marker)
+      let serialized = String(decoding: data, as: UTF8.self)
+      let duplicate = "{\"instanceId\":\"\(baseline.instanceId)\"," + serialized.dropFirst()
       expectV2Rejection(id) { _ = try DeviceAuthenticationProtocolV2.decodeAuthenticationTransport(Data(duplicate.utf8)) }
     default: Issue.record("unknown v2 invalid operation \(operation)")
     }

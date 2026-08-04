@@ -87,6 +87,7 @@
       "required": [
         "messageType",
         "protocolVersion",
+        "challenge",
         "challengeId",
         "deviceId",
         "keyId",
@@ -96,6 +97,7 @@
       "properties": {
         "messageType": { "const": "proof-submission" },
         "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
         "challengeId": { "$ref": "#/$defs/uuid" },
         "deviceId": { "$ref": "#/$defs/uuid" },
         "keyId": { "$ref": "#/$defs/uuid" },

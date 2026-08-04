@@ -250,6 +250,11 @@ payload bytes, up to 65,536 bytes; an empty body uses SHA-256 of zero bytes. Met
 timestamps, and digest are checked against server-held challenge state rather than accepted as
 client-selected authority.
 
+The strict `proof-submission` carries the raw canonical challenge alongside its challenge,
+device and key identifiers, body digest and signature. The server hashes that submitted challenge
+and compares it to transaction-locked digest state before reconstructing these signed frames; raw
+challenge bytes are never stored.
+
 The v1 proof-kind and route registrations are exact:
 
 - `enrollment-key-possession` signs `POST /agent/v1/enrollment/complete`.

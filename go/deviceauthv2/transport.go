@@ -105,9 +105,9 @@ func validAuthenticationTransportV2(value map[string]any) bool {
 	case "proof-challenge":
 		return exactKeysV2(value, append([]string{"messageType", "protocolVersion"}, proofKeysV2("expiresAt")...)...) && validProofV2(value, "expiresAt")
 	case "proof-submission":
-		return exactKeysV2(value, "messageType", "protocolVersion", "challengeId", "deviceId", "keyId", "signature", "bodyDigest") &&
+		return exactKeysV2(value, "messageType", "protocolVersion", "challenge", "challengeId", "deviceId", "keyId", "signature", "bodyDigest") &&
 			validUUIDFieldV2(value, "challengeId") && validUUIDFieldV2(value, "deviceId") && validUUIDFieldV2(value, "keyId") &&
-			validSignatureFieldV2(value, "signature") && validFixedFieldV2(value, "bodyDigest", DeviceAuthenticationV2DigestBytes)
+			validFixedFieldV2(value, "challenge", DeviceAuthenticationV2ChallengeBytes) && validSignatureFieldV2(value, "signature") && validFixedFieldV2(value, "bodyDigest", DeviceAuthenticationV2DigestBytes)
 	case "device-session":
 		return exactKeysV2(value, "messageType", "protocolVersion", "authorizationScheme", "sessionToken", "issuedAt", "idleExpiresAt", "expiresAt") &&
 			value["authorizationScheme"] == "Bearer" && validFixedFieldV2(value, "sessionToken", DeviceAuthenticationV2CredentialBytes) &&

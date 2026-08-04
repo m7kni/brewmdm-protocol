@@ -222,6 +222,19 @@ func TestV2TransportDecodersValidateSharedIdentityVectors(t *testing.T) {
 	if _, err := DecodeDeviceAuthenticationTransportV2(mustTransportJSON(t, authentication)); err != nil {
 		t.Fatalf("decode valid authentication transport: %v", err)
 	}
+	submission := map[string]any{
+		"messageType": "proof-submission", "protocolVersion": DeviceAuthenticationV2ProtocolVersion,
+		"challenge": envelope.Challenge, "challengeId": envelope.ChallengeID,
+		"deviceId": envelope.DeviceID, "keyId": envelope.KeyID, "bodyDigest": envelope.BodyDigest,
+		"signature": "kxG4oPi4phkLPPVGB5HN1d1YIlkqPn72m8EWuS274YNGTQkLoaBQPy5DDjZmu9nXmjMBKLvAr0y_5Wti36DjqQ",
+	}
+	if _, err := DecodeDeviceAuthenticationTransportV2(mustTransportJSON(t, submission)); err != nil {
+		t.Fatalf("decode valid proof submission: %v", err)
+	}
+	delete(submission, "challenge")
+	if _, err := DecodeDeviceAuthenticationTransportV2(mustTransportJSON(t, submission)); !errors.Is(err, ErrInvalidProtocol) {
+		t.Fatalf("proof submission without raw challenge was accepted: %v", err)
+	}
 
 	enrollment := map[string]any{
 		"messageType": "claim-consumption-challenge", "protocolVersion": DeviceAuthenticationV2ProtocolVersion,
