@@ -504,8 +504,21 @@ func verifySignature(publicKey, signature string, signed []byte) (bool, error) {
 }
 
 type jsonPreflight struct {
-	raw             []byte
-	position, nodes int
+	raw                                         []byte
+	position, nodes, maximumNodes, maximumDepth int
+}
+
+func (p *jsonPreflight) nodeLimit() int {
+	if p.maximumNodes != 0 {
+		return p.maximumNodes
+	}
+	return int(effectivePolicyAggregateJsonNodes)
+}
+func (p *jsonPreflight) depthLimit() int {
+	if p.maximumDepth != 0 {
+		return p.maximumDepth
+	}
+	return int(effectivePolicyNestingDepth)
 }
 
 func (p *jsonPreflight) run() error {
@@ -521,7 +534,7 @@ func (p *jsonPreflight) run() error {
 }
 func (p *jsonPreflight) value(depth int) error {
 	p.nodes++
-	if p.nodes > int(effectivePolicyAggregateJsonNodes) {
+	if p.nodes > p.nodeLimit() {
 		return ErrInvalidProtocol
 	}
 	if p.position >= len(p.raw) {
@@ -546,7 +559,7 @@ func (p *jsonPreflight) value(depth int) error {
 	}
 }
 func (p *jsonPreflight) object(depth int) error {
-	if depth > int(effectivePolicyNestingDepth) {
+	if depth > p.depthLimit() {
 		return ErrInvalidProtocol
 	}
 	p.position++
@@ -583,7 +596,7 @@ func (p *jsonPreflight) object(depth int) error {
 	}
 }
 func (p *jsonPreflight) array(depth int) error {
-	if depth > int(effectivePolicyNestingDepth) {
+	if depth > p.depthLimit() {
 		return ErrInvalidProtocol
 	}
 	p.position++

@@ -1,0 +1,280 @@
+import type {
+  HomebrewInventoryContentV2,
+  HomebrewInventoryIdentityV1,
+  HomebrewInventoryMetadataV1,
+  HomebrewInventoryOutdatedRecordV2,
+  HomebrewInventorySnapshotV2,
+} from "./generated.js";
+import {
+  homebrewInventoryHashRevisionV2,
+  homebrewInventoryOutdatedSourceFormatV2,
+  homebrewInventoryProtocolLimits,
+} from "./generated.js";
+import { HomebrewInventoryProtocolError } from "./errors.js";
+import {
+  canonicalizeHomebrewInventoryContentV1,
+  parseHomebrewInventoryContentV1,
+  parseHomebrewInventoryMetadataV1,
+} from "./reference.js";
+
+function fail(path: readonly (string | number)[] = []): never {
+  throw new HomebrewInventoryProtocolError("invalid-content", { path });
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function exactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
+  const actual = Object.keys(value).sort();
+  const sorted = [...expected].sort();
+  return actual.length === sorted.length && actual.every((key, index) => key === sorted[index]);
+}
+
+function scalarText(value: unknown, path: readonly (string | number)[]): asserts value is string {
+  if (typeof value !== "string" || value.length === 0) fail(path);
+  for (let index = 0; index < value.length; index += 1) {
+    const unit = value.charCodeAt(index);
+    if (unit <= 0x1f || (unit >= 0x7f && unit <= 0x9f)) fail(path);
+    if (unit >= 0xd800 && unit <= 0xdbff) {
+      const next = value.charCodeAt(index + 1);
+      if (next < 0xdc00 || next > 0xdfff) fail(path);
+      index += 1;
+    } else if (unit >= 0xdc00 && unit <= 0xdfff) fail(path);
+  }
+  if (new TextEncoder().encode(value).length > homebrewInventoryProtocolLimits.stringUtf8Bytes) {
+    throw new HomebrewInventoryProtocolError("limit-exceeded", {
+      path,
+      limit: "stringUtf8Bytes",
+    });
+  }
+}
+
+function compareText(left: string, right: string): number {
+  const encoder = new TextEncoder();
+  const leftBytes = encoder.encode(left);
+  const rightBytes = encoder.encode(right);
+  const sharedLength = Math.min(leftBytes.length, rightBytes.length);
+  for (let index = 0; index < sharedLength; index += 1) {
+    const leftByte = leftBytes[index] ?? 0;
+    const rightByte = rightBytes[index] ?? 0;
+    if (leftByte !== rightByte) return leftByte < rightByte ? -1 : 1;
+  }
+  return leftBytes.length < rightBytes.length ? -1 : leftBytes.length > rightBytes.length ? 1 : 0;
+}
+
+function sameIdentity(left: HomebrewInventoryIdentityV1, right: HomebrewInventoryIdentityV1) {
+  return left.kind === right.kind && left.tap === right.tap && left.token === right.token;
+}
+
+function compareIdentity(left: HomebrewInventoryIdentityV1, right: HomebrewInventoryIdentityV1) {
+  if (left.tap === null && right.tap !== null) return -1;
+  if (left.tap !== null && right.tap === null) return 1;
+  if (left.tap !== null && right.tap !== null) {
+    const tap = compareText(left.tap, right.tap);
+    if (tap !== 0) return tap;
+  }
+  return compareText(left.token, right.token);
+}
+
+function parseRecord(
+  input: unknown,
+  kind: "formula" | "cask",
+  path: readonly (string | number)[],
+): HomebrewInventoryOutdatedRecordV2 {
+  if (
+    !object(input) ||
+    !exactKeys(input, [
+      "identity",
+      "installedVersions",
+      "currentVersion",
+      "pinned",
+      "pinnedVersion",
+    ])
+  ) {
+    fail(path);
+  }
+  if (!object(input.identity) || !exactKeys(input.identity, ["kind", "tap", "token"]))
+    fail([...path, "identity"]);
+  if (input.identity.kind !== kind) fail([...path, "identity", "kind"]);
+  if (input.identity.tap !== null) {
+    scalarText(input.identity.tap, [...path, "identity", "tap"]);
+    const pieces = input.identity.tap.split("/");
+    if (pieces.length !== 2 || pieces.some((piece) => piece.length === 0))
+      fail([...path, "identity", "tap"]);
+  }
+  scalarText(input.identity.token, [...path, "identity", "token"]);
+  if (input.identity.token.includes("/")) fail([...path, "identity", "token"]);
+  const installedVersions = input.installedVersions;
+  if (!Array.isArray(installedVersions) || installedVersions.length === 0) {
+    fail([...path, "installedVersions"]);
+  }
+  installedVersions.forEach((version, index) => {
+    scalarText(version, [...path, "installedVersions", index]);
+    const previous = installedVersions[index - 1];
+    if (typeof previous === "string" && compareText(previous, version) >= 0) {
+      fail([...path, "installedVersions", index]);
+    }
+  });
+  scalarText(input.currentVersion, [...path, "currentVersion"]);
+  if (typeof input.pinned !== "boolean") fail([...path, "pinned"]);
+  if (input.pinnedVersion !== null) scalarText(input.pinnedVersion, [...path, "pinnedVersion"]);
+  if (input.pinned !== (input.pinnedVersion !== null)) fail([...path, "pinnedVersion"]);
+  return input as unknown as HomebrewInventoryOutdatedRecordV2;
+}
+
+function parseRecords(
+  input: unknown,
+  kind: "formula" | "cask",
+  path: readonly (string | number)[],
+): readonly HomebrewInventoryOutdatedRecordV2[] {
+  if (!Array.isArray(input)) fail(path);
+  const records = input.map((record, index) => parseRecord(record, kind, [...path, index]));
+  records.forEach((record, index) => {
+    const previous = records[index - 1];
+    if (previous !== undefined && compareIdentity(previous.identity, record.identity) >= 0) {
+      fail([...path, index, "identity"]);
+    }
+  });
+  return records;
+}
+
+function reconcile(content: HomebrewInventoryContentV2): void {
+  const formulaRecord = (identity: HomebrewInventoryIdentityV1) =>
+    content.outdated.formulae.find((record) => sameIdentity(record.identity, identity));
+  const caskRecord = (identity: HomebrewInventoryIdentityV1) =>
+    content.outdated.casks.find((record) => sameIdentity(record.identity, identity));
+
+  content.installed.formulae.forEach((formula, index) => {
+    const record = formulaRecord(formula.identity);
+    if (formula.outdated !== (record !== undefined))
+      fail(["installed", "formulae", index, "outdated"]);
+    if (record === undefined) return;
+    const versions = formula.installed.map(({ version }) => version);
+    if (
+      record.pinned !== formula.pinned ||
+      record.installedVersions.length !== versions.length ||
+      record.installedVersions.some((version, position) => version !== versions[position])
+    ) {
+      fail(["outdated", "formulae"]);
+    }
+  });
+  content.installed.casks.forEach((cask, index) => {
+    const record = caskRecord(cask.identity);
+    if (cask.outdated !== (record !== undefined)) fail(["installed", "casks", index, "outdated"]);
+    if (record === undefined) return;
+    if (
+      record.installedVersions.length !== 1 ||
+      record.installedVersions[0] !== cask.installedVersion ||
+      record.pinned !== cask.pinned ||
+      record.pinnedVersion !== cask.pinnedVersion
+    ) {
+      fail(["outdated", "casks"]);
+    }
+  });
+}
+
+export function parseHomebrewInventoryContentV2(input: unknown): HomebrewInventoryContentV2 {
+  if (!object(input) || !exactKeys(input, ["hashRevision", "installed", "outdated"])) fail();
+  if (input.hashRevision !== homebrewInventoryHashRevisionV2) fail(["hashRevision"]);
+  const installed = parseHomebrewInventoryContentV1(input.installed);
+  if (
+    !object(input.outdated) ||
+    !exactKeys(input.outdated, ["sourceFormat", "formulae", "casks"])
+  ) {
+    fail(["outdated"]);
+  }
+  if (input.outdated.sourceFormat !== homebrewInventoryOutdatedSourceFormatV2)
+    fail(["outdated", "sourceFormat"]);
+  const content: HomebrewInventoryContentV2 = {
+    hashRevision: homebrewInventoryHashRevisionV2,
+    installed,
+    outdated: {
+      sourceFormat: homebrewInventoryOutdatedSourceFormatV2,
+      formulae: parseRecords(input.outdated.formulae, "formula", ["outdated", "formulae"]),
+      casks: parseRecords(input.outdated.casks, "cask", ["outdated", "casks"]),
+    },
+  };
+  reconcile(content);
+  return content;
+}
+
+function canonicalIdentity(identity: HomebrewInventoryIdentityV1): string {
+  return `{"kind":${JSON.stringify(identity.kind)},"tap":${identity.tap === null ? "null" : JSON.stringify(identity.tap)},"token":${JSON.stringify(identity.token)}}`;
+}
+
+function canonicalRecord(record: HomebrewInventoryOutdatedRecordV2): string {
+  return `{"currentVersion":${JSON.stringify(record.currentVersion)},"identity":${canonicalIdentity(record.identity)},"installedVersions":[${record.installedVersions.map((value) => JSON.stringify(value)).join(",")}],"pinned":${record.pinned ? "true" : "false"},"pinnedVersion":${record.pinnedVersion === null ? "null" : JSON.stringify(record.pinnedVersion)}}`;
+}
+
+export function canonicalizeHomebrewInventoryContentV2(input: unknown): string {
+  const content = parseHomebrewInventoryContentV2(input);
+  const canonical = `{"hashRevision":${JSON.stringify(content.hashRevision)},"installed":${canonicalizeHomebrewInventoryContentV1(content.installed)},"outdated":{"casks":[${content.outdated.casks.map(canonicalRecord).join(",")}],"formulae":[${content.outdated.formulae.map(canonicalRecord).join(",")}],"sourceFormat":${JSON.stringify(content.outdated.sourceFormat)}}}`;
+  if (
+    new TextEncoder().encode(canonical).length >
+    homebrewInventoryProtocolLimits.canonicalContentBytes
+  ) {
+    throw new HomebrewInventoryProtocolError("limit-exceeded", {
+      limit: "canonicalContentBytes",
+    });
+  }
+  return canonical;
+}
+
+export async function hashHomebrewInventoryContentV2(input: unknown): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(canonicalizeHomebrewInventoryContentV2(input)),
+  );
+  let binary = "";
+  for (const byte of new Uint8Array(digest)) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+function freeze<T>(value: T): T {
+  if (Array.isArray(value)) return Object.freeze(value.map(freeze)) as T;
+  if (object(value)) {
+    return Object.freeze(
+      Object.fromEntries(Object.entries(value).map(([key, child]) => [key, freeze(child)])),
+    ) as T;
+  }
+  return value;
+}
+
+export async function createHomebrewInventorySnapshotV2(
+  metadataInput: unknown,
+  contentInput: unknown,
+): Promise<HomebrewInventorySnapshotV2> {
+  const metadata = parseHomebrewInventoryMetadataV1(metadataInput);
+  const content = parseHomebrewInventoryContentV2(contentInput);
+  return freeze({
+    ...metadata,
+    content,
+    contentHash: await hashHomebrewInventoryContentV2(content),
+  });
+}
+
+export async function verifyHomebrewInventorySnapshotV2(
+  input: unknown,
+): Promise<HomebrewInventorySnapshotV2> {
+  if (
+    !object(input) ||
+    !exactKeys(input, ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"])
+  )
+    fail();
+  const metadata: HomebrewInventoryMetadataV1 = parseHomebrewInventoryMetadataV1({
+    collectedAt: input.collectedAt,
+    agentVersion: input.agentVersion,
+    sourceVersions: input.sourceVersions,
+  });
+  const content = parseHomebrewInventoryContentV2(input.content);
+  if (
+    typeof input.contentHash !== "string" ||
+    !/^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$/.test(input.contentHash)
+  )
+    fail(["contentHash"]);
+  if ((await hashHomebrewInventoryContentV2(content)) !== input.contentHash) {
+    throw new HomebrewInventoryProtocolError("digest-mismatch", { path: ["contentHash"] });
+  }
+  return freeze({ ...metadata, content, contentHash: input.contentHash });
+}

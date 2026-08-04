@@ -6,6 +6,7 @@ export type HomebrewInventoryProtocolLimit =
   | "ingressBytes.content"
   | "ingressBytes.metadata"
   | "ingressBytes.snapshot"
+  | "ingressBytes.snapshotV2"
   | "nestingDepth"
   | "aggregateJsonNodes"
   | "stringUtf8Bytes"

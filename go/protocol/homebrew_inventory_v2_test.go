@@ -1,0 +1,113 @@
+package protocol
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestHomebrewInventoryV2GoldenVector(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-inventory-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Snapshot  HomebrewInventorySnapshotV2 `json:"snapshot"`
+		Canonical string                      `json:"canonicalContent"`
+		Hash      string                      `json:"sha256Base64url"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	canonical, err := CanonicalizeHomebrewInventoryContentV2(vector.Snapshot.Content)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(canonical) != vector.Canonical {
+		t.Fatalf("canonical bytes differ")
+	}
+	hash, err := HashHomebrewInventoryContentV2(vector.Snapshot.Content)
+	if err != nil || hash != vector.Hash {
+		t.Fatalf("hash = %q, %v", hash, err)
+	}
+	if _, err := DecodeHomebrewInventorySnapshotV2(rawSnapshot(t, raw)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestDecodeHomebrewInventorySnapshotV2RejectsNestedRequiredMemberAbsence(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-inventory-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Snapshot map[string]any `json:"snapshot"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	content := vector.Snapshot["content"].(map[string]any)
+	installed := content["installed"].(map[string]any)
+	formula := installed["formulae"].([]any)[0].(map[string]any)
+	delete(formula, "kegOnly")
+	broken, err := json.Marshal(vector.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = DecodeHomebrewInventorySnapshotV2(broken)
+	if !errors.Is(err, ErrInvalidProtocol) {
+		t.Fatalf("error = %v", err)
+	}
+}
+
+func TestHomebrewInventoryV2RejectsInvalidPinnedVersions(t *testing.T) {
+	snapshot := goldenHomebrewInventoryV2(t)
+	bad := "\x00"
+	snapshot.Content.Installed.Casks[0].Pinned = true
+	snapshot.Content.Installed.Casks[0].PinnedVersion = &bad
+	if err := ValidateHomebrewInventoryContentV2(snapshot.Content); err == nil {
+		t.Fatal("accepted invalid cask pin")
+	}
+	snapshot = goldenHomebrewInventoryV2(t)
+	snapshot.Content.Outdated.Formulae[0].Pinned = true
+	snapshot.Content.Outdated.Formulae[0].PinnedVersion = &bad
+	if err := ValidateHomebrewInventoryContentV2(snapshot.Content); err == nil {
+		t.Fatal("accepted invalid outdated pin")
+	}
+}
+func TestHomebrewInventoryV2ReconcilesFormulaPinnedVersion(t *testing.T) {
+	snapshot := goldenHomebrewInventoryV2(t)
+	pinned := "not-installed"
+	snapshot.Content.Installed.Formulae[0].Pinned = true
+	snapshot.Content.Outdated.Formulae[0].Pinned = true
+	snapshot.Content.Outdated.Formulae[0].PinnedVersion = &pinned
+	if err := ValidateHomebrewInventoryContentV2(snapshot.Content); err == nil {
+		t.Fatal("accepted formula pin absent from installed versions")
+	}
+}
+func goldenHomebrewInventoryV2(t *testing.T) HomebrewInventorySnapshotV2 {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-inventory-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Snapshot HomebrewInventorySnapshotV2 `json:"snapshot"`
+	}
+	if err = json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v.Snapshot
+}
+func rawSnapshot(t *testing.T, raw []byte) []byte {
+	t.Helper()
+	var v struct {
+		Snapshot json.RawMessage `json:"snapshot"`
+	}
+	if err := json.Unmarshal(raw, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v.Snapshot
+}

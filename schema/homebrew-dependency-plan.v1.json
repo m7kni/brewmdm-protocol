@@ -1,0 +1,6 @@
+{
+  "formatVersion": 1,
+  "domain": "brewmdm.homebrew-dependency-plan",
+  "protocolVersion": 1,
+  "operations": ["install", "upgrade", "uninstall"]
+}

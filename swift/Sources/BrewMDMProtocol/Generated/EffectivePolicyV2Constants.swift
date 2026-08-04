@@ -29,6 +29,10 @@ public enum EffectivePolicyV2Generated {
   public static let openAdmissionAllowedEntries = 0
 }
 
+public extension EffectivePolicyProtocolV2 {
+  static let protocolVersion: UInt8 = 2
+}
+
 public enum EffectivePolicyV2SchemaV2 {
   public static let effectivePolicyUuidPattern =
     "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

@@ -1,0 +1,91 @@
+{
+  "content": {
+    "hashRevision": "brewmdm.homebrew-inventory-content/v2",
+    "installed": {
+      "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+      "sourceFormat": "homebrew-info-json-v2",
+      "formulae": [
+        {
+          "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
+          "installed": [{ "version": "5.5.0", "installedOnRequest": true }],
+          "linkedVersion": "5.5.0",
+          "kegOnly": false,
+          "pinned": false,
+          "outdated": true
+        }
+      ],
+      "casks": [
+        {
+          "identity": { "kind": "cask", "tap": null, "token": "terminal" },
+          "installedVersion": "1.0",
+          "pinned": false,
+          "pinnedVersion": null,
+          "autoUpdates": null,
+          "outdated": false
+        }
+      ]
+    },
+    "outdated": {
+      "sourceFormat": "homebrew-outdated-json-v2",
+      "formulae": [
+        {
+          "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
+          "installedVersions": ["5.5.0"],
+          "currentVersion": "5.5.1",
+          "pinned": false,
+          "pinnedVersion": null
+        }
+      ],
+      "casks": []
+    }
+  },
+  "canonicalContent": "{\"hashRevision\":\"brewmdm.homebrew-inventory-content/v2\",\"installed\":{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"terminal\"},\"installedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"5.5.0\"}],\"kegOnly\":false,\"linkedVersion\":\"5.5.0\",\"outdated\":true,\"pinned\":false}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1\",\"sourceFormat\":\"homebrew-info-json-v2\"},\"outdated\":{\"casks\":[],\"formulae\":[{\"currentVersion\":\"5.5.1\",\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installedVersions\":[\"5.5.0\"],\"pinned\":false,\"pinnedVersion\":null}],\"sourceFormat\":\"homebrew-outdated-json-v2\"}}",
+  "canonicalContentUtf8Bytes": 781,
+  "sha256Base64url": "0ueEAVNKO39JchXEjQk5fsZglF9PPTgsDgVC8vgu79U",
+  "snapshot": {
+    "collectedAt": "2026-08-04T20:00:00.000Z",
+    "agentVersion": "1.0.0",
+    "sourceVersions": { "homebrewVersion": "6.0.14", "workbrewVersion": null },
+    "content": {
+      "hashRevision": "brewmdm.homebrew-inventory-content/v2",
+      "installed": {
+        "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+        "sourceFormat": "homebrew-info-json-v2",
+        "formulae": [
+          {
+            "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
+            "installed": [{ "version": "5.5.0", "installedOnRequest": true }],
+            "linkedVersion": "5.5.0",
+            "kegOnly": false,
+            "pinned": false,
+            "outdated": true
+          }
+        ],
+        "casks": [
+          {
+            "identity": { "kind": "cask", "tap": null, "token": "terminal" },
+            "installedVersion": "1.0",
+            "pinned": false,
+            "pinnedVersion": null,
+            "autoUpdates": null,
+            "outdated": false
+          }
+        ]
+      },
+      "outdated": {
+        "sourceFormat": "homebrew-outdated-json-v2",
+        "formulae": [
+          {
+            "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
+            "installedVersions": ["5.5.0"],
+            "currentVersion": "5.5.1",
+            "pinned": false,
+            "pinnedVersion": null
+          }
+        ],
+        "casks": []
+      }
+    },
+    "contentHash": "0ueEAVNKO39JchXEjQk5fsZglF9PPTgsDgVC8vgu79U"
+  }
+}

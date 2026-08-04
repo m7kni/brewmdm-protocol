@@ -27,6 +27,7 @@ export const effectivePolicyProtocolLimitsV2 = Object.freeze({ ...{
   policySectionEntries: 4096,
   openAdmissionAllowedEntries: 0,
 } } as const);
+export const effectivePolicyProtocolVersionV2 = 2 as const;
 export const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: "urn:brewmdm:protocol:effective-policy:v2", trustBootstrap: "urn:brewmdm:protocol:policy-trust-bootstrap:v2", trustTransition: "urn:brewmdm:protocol:policy-trust-transition:v2" } as const);
 
 export const effectivePolicyProtocolSchemaPatternsV2 = Object.freeze({

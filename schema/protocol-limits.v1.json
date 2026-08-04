@@ -5,10 +5,12 @@
   "installedVersionsPerFormula": 128,
   "installedVersionRecords": 20000,
   "canonicalContentBytes": 33554432,
+  "futureSkewSeconds": 300,
   "ingressBytes": {
     "content": 33554432,
     "metadata": 65536,
-    "snapshot": 35651584
+    "snapshot": 35651584,
+    "snapshotV2": 71303168
   },
   "nestingDepth": 8,
   "aggregateJsonNodes": 1000000

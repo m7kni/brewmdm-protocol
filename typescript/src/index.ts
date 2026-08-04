@@ -67,13 +67,21 @@ export type {
   HomebrewInventoryMetadataV1,
   HomebrewInventoryProtocolErrorCode,
   HomebrewInventorySnapshotV1,
+  HomebrewInventoryContentV2,
+  HomebrewInventoryIdentityV1,
+  HomebrewInventoryOutdatedProjectionV2,
+  HomebrewInventoryOutdatedRecordV2,
+  HomebrewInventorySnapshotV2,
   HomebrewInventorySourceVersionsV1,
 } from "./generated.js";
 export {
   homebrewInventoryHashRevision,
+  homebrewInventoryHashRevisionV2,
+  homebrewInventoryOutdatedSourceFormatV2,
   homebrewInventoryProtocolErrorCodes,
   homebrewInventoryProtocolLimits,
   homebrewInventoryProtocolSchemaIds,
+  homebrewInventoryProtocolSchemaIdsV2,
   homebrewInventoryProtocolSourceSha256,
   homebrewInventorySourceFormat,
 } from "./generated.js";
@@ -81,7 +89,25 @@ export {
   decodeHomebrewInventoryContentV1,
   decodeHomebrewInventoryMetadataV1,
   decodeHomebrewInventorySnapshotV1,
+  decodeHomebrewInventorySnapshotV2,
 } from "./ingress.js";
+export {
+  canonicalizeHomebrewInventoryContentV2,
+  createHomebrewInventorySnapshotV2,
+  hashHomebrewInventoryContentV2,
+  parseHomebrewInventoryContentV2,
+  verifyHomebrewInventorySnapshotV2,
+} from "./homebrew-inventory-v2.js";
+export {
+  buildHomebrewDependencyPlanBytesV1,
+  hashHomebrewDependencyPlanV1,
+} from "./homebrew-dependency-plan.js";
+export {
+  homebrewDependencyPlanDomainV1,
+  homebrewDependencyPlanProtocolVersionV1,
+  homebrewPolicyOperationsV1,
+} from "./homebrew-dependency-plan-generated.js";
+export type { HomebrewPolicyOperationV1 } from "./homebrew-dependency-plan-generated.js";
 export {
   canonicalizeHomebrewInventoryContentV1,
   createHomebrewInventorySnapshotV1,

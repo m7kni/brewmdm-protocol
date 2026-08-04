@@ -2,6 +2,55 @@ import Foundation
 
 enum HomebrewInventoryValidator {
     static func validate(
+        _ content: HomebrewInventoryContentV2,
+        checkCanonicalSize: Bool = true
+    ) throws {
+        guard content.hashRevision == HomebrewInventoryProtocolV2.contentHashRevision,
+              content.outdated.sourceFormat == HomebrewInventoryProtocolV2.outdatedSourceFormat
+        else {
+            throw invalid()
+        }
+        try validate(content.installed)
+        try validateOutdated(content.outdated.formulae, expectedKind: .formula, path: ["outdated", "formulae"])
+        try validateOutdated(content.outdated.casks, expectedKind: .cask, path: ["outdated", "casks"])
+
+        for (index, formula) in content.installed.formulae.enumerated() {
+            let record = content.outdated.formulae.first(where: {
+                sameIdentity($0.identity, formula.identity)
+            })
+            guard formula.outdated == (record != nil) else {
+                throw invalid(path: ["installed", "formulae", String(index), "outdated"])
+            }
+            guard let record else { continue }
+            let installedVersions = formula.installed.map(\.version)
+            guard record.installedVersions == installedVersions,
+                  record.pinned == formula.pinned,
+                  !record.pinned || record.pinnedVersion.map(installedVersions.contains) == true
+            else {
+                throw invalid(path: ["outdated", "formulae"])
+            }
+        }
+        for (index, cask) in content.installed.casks.enumerated() {
+            let record = content.outdated.casks.first(where: {
+                sameIdentity($0.identity, cask.identity)
+            })
+            guard cask.outdated == (record != nil) else {
+                throw invalid(path: ["installed", "casks", String(index), "outdated"])
+            }
+            guard let record else { continue }
+            guard record.installedVersions == [cask.installedVersion],
+                  record.pinned == cask.pinned,
+                  record.pinnedVersion == cask.pinnedVersion
+            else {
+                throw invalid(path: ["outdated", "casks"])
+            }
+        }
+        if checkCanonicalSize {
+            _ = try HomebrewInventoryCanonicalWriter.write(content, collect: false)
+        }
+    }
+
+    static func validate(
         _ content: HomebrewInventoryContentV1,
         checkCanonicalSize: Bool = true
     ) throws {
@@ -120,6 +169,65 @@ enum HomebrewInventoryValidator {
         guard isCanonicalDigest(snapshot.contentHash) else {
             throw invalid(path: ["contentHash"])
         }
+    }
+
+    static func validate(_ snapshot: HomebrewInventorySnapshotV2) throws {
+        try validate(
+            .init(
+                collectedAt: snapshot.collectedAt,
+                agentVersion: snapshot.agentVersion,
+                sourceVersions: snapshot.sourceVersions
+            )
+        )
+        try validate(snapshot.content)
+        guard isCanonicalDigest(snapshot.contentHash) else {
+            throw invalid(path: ["contentHash"])
+        }
+    }
+
+    private static func validateOutdated(
+        _ records: [HomebrewInventoryOutdatedRecordV2],
+        expectedKind: HomebrewInventoryPackageKindV1,
+        path: [String]
+    ) throws {
+        for (index, record) in records.enumerated() {
+            try validateIdentity(record.identity, expectedKind: expectedKind)
+            if index > records.startIndex {
+                guard compareIdentity(records[index - 1].identity, record.identity) < 0 else {
+                    throw invalid(path: path + [String(index), "identity"])
+                }
+            }
+            guard !record.installedVersions.isEmpty else {
+                throw invalid(path: path + [String(index), "installedVersions"])
+            }
+            for (versionIndex, version) in record.installedVersions.enumerated() {
+                try validateVersion(
+                    version,
+                    path: path + [String(index), "installedVersions", String(versionIndex)]
+                )
+                if versionIndex > record.installedVersions.startIndex {
+                    guard compareUTF8(record.installedVersions[versionIndex - 1], version) < 0 else {
+                        throw invalid(
+                            path: path + [String(index), "installedVersions", String(versionIndex)]
+                        )
+                    }
+                }
+            }
+            try validateVersion(record.currentVersion, path: path + [String(index), "currentVersion"])
+            if let pinnedVersion = record.pinnedVersion {
+                try validateVersion(pinnedVersion, path: path + [String(index), "pinnedVersion"])
+            }
+            guard record.pinned == (record.pinnedVersion != nil) else {
+                throw invalid(path: path + [String(index), "pinnedVersion"])
+            }
+        }
+    }
+
+    private static func sameIdentity(
+        _ left: HomebrewInventoryIdentityV1,
+        _ right: HomebrewInventoryIdentityV1
+    ) -> Bool {
+        left.kind == right.kind && left.tap == right.tap && left.token == right.token
     }
 
     private static func validateIdentity(

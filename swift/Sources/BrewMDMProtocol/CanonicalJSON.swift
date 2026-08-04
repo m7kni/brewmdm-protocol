@@ -2,6 +2,15 @@ import Foundation
 
 enum HomebrewInventoryCanonicalWriter {
     static func write(
+        _ content: HomebrewInventoryContentV2,
+        collect: Bool = true
+    ) throws -> Data {
+        var writer = CanonicalJSONWriter(collect: collect)
+        try writer.write(content)
+        return writer.data
+    }
+
+    static func write(
         _ content: HomebrewInventoryContentV1,
         collect: Bool = true
     ) throws -> Data {
@@ -30,6 +39,48 @@ private struct CanonicalJSONWriter {
         try append(",\"sourceFormat\":")
         try write(content.sourceFormat)
         try append("}")
+    }
+
+    mutating func write(_ content: HomebrewInventoryContentV2) throws {
+        try append(#"{"hashRevision":"#)
+        try write(content.hashRevision)
+        try append(",\"installed\":")
+        try write(content.installed)
+        try append(",\"outdated\":{\"casks\":")
+        try write(content.outdated.casks)
+        try append(",\"formulae\":")
+        try write(content.outdated.formulae)
+        try append(",\"sourceFormat\":")
+        try write(content.outdated.sourceFormat)
+        try append("}}")
+    }
+
+    private mutating func write(_ records: [HomebrewInventoryOutdatedRecordV2]) throws {
+        try append("[")
+        for (index, record) in records.enumerated() {
+            if index > 0 { try append(",") }
+            try append(#"{"currentVersion":"#)
+            try write(record.currentVersion)
+            try append(",\"identity\":")
+            try write(record.identity)
+            try append(",\"installedVersions\":")
+            try write(record.installedVersions)
+            try append(",\"pinned\":")
+            try write(record.pinned)
+            try append(",\"pinnedVersion\":")
+            try write(record.pinnedVersion)
+            try append("}")
+        }
+        try append("]")
+    }
+
+    private mutating func write(_ values: [String]) throws {
+        try append("[")
+        for (index, value) in values.enumerated() {
+            if index > 0 { try append(",") }
+            try write(value)
+        }
+        try append("]")
     }
 
     private mutating func write(_ formulae: [HomebrewInventoryFormulaV1]) throws {

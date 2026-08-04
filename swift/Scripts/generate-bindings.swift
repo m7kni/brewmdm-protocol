@@ -69,6 +69,30 @@ let models = [
         .init("content", "HomebrewInventoryContentV1"),
         .init("contentHash", "String"),
     ]),
+    Model(name: "HomebrewInventoryOutdatedRecordV2", properties: [
+        .init("identity", "HomebrewInventoryIdentityV1"),
+        .init("installedVersions", "[String]"),
+        .init("currentVersion", "String"),
+        .init("pinned", "Bool"),
+        .init("pinnedVersion", "String?", decodedType: "String", nullable: true),
+    ]),
+    Model(name: "HomebrewInventoryOutdatedProjectionV2", properties: [
+        .init("sourceFormat", "String"),
+        .init("formulae", "[HomebrewInventoryOutdatedRecordV2]"),
+        .init("casks", "[HomebrewInventoryOutdatedRecordV2]"),
+    ]),
+    Model(name: "HomebrewInventoryContentV2", properties: [
+        .init("hashRevision", "String"),
+        .init("installed", "HomebrewInventoryContentV1"),
+        .init("outdated", "HomebrewInventoryOutdatedProjectionV2"),
+    ]),
+    Model(name: "HomebrewInventorySnapshotV2", properties: [
+        .init("collectedAt", "String"),
+        .init("agentVersion", "String"),
+        .init("sourceVersions", "HomebrewInventorySourceVersionsV1"),
+        .init("content", "HomebrewInventoryContentV2"),
+        .init("contentHash", "String"),
+    ]),
 ]
 
 let arguments = Array(CommandLine.arguments.dropFirst())
@@ -87,6 +111,8 @@ let schemaPaths = [
     "schema/homebrew-inventory-content.v1.schema.json",
     "schema/homebrew-inventory-metadata.v1.schema.json",
     "schema/homebrew-inventory-snapshot.v1.schema.json",
+    "schema/homebrew-inventory-content.v2.schema.json",
+    "schema/homebrew-inventory-snapshot.v2.schema.json",
 ]
 let schemaData = try schemaPaths.map { path in
     try Data(contentsOf: root.appendingPathComponent(path))
@@ -149,6 +175,8 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         "urn:brewmdm:protocol:homebrew-inventory-content:v1",
         "urn:brewmdm:protocol:homebrew-inventory-metadata:v1",
         "urn:brewmdm:protocol:homebrew-inventory-snapshot:v1",
+        "urn:brewmdm:protocol:homebrew-inventory-content:v2",
+        "urn:brewmdm:protocol:homebrew-inventory-snapshot:v2",
     ]
     guard schemas.compactMap({ $0["$id"] as? String }) == expectedIDs else {
         fatalError("unexpected protocol schema identifiers")
@@ -157,6 +185,8 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
     let expectedRootProperties: [Set<String>] = [
         ["hashRevision", "sourceFormat", "formulae", "casks"],
         ["collectedAt", "agentVersion", "sourceVersions"],
+        ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
+        ["hashRevision", "installed", "outdated"],
         ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
     ]
     for (schema, expected) in zip(schemas, expectedRootProperties) {
@@ -307,12 +337,14 @@ func renderConstants(
           let perFormula = limits["installedVersionsPerFormula"] as? Int,
           let installed = limits["installedVersionRecords"] as? Int,
           let canonical = limits["canonicalContentBytes"] as? Int,
+          let futureSkew = limits["futureSkewSeconds"] as? Int,
           let depth = limits["nestingDepth"] as? Int,
           let nodes = limits["aggregateJsonNodes"] as? Int,
           let ingress = limits["ingressBytes"] as? [String: Any],
           let content = ingress["content"] as? Int,
           let metadata = ingress["metadata"] as? Int,
-          let snapshot = ingress["snapshot"] as? Int
+          let snapshot = ingress["snapshot"] as? Int,
+          let snapshotV2 = ingress["snapshotV2"] as? Int
     else {
         fatalError("unsupported protocol limits document")
     }
@@ -323,7 +355,17 @@ func renderConstants(
           let hashProperty = contentProperties["hashRevision"] as? [String: Any],
           let hashRevision = hashProperty["const"] as? String,
           let sourceProperty = contentProperties["sourceFormat"] as? [String: Any],
-          let sourceFormat = sourceProperty["const"] as? String
+          let sourceFormat = sourceProperty["const"] as? String,
+          let contentV2ID = schemas[3]["$id"] as? String,
+          let snapshotV2ID = schemas[4]["$id"] as? String,
+          let contentV2Properties = schemas[3]["properties"] as? [String: Any],
+          let hashV2Property = contentV2Properties["hashRevision"] as? [String: Any],
+          let hashRevisionV2 = hashV2Property["const"] as? String,
+          let contentV2Definitions = schemas[3]["$defs"] as? [String: Any],
+          let outdatedProjection = contentV2Definitions["outdatedProjection"] as? [String: Any],
+          let outdatedProperties = outdatedProjection["properties"] as? [String: Any],
+          let outdatedSourceProperty = outdatedProperties["sourceFormat"] as? [String: Any],
+          let outdatedSourceFormat = outdatedSourceProperty["const"] as? String
     else {
         fatalError("unsupported protocol constants")
     }
@@ -340,10 +382,19 @@ func renderConstants(
         public static let sourceFormat = "\(sourceFormat)"
     }
 
+    public enum HomebrewInventoryProtocolV2 {
+        public static let contentSchemaID = "\(contentV2ID)"
+        public static let snapshotSchemaID = "\(snapshotV2ID)"
+        public static let contentHashRevision = "\(hashRevisionV2)"
+        public static let outdatedSourceFormat = "\(outdatedSourceFormat)"
+    }
+
     public enum HomebrewInventoryLimits {
         public static let maximumContentEncodedBytes = \(content)
         public static let maximumMetadataEncodedBytes = \(metadata)
         public static let maximumSnapshotEncodedBytes = \(snapshot)
+        public static let maximumSnapshotV2EncodedBytes = \(snapshotV2)
+        public static let futureSkewSeconds = \(futureSkew)
         public static let maximumJSONNestingDepth = \(depth)
         public static let maximumJSONNodes = \(nodes)
         public static let maximumStringUTF8Bytes = \(stringBytes)

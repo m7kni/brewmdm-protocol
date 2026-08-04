@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-inventory-content:v2",
+  "title": "BrewMDM Homebrew inventory content v2",
+  "description": "Immutable installed facts composed with native Homebrew outdated evidence.",
+  "type": "object",
+  "required": ["hashRevision", "installed", "outdated"],
+  "properties": {
+    "hashRevision": {
+      "const": "brewmdm.homebrew-inventory-content/v2"
+    },
+    "installed": {
+      "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v1"
+    },
+    "outdated": {
+      "$ref": "#/$defs/outdatedProjection"
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "identity": {
+      "oneOf": [
+        {
+          "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v1#/$defs/formulaIdentity"
+        },
+        {
+          "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v1#/$defs/caskIdentity"
+        }
+      ]
+    },
+    "version": {
+      "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v1#/$defs/version"
+    },
+    "outdatedRecord": {
+      "type": "object",
+      "required": ["identity", "installedVersions", "currentVersion", "pinned", "pinnedVersion"],
+      "properties": {
+        "identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "installedVersions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version"
+          }
+        },
+        "currentVersion": {
+          "$ref": "#/$defs/version"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "pinnedVersion": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/version"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["pinned", "pinnedVersion"],
+          "properties": {
+            "pinned": {
+              "const": true
+            },
+            "pinnedVersion": {
+              "$ref": "#/$defs/version"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["pinned", "pinnedVersion"],
+          "properties": {
+            "pinned": {
+              "const": false
+            },
+            "pinnedVersion": {
+              "type": "null"
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "outdatedProjection": {
+      "type": "object",
+      "required": ["sourceFormat", "formulae", "casks"],
+      "properties": {
+        "sourceFormat": {
+          "const": "homebrew-outdated-json-v2"
+        },
+        "formulae": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outdatedRecord"
+          }
+        },
+        "casks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/outdatedRecord"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$comment": "All product bounds and semantic reconciliation rules are enforced from protocol-limits.v1.json by generated consumers."
+}

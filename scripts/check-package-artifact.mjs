@@ -75,17 +75,22 @@ try {
       "--eval",
       `
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
+        import inventoryV2 from "@brewmdm/protocol/vectors/homebrew-inventory-v2.json" with { type: "json" };
+        import dependencyPlan from "@brewmdm/protocol/vectors/homebrew-dependency-plan-v1.json" with { type: "json" };
         import deviceAuthentication from "@brewmdm/protocol/vectors/device-authentication-v1.json" with { type: "json" };
         import deviceLifecycle from "@brewmdm/protocol/vectors/device-lifecycle-v1.json" with { type: "json" };
         import effectivePolicy from "@brewmdm/protocol/vectors/effective-policy-v2.json" with { type: "json" };
         import {
           buildEffectivePolicySignedBytesV2,
+          buildHomebrewDependencyPlanBytesV1,
           buildDeviceAuthenticationSignedBytesV1,
           buildDeviceLifecycleSignedBytesV1,
           canonicalizeHomebrewInventoryContentV1,
           computeDeviceLifecycleKeyFingerprintV1,
           decodeDeviceAuthenticationTransportV1,
           hashHomebrewInventoryContentV1,
+          hashHomebrewDependencyPlanV1,
+          hashHomebrewInventoryContentV2,
           parseDeviceAuthenticationSignedBytesV1,
           parseHomebrewInventoryContentV1,
           validateP1363SignatureV1,
@@ -93,6 +98,7 @@ try {
           verifyDeviceAuthenticationSignatureV1,
           verifyDeviceLifecycleSignatureV1,
           verifyEffectivePolicyBundleV2,
+          verifyHomebrewInventorySnapshotV2,
           verifyPolicyTrustBootstrapSignatureV2,
           verifyPolicyTrustTransitionV2,
         } from "@brewmdm/protocol";
@@ -102,6 +108,25 @@ try {
         }
         if (await hashHomebrewInventoryContentV1(content) !== golden.sha256Base64url) {
           throw new Error("installed package digest differs from its fixed vector");
+        }
+        if (await hashHomebrewInventoryContentV2(inventoryV2.content) !== inventoryV2.sha256Base64url) {
+          throw new Error("installed package differs from the inventory v2 digest vector");
+        }
+        await verifyHomebrewInventorySnapshotV2(inventoryV2.snapshot);
+        const planBytes = buildHomebrewDependencyPlanBytesV1(
+          dependencyPlan.operation,
+          dependencyPlan.target,
+          dependencyPlan.identities,
+        );
+        if (Buffer.from(planBytes).toString("hex") !== dependencyPlan.framedHex) {
+          throw new Error("installed package differs from the dependency-plan byte vector");
+        }
+        if (Buffer.from(await hashHomebrewDependencyPlanV1(
+          dependencyPlan.operation,
+          dependencyPlan.target,
+          dependencyPlan.identities,
+        )).toString("hex") !== dependencyPlan.sha256Hex) {
+          throw new Error("installed package differs from the dependency-plan digest vector");
         }
         validateP256PublicKeyV1(deviceAuthentication.publicKey);
         for (const testCase of deviceAuthentication.envelopes) {

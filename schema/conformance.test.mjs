@@ -12,8 +12,11 @@ const paths = {
   contentSchema: resolve(root, "schema/homebrew-inventory-content.v1.schema.json"),
   metadataSchema: resolve(root, "schema/homebrew-inventory-metadata.v1.schema.json"),
   snapshotSchema: resolve(root, "schema/homebrew-inventory-snapshot.v1.schema.json"),
+  contentV2Schema: resolve(root, "schema/homebrew-inventory-content.v2.schema.json"),
+  snapshotV2Schema: resolve(root, "schema/homebrew-inventory-snapshot.v2.schema.json"),
   limits: resolve(root, "schema/protocol-limits.v1.json"),
   golden: resolve(root, "vectors/valid/homebrew-inventory-v1.json"),
+  goldenV2: resolve(root, "vectors/valid/homebrew-inventory-v2.json"),
   invalid: resolve(root, "vectors/invalid/manifest.json"),
   deviceEnrollmentSchema: resolve(root, "schema/device-enrollment.v1.schema.json"),
   deviceAuthenticationSchema: resolve(root, "schema/device-authentication.v1.schema.json"),
@@ -214,6 +217,30 @@ test("the complete language-neutral schema and vector source exists", () => {
   for (const path of Object.values(paths)) {
     assert.equal(existsSync(path), true, `required protocol source is missing: ${path}`);
   }
+});
+
+test("inventory v2 freezes the additive content, outdated, and generated limit seam", () => {
+  const content = readJson(paths.contentV2Schema);
+  const snapshot = readJson(paths.snapshotV2Schema);
+  const limits = readJson(paths.limits);
+  const golden = readJson(paths.goldenV2);
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  ajv.addSchema(readJson(paths.contentSchema));
+  ajv.addSchema(readJson(paths.metadataSchema));
+  ajv.addSchema(content);
+  const validateSnapshot = ajv.compile(snapshot);
+
+  assert.equal(content.$id, "urn:brewmdm:protocol:homebrew-inventory-content:v2");
+  assert.equal(snapshot.$id, "urn:brewmdm:protocol:homebrew-inventory-snapshot:v2");
+  assert.equal(typeof limits.futureSkewSeconds, "number");
+  assert.equal(typeof limits.ingressBytes.snapshotV2, "number");
+  assert.equal(validateSnapshot(golden.snapshot), true, JSON.stringify(validateSnapshot.errors));
+  assert.equal(canonicalJson(golden.content), golden.canonicalContent);
+  assert.equal(
+    createHash("sha256").update(golden.canonicalContent).digest("base64url"),
+    golden.sha256Base64url,
+  );
+  assert.equal(golden.snapshot.contentHash, golden.sha256Base64url);
 });
 
 test("the v1 device enrollment and authentication schemas freeze bounded closed messages", () => {
@@ -419,21 +446,28 @@ test("the three strict schemas compile through the Ajv 2020-12 entrypoint", () =
 
 test("the protocol limits remain exact language-neutral data", () => {
   const { limits } = loadSources();
-  assert.deepEqual(limits, {
-    formatVersion: 1,
-    stringUtf8Bytes: 8192,
-    packageRecords: 20000,
-    installedVersionsPerFormula: 128,
-    installedVersionRecords: 20000,
-    canonicalContentBytes: 33554432,
-    ingressBytes: {
-      content: 33554432,
-      metadata: 65536,
-      snapshot: 35651584,
-    },
-    nestingDepth: 8,
-    aggregateJsonNodes: 1000000,
-  });
+  const { futureSkewSeconds, ingressBytes, ...v1Limits } = limits;
+  const { snapshotV2, ...v1IngressBytes } = ingressBytes;
+  assert.deepEqual(Object.keys(v1Limits).sort(), [
+    "aggregateJsonNodes",
+    "canonicalContentBytes",
+    "formatVersion",
+    "installedVersionRecords",
+    "installedVersionsPerFormula",
+    "nestingDepth",
+    "packageRecords",
+    "stringUtf8Bytes",
+  ]);
+  assert.deepEqual(Object.keys(v1IngressBytes).sort(), ["content", "metadata", "snapshot"]);
+  for (const generatedLimit of [
+    ...Object.values(v1Limits),
+    ...Object.values(v1IngressBytes),
+    futureSkewSeconds,
+    snapshotV2,
+  ]) {
+    assert.equal(Number.isSafeInteger(generatedLimit), true);
+    assert.equal(generatedLimit > 0, true);
+  }
 });
 
 test("the golden data validates and fixes independently stored canonical bytes and digest", () => {

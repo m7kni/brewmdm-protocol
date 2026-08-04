@@ -53,9 +53,22 @@ public enum HomebrewInventoryConformance {
         )
     }
 
+    public static func decodeSnapshotV2(from data: Data) throws -> HomebrewInventorySnapshotV2 {
+        try decode(
+            HomebrewInventorySnapshotV2.self,
+            from: data,
+            maximumBytes: HomebrewInventoryLimits.maximumSnapshotV2EncodedBytes,
+            validate: verify
+        )
+    }
+
     /// Validates an already-decoded value. This is not a wire-ingress API and does not
     /// apply the encoded-byte, duplicate-member, nesting-depth, or aggregate-node limits.
     public static func validate(_ content: HomebrewInventoryContentV1) throws {
+        try HomebrewInventoryValidator.validate(content)
+    }
+
+    public static func validate(_ content: HomebrewInventoryContentV2) throws {
         try HomebrewInventoryValidator.validate(content)
     }
 
@@ -71,7 +84,16 @@ public enum HomebrewInventoryConformance {
         try HomebrewInventoryValidator.validate(snapshot)
     }
 
+    public static func validate(_ snapshot: HomebrewInventorySnapshotV2) throws {
+        try HomebrewInventoryValidator.validate(snapshot)
+    }
+
     public static func canonicalBytes(for content: HomebrewInventoryContentV1) throws -> Data {
+        try HomebrewInventoryValidator.validate(content, checkCanonicalSize: false)
+        return try HomebrewInventoryCanonicalWriter.write(content)
+    }
+
+    public static func canonicalBytes(for content: HomebrewInventoryContentV2) throws -> Data {
         try HomebrewInventoryValidator.validate(content, checkCanonicalSize: false)
         return try HomebrewInventoryCanonicalWriter.write(content)
     }
@@ -81,7 +103,19 @@ public enum HomebrewInventoryConformance {
         return Base64URL.encode(digest)
     }
 
+    public static func contentHash(for content: HomebrewInventoryContentV2) throws -> String {
+        let digest = SHA256.hash(try canonicalBytes(for: content))
+        return Base64URL.encode(digest)
+    }
+
     public static func verify(_ snapshot: HomebrewInventorySnapshotV1) throws {
+        try validate(snapshot)
+        guard try contentHash(for: snapshot.content) == snapshot.contentHash else {
+            throw HomebrewInventoryProtocolError(.digestMismatch, path: ["contentHash"])
+        }
+    }
+
+    public static func verify(_ snapshot: HomebrewInventorySnapshotV2) throws {
         try validate(snapshot)
         guard try contentHash(for: snapshot.content) == snapshot.contentHash else {
             throw HomebrewInventoryProtocolError(.digestMismatch, path: ["contentHash"])

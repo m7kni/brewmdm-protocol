@@ -19,6 +19,8 @@
       "default": "./dist/index.js"
     },
     "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+    "./vectors/homebrew-inventory-v2.json": "./vectors/homebrew-inventory-v2.json",
+    "./vectors/homebrew-dependency-plan-v1.json": "./vectors/homebrew-dependency-plan-v1.json",
     "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
     "./vectors/device-authentication-v2.json": "./vectors/device-authentication-v2.json",
     "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",

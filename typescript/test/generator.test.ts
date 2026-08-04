@@ -422,17 +422,15 @@ describe("deterministic TypeScript generation", () => {
       metadata: "urn:brewmdm:protocol:homebrew-inventory-metadata:v1",
       snapshot: "urn:brewmdm:protocol:homebrew-inventory-snapshot:v1",
     });
-    expect(generated.homebrewInventoryProtocolLimits).toEqual({
-      formatVersion: 1,
-      stringUtf8Bytes: 8_192,
-      packageRecords: 20_000,
-      installedVersionsPerFormula: 128,
-      installedVersionRecords: 20_000,
-      canonicalContentBytes: 33_554_432,
-      ingressBytes: { content: 33_554_432, metadata: 65_536, snapshot: 35_651_584 },
-      nestingDepth: 8,
-      aggregateJsonNodes: 1_000_000,
+    expect(generated.homebrewInventoryProtocolSchemaIdsV2).toEqual({
+      content: "urn:brewmdm:protocol:homebrew-inventory-content:v2",
+      snapshot: "urn:brewmdm:protocol:homebrew-inventory-snapshot:v2",
     });
+    expect(generated.homebrewInventoryProtocolLimits).toEqual(
+      JSON.parse(
+        readFileSync(new URL("../../schema/protocol-limits.v1.json", import.meta.url), "utf8"),
+      ),
+    );
     expect(generated.homebrewInventoryProtocolErrorCodes).toEqual([
       "invalid-json",
       "duplicate-key",
@@ -447,6 +445,11 @@ describe("deterministic TypeScript generation", () => {
     const repositoryRoot = new URL("../", packageRoot);
     for (const [source, packaged] of [
       ["vectors/valid/homebrew-inventory-v1.json", "vectors/homebrew-inventory-v1.json"],
+      ["vectors/valid/homebrew-inventory-v2.json", "vectors/homebrew-inventory-v2.json"],
+      [
+        "vectors/valid/homebrew-dependency-plan-v1.json",
+        "vectors/homebrew-dependency-plan-v1.json",
+      ],
       ["vectors/valid/device-authentication-v1.json", "vectors/device-authentication-v1.json"],
       ["vectors/valid/device-authentication-v2.json", "vectors/device-authentication-v2.json"],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
@@ -487,6 +490,8 @@ describe("deterministic TypeScript generation", () => {
     };
     expect(Object.keys(manifest.exports).filter((name) => name.startsWith("./vectors/"))).toEqual([
       "./vectors/homebrew-inventory-v1.json",
+      "./vectors/homebrew-inventory-v2.json",
+      "./vectors/homebrew-dependency-plan-v1.json",
       "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json",

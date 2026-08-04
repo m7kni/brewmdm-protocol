@@ -23,6 +23,8 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
   assert.deepEqual(validatePackageEntries(expectedPackageEntries), []);
   assert.ok(expectedPackageEntries.includes("package/dist/effective-policy-generated.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/dist/effective-policy-generated.js"));
+  assert.ok(expectedPackageEntries.includes("package/dist/homebrew-inventory-v2.d.ts"));
+  assert.ok(expectedPackageEntries.includes("package/dist/homebrew-dependency-plan.d.ts"));
   assert.deepEqual(validatePackageEntries([...expectedPackageEntries, "package/.env"]), [
     "package artifact contains unexpected entries: package/.env",
   ]);
@@ -35,7 +37,7 @@ test("requires the Apache NOTICE in the published package", () => {
   );
 });
 
-test("requires the exact v1 package identity and public vector exports", () => {
+test("requires the exact package identity and public vector exports", () => {
   const manifest = {
     name: "@brewmdm/protocol",
     version: "1.0.0",
@@ -45,6 +47,8 @@ test("requires the exact v1 package identity and public vector exports", () => {
     exports: {
       ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
       "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
+      "./vectors/homebrew-inventory-v2.json": "./vectors/homebrew-inventory-v2.json",
+      "./vectors/homebrew-dependency-plan-v1.json": "./vectors/homebrew-dependency-plan-v1.json",
       "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json": "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",

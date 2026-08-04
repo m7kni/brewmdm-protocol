@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-inventory-snapshot:v2",
+  "title": "BrewMDM Homebrew inventory snapshot v2",
+  "description": "Inventory metadata bound to complete installed and outdated content.",
+  "type": "object",
+  "required": ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
+  "properties": {
+    "collectedAt": {
+      "$ref": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/properties/collectedAt"
+    },
+    "agentVersion": {
+      "$ref": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/properties/agentVersion"
+    },
+    "sourceVersions": {
+      "$ref": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/$defs/sourceVersions"
+    },
+    "content": {
+      "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v2"
+    },
+    "contentHash": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$"
+    }
+  },
+  "additionalProperties": false
+}

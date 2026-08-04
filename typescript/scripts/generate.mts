@@ -3,6 +3,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
+import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -12,7 +14,10 @@ const sourcePaths = {
   content: resolve(repositoryRoot, "schema/homebrew-inventory-content.v1.schema.json"),
   metadata: resolve(repositoryRoot, "schema/homebrew-inventory-metadata.v1.schema.json"),
   snapshot: resolve(repositoryRoot, "schema/homebrew-inventory-snapshot.v1.schema.json"),
+  contentV2: resolve(repositoryRoot, "schema/homebrew-inventory-content.v2.schema.json"),
+  snapshotV2: resolve(repositoryRoot, "schema/homebrew-inventory-snapshot.v2.schema.json"),
   limits: resolve(repositoryRoot, "schema/protocol-limits.v1.json"),
+  dependencyPlan: resolve(repositoryRoot, "schema/homebrew-dependency-plan.v1.json"),
   effectivePolicyLimits: resolve(repositoryRoot, "schema/effective-policy-limits.v1.json"),
   browserAuthLimits: resolve(repositoryRoot, "schema/browser-auth-limits.v1.json"),
   deviceAdmissionLimits: resolve(repositoryRoot, "schema/device-admission-limits.v1.json"),
@@ -31,6 +36,8 @@ const sourcePaths = {
   trustBootstrapSchema: resolve(repositoryRoot, "schema/policy-trust-bootstrap.v2.schema.json"),
   trustTransitionSchema: resolve(repositoryRoot, "schema/policy-trust-transition.v2.schema.json"),
   golden: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v1.json"),
+  goldenV2: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v2.json"),
+  dependencyPlanVector: resolve(repositoryRoot, "vectors/valid/homebrew-dependency-plan-v1.json"),
   deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(repositoryRoot, "vectors/valid/device-authentication-v2.json"),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
@@ -88,6 +95,15 @@ const deviceLifecycleOutputs = {
   go: resolve(repositoryRoot, "go/devicelifecycle/generated.go"),
 } as const;
 const outputPath = resolve(typescriptRoot, "src/generated.ts");
+const inventoryGoOutput = resolve(repositoryRoot, "go/protocol/homebrew_inventory_generated.go");
+const dependencyPlanOutputs = {
+  typescript: resolve(typescriptRoot, "src/homebrew-dependency-plan-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/HomebrewDependencyPlanV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/homebrew_dependency_plan_generated.go"),
+} as const;
 const policyOutputs = {
   typescript: resolve(typescriptRoot, "src/effective-policy-generated.ts"),
   swift: resolve(
@@ -98,6 +114,8 @@ const policyOutputs = {
 } as const;
 const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
+  goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
+  dependencyPlan: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v1.json"),
   deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(typescriptRoot, "vectors/device-authentication-v2.json"),
   invalid: resolve(typescriptRoot, "vectors/invalid-manifest.json"),
@@ -181,6 +199,30 @@ function schemaType(
     }
     if (schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-content:v1") {
       return "HomebrewInventoryContentV1";
+    }
+    if (schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-content:v2") {
+      return "HomebrewInventoryContentV2";
+    }
+    if (
+      schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-content:v1#/$defs/formulaIdentity"
+    ) {
+      return "HomebrewInventoryFormulaIdentityV1";
+    }
+    if (schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-content:v1#/$defs/caskIdentity") {
+      return "HomebrewInventoryCaskIdentityV1";
+    }
+    if (
+      schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-content:v1#/$defs/version" ||
+      schema.$ref ===
+        "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/properties/collectedAt" ||
+      schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/properties/agentVersion"
+    ) {
+      return "string";
+    }
+    if (
+      schema.$ref === "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/$defs/sourceVersions"
+    ) {
+      return "HomebrewInventorySourceVersionsV1";
     }
     throw new Error(`Unsupported external schema reference ${schema.$ref}`);
   }
@@ -1297,6 +1339,12 @@ function renderPolicyConstants(language: "typescript" | "swift" | "go"): string 
     if (typeof schema.$id !== "string") throw new Error("missing schema id");
     return schema.$id;
   };
+  const protocolVersion = object(
+    object(effective.properties, "effective policy properties").protocolVersion,
+    "effective policy protocol version",
+  ).const;
+  if (typeof protocolVersion !== "number")
+    throw new Error("missing effective policy protocol version");
   const models = renderPolicyModels([
     {
       schema: effective,
@@ -1353,9 +1401,9 @@ function renderPolicyConstants(language: "typescript" | "swift" | "go"): string 
     trustTransition: transition,
   });
   if (language === "typescript")
-    return `// biome-ignore-all format: generated source\n// Generated by typescript/scripts/generate.mts. Do not edit.\n${limitBindings.typescript}\nexport const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: ${JSON.stringify(schemaID(effective))}, trustBootstrap: ${JSON.stringify(schemaID(bootstrap))}, trustTransition: ${JSON.stringify(schemaID(transition))} } as const);\n\n${schemaBindings.typescript}\n\n${models.typescript}`;
+    return `// biome-ignore-all format: generated source\n// Generated by typescript/scripts/generate.mts. Do not edit.\n${limitBindings.typescript}\nexport const effectivePolicyProtocolVersionV2 = ${protocolVersion} as const;\nexport const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: ${JSON.stringify(schemaID(effective))}, trustBootstrap: ${JSON.stringify(schemaID(bootstrap))}, trustTransition: ${JSON.stringify(schemaID(transition))} } as const);\n\n${schemaBindings.typescript}\n\n${models.typescript}`;
   if (language === "swift")
-    return `// Generated by typescript/scripts/generate.mts. Do not edit.\nimport Foundation\n\n${limitBindings.swift}\n\n${schemaBindings.swift}\n\n${models.swift}`;
+    return `// Generated by typescript/scripts/generate.mts. Do not edit.\nimport Foundation\n\n${limitBindings.swift}\n\npublic extension EffectivePolicyProtocolV2 {\n  static let protocolVersion: UInt8 = ${protocolVersion}\n}\n\n${schemaBindings.swift}\n\n${models.swift}`;
   return renderPolicyGoSource({
     limits,
     effectivePolicy: effective,
@@ -1368,6 +1416,8 @@ export function renderGeneratedSource(): string {
   const content = readSource(sourcePaths.content);
   const metadata = readSource(sourcePaths.metadata);
   const snapshot = readSource(sourcePaths.snapshot);
+  const contentV2 = readSource(sourcePaths.contentV2);
+  const snapshotV2 = readSource(sourcePaths.snapshotV2);
   const limits = readSource(sourcePaths.limits);
   const golden = readSource(sourcePaths.golden);
   const invalid = readSource(sourcePaths.invalid);
@@ -1377,6 +1427,8 @@ export function renderGeneratedSource(): string {
     .update(content.text)
     .update(metadata.text)
     .update(snapshot.text)
+    .update(contentV2.text)
+    .update(snapshotV2.text)
     .update(limits.text)
     .update(golden.text)
     .update(invalid.text)
@@ -1387,6 +1439,8 @@ export function renderGeneratedSource(): string {
   const contentDefinitions = object(content.json.$defs, "content $defs");
   const metadataDefinitions = object(metadata.json.$defs, "metadata $defs");
   const snapshotDefinitions = object(snapshot.json.$defs, "snapshot $defs");
+  const contentV2Definitions = object(contentV2.json.$defs, "content v2 $defs");
+  const snapshotV2Definitions = object(snapshotV2.json.$defs ?? {}, "snapshot v2 $defs");
   const contentReferences = {
     formulaIdentity: "HomebrewInventoryFormulaIdentityV1",
     caskIdentity: "HomebrewInventoryCaskIdentityV1",
@@ -1395,6 +1449,11 @@ export function renderGeneratedSource(): string {
     cask: "HomebrewInventoryCaskV1",
   };
   const sourceVersionReference = { sourceVersions: "HomebrewInventorySourceVersionsV1" };
+  const contentV2References = {
+    identity: "HomebrewInventoryIdentityV1",
+    outdatedRecord: "HomebrewInventoryOutdatedRecordV2",
+    outdatedProjection: "HomebrewInventoryOutdatedProjectionV2",
+  };
 
   const declarations = [
     ["HomebrewInventoryFormulaIdentityV1", contentDefinitions.formulaIdentity],
@@ -1425,6 +1484,29 @@ export function renderGeneratedSource(): string {
     snapshotDefinitions,
     sourceVersionReference,
   )};`;
+  const renderedContentV2 = [
+    "export type HomebrewInventoryIdentityV1 = HomebrewInventoryFormulaIdentityV1 | HomebrewInventoryCaskIdentityV1;",
+    `export type HomebrewInventoryOutdatedRecordV2 = ${schemaType(
+      contentV2Definitions.outdatedRecord,
+      contentV2Definitions,
+      contentV2References,
+    )};`,
+    `export type HomebrewInventoryOutdatedProjectionV2 = ${schemaType(
+      contentV2Definitions.outdatedProjection,
+      contentV2Definitions,
+      contentV2References,
+    )};`,
+    `export type HomebrewInventoryContentV2 = ${schemaType(
+      contentV2.json,
+      contentV2Definitions,
+      contentV2References,
+    )};`,
+    `export type HomebrewInventorySnapshotV2 = ${schemaType(
+      snapshotV2.json,
+      snapshotV2Definitions,
+      sourceVersionReference,
+    )};`,
+  ].join("\n\n");
   const hashRevision = object(
     object(content.json.properties, "content properties").hashRevision,
     "hashRevision",
@@ -1433,12 +1515,28 @@ export function renderGeneratedSource(): string {
     object(content.json.properties, "content properties").sourceFormat,
     "sourceFormat",
   ).const;
+  const hashRevisionV2 = object(
+    object(contentV2.json.properties, "content v2 properties").hashRevision,
+    "hashRevision v2",
+  ).const;
+  const outdatedSourceFormatV2 = object(
+    object(contentV2Definitions.outdatedProjection, "outdated projection").properties,
+    "outdated projection properties",
+  ).sourceFormat;
+  const outdatedSourceFormatV2Value = object(
+    outdatedSourceFormatV2,
+    "outdated source format",
+  ).const;
 
   const errorCodes = strings(invalid.json.errorCodes, "invalid vector errorCodes");
-  return `// Generated by typescript/scripts/generate.mts. Do not edit.\n// Source SHA-256: ${sourceDigest}\n\nexport const homebrewInventoryProtocolSourceSha256 =\n  ${JSON.stringify(sourceDigest)} as const;\n\nexport const homebrewInventoryProtocolSchemaIds = Object.freeze({\n  content: ${JSON.stringify(content.json.$id)},\n  metadata: ${JSON.stringify(metadata.json.$id)},\n  snapshot: ${JSON.stringify(snapshot.json.$id)},\n} as const);\n\nexport const homebrewInventoryHashRevision = ${JSON.stringify(hashRevision)} as const;\nexport const homebrewInventorySourceFormat = ${JSON.stringify(sourceFormat)} as const;\nexport const homebrewInventoryProtocolErrorCodes = Object.freeze(\n${typescriptValue(errorCodes)} as const,\n);\nexport type HomebrewInventoryProtocolErrorCode =\n  (typeof homebrewInventoryProtocolErrorCodes)[number];\n\nexport const homebrewInventoryProtocolLimits = Object.freeze(${typescriptValue(limits.json)} as const);\n\n${renderedContent}\n\n${renderedSourceVersions}\n\n${renderedMetadata}\n\n${renderedSnapshot}\n`;
+  return `// Generated by typescript/scripts/generate.mts. Do not edit.\n// Source SHA-256: ${sourceDigest}\n\nexport const homebrewInventoryProtocolSourceSha256 =\n  ${JSON.stringify(sourceDigest)} as const;\n\nexport const homebrewInventoryProtocolSchemaIds = Object.freeze({\n  content: ${JSON.stringify(content.json.$id)},\n  metadata: ${JSON.stringify(metadata.json.$id)},\n  snapshot: ${JSON.stringify(snapshot.json.$id)},\n} as const);\n\nexport const homebrewInventoryProtocolSchemaIdsV2 = Object.freeze({\n  content: ${JSON.stringify(contentV2.json.$id)},\n  snapshot: ${JSON.stringify(snapshotV2.json.$id)},\n} as const);\n\nexport const homebrewInventoryHashRevision = ${JSON.stringify(hashRevision)} as const;\nexport const homebrewInventorySourceFormat = ${JSON.stringify(sourceFormat)} as const;\nexport const homebrewInventoryHashRevisionV2 = ${JSON.stringify(hashRevisionV2)} as const;\nexport const homebrewInventoryOutdatedSourceFormatV2 = ${JSON.stringify(outdatedSourceFormatV2Value)} as const;\nexport const homebrewInventoryProtocolErrorCodes = Object.freeze(\n${typescriptValue(errorCodes)} as const,\n);\nexport type HomebrewInventoryProtocolErrorCode =\n  (typeof homebrewInventoryProtocolErrorCodes)[number];\n\nexport const homebrewInventoryProtocolLimits = Object.freeze(${typescriptValue(limits.json)} as const);\n\n${renderedContent}\n\n${renderedSourceVersions}\n\n${renderedMetadata}\n\n${renderedSnapshot}\n\n${renderedContentV2}\n`;
 }
 
 const generated = `// biome-ignore-all format: generated source\n${renderGeneratedSource()}`;
+const generatedInventoryGo = renderHomebrewInventoryGoSource(repositoryRoot);
+const generatedDependencyPlan = renderHomebrewDependencyPlanBindings(
+  readSource(sourcePaths.dependencyPlan).json,
+);
 const generatedPolicy = {
   typescript: renderPolicyConstants("typescript"),
   swift: renderPolicyConstants("swift"),
@@ -1461,6 +1559,8 @@ const generatedDeviceLifecycle = renderDeviceLifecycleV1Bindings(
 );
 const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
+  [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
+  [vectorOutputs.dependencyPlan]: readFileSync(sourcePaths.dependencyPlanVector),
   [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
   [vectorOutputs.deviceAuthenticationV2]: readFileSync(sourcePaths.deviceAuthenticationV2),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
@@ -1488,6 +1588,23 @@ const invokedAsScript =
 if (invokedAsScript && process.argv.includes("--check")) {
   if (readFileSync(outputPath, "utf8") !== generated) {
     throw new Error(`Generated package source is stale at ${outputPath}; run pnpm generate`);
+  }
+  if (
+    readFileSync(inventoryGoOutput, "utf8") !==
+    execFileSync("gofmt", [], { input: generatedInventoryGo }).toString("utf8")
+  ) {
+    throw new Error(
+      `Generated inventory Go source is stale at ${inventoryGoOutput}; run pnpm generate`,
+    );
+  }
+  for (const [language, path] of Object.entries(dependencyPlanOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedDependencyPlan.go }).toString("utf8")
+        : generatedDependencyPlan[language as keyof typeof generatedDependencyPlan];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated dependency-plan source is stale at ${path}; run pnpm generate`);
+    }
   }
   for (const [language, path] of Object.entries(policyOutputs)) {
     const expected =
@@ -1548,6 +1665,13 @@ if (invokedAsScript && process.argv.includes("--check")) {
 } else if (invokedAsScript) {
   mkdirSync(resolve(typescriptRoot, "vectors"), { recursive: true });
   writeFileSync(outputPath, generated);
+  writeFileSync(inventoryGoOutput, generatedInventoryGo);
+  execFileSync("gofmt", ["-w", inventoryGoOutput]);
+  for (const [language, path] of Object.entries(dependencyPlanOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, generatedDependencyPlan[language as keyof typeof generatedDependencyPlan]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
   for (const [language, path] of Object.entries(policyOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedPolicy[language as keyof typeof generatedPolicy]);

@@ -3,6 +3,7 @@ import type {
   HomebrewInventoryContentV1,
   HomebrewInventoryMetadataV1,
   HomebrewInventorySnapshotV1,
+  HomebrewInventorySnapshotV2,
 } from "./generated.js";
 import { homebrewInventoryProtocolLimits } from "./generated.js";
 import {
@@ -10,6 +11,7 @@ import {
   parseHomebrewInventoryMetadataV1,
   verifyHomebrewInventorySnapshotV1,
 } from "./reference.js";
+import { verifyHomebrewInventorySnapshotV2 } from "./homebrew-inventory-v2.js";
 
 const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
@@ -185,7 +187,11 @@ class JsonPreflight {
 function decodeJson(
   bytes: Uint8Array,
   maximumBytes: number,
-  limit: "ingressBytes.content" | "ingressBytes.metadata" | "ingressBytes.snapshot",
+  limit:
+    | "ingressBytes.content"
+    | "ingressBytes.metadata"
+    | "ingressBytes.snapshot"
+    | "ingressBytes.snapshotV2",
 ): unknown {
   if (bytes.byteLength > maximumBytes) {
     throw new HomebrewInventoryProtocolError("limit-exceeded", { limit });
@@ -202,6 +208,18 @@ function decodeJson(
   } catch {
     invalidJson();
   }
+}
+
+export async function decodeHomebrewInventorySnapshotV2(
+  bytes: Uint8Array,
+): Promise<HomebrewInventorySnapshotV2> {
+  return verifyHomebrewInventorySnapshotV2(
+    decodeJson(
+      bytes,
+      homebrewInventoryProtocolLimits.ingressBytes.snapshotV2,
+      "ingressBytes.snapshotV2",
+    ),
+  );
 }
 
 export function decodeHomebrewInventoryContentV1(bytes: Uint8Array): HomebrewInventoryContentV1 {
