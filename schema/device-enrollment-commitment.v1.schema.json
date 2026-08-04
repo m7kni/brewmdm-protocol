@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-commitment:v1",
+  "title": "BrewMDM device enrollment commitment v1 messages",
+  "oneOf": [{ "$ref": "#/$defs/challenge" }, { "$ref": "#/$defs/submission" }],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "safePositiveInteger": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "unixSeconds": { "type": "integer", "minimum": 0, "maximum": 253402300799 },
+    "base64url32": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "base64url64": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "challenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "instanceId",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "deviceAuthorityVersion",
+        "expectedPolicyKeyEpoch",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "expiresAt",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": { "const": "enrollment-commitment-challenge" },
+        "protocolVersion": { "const": 1 },
+        "instanceId": { "$ref": "#/$defs/uuid" },
+        "proofKind": { "const": "enrollment-commitment" },
+        "challenge": { "$ref": "#/$defs/base64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "deviceAuthorityVersion": { "$ref": "#/$defs/safePositiveInteger" },
+        "expectedPolicyKeyEpoch": {
+          "oneOf": [{ "$ref": "#/$defs/safePositiveInteger" }, { "type": "null" }]
+        },
+        "method": { "const": "POST" },
+        "registeredRoute": { "const": "/agent/v1/enrollment/complete" },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "bodyDigest": { "$ref": "#/$defs/base64url32" }
+      }
+    },
+    "submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "deviceAuthorityVersion",
+        "expectedPolicyKeyEpoch",
+        "bodyDigest",
+        "signature"
+      ],
+      "properties": {
+        "messageType": { "const": "enrollment-commitment-submission" },
+        "protocolVersion": { "const": 1 },
+        "challenge": { "$ref": "#/$defs/base64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "deviceAuthorityVersion": { "$ref": "#/$defs/safePositiveInteger" },
+        "expectedPolicyKeyEpoch": {
+          "oneOf": [{ "$ref": "#/$defs/safePositiveInteger" }, { "type": "null" }]
+        },
+        "bodyDigest": { "$ref": "#/$defs/base64url32" },
+        "signature": { "$ref": "#/$defs/base64url64" }
+      }
+    }
+  }
+}

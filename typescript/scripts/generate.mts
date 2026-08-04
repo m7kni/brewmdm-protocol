@@ -5,6 +5,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
+import { renderEnrollmentCommitmentBindings } from "./generate-enrollment-commitment.mjs";
+import { renderHomebrewContainmentReportBindings } from "./generate-homebrew-containment-report.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -18,6 +20,23 @@ const sourcePaths = {
   snapshotV2: resolve(repositoryRoot, "schema/homebrew-inventory-snapshot.v2.schema.json"),
   limits: resolve(repositoryRoot, "schema/protocol-limits.v1.json"),
   dependencyPlan: resolve(repositoryRoot, "schema/homebrew-dependency-plan.v1.json"),
+  dependencyPlanV2: resolve(repositoryRoot, "schema/homebrew-dependency-plan.v2.json"),
+  enrollmentCommitmentLimits: resolve(
+    repositoryRoot,
+    "schema/device-enrollment-commitment-limits.v1.json",
+  ),
+  enrollmentCommitmentSchema: resolve(
+    repositoryRoot,
+    "schema/device-enrollment-commitment.v1.schema.json",
+  ),
+  containmentReportLimits: resolve(
+    repositoryRoot,
+    "schema/homebrew-containment-report-limits.v1.json",
+  ),
+  containmentReportSchema: resolve(
+    repositoryRoot,
+    "schema/homebrew-containment-report.v1.schema.json",
+  ),
   effectivePolicyLimits: resolve(repositoryRoot, "schema/effective-policy-limits.v1.json"),
   browserAuthLimits: resolve(repositoryRoot, "schema/browser-auth-limits.v1.json"),
   deviceAdmissionLimits: resolve(repositoryRoot, "schema/device-admission-limits.v1.json"),
@@ -38,6 +57,15 @@ const sourcePaths = {
   golden: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v1.json"),
   goldenV2: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v2.json"),
   dependencyPlanVector: resolve(repositoryRoot, "vectors/valid/homebrew-dependency-plan-v1.json"),
+  dependencyPlanVectorV2: resolve(repositoryRoot, "vectors/valid/homebrew-dependency-plan-v2.json"),
+  enrollmentCommitmentVector: resolve(
+    repositoryRoot,
+    "vectors/valid/device-enrollment-commitment-v1.json",
+  ),
+  containmentReportVector: resolve(
+    repositoryRoot,
+    "vectors/valid/homebrew-containment-report-v1.json",
+  ),
   deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(repositoryRoot, "vectors/valid/device-authentication-v2.json"),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
@@ -104,6 +132,22 @@ const dependencyPlanOutputs = {
   ),
   go: resolve(repositoryRoot, "go/protocol/homebrew_dependency_plan_generated.go"),
 } as const;
+const enrollmentCommitmentOutputs = {
+  typescript: resolve(typescriptRoot, "src/device-enrollment-commitment-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/enrollmentcommitment/generated.go"),
+} as const;
+const containmentReportOutputs = {
+  typescript: resolve(typescriptRoot, "src/homebrew-containment-report-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/HomebrewContainmentReportV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/homebrew_containment_report_generated.go"),
+} as const;
 const policyOutputs = {
   typescript: resolve(typescriptRoot, "src/effective-policy-generated.ts"),
   swift: resolve(
@@ -116,6 +160,9 @@ const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
   dependencyPlan: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v1.json"),
+  dependencyPlanV2: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v2.json"),
+  enrollmentCommitment: resolve(typescriptRoot, "vectors/device-enrollment-commitment-v1.json"),
+  containmentReport: resolve(typescriptRoot, "vectors/homebrew-containment-report-v1.json"),
   deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(typescriptRoot, "vectors/device-authentication-v2.json"),
   invalid: resolve(typescriptRoot, "vectors/invalid-manifest.json"),
@@ -1536,6 +1583,15 @@ const generated = `// biome-ignore-all format: generated source\n${renderGenerat
 const generatedInventoryGo = renderHomebrewInventoryGoSource(repositoryRoot);
 const generatedDependencyPlan = renderHomebrewDependencyPlanBindings(
   readSource(sourcePaths.dependencyPlan).json,
+  readSource(sourcePaths.dependencyPlanV2).json,
+);
+const generatedEnrollmentCommitment = renderEnrollmentCommitmentBindings(
+  readSource(sourcePaths.enrollmentCommitmentLimits).json,
+  readSource(sourcePaths.enrollmentCommitmentSchema).json,
+);
+const generatedContainmentReport = renderHomebrewContainmentReportBindings(
+  readSource(sourcePaths.containmentReportLimits).json,
+  readSource(sourcePaths.containmentReportSchema).json,
 );
 const generatedPolicy = {
   typescript: renderPolicyConstants("typescript"),
@@ -1561,6 +1617,9 @@ const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
   [vectorOutputs.dependencyPlan]: readFileSync(sourcePaths.dependencyPlanVector),
+  [vectorOutputs.dependencyPlanV2]: readFileSync(sourcePaths.dependencyPlanVectorV2),
+  [vectorOutputs.enrollmentCommitment]: readFileSync(sourcePaths.enrollmentCommitmentVector),
+  [vectorOutputs.containmentReport]: readFileSync(sourcePaths.containmentReportVector),
   [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
   [vectorOutputs.deviceAuthenticationV2]: readFileSync(sourcePaths.deviceAuthenticationV2),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
@@ -1604,6 +1663,25 @@ if (invokedAsScript && process.argv.includes("--check")) {
         : generatedDependencyPlan[language as keyof typeof generatedDependencyPlan];
     if (readFileSync(path, "utf8") !== expected) {
       throw new Error(`Generated dependency-plan source is stale at ${path}; run pnpm generate`);
+    }
+  }
+  for (const [language, path] of Object.entries(enrollmentCommitmentOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedEnrollmentCommitment.go }).toString("utf8")
+        : generatedEnrollmentCommitment[language as keyof typeof generatedEnrollmentCommitment];
+    if (readFileSync(path, "utf8") !== expected)
+      throw new Error(
+        `Generated enrollment-commitment source is stale at ${path}; run pnpm generate`,
+      );
+  }
+  for (const [language, path] of Object.entries(containmentReportOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedContainmentReport.go }).toString("utf8")
+        : generatedContainmentReport[language as keyof typeof generatedContainmentReport];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated containment-report source is stale at ${path}; run pnpm generate`);
     }
   }
   for (const [language, path] of Object.entries(policyOutputs)) {
@@ -1670,6 +1748,22 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [language, path] of Object.entries(dependencyPlanOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedDependencyPlan[language as keyof typeof generatedDependencyPlan]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(enrollmentCommitmentOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedEnrollmentCommitment[language as keyof typeof generatedEnrollmentCommitment],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(containmentReportOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedContainmentReport[language as keyof typeof generatedContainmentReport],
+    );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(policyOutputs)) {

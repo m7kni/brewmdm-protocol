@@ -450,6 +450,18 @@ describe("deterministic TypeScript generation", () => {
         "vectors/valid/homebrew-dependency-plan-v1.json",
         "vectors/homebrew-dependency-plan-v1.json",
       ],
+      [
+        "vectors/valid/homebrew-dependency-plan-v2.json",
+        "vectors/homebrew-dependency-plan-v2.json",
+      ],
+      [
+        "vectors/valid/device-enrollment-commitment-v1.json",
+        "vectors/device-enrollment-commitment-v1.json",
+      ],
+      [
+        "vectors/valid/homebrew-containment-report-v1.json",
+        "vectors/homebrew-containment-report-v1.json",
+      ],
       ["vectors/valid/device-authentication-v1.json", "vectors/device-authentication-v1.json"],
       ["vectors/valid/device-authentication-v2.json", "vectors/device-authentication-v2.json"],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
@@ -492,6 +504,9 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-inventory-v1.json",
       "./vectors/homebrew-inventory-v2.json",
       "./vectors/homebrew-dependency-plan-v1.json",
+      "./vectors/homebrew-dependency-plan-v2.json",
+      "./vectors/device-enrollment-commitment-v1.json",
+      "./vectors/homebrew-containment-report-v1.json",
       "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json",

@@ -1,0 +1,39 @@
+{
+  "report": {
+    "schemaId": "urn:brewmdm:protocol:homebrew-containment-report:v1",
+    "protocolVersion": 1,
+    "executionId": "11111111-1111-4111-8111-111111111111",
+    "operation": "install",
+    "target": {
+      "kind": "formula",
+      "identity": "homebrew/core/curl"
+    },
+    "effectiveRevision": 0,
+    "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "planDigest": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE",
+    "preStateDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "postStateDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "outcome": "containment-breach",
+    "unexpectedChanges": [
+      {
+        "reference": {
+          "kind": "cask",
+          "identity": "homebrew/cask/firefox"
+        },
+        "change": "added",
+        "admission": "admitted"
+      },
+      {
+        "reference": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
+        "change": "changed",
+        "admission": "denied"
+      }
+    ]
+  },
+  "framedHex": "0023627265776d646d2e686f6d65627265772d636f6e7461696e6d656e742d7265706f72740001010010111111111111411181111111111111110007696e7374616c6c0007666f726d756c610012686f6d65627265772f636f72652f6375726c00080000000000000000002000000000000000000000000000000000000000000000000000000000000000000020010101010101010101010101010101010101010101010101010101010101010100200000000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000000012636f6e7461696e6d656e742d62726561636800046361736b0015686f6d65627265772f6361736b2f66697265666f7800056164646564000861646d69747465640007666f726d756c610012686f6d65627265772f636f72652f6375726c00076368616e676564000664656e696564",
+  "sha256Hex": "420d9a2aa094613ca86fdf0a51dcf7e3ea7d22b1e6d9695252659d0e6318a293",
+  "digest": "Qg2aKqCUYTyob98KUdz34-p9IrHm2WlSUmWdDmMYopM"
+}

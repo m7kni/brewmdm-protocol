@@ -1,7 +1,10 @@
 import {
   homebrewDependencyPlanDomainV1,
   homebrewDependencyPlanProtocolVersionV1,
+  homebrewDependencyPlanProtocolVersionV2,
+  homebrewPackageKindsV1,
   homebrewPolicyOperationsV1,
+  type HomebrewPackageReferenceV1,
   type HomebrewPolicyOperationV1,
 } from "./homebrew-dependency-plan-generated.js";
 import {
@@ -81,4 +84,89 @@ export async function hashHomebrewDependencyPlanV1(
 ): Promise<Uint8Array> {
   const bytes = Uint8Array.from(buildHomebrewDependencyPlanBytesV1(operation, target, identities));
   return new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes));
+}
+
+function compareReferences(
+  left: HomebrewPackageReferenceV1,
+  right: HomebrewPackageReferenceV1,
+): number {
+  const kind = compareUTF8(left.kind, right.kind);
+  return kind === 0 ? compareUTF8(left.identity, right.identity) : kind;
+}
+
+function compareUTF8(left: string, right: string): number {
+  const leftBytes = encoder.encode(left);
+  const rightBytes = encoder.encode(right);
+  const length = Math.min(leftBytes.length, rightBytes.length);
+  for (let index = 0; index < length; index += 1) {
+    if (leftBytes[index]! < rightBytes[index]!) return -1;
+    if (leftBytes[index]! > rightBytes[index]!) return 1;
+  }
+  return leftBytes.length - rightBytes.length;
+}
+
+function validReference(value: HomebrewPackageReferenceV1): boolean {
+  return homebrewPackageKindsV1.includes(value.kind) && validIdentity(value.identity);
+}
+
+export function canonicalizeHomebrewPackageReferencesV1(
+  references: readonly HomebrewPackageReferenceV1[],
+): readonly HomebrewPackageReferenceV1[] {
+  const canonical = references.map((reference) => ({ ...reference })).sort(compareReferences);
+  for (let index = 0; index < canonical.length; index += 1) {
+    const reference = canonical[index];
+    if (
+      reference === undefined ||
+      !validReference(reference) ||
+      (index > 0 && compareReferences(canonical[index - 1]!, reference) === 0)
+    ) {
+      invalid();
+    }
+  }
+  return canonical;
+}
+
+export function buildHomebrewDependencyPlanBytesV2(
+  operation: HomebrewPolicyOperationV1,
+  target: HomebrewPackageReferenceV1,
+  references: readonly HomebrewPackageReferenceV1[],
+): Uint8Array {
+  if (!homebrewPolicyOperationsV1.includes(operation) || !validReference(target)) invalid();
+  let targetSeen = false;
+  for (let index = 0; index < references.length; index += 1) {
+    const reference = references[index];
+    if (
+      reference === undefined ||
+      !validReference(reference) ||
+      (index > 0 && compareReferences(references[index - 1]!, reference) >= 0)
+    ) {
+      invalid();
+    }
+    targetSeen ||= compareReferences(reference, target) === 0;
+  }
+  if (!targetSeen) invalid();
+  return frame([
+    encoder.encode(homebrewDependencyPlanDomainV1),
+    Uint8Array.of(homebrewDependencyPlanProtocolVersionV2),
+    encoder.encode(operation),
+    encoder.encode(target.kind),
+    encoder.encode(target.identity),
+    ...references.flatMap((reference) => [
+      encoder.encode(reference.kind),
+      encoder.encode(reference.identity),
+    ]),
+  ]);
+}
+
+export async function hashHomebrewDependencyPlanV2(
+  operation: HomebrewPolicyOperationV1,
+  target: HomebrewPackageReferenceV1,
+  references: readonly HomebrewPackageReferenceV1[],
+): Promise<Uint8Array> {
+  return new Uint8Array(
+    await globalThis.crypto.subtle.digest(
+      "SHA-256",
+      Uint8Array.from(buildHomebrewDependencyPlanBytesV2(operation, target, references)),
+    ),
+  );
 }

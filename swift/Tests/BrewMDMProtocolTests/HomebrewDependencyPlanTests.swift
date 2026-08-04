@@ -24,6 +24,35 @@ final class HomebrewDependencyPlanTests: XCTestCase {
             try Data(hex: vector.sha256Hex)
         )
     }
+
+    func testTypedV2RepositoryVectorAndCanonicalization() throws {
+        let vector = try repositoryDependencyPlanVectorV2()
+        let operation = try XCTUnwrap(HomebrewPolicyOperationV1(rawValue: vector.operation))
+        XCTAssertEqual(
+            try canonicalizeHomebrewPackageReferencesV1(Array(vector.references.reversed())),
+            vector.references
+        )
+        XCTAssertEqual(
+            try buildHomebrewDependencyPlanBytesV2(
+                operation: operation, target: vector.target, references: vector.references
+            ),
+            try Data(hex: vector.framedHex)
+        )
+        XCTAssertEqual(
+            try hashHomebrewDependencyPlanV2(
+                operation: operation, target: vector.target, references: vector.references
+            ),
+            try Data(hex: vector.sha256Hex)
+        )
+    }
+}
+
+private struct HomebrewDependencyPlanVectorV2: Decodable {
+    let operation: String
+    let target: HomebrewPackageReferenceV1
+    let references: [HomebrewPackageReferenceV1]
+    let framedHex: String
+    let sha256Hex: String
 }
 
 private struct HomebrewDependencyPlanVector: Decodable {
@@ -43,6 +72,19 @@ private func repositoryDependencyPlanVector() throws -> HomebrewDependencyPlanVe
         .appendingPathComponent("vectors/valid/homebrew-dependency-plan-v1.json")
     return try JSONDecoder().decode(
         HomebrewDependencyPlanVector.self,
+        from: Data(contentsOf: source)
+    )
+}
+
+private func repositoryDependencyPlanVectorV2() throws -> HomebrewDependencyPlanVectorV2 {
+    let source = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("vectors/valid/homebrew-dependency-plan-v2.json")
+    return try JSONDecoder().decode(
+        HomebrewDependencyPlanVectorV2.self,
         from: Data(contentsOf: source)
     )
 }

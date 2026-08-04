@@ -1,7 +1,12 @@
 import Foundation
 
 enum StrictJSONPreflight {
-    static func validate(_ data: Data, maximumBytes: Int) throws {
+    static func validate(
+        _ data: Data,
+        maximumBytes: Int,
+        maximumNestingDepth: Int = HomebrewInventoryLimits.maximumJSONNestingDepth,
+        maximumNodes: Int = HomebrewInventoryLimits.maximumJSONNodes
+    ) throws {
         guard data.count <= maximumBytes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
         }
@@ -9,7 +14,10 @@ enum StrictJSONPreflight {
             throw HomebrewInventoryProtocolError(.invalidJSON)
         }
 
-        var parser = JSONPreflightParser(bytes: Array(data))
+        var parser = JSONPreflightParser(
+            bytes: Array(data), maximumNestingDepth: maximumNestingDepth,
+            maximumNodes: maximumNodes
+        )
         try parser.parseDocument()
     }
 }
@@ -18,9 +26,13 @@ private struct JSONPreflightParser {
     private let bytes: [UInt8]
     private var position = 0
     private var nodeCount = 0
+    private let maximumNestingDepth: Int
+    private let maximumNodes: Int
 
-    init(bytes: [UInt8]) {
+    init(bytes: [UInt8], maximumNestingDepth: Int, maximumNodes: Int) {
         self.bytes = bytes
+        self.maximumNestingDepth = maximumNestingDepth
+        self.maximumNodes = maximumNodes
     }
 
     mutating func parseDocument() throws {
@@ -32,7 +44,7 @@ private struct JSONPreflightParser {
 
     private mutating func parseValue(containerDepth: Int) throws {
         nodeCount += 1
-        guard nodeCount <= HomebrewInventoryLimits.maximumJSONNodes else {
+        guard nodeCount <= maximumNodes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
         }
         guard let byte = currentByte else { throw invalidJSON() }
@@ -59,7 +71,7 @@ private struct JSONPreflightParser {
 
     private mutating func parseObject(parentDepth: Int) throws {
         let depth = parentDepth + 1
-        guard depth <= HomebrewInventoryLimits.maximumJSONNestingDepth else {
+        guard depth <= maximumNestingDepth else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
         }
         position += 1
@@ -86,7 +98,7 @@ private struct JSONPreflightParser {
 
     private mutating func parseArray(parentDepth: Int) throws {
         let depth = parentDepth + 1
-        guard depth <= HomebrewInventoryLimits.maximumJSONNestingDepth else {
+        guard depth <= maximumNestingDepth else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
         }
         position += 1

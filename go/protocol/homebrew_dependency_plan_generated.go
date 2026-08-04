@@ -5,6 +5,7 @@ package protocol
 const (
 	homebrewDependencyPlanDomainV1               = "brewmdm.homebrew-dependency-plan"
 	homebrewDependencyPlanProtocolVersionV1 byte = 1
+	homebrewDependencyPlanProtocolVersionV2 byte = 2
 )
 
 type HomebrewPolicyOperationV1 string
@@ -14,3 +15,20 @@ const (
 	HomebrewPolicyOperationV1Upgrade   HomebrewPolicyOperationV1 = "upgrade"
 	HomebrewPolicyOperationV1Uninstall HomebrewPolicyOperationV1 = "uninstall"
 )
+
+type HomebrewPackageKindV1 string
+
+const (
+	HomebrewPackageKindV1Formula HomebrewPackageKindV1 = "formula"
+	HomebrewPackageKindV1Cask    HomebrewPackageKindV1 = "cask"
+)
+
+type HomebrewPackageReferenceV1 struct {
+	Kind     HomebrewPackageKindV1 `json:"kind"`
+	Identity string                `json:"identity"`
+}
+type HomebrewDependencyPlanV2 struct {
+	Operation  HomebrewPolicyOperationV1    `json:"operation"`
+	Target     HomebrewPackageReferenceV1   `json:"target"`
+	References []HomebrewPackageReferenceV1 `json:"references"`
+}

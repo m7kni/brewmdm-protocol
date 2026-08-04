@@ -338,6 +338,20 @@ function fail(code: DeviceAuthenticationV2ProtocolError["code"]): never {
 const transportDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
 function decodeTransportJsonV2(bytes: Uint8Array, maximumBytes: number): Record<string, unknown> {
+  return decodeStrictProtocolJSONObject(
+    bytes,
+    maximumBytes,
+    deviceAuthenticationLimitsV2.nestingDepth,
+    deviceAuthenticationLimitsV2.aggregateJsonNodes,
+  );
+}
+
+export function decodeStrictProtocolJSONObject(
+  bytes: Uint8Array,
+  maximumBytes: number,
+  nestingDepth: number,
+  aggregateJsonNodes: number,
+): Record<string, unknown> {
   if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
   let text: string;
   try {
@@ -345,7 +359,7 @@ function decodeTransportJsonV2(bytes: Uint8Array, maximumBytes: number): Record<
   } catch {
     fail("invalid-json");
   }
-  new DeviceJsonPreflightV2(text).run();
+  new DeviceJsonPreflightV2(text, nestingDepth, aggregateJsonNodes).run();
   let value: unknown;
   try {
     value = JSON.parse(text) as unknown;
@@ -368,7 +382,11 @@ class DeviceJsonPreflightV2 {
   private index = 0;
   private aggregateNodes = 0;
 
-  constructor(private readonly text: string) {}
+  constructor(
+    private readonly text: string,
+    private readonly maximumDepth: number,
+    private readonly maximumNodes: number,
+  ) {}
 
   run(): void {
     this.space();
@@ -378,20 +396,20 @@ class DeviceJsonPreflightV2 {
   }
 
   private value(containerDepth: number): void {
-    if (this.aggregateNodes >= deviceAuthenticationLimitsV2.aggregateJsonNodes) {
+    if (this.aggregateNodes >= this.maximumNodes) {
       fail("limit-exceeded");
     }
     this.aggregateNodes += 1;
     const current = this.text[this.index];
     if (current === "{") {
       const nextDepth = containerDepth + 1;
-      if (nextDepth > deviceAuthenticationLimitsV2.nestingDepth) fail("limit-exceeded");
+      if (nextDepth > this.maximumDepth) fail("limit-exceeded");
       this.object(nextDepth);
       return;
     }
     if (current === "[") {
       const nextDepth = containerDepth + 1;
-      if (nextDepth > deviceAuthenticationLimitsV2.nestingDepth) fail("limit-exceeded");
+      if (nextDepth > this.maximumDepth) fail("limit-exceeded");
       this.array(nextDepth);
       return;
     }

@@ -1,0 +1,11 @@
+{
+  "operation": "install",
+  "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+  "references": [
+    { "kind": "cask", "identity": "homebrew/cask/curl" },
+    { "kind": "formula", "identity": "homebrew/core/curl" },
+    { "kind": "formula", "identity": "homebrew/core/libnghttp2" }
+  ],
+  "framedHex": "0020627265776d646d2e686f6d65627265772d646570656e64656e63792d706c616e0001020007696e7374616c6c0007666f726d756c610012686f6d65627265772f636f72652f6375726c00046361736b0012686f6d65627265772f6361736b2f6375726c0007666f726d756c610012686f6d65627265772f636f72652f6375726c0007666f726d756c610018686f6d65627265772f636f72652f6c69626e676874747032",
+  "sha256Hex": "b1121382b96fe940f2937f540e06c449d907b0f47b47b91cdceb8bb244047815"
+}

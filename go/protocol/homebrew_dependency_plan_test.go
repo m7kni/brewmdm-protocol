@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 )
 
@@ -86,5 +87,69 @@ func TestHomebrewDependencyPlanRejectsNonCanonicalClosure(t *testing.T) {
 	_, err = BuildHomebrewDependencyPlanBytesV1(HomebrewPolicyOperationV1Install, "homebrew/core/curl", []string{"homebrew/core/libnghttp2"})
 	if err == nil {
 		t.Fatal("accepted closure without target")
+	}
+}
+
+func TestHomebrewDependencyPlanV2VectorAndKindBinding(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-dependency-plan-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Operation  HomebrewPolicyOperationV1    `json:"operation"`
+		Target     HomebrewPackageReferenceV1   `json:"target"`
+		References []HomebrewPackageReferenceV1 `json:"references"`
+		FramedHex  string                       `json:"framedHex"`
+		SHA256Hex  string                       `json:"sha256Hex"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	got, err := BuildHomebrewDependencyPlanBytesV2(vector.Operation, vector.Target, vector.References)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := hex.DecodeString(vector.FramedHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Fatal("v2 vector frames differ")
+	}
+	digest, err := HashHomebrewDependencyPlanV2(vector.Operation, vector.Target, vector.References)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantDigest, err := hex.DecodeString(vector.SHA256Hex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(digest[:], wantDigest) {
+		t.Fatal("v2 vector digest differs")
+	}
+
+	changed := append([]HomebrewPackageReferenceV1(nil), vector.References...)
+	changed[0].Kind = HomebrewPackageKindV1Formula
+	changedBytes, err := BuildHomebrewDependencyPlanBytesV2(vector.Operation, vector.Target, changed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(got, changedBytes) {
+		t.Fatal("package kind substitution did not change authorized bytes")
+	}
+}
+
+func TestCanonicalizeHomebrewPackageReferencesV1(t *testing.T) {
+	formula := HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/curl"}
+	cask := HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Cask, Identity: "homebrew/core/curl"}
+	got, err := CanonicalizeHomebrewPackageReferencesV1([]HomebrewPackageReferenceV1{formula, cask})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []HomebrewPackageReferenceV1{cask, formula}) {
+		t.Fatalf("canonical=%#v", got)
+	}
+	if _, err := CanonicalizeHomebrewPackageReferencesV1([]HomebrewPackageReferenceV1{formula, formula}); err == nil {
+		t.Fatal("accepted duplicate typed reference")
 	}
 }

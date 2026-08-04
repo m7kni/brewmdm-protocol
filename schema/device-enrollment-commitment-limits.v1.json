@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "uuidBytes": 16,
+  "unsignedIntegerFrameBytes": 8,
+  "frameLengthBytes": 2,
+  "publicKeyBytes": 65,
+  "signatureBytes": 64,
+  "challengeBytes": 32,
+  "digestBytes": 32,
+  "methodAsciiBytes": 16,
+  "registeredRouteUtf8Bytes": 128,
+  "minimumPositiveInteger": 1,
+  "minimumUnixSeconds": 0,
+  "maximumSafeInteger": 9007199254740991,
+  "maximumUnixSeconds": 253402300799,
+  "ingressBytes": 8192,
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 4096,
+  "signedFrames": 15
+}

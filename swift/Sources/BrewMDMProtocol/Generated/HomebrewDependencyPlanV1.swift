@@ -4,10 +4,29 @@ import Foundation
 public enum HomebrewDependencyPlanProtocolV1 {
   public static let domain = "brewmdm.homebrew-dependency-plan"
   public static let protocolVersion: UInt8 = 1
+  public static let protocolVersionV2: UInt8 = 2
 }
 
 public enum HomebrewPolicyOperationV1: String, Codable, Equatable, Sendable {
   case install
   case upgrade
   case uninstall
+}
+
+public enum HomebrewPackageKindV1: String, Codable, Equatable, Sendable {
+  case formula
+  case cask
+}
+
+public struct HomebrewPackageReferenceV1: Codable, Equatable, Sendable {
+  public var kind: HomebrewPackageKindV1
+  public var identity: EffectivePolicyPackageIdentityV2
+  public init(kind: HomebrewPackageKindV1, identity: EffectivePolicyPackageIdentityV2) { self.kind = kind; self.identity = identity }
+}
+
+public struct HomebrewDependencyPlanV2: Codable, Equatable, Sendable {
+  public var operation: HomebrewPolicyOperationV1
+  public var target: HomebrewPackageReferenceV1
+  public var references: [HomebrewPackageReferenceV1]
+  public init(operation: HomebrewPolicyOperationV1, target: HomebrewPackageReferenceV1, references: [HomebrewPackageReferenceV1]) { self.operation = operation; self.target = target; self.references = references }
 }

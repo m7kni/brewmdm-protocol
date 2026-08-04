@@ -34,6 +34,8 @@ export type {
   DeviceEnrollmentTransportV2,
 } from "./device-authentication-v2.js";
 export { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+export * from "./device-enrollment-commitment.js";
+export * from "./homebrew-containment-report.js";
 export { browserAuthLimitsV1 } from "./browser-auth-generated.js";
 export {
   buildDeviceLifecycleSignedBytesV1,
@@ -100,14 +102,24 @@ export {
 } from "./homebrew-inventory-v2.js";
 export {
   buildHomebrewDependencyPlanBytesV1,
+  buildHomebrewDependencyPlanBytesV2,
+  canonicalizeHomebrewPackageReferencesV1,
   hashHomebrewDependencyPlanV1,
+  hashHomebrewDependencyPlanV2,
 } from "./homebrew-dependency-plan.js";
 export {
   homebrewDependencyPlanDomainV1,
   homebrewDependencyPlanProtocolVersionV1,
+  homebrewDependencyPlanProtocolVersionV2,
+  homebrewPackageKindsV1,
   homebrewPolicyOperationsV1,
 } from "./homebrew-dependency-plan-generated.js";
-export type { HomebrewPolicyOperationV1 } from "./homebrew-dependency-plan-generated.js";
+export type {
+  HomebrewDependencyPlanV2,
+  HomebrewPackageKindV1,
+  HomebrewPackageReferenceV1,
+  HomebrewPolicyOperationV1,
+} from "./homebrew-dependency-plan-generated.js";
 export {
   canonicalizeHomebrewInventoryContentV1,
   createHomebrewInventorySnapshotV1,

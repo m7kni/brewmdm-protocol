@@ -47,6 +47,71 @@ public func hashHomebrewDependencyPlanV1(
     )))
 }
 
+public func canonicalizeHomebrewPackageReferencesV1(
+    _ references: [HomebrewPackageReferenceV1]
+) throws -> [HomebrewPackageReferenceV1] {
+    let canonical = references.sorted { compareHomebrewPackageReferencesV1($0, $1) < 0 }
+    for (index, reference) in canonical.enumerated() {
+        guard isHomebrewPackageReferenceV1(reference),
+              index == canonical.startIndex || compareHomebrewPackageReferencesV1(canonical[index - 1], reference) != 0
+        else {
+            throw EffectivePolicyProtocolError.invalidEnvelope
+        }
+    }
+    return canonical
+}
+
+public func buildHomebrewDependencyPlanBytesV2(
+    operation: HomebrewPolicyOperationV1,
+    target: HomebrewPackageReferenceV1,
+    references: [HomebrewPackageReferenceV1]
+) throws -> Data {
+    guard isHomebrewPackageReferenceV1(target) else {
+        throw EffectivePolicyProtocolError.invalidEnvelope
+    }
+    var targetSeen = false
+    for (index, reference) in references.enumerated() {
+        guard isHomebrewPackageReferenceV1(reference),
+              index == references.startIndex || compareHomebrewPackageReferencesV1(references[index - 1], reference) < 0
+        else {
+            throw EffectivePolicyProtocolError.invalidEnvelope
+        }
+        targetSeen = targetSeen || reference == target
+    }
+    guard targetSeen else { throw EffectivePolicyProtocolError.invalidEnvelope }
+    return try frameHomebrewDependencyPlan([
+        Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
+        Data([HomebrewDependencyPlanProtocolV1.protocolVersionV2]),
+        Data(operation.rawValue.utf8),
+        Data(target.kind.rawValue.utf8),
+        Data(target.identity.utf8),
+    ] + references.flatMap { [Data($0.kind.rawValue.utf8), Data($0.identity.utf8)] })
+}
+
+public func hashHomebrewDependencyPlanV2(
+    operation: HomebrewPolicyOperationV1,
+    target: HomebrewPackageReferenceV1,
+    references: [HomebrewPackageReferenceV1]
+) throws -> Data {
+    Data(CryptoKit.SHA256.hash(data: try buildHomebrewDependencyPlanBytesV2(
+        operation: operation, target: target, references: references
+    )))
+}
+
+private func isHomebrewPackageReferenceV1(_ value: HomebrewPackageReferenceV1) -> Bool {
+    isHomebrewDependencyPlanIdentity(value.identity)
+}
+
+private func compareHomebrewPackageReferencesV1(
+    _ left: HomebrewPackageReferenceV1, _ right: HomebrewPackageReferenceV1
+) -> Int {
+    if left.kind.rawValue != right.kind.rawValue {
+        return left.kind.rawValue.utf8.lexicographicallyPrecedes(right.kind.rawValue.utf8) ? -1 : 1
+    }
+    if left.identity == right.identity { return 0 }
+    return left.identity.utf8.lexicographicallyPrecedes(right.identity.utf8) ? -1 : 1
+}
+
 private func isHomebrewDependencyPlanIdentity(_ value: String) -> Bool {
     guard value.utf8.count <= EffectivePolicyV2SchemaV2.effectivePolicyPackageIdentityMaxLength,
           let expression = try? NSRegularExpression(
