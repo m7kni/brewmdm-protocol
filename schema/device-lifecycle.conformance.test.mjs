@@ -52,6 +52,7 @@ test("the lifecycle schema is strict and the limits freeze every wire boundary",
     aggregateJsonNodes: 4096,
     maximumSafeInteger: 9007199254740991,
     challengeLifetimeSeconds: 300,
+    terminalReplayRetentionSeconds: 86400,
     reEnrollmentClaimLifetimeSeconds: 600,
   });
 

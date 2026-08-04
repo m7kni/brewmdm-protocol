@@ -22,6 +22,7 @@ const (
 	DeviceLifecycleV1AggregateJsonNodes               uint64 = 4096
 	DeviceLifecycleV1MaximumSafeInteger               uint64 = 9007199254740991
 	DeviceLifecycleV1ChallengeLifetimeSeconds         uint64 = 300
+	DeviceLifecycleV1TerminalReplayRetentionSeconds   uint64 = 86400
 	DeviceLifecycleV1ReEnrollmentClaimLifetimeSeconds uint64 = 600
 	DeviceLifecycleV1ProtocolVersion                  uint64 = 1
 	DeviceLifecycleV1MaximumUnixSeconds               uint64 = 253402300799
