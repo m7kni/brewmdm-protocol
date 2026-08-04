@@ -2,6 +2,132 @@ import Foundation
 import Testing
 @testable import BrewMDMProtocol
 
+@Test("device authentication v2 owns canonical base64url encoding and decoding")
+func deviceAuthenticationV2CanonicalBase64URLBoundaries() throws {
+  let bytes = Data((0..<DeviceAuthenticationV2Limits.challengeBytes).map(UInt8.init))
+  let encoded = DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(bytes)
+
+  #expect(try DeviceAuthenticationProtocolV2.decodeCanonicalBase64URL(
+    encoded, expectedByteCount: DeviceAuthenticationV2Limits.challengeBytes) == bytes)
+  for invalid in [
+    encoded + "=",
+    String(encoded.dropLast()) + "/",
+    String(encoded.dropLast()) + "9",
+  ] {
+    #expect(throws: DeviceAuthenticationProtocolError.invalidBase64URL) {
+      try DeviceAuthenticationProtocolV2.decodeCanonicalBase64URL(
+        invalid, expectedByteCount: DeviceAuthenticationV2Limits.challengeBytes)
+    }
+  }
+}
+
+@Test("device authentication v2 validates exact uncompressed on-curve P-256 keys")
+func deviceAuthenticationV2P256PublicKeyBoundaries() throws {
+  let vector = try validDeviceAuthenticationV2Vector()
+  let publicKey = vector["publicKey"] as! String
+  let decoded = try DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey)
+  #expect(decoded.count == DeviceAuthenticationV2Limits.publicKeyBytes)
+
+  #expect(throws: DeviceAuthenticationProtocolError.invalidBase64URL) {
+    try DeviceAuthenticationProtocolV2.validateP256PublicKey(String(publicKey.dropLast()))
+  }
+
+  let coordinateBytes = (DeviceAuthenticationV2Limits.publicKeyBytes - 1) / 2
+  var compressed = Data([decoded.last!.isMultiple(of: 2) ? 0x02 : 0x03])
+  compressed.append(decoded[1...coordinateBytes])
+  #expect(throws: DeviceAuthenticationProtocolError.invalidBase64URL) {
+    try DeviceAuthenticationProtocolV2.validateP256PublicKey(
+      DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(compressed))
+  }
+
+  var wrongPrefix = decoded
+  wrongPrefix[0] = 0x02
+  #expect(throws: DeviceAuthenticationProtocolError.invalidPublicKey) {
+    try DeviceAuthenticationProtocolV2.validateP256PublicKey(
+      DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(wrongPrefix))
+  }
+
+  var offCurve = decoded
+  offCurve[offCurve.index(before: offCurve.endIndex)] ^= 0x01
+  #expect(throws: DeviceAuthenticationProtocolError.invalidPublicKey) {
+    try DeviceAuthenticationProtocolV2.validateP256PublicKey(
+      DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(offCurve))
+  }
+}
+
+@Test("device authentication v2 validates and normalizes low-S P1363 signatures")
+func deviceAuthenticationV2P1363NormalizationBoundaries() throws {
+  let vector = try validDeviceAuthenticationV2Vector()
+  let lowSignature = (vector["envelopes"] as! [[String: Any]])[0]["signature"] as! String
+  let highSignature =
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF"
+    + "_____gAAAAH__________3nN9VtOLz0J53OVhfjGSqQ"
+  let normalizedHighSignature =
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF"
+    + "_____gAAAAH__________3nN9VtOLz0J53OVhfjGSqA"
+
+  #expect(try DeviceAuthenticationProtocolV2.validateP1363Signature(lowSignature).count
+    == DeviceAuthenticationV2Limits.signatureBytes)
+  #expect(throws: DeviceAuthenticationProtocolError.invalidSignature) {
+    try DeviceAuthenticationProtocolV2.validateP1363Signature(highSignature)
+  }
+  #expect(try DeviceAuthenticationProtocolV2.normalizeP1363Signature(lowSignature) == lowSignature)
+  #expect(try DeviceAuthenticationProtocolV2.normalizeP1363Signature(highSignature)
+    == normalizedHighSignature)
+  #expect(try DeviceAuthenticationProtocolV2.validateP1363Signature(normalizedHighSignature).count
+    == DeviceAuthenticationV2Limits.signatureBytes)
+
+  let componentBytes = DeviceAuthenticationV2Limits.signatureBytes / 2
+  var zeroR = Data(repeating: 0, count: DeviceAuthenticationV2Limits.signatureBytes)
+  zeroR[zeroR.index(before: zeroR.endIndex)] = 1
+  var zeroS = Data(repeating: 0, count: DeviceAuthenticationV2Limits.signatureBytes)
+  zeroS[componentBytes - 1] = 1
+  var outOfRangeR = Data(repeating: 0, count: DeviceAuthenticationV2Limits.signatureBytes)
+  outOfRangeR.replaceSubrange(0..<componentBytes, with: repeatElement(UInt8.max, count: componentBytes))
+  outOfRangeR[outOfRangeR.index(before: outOfRangeR.endIndex)] = 1
+  var outOfRangeS = Data(repeating: 0, count: DeviceAuthenticationV2Limits.signatureBytes)
+  outOfRangeS[componentBytes - 1] = 1
+  outOfRangeS.replaceSubrange(componentBytes..<DeviceAuthenticationV2Limits.signatureBytes,
+    with: repeatElement(UInt8.max, count: componentBytes))
+
+  for invalid in [zeroR, zeroS, outOfRangeR, outOfRangeS] {
+    let encoded = DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(invalid)
+    #expect(throws: DeviceAuthenticationProtocolError.invalidSignature) {
+      try DeviceAuthenticationProtocolV2.validateP1363Signature(encoded)
+    }
+    #expect(throws: DeviceAuthenticationProtocolError.invalidSignature) {
+      try DeviceAuthenticationProtocolV2.normalizeP1363Signature(encoded)
+    }
+  }
+}
+
+@Test("device authentication v2 freshness uses a half-open server-time interval")
+func deviceAuthenticationV2FreshnessBoundaries() throws {
+  let vector = try validDeviceAuthenticationV2Vector()
+  let item = (vector["envelopes"] as! [[String: Any]])[0]
+  let envelope = try DeviceAuthenticationProtocolV2.envelope(from: item["envelope"] as! [String: Any])
+
+  #expect(try DeviceAuthenticationProtocolV2.isFresh(
+    envelope, serverUnixSeconds: envelope.issuedAt))
+  #expect(try DeviceAuthenticationProtocolV2.isFresh(
+    envelope, serverUnixSeconds: envelope.expiresAt - 1))
+  #expect(try !DeviceAuthenticationProtocolV2.isFresh(
+    envelope, serverUnixSeconds: envelope.expiresAt))
+  #expect(try !DeviceAuthenticationProtocolV2.isFresh(
+    envelope, serverUnixSeconds: envelope.issuedAt - 1))
+
+  var invalid = envelope
+  invalid.expiresAt = invalid.issuedAt
+  #expect(throws: DeviceAuthenticationProtocolError.invalidEnvelope) {
+    try DeviceAuthenticationProtocolV2.isFresh(invalid, serverUnixSeconds: invalid.issuedAt)
+  }
+  #expect(throws: DeviceAuthenticationProtocolError.invalidEnvelope) {
+    try DeviceAuthenticationProtocolV2.isFresh(
+      envelope,
+      serverUnixSeconds: UInt64(DeviceAuthenticationV2Limits.maximumUnixSeconds) + 1)
+  }
+}
+
 @Test("device authentication v2 keeps instance identity in the signed envelope")
 func deviceAuthenticationV2BindsInstanceIdentity() throws {
   let vectorURL = URL(fileURLWithPath: #filePath)
@@ -18,6 +144,42 @@ func deviceAuthenticationV2BindsInstanceIdentity() throws {
     #expect(try DeviceAuthenticationProtocolV2.parseSignedBytes(signed).instanceId == envelope.instanceId)
     #expect(try DeviceAuthenticationProtocolV2.verifySignature(
       publicKey: publicKey, signature: item["signature"] as! String, envelope: envelope))
+  }
+}
+
+@Test("device authentication v2 proof submission stays compact")
+func deviceAuthenticationV2ProofSubmissionRejectsEnvelopeFields() throws {
+  let vector = try validDeviceAuthenticationV2Vector()
+  let item = (vector["envelopes"] as! [[String: Any]])[0]
+  let envelope = item["envelope"] as! [String: Any]
+  var submission: [String: Any] = [
+    "messageType": "proof-submission",
+    "protocolVersion": DeviceAuthenticationV2Limits.protocolVersion,
+    "challengeId": envelope["challengeId"]!,
+    "deviceId": envelope["deviceId"]!,
+    "keyId": envelope["keyId"]!,
+    "signature": item["signature"]!,
+    "bodyDigest": envelope["bodyDigest"]!,
+  ]
+  #expect(try DeviceAuthenticationProtocolV2.decodeAuthenticationTransport(
+    JSONSerialization.data(withJSONObject: submission))["messageType"] as? String
+    == "proof-submission")
+
+  for (field, value) in [
+    ("instanceId", envelope["instanceId"]!),
+    ("proofKind", envelope["proofKind"]!),
+    ("challenge", envelope["challenge"]!),
+    ("method", envelope["method"]!),
+    ("registeredRoute", envelope["registeredRoute"]!),
+    ("issuedAt", envelope["issuedAt"]!),
+    ("expiresAt", envelope["expiresAt"]!),
+  ] {
+    submission[field] = value
+    #expect(throws: DeviceAuthenticationProtocolError.invalidTransport) {
+      try DeviceAuthenticationProtocolV2.decodeAuthenticationTransport(
+        JSONSerialization.data(withJSONObject: submission))
+    }
+    submission.removeValue(forKey: field)
   }
 }
 
@@ -215,6 +377,14 @@ private func authenticationProofV2() -> Data {
     "expiresAt": 1_785_753_900,
     "bodyDigest": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
   ])
+}
+
+private func validDeviceAuthenticationV2Vector() throws -> [String: Any] {
+  let url = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appendingPathComponent("vectors/valid/device-authentication-v2.json")
+  return try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
 }
 
 private func jsonData(removing key: String, from data: Data) throws -> Data {

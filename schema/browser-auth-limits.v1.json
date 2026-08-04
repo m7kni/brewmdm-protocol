@@ -15,5 +15,19 @@
   "userHandleBase64urlCharacters": 22,
   "challengeBytes": 32,
   "passkeyTransportEntries": 7,
-  "clientDataNestingDepth": 64
+  "clientDataNestingDepth": 64,
+  "webauthnChallengeLifetimeSeconds": 300,
+  "generalSessionIdleLifetimeSeconds": 1800,
+  "generalSessionAbsoluteLifetimeSeconds": 43200,
+  "recoverySessionIdleLifetimeSeconds": 300,
+  "recoverySessionAbsoluteLifetimeSeconds": 600,
+  "freshAuthenticationLifetimeSeconds": 300,
+  "bootstrapTokenBytes": 32,
+  "generalSessionTokenBytes": 32,
+  "generalSessionCsrfTokenBytes": 32,
+  "recoverySessionTokenBytes": 32,
+  "recoverySessionCsrfTokenBytes": 32,
+  "recoveryCodeBytes": 16,
+  "recoveryCodeCount": 10,
+  "recoveryCodeMaximumDraws": 64
 }

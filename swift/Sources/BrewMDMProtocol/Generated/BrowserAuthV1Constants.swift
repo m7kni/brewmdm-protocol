@@ -19,4 +19,18 @@ public enum BrowserAuthLimitsV1 {
   public static let challengeBytes = 32
   public static let passkeyTransportEntries = 7
   public static let clientDataNestingDepth = 64
+  public static let webauthnChallengeLifetimeSeconds = 300
+  public static let generalSessionIdleLifetimeSeconds = 1_800
+  public static let generalSessionAbsoluteLifetimeSeconds = 43_200
+  public static let recoverySessionIdleLifetimeSeconds = 300
+  public static let recoverySessionAbsoluteLifetimeSeconds = 600
+  public static let freshAuthenticationLifetimeSeconds = 300
+  public static let bootstrapTokenBytes = 32
+  public static let generalSessionTokenBytes = 32
+  public static let generalSessionCsrfTokenBytes = 32
+  public static let recoverySessionTokenBytes = 32
+  public static let recoverySessionCsrfTokenBytes = 32
+  public static let recoveryCodeBytes = 16
+  public static let recoveryCodeCount = 10
+  public static let recoveryCodeMaximumDraws = 64
 }

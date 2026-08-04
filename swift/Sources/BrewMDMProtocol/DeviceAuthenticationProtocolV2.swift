@@ -52,17 +52,99 @@ public enum DeviceAuthenticationProtocolV2 {
     })
   }
 
+  public static func encodeCanonicalBase64URL(_ bytes: Data) -> String {
+    bytes.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+
+  public static func decodeCanonicalBase64URL(
+    _ value: String, expectedByteCount: Int
+  ) throws -> Data {
+    guard !value.isEmpty,
+      value.utf8.allSatisfy({
+        ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A)
+          || ($0 >= 0x30 && $0 <= 0x39) || $0 == 0x2D || $0 == 0x5F
+      })
+    else { throw DeviceAuthenticationProtocolError.invalidBase64URL }
+    let remainder = value.utf8.count % 4
+    guard remainder != 1 else { throw DeviceAuthenticationProtocolError.invalidBase64URL }
+    let translated = value
+      .replacingOccurrences(of: "-", with: "+")
+      .replacingOccurrences(of: "_", with: "/")
+      + String(repeating: "=", count: (4 - remainder) % 4)
+    guard let decoded = Data(base64Encoded: translated), decoded.count == expectedByteCount,
+      encodeCanonicalBase64URL(decoded) == value
+    else { throw DeviceAuthenticationProtocolError.invalidBase64URL }
+    return decoded
+  }
+
+  @discardableResult
+  public static func validateP256PublicKey(_ value: String) throws -> Data {
+    let bytes = try decodeCanonicalBase64URL(
+      value, expectedByteCount: Int(DeviceAuthenticationV2Limits.publicKeyBytes))
+    guard bytes.first == 0x04 else { throw DeviceAuthenticationProtocolError.invalidPublicKey }
+    do {
+      _ = try P256.Signing.PublicKey(x963Representation: bytes)
+    } catch {
+      throw DeviceAuthenticationProtocolError.invalidPublicKey
+    }
+    return bytes
+  }
+
+  @discardableResult
+  public static func validateP1363Signature(_ value: String) throws -> Data {
+    let bytes = try decodeCanonicalBase64URL(
+      value, expectedByteCount: Int(DeviceAuthenticationV2Limits.signatureBytes))
+    guard bytes.count > 0, bytes.count.isMultiple(of: 2) else {
+      throw DeviceAuthenticationProtocolError.invalidSignature
+    }
+    let half = bytes.count / 2
+    guard p256Order.count == half, p256LowSMaximum.count == half else {
+      throw DeviceAuthenticationProtocolError.invalidSignature
+    }
+    let r = bytes.prefix(half), s = bytes.suffix(half)
+    guard !r.allSatisfy({ $0 == 0 }), compareUnsigned(r, p256Order) < 0,
+      !s.allSatisfy({ $0 == 0 }), compareUnsigned(s, p256Order) < 0,
+      compareUnsigned(s, p256LowSMaximum) <= 0
+    else { throw DeviceAuthenticationProtocolError.invalidSignature }
+    return bytes
+  }
+
+  public static func normalizeP1363Signature(_ value: String) throws -> String {
+    var bytes = try decodeCanonicalBase64URL(
+      value, expectedByteCount: Int(DeviceAuthenticationV2Limits.signatureBytes))
+    guard bytes.count > 0, bytes.count.isMultiple(of: 2) else {
+      throw DeviceAuthenticationProtocolError.invalidSignature
+    }
+    let half = bytes.count / 2
+    guard p256Order.count == half, p256LowSMaximum.count == half else {
+      throw DeviceAuthenticationProtocolError.invalidSignature
+    }
+    let r = bytes.prefix(half), s = bytes.suffix(half)
+    guard !r.allSatisfy({ $0 == 0 }), compareUnsigned(r, p256Order) < 0,
+      !s.allSatisfy({ $0 == 0 }), compareUnsigned(s, p256Order) < 0
+    else { throw DeviceAuthenticationProtocolError.invalidSignature }
+    if compareUnsigned(s, p256LowSMaximum) > 0 {
+      bytes.replaceSubrange(half..<bytes.count, with: subtractUnsigned(p256Order, Data(s)))
+    }
+    let encoded = encodeCanonicalBase64URL(bytes)
+    _ = try validateP1363Signature(encoded)
+    return encoded
+  }
+
   public static func buildSignedBytes(_ envelope: DeviceAuthenticationSignedEnvelopeV2) throws -> Data {
     try validate(envelope)
     return try frame([
       Data(domain.utf8), Data([envelope.protocolVersion]), try uuid(envelope.instanceId),
       Data(envelope.proofKind.rawValue.utf8),
-      try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      try decodeCanonicalBase64URL(
         envelope.challenge, expectedByteCount: Int(DeviceAuthenticationV2Limits.challengeBytes)),
       try uuid(envelope.challengeId), try uuid(envelope.deviceId), try uuid(envelope.keyId),
       Data(envelope.method.utf8), Data(envelope.registeredRoute.utf8), try uint64(envelope.issuedAt),
       try uint64(envelope.expiresAt),
-      try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      try decodeCanonicalBase64URL(
         envelope.bodyDigest, expectedByteCount: Int(DeviceAuthenticationV2Limits.digestBytes)),
     ])
   }
@@ -94,6 +176,16 @@ public enum DeviceAuthenticationProtocolV2 {
     let signature = try P256.Signing.ECDSASignature(
       rawRepresentation: validateP1363Signature(signature))
     return key.isValidSignature(signature, for: try buildSignedBytes(envelope))
+  }
+
+  public static func isFresh(
+    _ envelope: DeviceAuthenticationSignedEnvelopeV2, serverUnixSeconds: UInt64
+  ) throws -> Bool {
+    try validate(envelope)
+    guard serverUnixSeconds <= DeviceAuthenticationV2Limits.maximumUnixSeconds else {
+      throw DeviceAuthenticationProtocolError.invalidEnvelope
+    }
+    return serverUnixSeconds >= envelope.issuedAt && serverUnixSeconds < envelope.expiresAt
   }
 
   public static func envelope(from value: [String: Any]) throws -> DeviceAuthenticationSignedEnvelopeV2 {
@@ -146,7 +238,7 @@ public enum DeviceAuthenticationProtocolV2 {
 
   private static func validate(_ value: DeviceAuthenticationSignedEnvelopeV2) throws {
     _ = try uuid(value.instanceId)
-    _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+    _ = try decodeCanonicalBase64URL(
       value.challenge, expectedByteCount: Int(DeviceAuthenticationV2Limits.challengeBytes))
     _ = try uuid(value.challengeId); _ = try uuid(value.deviceId); _ = try uuid(value.keyId)
     let method = Array(value.method.utf8), route = Array(value.registeredRoute.utf8)
@@ -160,35 +252,8 @@ public enum DeviceAuthenticationProtocolV2 {
     let expectedRoute = value.proofKind == .enrollmentKeyPossession
       ? "/agent/v1/enrollment/complete" : "/agent/v1/authentication/session"
     guard value.registeredRoute == expectedRoute else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-    _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+    _ = try decodeCanonicalBase64URL(
       value.bodyDigest, expectedByteCount: Int(DeviceAuthenticationV2Limits.digestBytes))
-  }
-
-  static func validateP256PublicKey(_ value: String) throws -> Data {
-    let bytes = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
-      value, expectedByteCount: Int(DeviceAuthenticationV2Limits.publicKeyBytes))
-    guard bytes.first == 0x04 else { throw DeviceAuthenticationProtocolError.invalidPublicKey }
-    do {
-      _ = try P256.Signing.PublicKey(x963Representation: bytes)
-    } catch {
-      throw DeviceAuthenticationProtocolError.invalidPublicKey
-    }
-    return bytes
-  }
-
-  static func validateP1363Signature(_ value: String) throws -> Data {
-    let bytes = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
-      value, expectedByteCount: Int(DeviceAuthenticationV2Limits.signatureBytes))
-    guard bytes.count > 0, bytes.count.isMultiple(of: 2) else {
-      throw DeviceAuthenticationProtocolError.invalidSignature
-    }
-    let half = bytes.count / 2
-    let r = bytes.prefix(half), s = bytes.suffix(half)
-    guard !r.allSatisfy({ $0 == 0 }), compareUnsigned(r, p256Order) < 0,
-      !s.allSatisfy({ $0 == 0 }), compareUnsigned(s, p256Order) < 0,
-      compareUnsigned(s, p256LowSMaximum) <= 0
-    else { throw DeviceAuthenticationProtocolError.invalidSignature }
-    return bytes
   }
 
   private static func compareUnsigned(_ left: Data.SubSequence, _ right: Data) -> Int {
@@ -196,6 +261,24 @@ public enum DeviceAuthenticationProtocolV2 {
       if a != b { return a < b ? -1 : 1 }
     }
     return left.count == right.count ? 0 : left.count < right.count ? -1 : 1
+  }
+
+  private static func subtractUnsigned(_ left: Data, _ right: Data) -> Data {
+    var result = Array(left)
+    let rightBytes = Array(right)
+    var borrow = 0
+    for index in result.indices.reversed() {
+      let difference = Int(result[index]) - Int(rightBytes[index]) - borrow
+      if difference < 0 {
+        result[index] = UInt8(difference + 256)
+        borrow = 1
+      } else {
+        result[index] = UInt8(difference)
+        borrow = 0
+      }
+    }
+    precondition(borrow == 0)
+    return Data(result)
   }
 
   private static func decodeTransportJSON(_ data: Data, maximumBytes: Int) throws -> [String: Any] {
@@ -234,7 +317,7 @@ public enum DeviceAuthenticationProtocolV2 {
         "messageType", "protocolVersion", "claimId", "claimSecret", "locatorCode", "verificationUri", "expiresAt",
       ] + enrollmentProofKeys(expiry: "challengeExpiresAt"))
       try uuid(value, "claimId")
-      _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      _ = try decodeCanonicalBase64URL(
         text(value, "claimSecret", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes),
         expectedByteCount: Int(DeviceAuthenticationV2Limits.credentialBytes))
       try validateLocatorCode(value)
@@ -260,7 +343,7 @@ public enum DeviceAuthenticationProtocolV2 {
         "keyFingerprint", "approvedDeviceName", "approvedPlacement", "expiresAt",
       ])
       for key in ["claimId", "instanceId", "deviceId", "keyId"] { try uuid(value, key) }
-      _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      _ = try decodeCanonicalBase64URL(
         text(value, "keyFingerprint", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes),
         expectedByteCount: Int(DeviceAuthenticationV2Limits.digestBytes))
       try validateLocatorCode(value)
@@ -272,7 +355,7 @@ public enum DeviceAuthenticationProtocolV2 {
         "messageType", "protocolVersion", "claimId", "claimSecret", "challengeId", "deviceId", "keyId", "signature",
       ])
       for key in ["claimId", "challengeId", "deviceId", "keyId"] { try uuid(value, key) }
-      _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      _ = try decodeCanonicalBase64URL(
         text(value, "claimSecret", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes),
         expectedByteCount: Int(DeviceAuthenticationV2Limits.credentialBytes))
       _ = try validateP1363Signature(
@@ -296,7 +379,7 @@ public enum DeviceAuthenticationProtocolV2 {
       for key in ["challengeId", "deviceId", "keyId"] { try uuid(value, key) }
       _ = try validateP1363Signature(
         text(value, "signature", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes))
-      _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      _ = try decodeCanonicalBase64URL(
         text(value, "bodyDigest", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes),
         expectedByteCount: Int(DeviceAuthenticationV2Limits.digestBytes))
     case "device-session":
@@ -306,7 +389,7 @@ public enum DeviceAuthenticationProtocolV2 {
       guard value["authorizationScheme"] as? String == "Bearer" else {
         throw DeviceAuthenticationProtocolError.invalidTransport
       }
-      _ = try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(
+      _ = try decodeCanonicalBase64URL(
         text(value, "sessionToken", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes),
         expectedByteCount: Int(DeviceAuthenticationV2Limits.credentialBytes))
       for key in ["issuedAt", "idleExpiresAt", "expiresAt"] { _ = try unix(value, key) }
@@ -426,7 +509,7 @@ public enum DeviceAuthenticationProtocolV2 {
   }
   private static func fixed(_ value: Data, _ count: Int) throws -> String {
     guard value.count == count else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-    return DeviceAuthenticationProtocolV1.encodeCanonicalBase64URL(value)
+    return encodeCanonicalBase64URL(value)
   }
   private static func uint64(_ value: UInt64) throws -> Data {
     let width = Int(DeviceAuthenticationV2Limits.unsignedIntegerFrameBytes)
