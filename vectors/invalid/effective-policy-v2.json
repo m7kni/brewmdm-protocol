@@ -1,19 +1,27 @@
 {
   "formatVersion": 1,
-  "description": "Literal policy v1 negatives. Cases mutate the valid effective-policy vector only when sourceBundle is named; no implementation may regenerate a positive signature for a mutated value.",
+  "description": "Literal policy v2 negatives. Cases mutate the valid effective-policy vector only when sourceBundle is named; no implementation may regenerate a positive signature for a mutated value.",
   "cases": [
     {
       "id": "open-open-default",
       "operation": "evaluate",
       "payload": "open-open",
-      "input": { "kind": "formula", "identity": "homebrew/core/wget", "isLocalPath": false },
+      "input": {
+        "kind": "formula",
+        "identity": "homebrew/core/wget",
+        "isLocalPath": false
+      },
       "expected": "admitted"
     },
     {
       "id": "allowlist-empty-deny-all",
       "operation": "evaluate",
       "payload": "allowlist-empty",
-      "input": { "kind": "formula", "identity": "homebrew/core/wget", "isLocalPath": false },
+      "input": {
+        "kind": "formula",
+        "identity": "homebrew/core/wget",
+        "isLocalPath": false
+      },
       "expected": "denied"
     },
     {
@@ -26,14 +34,22 @@
       "id": "formula-cask-separation",
       "operation": "evaluate",
       "payload": "formula-allow-wget",
-      "input": { "kind": "cask", "identity": "homebrew/core/wget", "isLocalPath": false },
+      "input": {
+        "kind": "cask",
+        "identity": "homebrew/core/wget",
+        "isLocalPath": false
+      },
       "expected": "denied"
     },
     {
       "id": "local-path-denied",
       "operation": "evaluate",
       "payload": "open-open",
-      "input": { "kind": "formula", "identity": null, "isLocalPath": true },
+      "input": {
+        "kind": "formula",
+        "identity": null,
+        "isLocalPath": true
+      },
       "expected": "denied"
     },
     {
@@ -41,8 +57,16 @@
       "operation": "evaluate-resolved-collection",
       "payload": "formula-allow-wget",
       "input": [
-        { "kind": "formula", "identity": "homebrew/core/wget", "isLocalPath": false },
-        { "kind": "formula", "identity": "homebrew/core/libidn2", "isLocalPath": false }
+        {
+          "kind": "formula",
+          "identity": "homebrew/core/wget",
+          "isLocalPath": false
+        },
+        {
+          "kind": "formula",
+          "identity": "homebrew/core/libidn2",
+          "isLocalPath": false
+        }
       ],
       "expected": ["admitted", "denied"]
     },
@@ -65,9 +89,9 @@
       "expectedError": "invalid-policy"
     },
     {
-      "id": "wrong-organization",
+      "id": "wrong-instance",
       "operation": "substitute-bundle",
-      "field": "organizationId",
+      "field": "instanceId",
       "value": "ffffffff-ffff-ffff-ffff-ffffffffffff",
       "expectedError": "binding-mismatch"
     },
@@ -201,44 +225,62 @@
       "operation": "decode-effective-policy-raw",
       "source": {
         "kind": "literal-utf8",
-        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v1\",\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v1\"}"
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\",\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\"}"
       },
       "expectedError": "duplicate-key"
     },
     {
       "id": "raw-bom",
       "operation": "decode-effective-policy-raw",
-      "source": { "kind": "hex-bytes", "hex": "efbbbf7b7d" },
+      "source": {
+        "kind": "hex-bytes",
+        "hex": "efbbbf7b7d"
+      },
       "expectedError": "invalid-json"
     },
     {
       "id": "raw-invalid-utf8",
       "operation": "decode-effective-policy-raw",
-      "source": { "kind": "hex-bytes", "hex": "7b2278223a22c328227d" },
+      "source": {
+        "kind": "hex-bytes",
+        "hex": "7b2278223a22c328227d"
+      },
       "expectedError": "invalid-json"
     },
     {
       "id": "raw-unpaired-surrogate",
       "operation": "decode-effective-policy-raw",
-      "source": { "kind": "literal-utf8", "text": "{\"x\":\"\\ud800\"}" },
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"x\":\"\\ud800\"}"
+      },
       "expectedError": "invalid-json"
     },
     {
       "id": "raw-depth-over-limit",
       "operation": "decode-effective-policy-raw",
-      "source": { "kind": "nested-arrays", "depth": 9 },
+      "source": {
+        "kind": "nested-arrays",
+        "depth": 9
+      },
       "expectedError": "limit-exceeded"
     },
     {
       "id": "raw-nodes-over-limit",
       "operation": "decode-effective-policy-raw",
-      "source": { "kind": "flat-null-array", "scalarNodes": 4096 },
+      "source": {
+        "kind": "flat-null-array",
+        "scalarNodes": 4096
+      },
       "expectedError": "limit-exceeded"
     },
     {
-      "id": "raw-over-1mib",
+      "id": "raw-over-ingress-limit",
       "operation": "decode-effective-policy-raw",
-      "source": { "kind": "generated-spaces", "encodedBytes": 1048577 },
+      "source": {
+        "kind": "generated-spaces",
+        "encodedBytes": 1048577
+      },
       "expectedError": "limit-exceeded"
     },
     {
@@ -287,9 +329,9 @@
       "id": "transition-successor-equals-current-root",
       "operation": "substitute-transition",
       "field": "nextPolicyRootPublicKey",
-      "value": "BFZAT9TlAGdaXki3RPVKk2jqoMnKUO7cVyDc_ju0lGksVpyNh1XoJDo6BSQVNXZs8ZmpbgcSS1_wfqHKMAhmQok",
+      "value": "BMgnwc0zezGA1adb-LgswIYfAklegQo-UeYExolSLMGfWoG9VcfLDP_TD9Jtxx6KZpLwv7A7WmLxU6gZDi5ToUA",
       "pairedField": "nextKeyFingerprint",
-      "pairedValue": "WKL9LGmV-FjaC9p6iBfYraFsIUFVMyfWyF7cteK0FZ4",
+      "pairedValue": "pe5atOxS1sfbBVTz0bA5mYY7TY9yc32qm8zPVIYjVYk",
       "expectedError": "invalid-transition"
     },
     {
@@ -309,25 +351,41 @@
     {
       "id": "lower-epoch",
       "operation": "compare-local-state",
-      "candidate": { "signingKeyEpoch": 2, "baselineRevision": 7, "effectiveRevision": 11 },
+      "candidate": {
+        "signingKeyEpoch": 2,
+        "baselineRevision": 7,
+        "effectiveRevision": 11
+      },
       "expectedError": "rollback"
     },
     {
       "id": "lower-revision",
       "operation": "compare-local-state",
-      "candidate": { "signingKeyEpoch": 3, "baselineRevision": 6, "effectiveRevision": 10 },
+      "candidate": {
+        "signingKeyEpoch": 3,
+        "baselineRevision": 6,
+        "effectiveRevision": 10
+      },
       "expectedError": "rollback"
     },
     {
       "id": "lower-baseline-only",
       "operation": "compare-local-state",
-      "candidate": { "signingKeyEpoch": 3, "baselineRevision": 6, "effectiveRevision": 11 },
+      "candidate": {
+        "signingKeyEpoch": 3,
+        "baselineRevision": 6,
+        "effectiveRevision": 11
+      },
       "expectedError": "rollback"
     },
     {
       "id": "lower-effective-only",
       "operation": "compare-local-state",
-      "candidate": { "signingKeyEpoch": 3, "baselineRevision": 7, "effectiveRevision": 10 },
+      "candidate": {
+        "signingKeyEpoch": 3,
+        "baselineRevision": 7,
+        "effectiveRevision": 10
+      },
       "expectedError": "rollback"
     },
     {
@@ -382,64 +440,109 @@
   ],
   "payloads": {
     "open-open": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
-      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
-      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     },
     "allowlist-empty": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
-      "formulae": { "admission": "allowlist", "allowed": [], "required": [], "prohibited": [] },
-      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "allowlist",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     },
     "formula-allow-wget": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
+      "schemaRevision": "brewmdm.effective-policy/v2",
       "formulae": {
         "admission": "allowlist",
         "allowed": ["homebrew/core/wget"],
         "required": [],
         "prohibited": []
       },
-      "casks": { "admission": "allowlist", "allowed": [], "required": [], "prohibited": [] }
+      "casks": {
+        "admission": "allowlist",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     },
     "required-prohibited-overlap": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
+      "schemaRevision": "brewmdm.effective-policy/v2",
       "formulae": {
         "admission": "open",
         "allowed": [],
         "required": ["homebrew/core/wget"],
         "prohibited": ["homebrew/core/wget"]
       },
-      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     },
     "unsorted-allowed": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
+      "schemaRevision": "brewmdm.effective-policy/v2",
       "formulae": {
         "admission": "allowlist",
         "allowed": ["homebrew/core/wget", "homebrew/core/libidn2"],
         "required": [],
         "prohibited": []
       },
-      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     },
     "duplicate-required": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
+      "schemaRevision": "brewmdm.effective-policy/v2",
       "formulae": {
         "admission": "open",
         "allowed": [],
         "required": ["homebrew/core/wget", "homebrew/core/wget"],
         "prohibited": []
       },
-      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     },
     "required-not-allowed": {
-      "schemaRevision": "brewmdm.effective-policy/v1",
+      "schemaRevision": "brewmdm.effective-policy/v2",
       "formulae": {
         "admission": "allowlist",
         "allowed": ["homebrew/core/libidn2"],
         "required": ["homebrew/core/wget"],
         "prohibited": []
       },
-      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] }
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
     }
   }
 }

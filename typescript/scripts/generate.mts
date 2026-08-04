@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +13,10 @@ const sourcePaths = {
   metadata: resolve(repositoryRoot, "schema/homebrew-inventory-metadata.v1.schema.json"),
   snapshot: resolve(repositoryRoot, "schema/homebrew-inventory-snapshot.v1.schema.json"),
   limits: resolve(repositoryRoot, "schema/protocol-limits.v1.json"),
+  effectivePolicyLimits: resolve(repositoryRoot, "schema/effective-policy-limits.v1.json"),
+  effectivePolicySchema: resolve(repositoryRoot, "schema/effective-policy.v2.schema.json"),
+  trustBootstrapSchema: resolve(repositoryRoot, "schema/policy-trust-bootstrap.v2.schema.json"),
+  trustTransitionSchema: resolve(repositoryRoot, "schema/policy-trust-transition.v2.schema.json"),
   golden: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v1.json"),
   deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
@@ -37,12 +42,20 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
   ),
-  effectivePolicy: resolve(repositoryRoot, "vectors/valid/effective-policy-v1.json"),
-  effectivePolicyInvalid: resolve(repositoryRoot, "vectors/invalid/effective-policy-v1.json"),
+  effectivePolicy: resolve(repositoryRoot, "vectors/valid/effective-policy-v2.json"),
+  effectivePolicyInvalid: resolve(repositoryRoot, "vectors/invalid/effective-policy-v2.json"),
   duplicate: resolve(repositoryRoot, "vectors/invalid/duplicate-content-key.raw"),
   surrogate: resolve(repositoryRoot, "vectors/invalid/unpaired-surrogate.raw"),
 } as const;
 const outputPath = resolve(typescriptRoot, "src/generated.ts");
+const policyOutputs = {
+  typescript: resolve(typescriptRoot, "src/effective-policy-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/EffectivePolicyV2Constants.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/generated.go"),
+} as const;
 const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
   deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
@@ -63,8 +76,8 @@ const vectorOutputs = {
     typescriptRoot,
     "vectors/device-lifecycle-unpaired-surrogate.raw",
   ),
-  effectivePolicy: resolve(typescriptRoot, "vectors/effective-policy-v1.json"),
-  effectivePolicyInvalid: resolve(typescriptRoot, "vectors/effective-policy-invalid-v1.json"),
+  effectivePolicy: resolve(typescriptRoot, "vectors/effective-policy-v2.json"),
+  effectivePolicyInvalid: resolve(typescriptRoot, "vectors/effective-policy-invalid-v2.json"),
   duplicate: resolve(typescriptRoot, "vectors/duplicate-content-key.raw"),
   surrogate: resolve(typescriptRoot, "vectors/unpaired-surrogate.raw"),
 } as const;
@@ -166,9 +179,999 @@ function schemaType(
   throw new Error(`Unsupported protocol schema construct: ${JSON.stringify(schema)}`);
 }
 
+type PolicyModelInput = {
+  readonly schema: JsonObject;
+  readonly typescriptRoot: string;
+  readonly swiftRoot: string;
+  readonly definitionNames?: Readonly<
+    Record<string, { readonly typescript: string; readonly swift: string }>
+  >;
+  readonly propertyNames?: Readonly<
+    Record<string, { readonly typescript: string; readonly swift: string }>
+  >;
+};
+
+type PolicyModelOutput = { readonly typescript: string; readonly swift: string };
+
+type PolicyModelRenderer = {
+  readonly input: PolicyModelInput;
+  readonly definitions: JsonObject;
+  readonly definitionNames: Readonly<
+    Record<string, { readonly typescript: string; readonly swift: string }>
+  >;
+  readonly renderedTypescript: Set<string>;
+  readonly renderedSwift: Set<string>;
+  readonly typescriptDeclarations: string[];
+  readonly swiftDeclarations: string[];
+};
+
+function pascalCase(value: string): string {
+  return value
+    .split(/[^A-Za-z0-9]+/)
+    .filter(Boolean)
+    .map((part) => part[0]?.toUpperCase() + part.slice(1))
+    .join("");
+}
+
+function swiftIdentifier(value: string): string {
+  return /^(associatedtype|class|deinit|enum|extension|func|import|init|let|operator|private|protocol|public|static|struct|subscript|typealias|var)$/.test(
+    value,
+  )
+    ? `\`${value}\``
+    : value;
+}
+
+function policyScalarType(
+  schema: JsonObject,
+  language: "typescript" | "swift",
+): string | undefined {
+  if (Object.hasOwn(schema, "const")) {
+    const value = schema.const;
+    if (language === "typescript") return JSON.stringify(value);
+    if (typeof value === "string") return "String";
+    if (typeof value === "boolean") return "Bool";
+    if (typeof value === "number" && Number.isInteger(value)) {
+      return value >= 0 && value <= 255 ? "UInt8" : "UInt64";
+    }
+    throw new Error(`Unsupported policy constant ${JSON.stringify(value)}`);
+  }
+  if (schema.type === "string") return language === "typescript" ? "string" : "String";
+  if (schema.type === "integer") return language === "typescript" ? "number" : "UInt64";
+  if (schema.type === "boolean") return language === "typescript" ? "boolean" : "Bool";
+  return undefined;
+}
+
+function policyDefinitionNames(input: PolicyModelInput, definitions: JsonObject) {
+  return Object.fromEntries(
+    Object.keys(definitions).map((name) => [
+      name,
+      input.definitionNames?.[name] ?? {
+        typescript: `${input.typescriptRoot}${pascalCase(name)}`,
+        swift: `${input.swiftRoot}${pascalCase(name)}`,
+      },
+    ]),
+  ) as Record<string, { readonly typescript: string; readonly swift: string }>;
+}
+
+function policyName(
+  renderer: PolicyModelRenderer,
+  pointer: string,
+  fallback: { readonly typescript: string; readonly swift: string },
+) {
+  return renderer.input.propertyNames?.[pointer] ?? fallback;
+}
+
+function policyReferenceName(
+  renderer: PolicyModelRenderer,
+  reference: string,
+  language: "typescript" | "swift",
+): string {
+  if (!reference.startsWith("#/$defs/")) {
+    throw new Error(`Unsupported policy schema reference ${reference}`);
+  }
+  const name = reference.slice("#/$defs/".length);
+  const definition = renderer.definitionNames[name];
+  if (definition === undefined || renderer.definitions[name] === undefined) {
+    throw new Error(`Unknown local policy schema reference ${reference}`);
+  }
+  return definition[language];
+}
+
+function typescriptPolicyType(
+  renderer: PolicyModelRenderer,
+  schemaInput: unknown,
+  name: string,
+  pointer: string,
+): string {
+  const schema = object(schemaInput, `policy schema at ${pointer}`);
+  if (typeof schema.$ref === "string")
+    return policyReferenceName(renderer, schema.$ref, "typescript");
+  const scalar = policyScalarType(schema, "typescript");
+  if (scalar !== undefined) return scalar;
+  if (Array.isArray(schema.enum)) {
+    if (!renderer.renderedTypescript.has(name)) {
+      renderer.renderedTypescript.add(name);
+      renderer.typescriptDeclarations.push(
+        `export type ${name} = ${schema.enum.map((value) => JSON.stringify(value)).join(" | ")};`,
+      );
+    }
+    return name;
+  }
+  if (schema.type === "array") {
+    if (schema.items === undefined) throw new Error(`Unsupported policy array at ${pointer}`);
+    const item = typescriptPolicyType(renderer, schema.items, `${name}Item`, `${pointer}/items`);
+    return `readonly ${item.includes(" | ") ? `(${item})` : item}[]`;
+  }
+  if (schema.type === "object") {
+    renderTypescriptPolicyObject(renderer, schema, name, pointer);
+    return name;
+  }
+  throw new Error(`Unsupported policy schema construct at ${pointer}: ${JSON.stringify(schema)}`);
+}
+
+function renderTypescriptPolicyObject(
+  renderer: PolicyModelRenderer,
+  schema: JsonObject,
+  name: string,
+  pointer: string,
+): void {
+  if (renderer.renderedTypescript.has(name)) return;
+  if (schema.additionalProperties !== false) {
+    throw new Error(`Unsupported open policy object at ${pointer}`);
+  }
+  renderer.renderedTypescript.add(name);
+  const properties = object(schema.properties, `policy object properties at ${pointer}`);
+  const required = new Set(
+    schema.required === undefined ? [] : strings(schema.required, `policy required at ${pointer}`),
+  );
+  const fields = Object.entries(properties).map(([property, child]) => {
+    const childName = policyName(renderer, `${pointer}/properties/${property}`, {
+      typescript: `${name}${pascalCase(property)}`,
+      swift: "",
+    }).typescript;
+    const optional = required.has(property) ? "" : "?";
+    return `  readonly ${propertyName(property)}${optional}: ${typescriptPolicyType(renderer, child, childName, `${pointer}/properties/${property}`)};`;
+  });
+  renderer.typescriptDeclarations.push(`export interface ${name} {\n${fields.join("\n")}\n}`);
+}
+
+function swiftEnumCase(value: string, index: number): string {
+  const candidate = value.replace(/[^A-Za-z0-9_]/g, "_");
+  const startsValid = /^[A-Za-z_]/.test(candidate);
+  return swiftIdentifier(startsValid ? candidate : `value${index}`);
+}
+
+function swiftPolicyType(
+  renderer: PolicyModelRenderer,
+  schemaInput: unknown,
+  name: string,
+  pointer: string,
+): string {
+  const schema = object(schemaInput, `policy schema at ${pointer}`);
+  if (typeof schema.$ref === "string") return policyReferenceName(renderer, schema.$ref, "swift");
+  const scalar = policyScalarType(schema, "swift");
+  if (scalar !== undefined) return scalar;
+  if (Array.isArray(schema.enum)) {
+    renderSwiftPolicyEnum(renderer, schema.enum, name, pointer);
+    return name;
+  }
+  if (schema.type === "array") {
+    if (schema.items === undefined) throw new Error(`Unsupported policy array at ${pointer}`);
+    return `[${swiftPolicyType(renderer, schema.items, `${name}Item`, `${pointer}/items`)}]`;
+  }
+  if (schema.type === "object") {
+    renderSwiftPolicyObject(renderer, schema, name, pointer);
+    return name;
+  }
+  throw new Error(`Unsupported policy schema construct at ${pointer}: ${JSON.stringify(schema)}`);
+}
+
+function renderSwiftPolicyEnum(
+  renderer: PolicyModelRenderer,
+  values: unknown[],
+  name: string,
+  pointer: string,
+): void {
+  if (renderer.renderedSwift.has(name)) return;
+  if (!values.every((value) => typeof value === "string")) {
+    throw new Error(`Unsupported non-string policy enum at ${pointer}`);
+  }
+  renderer.renderedSwift.add(name);
+  const cases = values
+    .map((value, index) => `  case ${swiftEnumCase(value, index)} = ${JSON.stringify(value)}`)
+    .join("\n");
+  renderer.swiftDeclarations.push(
+    `public enum ${name}: String, Codable, Equatable, Sendable {\n${cases}\n}`,
+  );
+}
+
+function renderSwiftPolicyObject(
+  renderer: PolicyModelRenderer,
+  schema: JsonObject,
+  name: string,
+  pointer: string,
+): void {
+  if (renderer.renderedSwift.has(name)) return;
+  if (schema.additionalProperties !== false) {
+    throw new Error(`Unsupported open policy object at ${pointer}`);
+  }
+  renderer.renderedSwift.add(name);
+  const properties = object(schema.properties, `policy object properties at ${pointer}`);
+  const required = new Set(
+    schema.required === undefined ? [] : strings(schema.required, `policy required at ${pointer}`),
+  );
+  const fields = Object.entries(properties).map(([property, child]) => {
+    const childName = policyName(renderer, `${pointer}/properties/${property}`, {
+      typescript: "",
+      swift: `${name}${pascalCase(property)}`,
+    }).swift;
+    const type = swiftPolicyType(renderer, child, childName, `${pointer}/properties/${property}`);
+    return {
+      property,
+      identifier: swiftIdentifier(property),
+      type: required.has(property) ? type : `${type}?`,
+      child,
+    };
+  });
+  const fieldLines = fields
+    .map(({ identifier, type }) => `  public var ${identifier}: ${type}`)
+    .join("\n");
+  const parameters = fields
+    .map(({ property, identifier, type, child }) => {
+      const constant = object(child, `policy property at ${pointer}/properties/${property}`).const;
+      const defaultValue = constant === undefined ? "" : ` = ${JSON.stringify(constant)}`;
+      return `    ${identifier}: ${type}${defaultValue}`;
+    })
+    .join(",\n");
+  const assignments = fields
+    .map(({ identifier }) => `    self.${identifier} = ${identifier}`)
+    .join("\n");
+  const codingCases = fields
+    .map(({ property, identifier }) => `    case ${identifier} = ${JSON.stringify(property)}`)
+    .join("\n");
+  renderer.swiftDeclarations.push(`public struct ${name}: Codable, Equatable, Sendable {
+${fieldLines}
+
+  public init(
+${parameters}
+  ) {
+${assignments}
+  }
+
+  private enum CodingKeys: String, CodingKey {
+${codingCases}
+  }
+}`);
+}
+
+/** Renders only the model surface; signing, framing, and evaluation remain handwritten. */
+export function renderPolicyModels(inputs: readonly PolicyModelInput[]): PolicyModelOutput {
+  const typescriptDeclarations: string[] = [];
+  const swiftDeclarations: string[] = [];
+  for (const input of inputs) {
+    const definitions = object(input.schema.$defs ?? {}, `${input.typescriptRoot} $defs`);
+    const renderer: PolicyModelRenderer = {
+      input,
+      definitions,
+      definitionNames: policyDefinitionNames(input, definitions),
+      renderedTypescript: new Set(),
+      renderedSwift: new Set(),
+      typescriptDeclarations,
+      swiftDeclarations,
+    };
+    for (const [definition, schema] of Object.entries(definitions)) {
+      const names = renderer.definitionNames[definition];
+      if (names === undefined) throw new Error(`Missing policy definition name ${definition}`);
+      const typescriptType = typescriptPolicyType(
+        renderer,
+        schema,
+        names.typescript,
+        `#/$defs/${definition}`,
+      );
+      if (typescriptType !== names.typescript) {
+        typescriptDeclarations.push(`export type ${names.typescript} = ${typescriptType};`);
+      }
+      const swiftType = swiftPolicyType(renderer, schema, names.swift, `#/$defs/${definition}`);
+      if (swiftType !== names.swift) {
+        swiftDeclarations.push(`public typealias ${names.swift} = ${swiftType}`);
+      }
+    }
+    const typescriptRoot = typescriptPolicyType(renderer, input.schema, input.typescriptRoot, "#");
+    if (typescriptRoot !== input.typescriptRoot) {
+      typescriptDeclarations.push(`export type ${input.typescriptRoot} = ${typescriptRoot};`);
+    }
+    const swiftRoot = swiftPolicyType(renderer, input.schema, input.swiftRoot, "#");
+    if (swiftRoot !== input.swiftRoot) {
+      swiftDeclarations.push(`public typealias ${input.swiftRoot} = ${swiftRoot}`);
+    }
+  }
+  return {
+    typescript: `${typescriptDeclarations.join("\n\n")}\n`,
+    swift: `${swiftDeclarations.join("\n\n")}\n`,
+  };
+}
+
+type GoPolicyModelInput = {
+  readonly schema: JsonObject;
+  readonly root: string;
+  readonly definitionNames?: Readonly<Record<string, string>>;
+  readonly propertyNames?: Readonly<Record<string, string>>;
+};
+
+type GoPolicyRenderer = {
+  readonly input: GoPolicyModelInput;
+  readonly definitions: JsonObject;
+  readonly definitionNames: Readonly<Record<string, string>>;
+  readonly rendered: Set<string>;
+  readonly declarations: string[];
+};
+
+type PolicyGoSourceInput = {
+  readonly limits: JsonObject;
+  readonly effectivePolicy: JsonObject;
+  readonly trustBootstrap: JsonObject;
+  readonly trustTransition: JsonObject;
+};
+
+type PolicySchemaName = "effectivePolicy" | "trustBootstrap" | "trustTransition";
+
+type PolicyPatternSpec = {
+  readonly schema: PolicySchemaName;
+  readonly path: readonly string[];
+  readonly name: string;
+};
+
+type PolicyConstraintSpec = PolicyPatternSpec & {
+  readonly keyword: "maximum" | "maxItems" | "maxLength";
+  readonly limit: string;
+};
+
+const policyPatternSpecs: readonly PolicyPatternSpec[] = [
+  { schema: "effectivePolicy", path: ["$defs", "uuid"], name: "effectivePolicyUuid" },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "base64url32"],
+    name: "effectivePolicyBase64url32",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "p1363Signature"],
+    name: "effectivePolicyP1363Signature",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "packageIdentity"],
+    name: "effectivePolicyPackageIdentity",
+  },
+  { schema: "trustBootstrap", path: ["$defs", "uuid"], name: "policyTrustBootstrapUuid" },
+  {
+    schema: "trustBootstrap",
+    path: ["$defs", "base64url32"],
+    name: "policyTrustBootstrapBase64url32",
+  },
+  {
+    schema: "trustBootstrap",
+    path: ["$defs", "p256PublicKey"],
+    name: "policyTrustBootstrapP256PublicKey",
+  },
+  {
+    schema: "trustBootstrap",
+    path: ["$defs", "p1363Signature"],
+    name: "policyTrustBootstrapP1363Signature",
+  },
+  {
+    schema: "trustBootstrap",
+    path: ["$defs", "canonicalOrigin"],
+    name: "policyTrustBootstrapCanonicalOrigin",
+  },
+  { schema: "trustTransition", path: ["$defs", "uuid"], name: "policyTrustTransitionUuid" },
+  {
+    schema: "trustTransition",
+    path: ["$defs", "base64url32"],
+    name: "policyTrustTransitionBase64url32",
+  },
+  {
+    schema: "trustTransition",
+    path: ["$defs", "p256PublicKey"],
+    name: "policyTrustTransitionP256PublicKey",
+  },
+  {
+    schema: "trustTransition",
+    path: ["$defs", "p1363Signature"],
+    name: "policyTrustTransitionP1363Signature",
+  },
+];
+
+const policyConstraintSpecs: readonly PolicyConstraintSpec[] = [
+  {
+    schema: "effectivePolicy",
+    path: ["properties", "canonicalPayloadLength"],
+    name: "effectivePolicyCanonicalPayloadLengthMaximum",
+    keyword: "maximum",
+    limit: "canonicalPayloadBytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "safeInteger"],
+    name: "effectivePolicySafeIntegerMaximum",
+    keyword: "maximum",
+    limit: "maximumSafeInteger",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["properties", "signatures"],
+    name: "effectivePolicySignaturesMaxItems",
+    keyword: "maxItems",
+    limit: "maximumSignatures",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "packageIdentity"],
+    name: "effectivePolicyPackageIdentityMaxLength",
+    keyword: "maxLength",
+    limit: "packageIdentityUTF8Bytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "policySection", "properties", "allowed"],
+    name: "effectivePolicyAllowedMaxItems",
+    keyword: "maxItems",
+    limit: "policySectionEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "policySection", "properties", "required"],
+    name: "effectivePolicyRequiredMaxItems",
+    keyword: "maxItems",
+    limit: "policySectionEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "policySection", "properties", "prohibited"],
+    name: "effectivePolicyProhibitedMaxItems",
+    keyword: "maxItems",
+    limit: "policySectionEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "policySection", "allOf", "0", "then", "properties", "allowed"],
+    name: "effectivePolicyOpenAdmissionAllowedMaxItems",
+    keyword: "maxItems",
+    limit: "openAdmissionAllowedEntries",
+  },
+  {
+    schema: "trustBootstrap",
+    path: ["$defs", "safeInteger"],
+    name: "policyTrustBootstrapSafeIntegerMaximum",
+    keyword: "maximum",
+    limit: "maximumSafeInteger",
+  },
+  {
+    schema: "trustBootstrap",
+    path: ["$defs", "canonicalOrigin"],
+    name: "policyTrustBootstrapCanonicalOriginMaxLength",
+    keyword: "maxLength",
+    limit: "canonicalOriginUtf8Bytes",
+  },
+  {
+    schema: "trustTransition",
+    path: ["$defs", "safeInteger"],
+    name: "policyTrustTransitionSafeIntegerMaximum",
+    keyword: "maximum",
+    limit: "maximumSafeInteger",
+  },
+];
+
+function policySchema(input: PolicyGoSourceInput, name: PolicySchemaName): JsonObject {
+  return input[name];
+}
+
+function policySchemaNode(schema: JsonObject, path: readonly string[]): JsonObject {
+  let value: unknown = schema;
+  for (const segment of path) {
+    if (Array.isArray(value)) {
+      const index = Number(segment);
+      if (!Number.isSafeInteger(index) || value[index] === undefined) {
+        throw new Error(`Unknown policy schema path ${path.join("/")}`);
+      }
+      value = value[index];
+      continue;
+    }
+    value = object(value, `policy schema path ${path.join("/")}`)[segment];
+    if (value === undefined) throw new Error(`Unknown policy schema path ${path.join("/")}`);
+  }
+  return object(value, `policy schema path ${path.join("/")}`);
+}
+
+function policySchemaKeywordPaths(
+  value: unknown,
+  keyword: "maximum" | "maxItems" | "maxLength" | "pattern",
+  path: readonly string[] = [],
+): readonly string[] {
+  if (Array.isArray(value)) {
+    return value.flatMap((child, index) =>
+      policySchemaKeywordPaths(child, keyword, [...path, String(index)]),
+    );
+  }
+  if (typeof value !== "object" || value === null) return [];
+  const objectValue = value as JsonObject;
+  const found = Object.hasOwn(objectValue, keyword) ? [path.join("/")] : [];
+  return [
+    ...found,
+    ...Object.entries(objectValue).flatMap(([key, child]) =>
+      policySchemaKeywordPaths(child, keyword, [...path, key]),
+    ),
+  ];
+}
+
+function assertPolicySchemaCoverage(
+  input: PolicyGoSourceInput,
+  keyword: "maximum" | "maxItems" | "maxLength" | "pattern",
+  specs: readonly {
+    readonly schema: PolicySchemaName;
+    readonly path: readonly string[];
+    readonly keyword?: string;
+  }[],
+): void {
+  for (const schemaName of ["effectivePolicy", "trustBootstrap", "trustTransition"] as const) {
+    const actual = new Set(policySchemaKeywordPaths(policySchema(input, schemaName), keyword));
+    const expected = new Set(
+      specs
+        .filter(
+          (spec) =>
+            spec.schema === schemaName && (spec.keyword === undefined || spec.keyword === keyword),
+        )
+        .map((spec) => spec.path.join("/")),
+    );
+    if (actual.size !== expected.size || [...actual].some((path) => !expected.has(path))) {
+      throw new Error(`Policy schema ${keyword} coverage is not generated for ${schemaName}`);
+    }
+  }
+}
+
+function swiftStaticString(name: string, value: string): string {
+  const declaration = `  public static let ${name} = ${JSON.stringify(value)}`;
+  return declaration.length <= 100
+    ? declaration
+    : `  public static let ${name} =\n    ${JSON.stringify(value)}`;
+}
+
+function swiftStaticLimit(name: string, limit: string): string {
+  const declaration = `  public static let ${name} = EffectivePolicyV2Generated.${limit}`;
+  return declaration.length <= 100
+    ? declaration
+    : `  public static let ${name} = EffectivePolicyV2Generated\n    .${limit}`;
+}
+
+/** Renders schema-authored patterns and limit-backed collection/string constraints. */
+export function renderPolicySchemaBindings(
+  input: PolicyGoSourceInput,
+  options: { readonly verifySchemaLimitDrift?: boolean } = {},
+): {
+  readonly typescript: string;
+  readonly swift: string;
+  readonly go: string;
+} {
+  assertPolicySchemaCoverage(input, "pattern", policyPatternSpecs);
+  for (const keyword of ["maximum", "maxItems", "maxLength"] as const) {
+    assertPolicySchemaCoverage(input, keyword, policyConstraintSpecs);
+  }
+  const patterns = policyPatternSpecs.map((spec) => {
+    const pattern = policySchemaNode(policySchema(input, spec.schema), spec.path).pattern;
+    if (typeof pattern !== "string") {
+      throw new Error(`Missing policy schema pattern at ${spec.schema}/${spec.path.join("/")}`);
+    }
+    return { ...spec, pattern };
+  });
+  const constraints = policyConstraintSpecs.map((spec) => {
+    const value = policySchemaNode(policySchema(input, spec.schema), spec.path)[spec.keyword];
+    const limit = input.limits[spec.limit];
+    if (
+      options.verifySchemaLimitDrift !== false &&
+      (typeof value !== "number" || typeof limit !== "number" || value !== limit)
+    ) {
+      throw new Error(
+        `Policy schema ${spec.schema}/${spec.path.join("/")}/${spec.keyword} must match effective-policy-limits.v1.json ${spec.limit}`,
+      );
+    }
+    return spec;
+  });
+  const typescriptPatterns = patterns
+    .map(({ name, pattern }) => `  ${name}: ${JSON.stringify(pattern)},`)
+    .join("\n");
+  const typescriptConstraints = constraints
+    .map(({ name, limit }) => `  ${name}: effectivePolicyProtocolLimitsV2.${limit},`)
+    .join("\n");
+  const swiftPatterns = patterns
+    .map(({ name, pattern }) => swiftStaticString(`${name}Pattern`, pattern))
+    .join("\n");
+  const swiftConstraints = constraints
+    .map(({ name, limit }) => swiftStaticLimit(name, limit))
+    .join("\n");
+  const goPatterns = patterns
+    .map(({ name, pattern }) => `\t${name}Pattern string = ${JSON.stringify(pattern)}`)
+    .join("\n");
+  const limitNames = new Map(
+    policyLimitConstants(input.limits).map(({ name, value }) => [name, value]),
+  );
+  const goConstraints = constraints
+    .map(({ name, limit }) => {
+      const generatedLimit = policyLimitConstants(input.limits).find(({ name: generatedName }) =>
+        generatedName.endsWith(goExportName(pascalCase(limit))),
+      );
+      if (generatedLimit === undefined || !limitNames.has(generatedLimit.name)) {
+        throw new Error(`Missing generated Go policy limit ${limit}`);
+      }
+      return `\t${name} = ${generatedLimit.name}`;
+    })
+    .join("\n");
+  return {
+    typescript: `export const effectivePolicyProtocolSchemaPatternsV2 = Object.freeze({\n${typescriptPatterns}\n} as const);\n\nexport const effectivePolicyProtocolSchemaConstraintsV2 = Object.freeze({\n${typescriptConstraints}\n} as const);`,
+    swift: `public enum EffectivePolicyV2SchemaV2 {\n${swiftPatterns}\n${swiftConstraints}\n}`,
+    go: `${goPatterns}\n${goConstraints}`,
+  };
+}
+
+function goExportName(value: string): string {
+  const name = `${value[0]?.toUpperCase() ?? ""}${value.slice(1)}`;
+  return name
+    .replace(/Id(?=$|[A-Z])/g, "ID")
+    .replace(/Sha256(?=$|[A-Z])/g, "SHA256")
+    .replace(/Utf8(?=$|[A-Z])/g, "UTF8")
+    .replace(/Url(?=$|[A-Z])/g, "URL");
+}
+
+function goPolicyScalarType(schema: JsonObject): string | undefined {
+  if (Object.hasOwn(schema, "const")) {
+    const value = schema.const;
+    if (typeof value === "string") return "string";
+    if (typeof value === "boolean") return "bool";
+    if (typeof value === "number" && Number.isInteger(value)) {
+      return value >= 0 && value <= 255 ? "uint8" : "uint64";
+    }
+    throw new Error(`Unsupported Go policy constant ${JSON.stringify(value)}`);
+  }
+  if (schema.type === "string") return "string";
+  if (schema.type === "integer") return "uint64";
+  if (schema.type === "boolean") return "bool";
+  return undefined;
+}
+
+function goPolicyDefinitionNames(input: GoPolicyModelInput, definitions: JsonObject) {
+  return Object.fromEntries(
+    Object.keys(definitions).map((name) => [
+      name,
+      input.definitionNames?.[name] ?? `${input.root}${pascalCase(name)}`,
+    ]),
+  ) as Record<string, string>;
+}
+
+function goPolicyObjectName(renderer: GoPolicyRenderer, pointer: string, fallback: string): string {
+  return renderer.input.propertyNames?.[pointer] ?? fallback;
+}
+
+function goPolicyRefType(renderer: GoPolicyRenderer, reference: string, pointer: string): string {
+  if (!reference.startsWith("#/$defs/")) {
+    throw new Error(`Unsupported Go policy schema reference ${reference}`);
+  }
+  const definitionName = reference.slice("#/$defs/".length);
+  const definition = renderer.definitions[definitionName];
+  const generatedName = renderer.definitionNames[definitionName];
+  if (definition === undefined || generatedName === undefined) {
+    throw new Error(`Unknown local Go policy schema reference ${reference}`);
+  }
+  const schema = object(definition, `Go policy definition at ${pointer}`);
+  if (schema.type === "object" || Array.isArray(schema.enum)) return generatedName;
+  return goPolicyType(renderer, schema, generatedName, `#/$defs/${definitionName}`);
+}
+
+function goPolicyType(
+  renderer: GoPolicyRenderer,
+  schemaInput: unknown,
+  name: string,
+  pointer: string,
+): string {
+  const schema = object(schemaInput, `Go policy schema at ${pointer}`);
+  if (typeof schema.$ref === "string") return goPolicyRefType(renderer, schema.$ref, pointer);
+  const scalar = goPolicyScalarType(schema);
+  if (scalar !== undefined) return scalar;
+  if (Array.isArray(schema.enum)) {
+    renderGoPolicyEnum(renderer, schema.enum, name, pointer);
+    return name;
+  }
+  if (schema.type === "array") {
+    if (schema.items === undefined) throw new Error(`Unsupported Go policy array at ${pointer}`);
+    return `[]${goPolicyType(renderer, schema.items, `${name}Item`, `${pointer}/items`)}`;
+  }
+  if (schema.type === "object") {
+    renderGoPolicyObject(renderer, schema, name, pointer);
+    return name;
+  }
+  throw new Error(
+    `Unsupported Go policy schema construct at ${pointer}: ${JSON.stringify(schema)}`,
+  );
+}
+
+function renderGoPolicyEnum(
+  renderer: GoPolicyRenderer,
+  values: unknown[],
+  name: string,
+  pointer: string,
+): void {
+  if (renderer.rendered.has(name)) return;
+  if (!values.every((value) => typeof value === "string")) {
+    throw new Error(`Unsupported non-string Go policy enum at ${pointer}`);
+  }
+  renderer.rendered.add(name);
+  const valuesSource = values
+    .map((value) => `\t${name}${goExportName(value)} ${name} = ${JSON.stringify(value)}`)
+    .join("\n");
+  renderer.declarations.push(`type ${name} string\n\nconst (\n${valuesSource}\n)`);
+}
+
+function renderGoPolicyObject(
+  renderer: GoPolicyRenderer,
+  schema: JsonObject,
+  name: string,
+  pointer: string,
+): void {
+  if (renderer.rendered.has(name)) return;
+  if (schema.additionalProperties !== false) {
+    throw new Error(`Unsupported open Go policy object at ${pointer}`);
+  }
+  renderer.rendered.add(name);
+  const properties = object(schema.properties, `Go policy object properties at ${pointer}`);
+  const required = new Set(
+    schema.required === undefined
+      ? []
+      : strings(schema.required, `Go policy required at ${pointer}`),
+  );
+  const fields = Object.entries(properties).map(([property, child]) => {
+    const childName = goPolicyObjectName(
+      renderer,
+      `${pointer}/properties/${property}`,
+      `${name}${pascalCase(property)}`,
+    );
+    const type = goPolicyType(renderer, child, childName, `${pointer}/properties/${property}`);
+    const isRequired = required.has(property);
+    return `\t${goExportName(property)} ${isRequired ? type : `*${type}`} \`json:${JSON.stringify(
+      `${property}${isRequired ? "" : ",omitempty"}`,
+    )}\``;
+  });
+  renderer.declarations.push(`type ${name} struct {\n${fields.join("\n")}\n}`);
+}
+
+export function renderPolicyGoModels(inputs: readonly GoPolicyModelInput[]): string {
+  const declarations: string[] = [];
+  for (const input of inputs) {
+    const definitions = object(input.schema.$defs ?? {}, `${input.root} $defs`);
+    const renderer: GoPolicyRenderer = {
+      input,
+      definitions,
+      definitionNames: goPolicyDefinitionNames(input, definitions),
+      rendered: new Set(),
+      declarations,
+    };
+    for (const [definition, schema] of Object.entries(definitions)) {
+      const name = renderer.definitionNames[definition];
+      if (name === undefined) throw new Error(`Missing Go policy definition name ${definition}`);
+      const type = goPolicyType(renderer, schema, name, `#/$defs/${definition}`);
+      if (type !== name) continue;
+    }
+    const root = goPolicyType(renderer, input.schema, input.root, "#");
+    if (root !== input.root) throw new Error(`Go policy root ${input.root} must be an object`);
+  }
+  return `${declarations.join("\n\n")}\n`;
+}
+
+function goConstantType(value: unknown): string {
+  if (typeof value === "string") return "string";
+  if (typeof value === "boolean") return "bool";
+  if (typeof value === "number" && Number.isInteger(value)) {
+    return value >= 0 && value <= 255 ? "uint8" : "uint64";
+  }
+  throw new Error(`Unsupported Go policy constant ${JSON.stringify(value)}`);
+}
+
+function goConstantDeclaration(name: string, value: unknown): string {
+  const type = name.endsWith("Frames") ? "int" : goConstantType(value);
+  return `\t${name} ${type} = ${JSON.stringify(value)}`;
+}
+
+function schemaConstants(
+  schema: JsonObject,
+  prefix: string,
+  pointer = "#",
+): readonly { readonly name: string; readonly value: unknown }[] {
+  const declarations: { name: string; value: unknown }[] = [];
+  const visit = (nodeInput: unknown, path: string): void => {
+    const node = object(nodeInput, `Go policy constant at ${path}`);
+    if (Object.hasOwn(node, "const")) {
+      const suffix = path
+        .replace(/^#\/?/, "")
+        .split("/")
+        .filter((part) => part !== "properties" && part !== "$defs")
+        .map(pascalCase)
+        .join("");
+      declarations.push({ name: `${prefix}${goExportName(suffix)}V2`, value: node.const });
+    }
+    if (node.properties !== undefined) {
+      for (const [property, child] of Object.entries(
+        object(node.properties, `${path}/properties`),
+      )) {
+        visit(child, `${path}/properties/${property}`);
+      }
+    }
+    if (node.$defs !== undefined) {
+      for (const [definition, child] of Object.entries(object(node.$defs, `${path}/$defs`))) {
+        visit(child, `${path}/$defs/${definition}`);
+      }
+    }
+  };
+  visit(schema, pointer);
+  return declarations;
+}
+
+function policyLimitConstants(
+  limits: JsonObject,
+): readonly { readonly name: string; readonly value: unknown }[] {
+  return Object.entries(limits).map(([name, value]) => {
+    if (typeof value !== "number") throw new Error(`Unsupported Go policy limit ${name}`);
+    const generatedName =
+      name === "effectivePolicySignedFrames"
+        ? "effectivePolicySignedFrames"
+        : name === "trustBootstrapSignedFrames"
+          ? "trustBootstrapSignedFrames"
+          : name === "trustTransitionRootSignedFrames"
+            ? "trustTransitionRootSignedFrames"
+            : name === "trustTransitionNewKeyProofFrames"
+              ? "trustTransitionNewKeyProofFrames"
+              : `effectivePolicy${goExportName(pascalCase(name))}`;
+    return { name: generatedName, value };
+  });
+}
+
+function swiftIntegerLiteral(value: number): string {
+  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, "_");
+}
+
+/** Renders the shared policy-limit bindings used by every generated language surface. */
+export function renderPolicyLimitBindings(limits: JsonObject): {
+  readonly typescript: string;
+  readonly swift: string;
+  readonly go: string;
+} {
+  const numericLimits = Object.entries(limits);
+  for (const [name, value] of numericLimits) {
+    if (typeof value !== "number") throw new Error(`Unsupported policy limit ${name}`);
+  }
+  const swiftLimits = numericLimits
+    .map(([name, value]) =>
+      name === "maximumSafeInteger"
+        ? `  public static let ${name}: UInt64 = ${swiftIntegerLiteral(value as number)}`
+        : `  public static let ${name} = ${swiftIntegerLiteral(value as number)}`,
+    )
+    .join("\n");
+  const goLimits = policyLimitConstants(limits)
+    .map(({ name, value }) => goConstantDeclaration(name, value))
+    .join("\n");
+  return {
+    typescript: `export const effectivePolicyProtocolLimitsV2 = Object.freeze({ ...${typescriptValue(limits)} } as const);`,
+    swift: `public enum EffectivePolicyV2Generated {\n${swiftLimits}\n}`,
+    go: goLimits,
+  };
+}
+
+/** Renders Go wire models and every policy limit/const consumed by the protocol surface. */
+export function renderPolicyGoSource(input: PolicyGoSourceInput): { readonly go: string } {
+  const schemaBindings = renderPolicySchemaBindings(input, { verifySchemaLimitDrift: false });
+  const constants = [
+    ...schemaConstants(input.effectivePolicy, "effectivePolicy"),
+    ...schemaConstants(input.trustBootstrap, "policyTrustBootstrap"),
+    ...schemaConstants(input.trustTransition, "policyTrustTransition"),
+  ];
+  const models = renderPolicyGoModels([
+    {
+      schema: input.effectivePolicy,
+      root: "EffectivePolicyBundleV2",
+      definitionNames: {
+        policySection: "EffectivePolicySectionV2",
+        payload: "EffectivePolicyPayloadV2",
+        signature: "EffectivePolicySignatureV2",
+      },
+      propertyNames: {
+        "#/$defs/policySection/properties/admission": "EffectivePolicyAdmissionV2",
+      },
+    },
+    { schema: input.trustBootstrap, root: "PolicyTrustBootstrapV2" },
+    { schema: input.trustTransition, root: "PolicyTrustTransitionV2" },
+  ]);
+  return {
+    go: `// Code generated by typescript/scripts/generate.mts. DO NOT EDIT.\n\npackage protocol\n\nconst (\n${renderPolicyLimitBindings(input.limits).go}\n${schemaBindings.go}\n${constants
+      .map(({ name, value }) => goConstantDeclaration(name, value))
+      .join("\n")}\n)\n\n${models}`,
+  };
+}
+
 function readSource(path: string): { readonly text: string; readonly json: JsonObject } {
   const text = readFileSync(path, "utf8");
   return { text, json: object(JSON.parse(text), path) };
+}
+
+function renderPolicyConstants(language: "typescript" | "swift" | "go"): string {
+  const limits = readSource(sourcePaths.effectivePolicyLimits).json;
+  const effective = readSource(sourcePaths.effectivePolicySchema).json;
+  const bootstrap = readSource(sourcePaths.trustBootstrapSchema).json;
+  const transition = readSource(sourcePaths.trustTransitionSchema).json;
+  const schemaID = (schema: JsonObject): string => {
+    if (typeof schema.$id !== "string") throw new Error("missing schema id");
+    return schema.$id;
+  };
+  const models = renderPolicyModels([
+    {
+      schema: effective,
+      typescriptRoot: "EffectivePolicyBundleV2",
+      swiftRoot: "EffectivePolicyEnvelopeV2",
+      definitionNames: {
+        uuid: { typescript: "EffectivePolicyUUIDV2", swift: "EffectivePolicyUUIDV2" },
+        safeInteger: {
+          typescript: "EffectivePolicySafeIntegerV2",
+          swift: "EffectivePolicySafeIntegerV2",
+        },
+        base64url32: {
+          typescript: "EffectivePolicyBase64URL32V2",
+          swift: "EffectivePolicyBase64URL32V2",
+        },
+        p1363Signature: {
+          typescript: "EffectivePolicyP1363SignatureV2",
+          swift: "EffectivePolicyP1363SignatureV2",
+        },
+        packageIdentity: {
+          typescript: "EffectivePolicyPackageIdentityV2",
+          swift: "EffectivePolicyPackageIdentityV2",
+        },
+        policySection: { typescript: "EffectivePolicySectionV2", swift: "EffectivePolicyRulesV2" },
+        payload: { typescript: "EffectivePolicyPayloadV2", swift: "EffectivePolicyPayloadV2" },
+        signature: {
+          typescript: "EffectivePolicySignatureV2",
+          swift: "EffectivePolicySignatureV2",
+        },
+      },
+      propertyNames: {
+        "#/$defs/policySection/properties/admission": {
+          typescript: "EffectivePolicyAdmissionV2",
+          swift: "PolicyAdmissionV2",
+        },
+      },
+    },
+    {
+      schema: bootstrap,
+      typescriptRoot: "PolicyTrustBootstrapV2",
+      swiftRoot: "PolicyTrustBootstrapV2",
+    },
+    {
+      schema: transition,
+      typescriptRoot: "PolicyTrustTransitionV2",
+      swiftRoot: "PolicyTrustTransitionV2",
+    },
+  ]);
+  const limitBindings = renderPolicyLimitBindings(limits);
+  const schemaBindings = renderPolicySchemaBindings({
+    limits,
+    effectivePolicy: effective,
+    trustBootstrap: bootstrap,
+    trustTransition: transition,
+  });
+  if (language === "typescript")
+    return `// biome-ignore-all format: generated source\n// Generated by typescript/scripts/generate.mts. Do not edit.\n${limitBindings.typescript}\nexport const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: ${JSON.stringify(schemaID(effective))}, trustBootstrap: ${JSON.stringify(schemaID(bootstrap))}, trustTransition: ${JSON.stringify(schemaID(transition))} } as const);\n\n${schemaBindings.typescript}\n\n${models.typescript}`;
+  if (language === "swift")
+    return `// Generated by typescript/scripts/generate.mts. Do not edit.\nimport Foundation\n\n${limitBindings.swift}\n\n${schemaBindings.swift}\n\n${models.swift}`;
+  return renderPolicyGoSource({
+    limits,
+    effectivePolicy: effective,
+    trustBootstrap: bootstrap,
+    trustTransition: transition,
+  }).go;
 }
 
 export function renderGeneratedSource(): string {
@@ -246,6 +1249,11 @@ export function renderGeneratedSource(): string {
 }
 
 const generated = `// biome-ignore-all format: generated source\n${renderGeneratedSource()}`;
+const generatedPolicy = {
+  typescript: renderPolicyConstants("typescript"),
+  swift: renderPolicyConstants("swift"),
+  go: renderPolicyConstants("go"),
+};
 const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
   [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
@@ -266,17 +1274,33 @@ const vectorCopies = {
   [vectorOutputs.duplicate]: readFileSync(sourcePaths.duplicate),
   [vectorOutputs.surrogate]: readFileSync(sourcePaths.surrogate),
 };
-if (process.argv.includes("--check")) {
+const invokedAsScript =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedAsScript && process.argv.includes("--check")) {
   if (readFileSync(outputPath, "utf8") !== generated) {
     throw new Error(`Generated package source is stale at ${outputPath}; run pnpm generate`);
+  }
+  for (const [language, path] of Object.entries(policyOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedPolicy.go }).toString("utf8")
+        : generatedPolicy[language as keyof typeof generatedPolicy];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated policy source is stale at ${path}; run pnpm generate`);
+    }
   }
   for (const [path, expected] of Object.entries(vectorCopies)) {
     if (!readFileSync(path).equals(expected)) {
       throw new Error(`Generated package source is stale at ${path}; run pnpm generate`);
     }
   }
-} else {
+} else if (invokedAsScript) {
   mkdirSync(resolve(typescriptRoot, "vectors"), { recursive: true });
   writeFileSync(outputPath, generated);
+  for (const [language, path] of Object.entries(policyOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, generatedPolicy[language as keyof typeof generatedPolicy]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
   for (const [path, content] of Object.entries(vectorCopies)) writeFileSync(path, content);
 }

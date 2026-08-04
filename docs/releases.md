@@ -6,15 +6,16 @@ Every consumer pins a full Git commit object ID. A release tag or GitHub
 release helps humans discover that commit but never overrides it. Lockfiles
 must resolve the same object and retain the dependency integrity digest.
 
-The v0.4 TypeScript dependency is the committed
-`artifacts/brewmdm-protocol-0.4.0.tgz`, fetched through a raw GitHub URL whose
+The v1.0.0 TypeScript dependency is the committed
+`artifacts/brewmdm-protocol-1.0.0.tgz`, fetched through a raw GitHub URL whose
 path contains the full 40-hex release commit. pnpm must retain its independent
 SHA-512 integrity. The package has no install/prepare authority and is
 reproduced byte-for-byte by `pnpm package:check`. SwiftPM consumers use the
 repository URL with `.revision("<full-commit>")` and the root
-`BrewMDMProtocol` product.
+`BrewMDMProtocol` product. Go consumers use the `go` module directory at that
+same exact revision.
 
-## Preparing the v0.4.0 release
+## Preparing the v1.0.0 release
 
 1. Regenerate both language bindings and review the changed output.
 2. Build the committed TypeScript package artifact.
@@ -28,7 +29,7 @@ repository URL with `.revision("<full-commit>")` and the root
    artifacts and checksum manifest, then publish it.
 8. Read back the published release, tag object, asset sizes, and checksums.
 
-For v0.4.0, prepare and check the artifacts with:
+For v1.0.0, prepare and check the artifacts with:
 
 ```bash
 pnpm package:prepare
@@ -38,25 +39,30 @@ pnpm check
 
 The release commands produce and verify:
 
-- `artifacts/brewmdm-protocol-0.4.0.tgz`
-- `dist/release/brewmdm-protocol-v0.4.0.tar.gz`
-- `release/v0.4.0/SHA256SUMS`
+- `artifacts/brewmdm-protocol-1.0.0.tgz`
+- `dist/release/brewmdm-protocol-v1.0.0.tar.gz`
+- `release/v1.0.0/SHA256SUMS`
 
-Attach the `.tgz`, `.tar.gz`, and `SHA256SUMS` as the v0.4.0 GitHub release
+Attach the `.tgz`, `.tar.gz`, and `SHA256SUMS` as the v1.0.0 GitHub release
 assets. GitHub immutable releases must be enabled before publication. Once
 published, the associated tag and assets cannot be changed. Release artifacts
 are not dependency inputs if immutability cannot be independently read back.
 
-The v0.4.0 bundle retains the v0.1 inventory, v0.2 enrollment/authentication and
-v0.3 lifecycle contracts and adds effective-policy/bootstrap/transition v1
-schemas, TypeScript/Swift byte-first decoders and verifiers, pure evaluators,
-monotonic-state checks and four literal genuine low-S policy/trust signatures.
+The v1.0.0 bundle retains the v0.1 inventory, v0.2 enrollment/authentication and
+v0.3 lifecycle contracts, preserves v0.4.0 as immutable historical evidence,
+and adds instance-bound effective-policy/bootstrap/transition v2 schemas,
+TypeScript/Swift/Go conformance implementations, pure evaluators and
+monotonic-state checks.
 The gzip operating-system header is fixed to the
 format-neutral value `255`, so both archives reproduce byte-for-byte on macOS
 and Linux. The manifest uses SHA-256 and deterministic asset names; it does not
 claim a digital signature.
 
 ## Historical release lines
+
+The v0.4.0 release published the effective-policy v1 surface in
+`brewmdm-protocol-0.4.0.tgz`. It remains immutable evidence for exact-commit
+consumers and does not imply instance-bound v2 support.
 
 The v0.3.0 release published the device-lifecycle surface in
 `brewmdm-protocol-0.3.0.tgz`; it remains immutable for exact-commit consumers

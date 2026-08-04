@@ -15,5 +15,13 @@
   "trustBootstrapSignedFrames": 10,
   "trustTransitionRootSignedFrames": 9,
   "trustTransitionNewKeyProofFrames": 9,
-  "canonicalOriginUtf8Bytes": 253
+  "canonicalOriginUtf8Bytes": 253,
+  "uuidTextBytes": 36,
+  "base64url32TextBytes": 43,
+  "p256PublicKeyTextBytes": 87,
+  "p1363SignatureTextBytes": 86,
+  "maximumSignatures": 16,
+  "packageIdentityUTF8Bytes": 229,
+  "policySectionEntries": 4096,
+  "openAdmissionAllowedEntries": 0
 }

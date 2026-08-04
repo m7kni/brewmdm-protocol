@@ -25,8 +25,8 @@ test("builds byte-identical archives from sorted paths and normalized metadata",
   assert.deepEqual(first, second);
   assert.equal(first[9], 255, "gzip archives must use the format-neutral OS identifier");
   assert.deepEqual(listTarPaths(gunzipSync(first)), [
-    "brewmdm-protocol-v0.4.0/schema/a.json",
-    "brewmdm-protocol-v0.4.0/schema/z.json",
+    "brewmdm-protocol-v1.0.0/schema/a.json",
+    "brewmdm-protocol-v1.0.0/schema/z.json",
   ]);
   assert.match(sha256(first), /^[0-9a-f]{64}$/u);
 });
@@ -46,6 +46,7 @@ test("collects only the public release surface", async () => {
     "typescript/scripts",
     "typescript/src",
     "typescript/test",
+    "go/protocol",
     "swift/Sources/BrewMDMProtocol",
     "swift/Scripts",
     "swift/Tests/BrewMDMProtocolTests",
@@ -65,7 +66,7 @@ test("collects only the public release surface", async () => {
   await writeFile(path.join(root, "docs/compatibility.md"), "compatibility\n");
   await writeFile(path.join(root, "artifacts/brewmdm-protocol-0.1.0.tgz"), "old package\n");
   await writeFile(path.join(root, "artifacts/brewmdm-protocol-0.2.0.tgz"), "package\n");
-  await writeFile(path.join(root, "artifacts/brewmdm-protocol-0.4.0.tgz"), "current package\n");
+  await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.0.0.tgz"), "current package\n");
   await writeFile(path.join(root, "schema/content.json"), "{}\n");
   await writeFile(path.join(root, "schema/conformance.test.mjs"), "test\n");
   await writeFile(path.join(root, "vectors/valid/content.json"), "{}\n");
@@ -73,6 +74,8 @@ test("collects only the public release surface", async () => {
   await writeFile(path.join(root, "typescript/scripts/generate.mts"), "generator\n");
   await writeFile(path.join(root, "typescript/src/generated.ts"), "generated\n");
   await writeFile(path.join(root, "typescript/test/reference.test.ts"), "test\n");
+  await writeFile(path.join(root, "go/go.mod"), "module example.com/protocol\n");
+  await writeFile(path.join(root, "go/protocol/effective_policy.go"), "package protocol\n");
   await writeFile(path.join(root, "swift/Sources/BrewMDMProtocol/Generated.swift"), "generated\n");
   await writeFile(path.join(root, "swift/Scripts/generate.swift"), "generator\n");
   await writeFile(path.join(root, "swift/Tests/BrewMDMProtocolTests/Test.swift"), "test\n");
@@ -84,8 +87,10 @@ test("collects only the public release surface", async () => {
     "Package.swift",
     "README.md",
     "SECURITY.md",
-    "artifacts/brewmdm-protocol-0.4.0.tgz",
+    "artifacts/brewmdm-protocol-1.0.0.tgz",
     "docs/compatibility.md",
+    "go/go.mod",
+    "go/protocol/effective_policy.go",
     "schema/content.json",
     "swift/Scripts/generate.swift",
     "swift/Sources/BrewMDMProtocol/Generated.swift",
@@ -98,19 +103,19 @@ test("collects only the public release surface", async () => {
 
 test("formats and verifies one exact release artifact checksum", () => {
   const entries = [
-    { digest: "b".repeat(64), name: "brewmdm-protocol-v0.4.0.tar.gz" },
-    { digest: "a".repeat(64), name: "brewmdm-protocol-0.4.0.tgz" },
+    { digest: "b".repeat(64), name: "brewmdm-protocol-v1.0.0.tar.gz" },
+    { digest: "a".repeat(64), name: "brewmdm-protocol-1.0.0.tgz" },
   ];
   const manifest = formatChecksumManifest(entries);
   assert.equal(
     manifest,
-    `${"a".repeat(64)}  brewmdm-protocol-0.4.0.tgz\n${"b".repeat(64)}  brewmdm-protocol-v0.4.0.tar.gz\n`,
+    `${"a".repeat(64)}  brewmdm-protocol-1.0.0.tgz\n${"b".repeat(64)}  brewmdm-protocol-v1.0.0.tar.gz\n`,
   );
   assert.doesNotThrow(() => verifyChecksumManifest(manifest, entries));
   assert.throws(
     () =>
       verifyChecksumManifest(manifest, [
-        { digest: "c".repeat(64), name: "brewmdm-protocol-0.4.0.tgz" },
+        { digest: "c".repeat(64), name: "brewmdm-protocol-1.0.0.tgz" },
         entries[0],
       ]),
     /release checksum manifest is stale/u,

@@ -9,6 +9,8 @@ import {
 
 test("accepts only the frozen runtime, declarations, vectors, and package metadata", () => {
   assert.deepEqual(validatePackageEntries(expectedPackageEntries), []);
+  assert.ok(expectedPackageEntries.includes("package/dist/effective-policy-generated.d.ts"));
+  assert.ok(expectedPackageEntries.includes("package/dist/effective-policy-generated.js"));
   assert.deepEqual(validatePackageEntries([...expectedPackageEntries, "package/.env"]), [
     "package artifact contains unexpected entries: package/.env",
   ]);
@@ -21,10 +23,10 @@ test("requires the Apache NOTICE in the published package", () => {
   );
 });
 
-test("requires the exact package identity and public vector exports", () => {
+test("requires the exact v1 package identity and public vector exports", () => {
   const manifest = {
     name: "@brewmdm/protocol",
-    version: "0.4.0",
+    version: "1.0.0",
     license: "Apache-2.0",
     type: "module",
     sideEffects: false,
@@ -44,8 +46,8 @@ test("requires the exact package identity and public vector exports", () => {
         "./vectors/device-lifecycle-duplicate-key.raw",
       "./vectors/device-lifecycle-unpaired-surrogate.raw":
         "./vectors/device-lifecycle-unpaired-surrogate.raw",
-      "./vectors/effective-policy-v1.json": "./vectors/effective-policy-v1.json",
-      "./vectors/effective-policy-invalid-v1.json": "./vectors/effective-policy-invalid-v1.json",
+      "./vectors/effective-policy-v2.json": "./vectors/effective-policy-v2.json",
+      "./vectors/effective-policy-invalid-v2.json": "./vectors/effective-policy-invalid-v2.json",
       "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
     },

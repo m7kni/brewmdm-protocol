@@ -1,0 +1,141 @@
+{
+  "formatVersion": 1,
+  "description": "Literal non-production P-256 policy trust, envelope, canonical payload, and evaluator vectors.",
+  "domain": "brewmdm.effective-policy",
+  "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+  "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+  "rootPublicKey": "BMgnwc0zezGA1adb-LgswIYfAklegQo-UeYExolSLMGfWoG9VcfLDP_TD9Jtxx6KZpLwv7A7WmLxU6gZDi5ToUA",
+  "nextRootPublicKey": "BJwQv2nTGpeMFQg1DTLCf7xgTB82hpgFfhlYKQ3leExYcA0UzGKGdjIOuzTQatH7nr6gMK4DFsrrE4jzR0gZZVQ",
+  "rootFingerprint": "pe5atOxS1sfbBVTz0bA5mYY7TY9yc32qm8zPVIYjVYk",
+  "nextRootFingerprint": "l1auUhfItBgLcm-w0pFq9td5TQxKx3hjhkYBVr6m93M",
+  "pinnedTrust": {
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "policyKeyEpoch": 3,
+    "policyRootPublicKey": "BMgnwc0zezGA1adb-LgswIYfAklegQo-UeYExolSLMGfWoG9VcfLDP_TD9Jtxx6KZpLwv7A7WmLxU6gZDi5ToUA",
+    "policyRootFingerprint": "pe5atOxS1sfbBVTz0bA5mYY7TY9yc32qm8zPVIYjVYk"
+  },
+  "postTransitionTrust": {
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "policyKeyEpoch": 4,
+    "policyRootPublicKey": "BJwQv2nTGpeMFQg1DTLCf7xgTB82hpgFfhlYKQ3leExYcA0UzGKGdjIOuzTQatH7nr6gMK4DFsrrE4jzR0gZZVQ",
+    "policyRootFingerprint": "l1auUhfItBgLcm-w0pFq9td5TQxKx3hjhkYBVr6m93M"
+  },
+  "bundle": {
+    "schemaId": "urn:brewmdm:protocol:effective-policy:v2",
+    "protocolVersion": 2,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "baselineRevision": 7,
+    "effectiveRevision": 11,
+    "signingKeyEpoch": 3,
+    "issuedAt": 1785753600,
+    "payload": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      }
+    },
+    "canonicalPayloadSha256": "N1WKstuOncekiibq2hDTZvPFvD9MjNtOthAMOopzbOs",
+    "canonicalPayloadLength": 195,
+    "signatures": [
+      {
+        "epoch": 3,
+        "signature": "43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A"
+      }
+    ]
+  },
+  "signedEnvelope": {
+    "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"schemaRevision\":\"brewmdm.effective-policy/v2\"}",
+    "signatureFrames": [
+      "627265776d646d2e6566666563746976652d706f6c696379",
+      "02",
+      "00112233445566778899aabbccddeeff",
+      "102132435465768798a9bacbdcedfe0f",
+      "0000000000000007",
+      "000000000000000b",
+      "0000000000000003",
+      "000000006a707000",
+      "37558ab2db8e9dc7a48a26eada10d366f3c5bc3f4c8cdb4eb6100c3a8a736ceb",
+      "00000000000000c3"
+    ],
+    "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c696379000102001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a707000002037558ab2db8e9dc7a48a26eada10d366f3c5bc3f4c8cdb4eb6100c3a8a736ceb000800000000000000c3"
+  },
+  "bootstrap": {
+    "schemaId": "urn:brewmdm:protocol:policy-trust-bootstrap:v2",
+    "protocolVersion": 2,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "deviceKeyFingerprint": "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0",
+    "deviceAuthorityVersion": 9,
+    "canonicalOrigin": "https://control.brewmdm.example",
+    "policyKeyEpoch": 3,
+    "policyRootPublicKey": "BMgnwc0zezGA1adb-LgswIYfAklegQo-UeYExolSLMGfWoG9VcfLDP_TD9Jtxx6KZpLwv7A7WmLxU6gZDi5ToUA",
+    "policyRootFingerprint": "pe5atOxS1sfbBVTz0bA5mYY7TY9yc32qm8zPVIYjVYk",
+    "signature": "2rsxX5aPDqYtEjXkCBOneFf4iT0FUbYmYAZEWRYCc6Ylu_kq5-yUK4XZ07l_GYYutuORN_N7bevC1UREfeWtZA"
+  },
+  "bootstrapSignedBytes": {
+    "signatureFrames": [
+      "627265776d646d2e706f6c6963792d74727573742d626f6f747374726170",
+      "02",
+      "00112233445566778899aabbccddeeff",
+      "102132435465768798a9bacbdcedfe0f",
+      "1f86fd37963779d0be1e493e4b40c2821f442bf413b61d5db195a8c117c0414d",
+      "0000000000000009",
+      "68747470733a2f2f636f6e74726f6c2e627265776d646d2e6578616d706c65",
+      "0000000000000003",
+      "04c827c1cd337b3180d5a75bf8b82cc0861f02495e810a3e51e604c689522cc19f5a81bd55c7cb0cffd30fd26dc71e8a6692f0bfb03b5a62f153a8190e2e53a140",
+      "a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589"
+    ],
+    "signedBytesHex": "001e627265776d646d2e706f6c6963792d74727573742d626f6f747374726170000102001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f00201f86fd37963779d0be1e493e4b40c2821f442bf413b61d5db195a8c117c0414d00080000000000000009001f68747470733a2f2f636f6e74726f6c2e627265776d646d2e6578616d706c6500080000000000000003004104c827c1cd337b3180d5a75bf8b82cc0861f02495e810a3e51e604c689522cc19f5a81bd55c7cb0cffd30fd26dc71e8a6692f0bfb03b5a62f153a8190e2e53a1400020a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589"
+  },
+  "transition": {
+    "schemaId": "urn:brewmdm:protocol:policy-trust-transition:v2",
+    "protocolVersion": 2,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "currentKeyEpoch": 3,
+    "currentKeyFingerprint": "pe5atOxS1sfbBVTz0bA5mYY7TY9yc32qm8zPVIYjVYk",
+    "nextKeyEpoch": 4,
+    "nextPolicyRootPublicKey": "BJwQv2nTGpeMFQg1DTLCf7xgTB82hpgFfhlYKQ3leExYcA0UzGKGdjIOuzTQatH7nr6gMK4DFsrrE4jzR0gZZVQ",
+    "nextKeyFingerprint": "l1auUhfItBgLcm-w0pFq9td5TQxKx3hjhkYBVr6m93M",
+    "schemaRevision": "brewmdm.policy-trust-transition/v2",
+    "rootSignature": "b2OB3XDJgai6TyG1X7TniWvKJLy2iqIzeVvfb1jYQcAVBeK_p_UTPpqdMcbgX97US3zL3TcuVittotICq7H0OA",
+    "newKeyProof": "6gK0i7pERT18TmG3KZrueQPLbSYsicRxXRh6_pDZQSM16uohdPGSHG31ZO6XLkoYOAMN7Rp3Cdadx-rlDyTZAw"
+  },
+  "transitionSignedBytes": {
+    "rootSignatureFrames": [
+      "627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e",
+      "02",
+      "00112233445566778899aabbccddeeff",
+      "0000000000000003",
+      "a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589",
+      "0000000000000004",
+      "049c10bf69d31a978c1508350d32c27fbc604c1f368698057e1958290de5784c58700d14cc628676320ebb34d06ad1fb9ebea030ae0316caeb1388f34748196554",
+      "9756ae5217c8b4180b726fb0d2916af6d7794d0c4ac7786386460156bea6f773",
+      "627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2f7632"
+    ],
+    "rootSignedBytesHex": "001f627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e000102001000112233445566778899aabbccddeeff000800000000000000030020a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589000800000000000000040041049c10bf69d31a978c1508350d32c27fbc604c1f368698057e1958290de5784c58700d14cc628676320ebb34d06ad1fb9ebea030ae0316caeb1388f3474819655400209756ae5217c8b4180b726fb0d2916af6d7794d0c4ac7786386460156bea6f7730022627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2f7632",
+    "newKeyProofFrames": [
+      "627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2d70726f6f66",
+      "02",
+      "00112233445566778899aabbccddeeff",
+      "0000000000000003",
+      "a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589",
+      "0000000000000004",
+      "049c10bf69d31a978c1508350d32c27fbc604c1f368698057e1958290de5784c58700d14cc628676320ebb34d06ad1fb9ebea030ae0316caeb1388f34748196554",
+      "9756ae5217c8b4180b726fb0d2916af6d7794d0c4ac7786386460156bea6f773",
+      "627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2f7632"
+    ],
+    "newKeyProofBytesHex": "0025627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2d70726f6f66000102001000112233445566778899aabbccddeeff000800000000000000030020a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589000800000000000000040041049c10bf69d31a978c1508350d32c27fbc604c1f368698057e1958290de5784c58700d14cc628676320ebb34d06ad1fb9ebea030ae0316caeb1388f3474819655400209756ae5217c8b4180b726fb0d2916af6d7794d0c4ac7786386460156bea6f7730022627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2f7632"
+  }
+}

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:brewmdm:protocol:policy-trust-bootstrap:v1",
-  "title": "BrewMDM policy trust bootstrap v1",
+  "$id": "urn:brewmdm:protocol:policy-trust-bootstrap:v2",
+  "title": "BrewMDM policy trust bootstrap v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaId",
     "protocolVersion",
-    "organizationId",
+    "instanceId",
     "deviceId",
     "deviceKeyFingerprint",
     "deviceAuthorityVersion",
@@ -18,9 +18,9 @@
     "signature"
   ],
   "properties": {
-    "schemaId": { "const": "urn:brewmdm:protocol:policy-trust-bootstrap:v1" },
-    "protocolVersion": { "const": 1 },
-    "organizationId": { "$ref": "#/$defs/uuid" },
+    "schemaId": { "const": "urn:brewmdm:protocol:policy-trust-bootstrap:v2" },
+    "protocolVersion": { "const": 2 },
+    "instanceId": { "$ref": "#/$defs/uuid" },
     "deviceId": { "$ref": "#/$defs/uuid" },
     "deviceKeyFingerprint": { "$ref": "#/$defs/base64url32" },
     "deviceAuthorityVersion": { "$ref": "#/$defs/safeInteger" },
@@ -42,7 +42,7 @@
     "canonicalOrigin": {
       "type": "string",
       "maxLength": 253,
-      "pattern": "^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::(?!443$)[1-9][0-9]{0,4})?$"
+      "pattern": "^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::(?!443$)(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$"
     }
   }
 }

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:brewmdm:protocol:policy-trust-transition:v1",
-  "title": "BrewMDM policy trust transition v1",
+  "$id": "urn:brewmdm:protocol:policy-trust-transition:v2",
+  "title": "BrewMDM policy trust transition v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaId",
     "protocolVersion",
-    "organizationId",
+    "instanceId",
     "currentKeyEpoch",
     "currentKeyFingerprint",
     "nextKeyEpoch",
@@ -18,15 +18,15 @@
     "newKeyProof"
   ],
   "properties": {
-    "schemaId": { "const": "urn:brewmdm:protocol:policy-trust-transition:v1" },
-    "protocolVersion": { "const": 1 },
-    "organizationId": { "$ref": "#/$defs/uuid" },
+    "schemaId": { "const": "urn:brewmdm:protocol:policy-trust-transition:v2" },
+    "protocolVersion": { "const": 2 },
+    "instanceId": { "$ref": "#/$defs/uuid" },
     "currentKeyEpoch": { "$ref": "#/$defs/safeInteger" },
     "currentKeyFingerprint": { "$ref": "#/$defs/base64url32" },
     "nextKeyEpoch": { "$ref": "#/$defs/safeInteger" },
     "nextPolicyRootPublicKey": { "$ref": "#/$defs/p256PublicKey" },
     "nextKeyFingerprint": { "$ref": "#/$defs/base64url32" },
-    "schemaRevision": { "const": "brewmdm.policy-trust-transition/v1" },
+    "schemaRevision": { "const": "brewmdm.policy-trust-transition/v2" },
     "rootSignature": { "$ref": "#/$defs/p1363Signature" },
     "newKeyProof": { "$ref": "#/$defs/p1363Signature" }
   },

@@ -25,9 +25,11 @@ collection, policy, operations, and deployment behavior.
 Version 0.1 established normalized Homebrew inventory. Version 0.2 added device
 enrollment and authentication. Version 0.3 adds device-key rotation,
 owner-approved re-enrollment, public lifecycle receipts and replacement-session
-wire shapes. Version 0.4 adds immutable effective-policy, policy-root bootstrap
-and transition schemas, canonical signed bytes, pure verification/evaluation
-and cross-language vectors. Raw Homebrew parsing, tenant authority, replay
+wire shapes. Version 0.4 remains immutable historical evidence for
+effective-policy v1. Version 1.0 adds instance-bound effective-policy v2,
+policy-root bootstrap and transition schemas, canonical signed bytes, pure
+verification/evaluation, cross-language vectors, and a Go conformance module.
+Raw Homebrew parsing, tenant authority, replay
 admission, persistence, key custody, policy activation, command results, update
 manifests and public OpenAPI fragments remain outside this repository until
 separately versioned.

@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:brewmdm:protocol:effective-policy:v1",
-  "title": "BrewMDM immutable effective policy v1",
+  "$id": "urn:brewmdm:protocol:effective-policy:v2",
+  "title": "BrewMDM immutable effective policy v2",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schemaId",
     "protocolVersion",
-    "organizationId",
+    "instanceId",
     "deviceId",
     "baselineRevision",
     "effectiveRevision",
@@ -19,9 +19,9 @@
     "signatures"
   ],
   "properties": {
-    "schemaId": { "const": "urn:brewmdm:protocol:effective-policy:v1" },
-    "protocolVersion": { "const": 1 },
-    "organizationId": { "$ref": "#/$defs/uuid" },
+    "schemaId": { "const": "urn:brewmdm:protocol:effective-policy:v2" },
+    "protocolVersion": { "const": 2 },
+    "instanceId": { "$ref": "#/$defs/uuid" },
     "deviceId": { "$ref": "#/$defs/uuid" },
     "baselineRevision": { "$ref": "#/$defs/safeInteger" },
     "effectiveRevision": { "$ref": "#/$defs/safeInteger" },
@@ -84,7 +84,7 @@
       "additionalProperties": false,
       "required": ["schemaRevision", "formulae", "casks"],
       "properties": {
-        "schemaRevision": { "const": "brewmdm.effective-policy/v1" },
+        "schemaRevision": { "const": "brewmdm.effective-policy/v2" },
         "formulae": { "$ref": "#/$defs/policySection" },
         "casks": { "$ref": "#/$defs/policySection" }
       }

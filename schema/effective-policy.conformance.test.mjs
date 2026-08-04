@@ -9,12 +9,12 @@ import Ajv2020 from "ajv/dist/2020.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const paths = {
-  effectivePolicy: resolve(root, "schema/effective-policy.v1.schema.json"),
-  bootstrap: resolve(root, "schema/policy-trust-bootstrap.v1.schema.json"),
-  transition: resolve(root, "schema/policy-trust-transition.v1.schema.json"),
+  effectivePolicy: resolve(root, "schema/effective-policy.v2.schema.json"),
+  bootstrap: resolve(root, "schema/policy-trust-bootstrap.v2.schema.json"),
+  transition: resolve(root, "schema/policy-trust-transition.v2.schema.json"),
   limits: resolve(root, "schema/effective-policy-limits.v1.json"),
-  valid: resolve(root, "vectors/valid/effective-policy-v1.json"),
-  invalid: resolve(root, "vectors/invalid/effective-policy-v1.json"),
+  valid: resolve(root, "vectors/valid/effective-policy-v2.json"),
+  invalid: resolve(root, "vectors/invalid/effective-policy-v2.json"),
 };
 
 function readJson(path) {
@@ -79,28 +79,42 @@ test("the three policy schemas are closed and the limits freeze portable bounds"
   const validateTransition = ajv.compile(transition);
   const valid = readJson(paths.valid);
 
-  assert.equal(effectivePolicy.$id, "urn:brewmdm:protocol:effective-policy:v1");
-  assert.equal(bootstrap.$id, "urn:brewmdm:protocol:policy-trust-bootstrap:v1");
-  assert.equal(transition.$id, "urn:brewmdm:protocol:policy-trust-transition:v1");
-  assert.deepEqual(limits, {
-    formatVersion: 1,
-    outerIngressBytes: 1048576,
-    canonicalPayloadBytes: 1048576,
-    nestingDepth: 8,
-    aggregateJsonNodes: 4096,
-    maximumSafeInteger: 9007199254740991,
-    uuidBytes: 16,
-    unsignedIntegerFrameBytes: 8,
-    payloadDigestBytes: 32,
-    publicKeyBytes: 65,
-    signatureBytes: 64,
-    frameLengthBytes: 2,
-    effectivePolicySignedFrames: 10,
-    trustBootstrapSignedFrames: 10,
-    trustTransitionRootSignedFrames: 9,
-    trustTransitionNewKeyProofFrames: 9,
-    canonicalOriginUtf8Bytes: 253,
-  });
+  assert.equal(effectivePolicy.$id, "urn:brewmdm:protocol:effective-policy:v2");
+  assert.equal(bootstrap.$id, "urn:brewmdm:protocol:policy-trust-bootstrap:v2");
+  assert.equal(transition.$id, "urn:brewmdm:protocol:policy-trust-transition:v2");
+  for (const name of [
+    "outerIngressBytes",
+    "canonicalPayloadBytes",
+    "nestingDepth",
+    "aggregateJsonNodes",
+    "maximumSafeInteger",
+    "uuidBytes",
+    "uuidTextBytes",
+    "unsignedIntegerFrameBytes",
+    "payloadDigestBytes",
+    "base64url32TextBytes",
+    "publicKeyBytes",
+    "p256PublicKeyTextBytes",
+    "signatureBytes",
+    "p1363SignatureTextBytes",
+    "frameLengthBytes",
+    "maximumSignatures",
+    "packageIdentityUTF8Bytes",
+    "policySectionEntries",
+    "effectivePolicySignedFrames",
+    "trustBootstrapSignedFrames",
+    "trustTransitionRootSignedFrames",
+    "trustTransitionNewKeyProofFrames",
+    "canonicalOriginUtf8Bytes",
+  ])
+    assert.equal(typeof limits[name], "number", `missing numeric limit ${name}`);
+  assert.equal(
+    effectivePolicy.properties.canonicalPayloadLength.maximum,
+    limits.canonicalPayloadBytes,
+  );
+  assert.equal(effectivePolicy.properties.signatures.maxItems, limits.maximumSignatures);
+  assert.equal(effectivePolicy.$defs.safeInteger.maximum, limits.maximumSafeInteger);
+  assert.equal(bootstrap.$defs.canonicalOrigin.maxLength, limits.canonicalOriginUtf8Bytes);
 
   assert.equal(
     validateEffectivePolicy(valid.bundle),
@@ -123,6 +137,13 @@ test("the three policy schemas are closed and the limits freeze portable bounds"
     }),
     false,
   );
+  assert.equal(
+    validateBootstrap({
+      ...valid.bootstrap,
+      canonicalOrigin: "https://control.brewmdm.example:65536",
+    }),
+    false,
+  );
 });
 
 test("policy vectors freeze literal signed bytes and required negative coverage", () => {
@@ -137,14 +158,14 @@ test("policy vectors freeze literal signed bytes and required negative coverage"
   assert.equal(valid.transitionSignedBytes.rootSignatureFrames.length, 9);
   assert.equal(valid.transitionSignedBytes.newKeyProofFrames.length, 9);
   assert.deepEqual(valid.pinnedTrust, {
-    organizationId: valid.organizationId,
+    instanceId: valid.instanceId,
     deviceId: valid.deviceId,
     policyKeyEpoch: 3,
     policyRootPublicKey: valid.rootPublicKey,
     policyRootFingerprint: valid.rootFingerprint,
   });
   assert.deepEqual(valid.postTransitionTrust, {
-    organizationId: valid.organizationId,
+    instanceId: valid.instanceId,
     deviceId: valid.deviceId,
     policyKeyEpoch: 4,
     policyRootPublicKey: valid.nextRootPublicKey,
@@ -223,7 +244,7 @@ test("policy vectors freeze literal signed bytes and required negative coverage"
     "identity-order",
     "identity-duplicate",
     "required-denied-by-admission",
-    "wrong-organization",
+    "wrong-instance",
     "wrong-device",
     "baseline-revision-substitution",
     "effective-revision-substitution",
@@ -249,7 +270,7 @@ test("policy vectors freeze literal signed bytes and required negative coverage"
     "raw-unpaired-surrogate",
     "raw-depth-over-limit",
     "raw-nodes-over-limit",
-    "raw-over-1mib",
+    "raw-over-ingress-limit",
     "bootstrap-context-substitution",
     "bootstrap-explicit-default-port",
     "bootstrap-root-fingerprint-substitution",

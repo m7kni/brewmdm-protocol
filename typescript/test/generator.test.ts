@@ -1,8 +1,287 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+const {
+  renderPolicyGoSource,
+  renderPolicyLimitBindings,
+  renderPolicyModels,
+  renderPolicySchemaBindings,
+} = await import(new URL("../scripts/generate.mts", import.meta.url).href);
 
 describe("deterministic TypeScript generation", () => {
+  it("keeps policy runtime bounds attached to their generated limit bindings", () => {
+    const runtime = readFileSync(
+      new URL("../src/effective-policy.ts", import.meta.url),
+      "utf8",
+    ).replaceAll(/\s+/g, " ");
+
+    expect(runtime).toContain(
+      "const maximumCanonicalPayloadBytes = effectivePolicyProtocolLimitsV2.canonicalPayloadBytes;",
+    );
+    expect(runtime).toContain(
+      "parseFrames(bytes, effectivePolicyProtocolLimitsV2.effectivePolicySignedFrames)",
+    );
+    expect(runtime).not.toMatch(/decodeCanonicalBase64urlV1\([^;]*, 32\)/);
+    expect(runtime).toContain(
+      "const maximumFrameBytes = 2 ** (effectivePolicyProtocolLimitsV2.frameLengthBytes * 8) - 1;",
+    );
+    expect(runtime).toContain("value.length > maximumFrameBytes");
+    expect(runtime).not.toContain("0xffff");
+  });
+
+  it("renders every policy pattern and rejects copied maxItems or maxLength limits", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const source = {
+      limits: readSchema("effective-policy-limits.v1.json"),
+      effectivePolicy: readSchema("effective-policy.v2.schema.json"),
+      trustBootstrap: readSchema("policy-trust-bootstrap.v2.schema.json"),
+      trustTransition: readSchema("policy-trust-transition.v2.schema.json"),
+    };
+    const baseline = renderPolicySchemaBindings(source);
+
+    expect(baseline.typescript).toContain("effectivePolicyProtocolSchemaPatternsV2");
+    expect(baseline.swift).toContain("public enum EffectivePolicyV2SchemaV2");
+    expect(baseline.go).toContain("effectivePolicyPackageIdentityPattern");
+
+    const mutate = (
+      schemaName: "effectivePolicy" | "trustBootstrap" | "trustTransition",
+      path: readonly string[],
+      key: "pattern" | "maximum" | "maxItems" | "maxLength",
+    ) => {
+      const changed = structuredClone(source);
+      let node = changed[schemaName] as Record<string, unknown>;
+      for (const segment of path) node = node[segment] as Record<string, unknown>;
+      node[key] = key === "pattern" ? `${String(node[key])}x` : Number(node[key]) + 1;
+      return changed;
+    };
+
+    for (const [schemaName, path] of [
+      ["effectivePolicy", ["$defs", "uuid"]],
+      ["effectivePolicy", ["$defs", "base64url32"]],
+      ["effectivePolicy", ["$defs", "p1363Signature"]],
+      ["effectivePolicy", ["$defs", "packageIdentity"]],
+      ["trustBootstrap", ["$defs", "uuid"]],
+      ["trustBootstrap", ["$defs", "base64url32"]],
+      ["trustBootstrap", ["$defs", "p256PublicKey"]],
+      ["trustBootstrap", ["$defs", "p1363Signature"]],
+      ["trustBootstrap", ["$defs", "canonicalOrigin"]],
+      ["trustTransition", ["$defs", "uuid"]],
+      ["trustTransition", ["$defs", "base64url32"]],
+      ["trustTransition", ["$defs", "p256PublicKey"]],
+      ["trustTransition", ["$defs", "p1363Signature"]],
+    ] as const) {
+      const rendered = renderPolicySchemaBindings(mutate(schemaName, path, "pattern"));
+      expect(rendered.typescript).not.toBe(baseline.typescript);
+      expect(rendered.swift).not.toBe(baseline.swift);
+      expect(rendered.go).not.toBe(baseline.go);
+    }
+
+    for (const [schemaName, path, key] of [
+      ["effectivePolicy", ["properties", "canonicalPayloadLength"], "maximum"],
+      ["effectivePolicy", ["$defs", "safeInteger"], "maximum"],
+      ["effectivePolicy", ["properties", "signatures"], "maxItems"],
+      ["effectivePolicy", ["$defs", "packageIdentity"], "maxLength"],
+      ["effectivePolicy", ["$defs", "policySection", "properties", "allowed"], "maxItems"],
+      ["effectivePolicy", ["$defs", "policySection", "properties", "required"], "maxItems"],
+      ["effectivePolicy", ["$defs", "policySection", "properties", "prohibited"], "maxItems"],
+      [
+        "effectivePolicy",
+        ["$defs", "policySection", "allOf", "0", "then", "properties", "allowed"],
+        "maxItems",
+      ],
+      ["trustBootstrap", ["$defs", "safeInteger"], "maximum"],
+      ["trustBootstrap", ["$defs", "canonicalOrigin"], "maxLength"],
+      ["trustTransition", ["$defs", "safeInteger"], "maximum"],
+    ] as const) {
+      expect(() => renderPolicySchemaBindings(mutate(schemaName, path, key))).toThrow(
+        "must match effective-policy-limits.v1.json",
+      );
+    }
+  });
+
+  it("changes TypeScript, Swift, and Go bindings for every numeric policy limit", () => {
+    const limits = JSON.parse(
+      readFileSync(
+        new URL("../../schema/effective-policy-limits.v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, number>;
+    const baseline = renderPolicyLimitBindings(limits);
+
+    for (const [name, value] of Object.entries(limits)) {
+      expect(baseline.typescript).toContain(`${name}: ${value}`);
+      expect(baseline.swift).toContain(`public static let ${name}`);
+      const changed = structuredClone(limits);
+      changed[name] = value + 1;
+      const rendered = renderPolicyLimitBindings(changed);
+      expect(rendered.typescript).not.toBe(baseline.typescript);
+      expect(rendered.swift).not.toBe(baseline.swift);
+      expect(rendered.go).not.toBe(baseline.go);
+    }
+  });
+
+  it("renders the complete Go v2 policy wire surface from schemas and limits", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const source = {
+      limits: readSchema("effective-policy-limits.v1.json"),
+      effectivePolicy: readSchema("effective-policy.v2.schema.json"),
+      trustBootstrap: readSchema("policy-trust-bootstrap.v2.schema.json"),
+      trustTransition: readSchema("policy-trust-transition.v2.schema.json"),
+    };
+    const generated = renderPolicyGoSource(source);
+
+    expect(generated.go).toContain("type EffectivePolicyBundleV2 struct {");
+    expect(generated.go).toContain('Payload EffectivePolicyPayloadV2 `json:"payload"`');
+    expect(generated.go).toContain("type EffectivePolicySectionV2 struct {");
+    expect(generated.go).toContain('Admission EffectivePolicyAdmissionV2 `json:"admission"`');
+    expect(generated.go).toContain("type EffectivePolicyAdmissionV2 string");
+    expect(generated.go).toContain(
+      'EffectivePolicyAdmissionV2Open EffectivePolicyAdmissionV2 = "open"',
+    );
+    expect(generated.go).toContain("type EffectivePolicySignatureV2 struct {");
+    expect(generated.go).toContain("type PolicyTrustBootstrapV2 struct {");
+    expect(generated.go).toContain("type PolicyTrustTransitionV2 struct {");
+    expect(generated.go).toContain("effectivePolicySignedFrames int = 10");
+    expect(generated.go).toContain(
+      'effectivePolicySchemaIDV2 string = "urn:brewmdm:protocol:effective-policy:v2"',
+    );
+
+    for (const [name, value] of Object.entries(source.limits)) {
+      const changed = structuredClone(source);
+      (changed.limits as Record<string, unknown>)[name] = Number(value) + 1;
+      expect(renderPolicyGoSource(changed).go).not.toBe(generated.go);
+    }
+
+    const optional = structuredClone(source);
+    (optional.effectivePolicy.required as string[]).pop();
+    expect(renderPolicyGoSource(optional).go).not.toBe(generated.go);
+
+    const changedProperty = structuredClone(source);
+    (changedProperty.effectivePolicy.properties as Record<string, unknown>).extra = {
+      type: "boolean",
+    };
+    expect(renderPolicyGoSource(changedProperty).go).not.toBe(generated.go);
+
+    const changedConstant = structuredClone(source);
+    (
+      (changedConstant.effectivePolicy.properties as Record<string, Record<string, unknown>>)
+        .protocolVersion as Record<string, unknown>
+    ).const = 3;
+    expect(renderPolicyGoSource(changedConstant).go).not.toBe(generated.go);
+
+    const changedType = structuredClone(source);
+    (changedType.effectivePolicy.$defs as Record<string, Record<string, unknown>>).uuid = {
+      type: "boolean",
+    };
+    expect(() => renderPolicyGoSource(changedType)).toThrow("Policy schema pattern coverage");
+
+    const changedReference = structuredClone(source);
+    (
+      (changedReference.effectivePolicy.properties as Record<string, Record<string, unknown>>)
+        .instanceId as Record<string, unknown>
+    ).$ref = "#/$defs/policySection";
+    expect(renderPolicyGoSource(changedReference).go).not.toBe(generated.go);
+  });
+
+  it("renders the v2 policy models from required properties, constants, types, and local refs", () => {
+    const schema = {
+      type: "object",
+      additionalProperties: false,
+      required: ["kind", "choice", "child"],
+      properties: {
+        kind: { const: "root" },
+        choice: { enum: ["one", "two"] },
+        child: { $ref: "#/$defs/child" },
+        optional: { type: "boolean" },
+      },
+      $defs: {
+        child: {
+          type: "object",
+          additionalProperties: false,
+          required: ["count", "labels"],
+          properties: {
+            count: { type: "integer" },
+            labels: { type: "array", items: { type: "string" } },
+          },
+        },
+      },
+    };
+    const output = renderPolicyModels([{ schema, typescriptRoot: "Root", swiftRoot: "Root" }]);
+
+    expect(output.typescript).toContain('readonly kind: "root";');
+    expect(output.typescript).toContain('export type RootChoice = "one" | "two";');
+    expect(output.typescript).toContain("readonly child: RootChild;");
+    expect(output.typescript).toContain("readonly optional?: boolean;");
+    expect(output.typescript).toContain("readonly labels: readonly string[];");
+    expect(output.swift).toContain("public struct Root: Codable, Equatable, Sendable");
+    expect(output.swift).toContain("public var child: RootChild");
+    expect(output.swift).toContain("public var optional: Bool?");
+    expect(output.swift).toContain('case kind = "kind"');
+  });
+
+  it("changes output for schema mutations and rejects unsupported constructs", () => {
+    const base = {
+      type: "object",
+      additionalProperties: false,
+      required: ["value"],
+      properties: { value: { $ref: "#/$defs/value" } },
+      $defs: { value: { const: "one" } },
+    };
+    const render = (schema: Record<string, unknown>) =>
+      renderPolicyModels([{ schema, typescriptRoot: "Root", swiftRoot: "Root" }]);
+    const baseline = render(base);
+
+    const optional = structuredClone(base) as { required: string[] };
+    optional.required = [];
+    expect(render(optional).typescript).not.toBe(baseline.typescript);
+
+    const changedProperties = structuredClone(base) as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+    changedProperties.properties.extra = { type: "boolean" };
+    expect(render(changedProperties).typescript).not.toBe(baseline.typescript);
+
+    const changedConstant = structuredClone(base) as {
+      $defs: Record<string, Record<string, unknown>>;
+    };
+    (changedConstant.$defs.value as Record<string, unknown>).const = "two";
+    expect(render(changedConstant).typescript).not.toBe(baseline.typescript);
+
+    const changedType = structuredClone(base) as {
+      $defs: Record<string, Record<string, unknown>>;
+    };
+    (changedType.$defs.value as Record<string, unknown>).type = "boolean";
+    delete (changedType.$defs.value as Record<string, unknown>).const;
+    expect(render(changedType).typescript).not.toBe(baseline.typescript);
+
+    const changedReference = structuredClone(base) as {
+      $defs: Record<string, Record<string, unknown>>;
+      properties: Record<string, Record<string, unknown>>;
+    };
+    changedReference.$defs = { value: { type: "string" }, other: { type: "boolean" } };
+    (changedReference.properties.value as Record<string, unknown>).$ref = "#/$defs/other";
+    expect(render(changedReference).typescript).not.toBe(baseline.typescript);
+
+    expect(() =>
+      render({
+        type: "object",
+        additionalProperties: false,
+        properties: { invalid: { anyOf: [{ type: "string" }] } },
+      }),
+    ).toThrow("Unsupported policy schema construct");
+    expect(() => render({ type: "object", additionalProperties: true, properties: {} })).toThrow(
+      "Unsupported open policy object",
+    );
+  });
+
   it("matches the checked-in generated source", () => {
     expect(() =>
       execFileSync(process.execPath, ["--import", "tsx", "scripts/generate.mts", "--check"], {
@@ -65,8 +344,8 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
         "vectors/device-lifecycle-unpaired-surrogate.raw",
       ],
-      ["vectors/valid/effective-policy-v1.json", "vectors/effective-policy-v1.json"],
-      ["vectors/invalid/effective-policy-v1.json", "vectors/effective-policy-invalid-v1.json"],
+      ["vectors/valid/effective-policy-v2.json", "vectors/effective-policy-v2.json"],
+      ["vectors/invalid/effective-policy-v2.json", "vectors/effective-policy-invalid-v2.json"],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
     ] as const) {
@@ -88,8 +367,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-lifecycle-invalid-v1.json",
       "./vectors/device-lifecycle-duplicate-key.raw",
       "./vectors/device-lifecycle-unpaired-surrogate.raw",
-      "./vectors/effective-policy-v1.json",
-      "./vectors/effective-policy-invalid-v1.json",
+      "./vectors/effective-policy-v2.json",
+      "./vectors/effective-policy-invalid-v2.json",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

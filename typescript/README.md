@@ -1,6 +1,6 @@
 # `@brewmdm/protocol`
 
-TypeScript bindings and the reference implementation for the BrewMDM v0.4.0
+TypeScript bindings and the reference implementation for the BrewMDM v1.0.0
 protocol surface. JSON Schema 2020-12 and the language-neutral rules in the
 [`brewmdm/protocol`](https://github.com/brewmdm/protocol) repository are
 authoritative.
@@ -65,8 +65,8 @@ is returned with claim creation and proves key possession before owner approval;
 claim consumption returns a fresh post-approval challenge whose second proof
 completes enrollment.
 
-Use the byte-oriented decoders for all untrusted JSON. Enrollment is limited to
-16,384 bytes and authentication to 8,192 bytes before decoding. Their strict
+Use the byte-oriented decoders for all untrusted JSON. They enforce the
+applicable normative ingress limit before decoding. Their strict
 preflight rejects a BOM, malformed UTF-8, escaped or literal unpaired
 surrogates, malformed JSON, and duplicate member names after JSON escape
 decoding; closed transport validation then rejects unknown fields and invalid
@@ -86,8 +86,8 @@ The package exports only its root API and these fixed vector subpaths:
 - `@brewmdm/protocol/vectors/device-lifecycle-invalid-v1.json`
 - `@brewmdm/protocol/vectors/device-lifecycle-duplicate-key.raw`
 - `@brewmdm/protocol/vectors/device-lifecycle-unpaired-surrogate.raw`
-- `@brewmdm/protocol/vectors/effective-policy-v1.json`
-- `@brewmdm/protocol/vectors/effective-policy-invalid-v1.json`
+- `@brewmdm/protocol/vectors/effective-policy-v2.json`
+- `@brewmdm/protocol/vectors/effective-policy-invalid-v2.json`
 - `@brewmdm/protocol/vectors/invalid-manifest.json`
 - `@brewmdm/protocol/vectors/duplicate-content-key.raw`
 - `@brewmdm/protocol/vectors/unpaired-surrogate.raw`
@@ -101,10 +101,10 @@ invalid JSON and raw exports check strict ingress, P-256 key/signature,
 envelope, duplicate-key, unpaired-surrogate, and field-substitution rejection.
 Consumers must not rely on unexported package paths.
 
-Consumers pin the v0.4.0 package artifact through the full release-commit URL
+Consumers pin the v1.0.0 package artifact through the full release-commit URL
 and lockfile integrity; no package registry version, branch, tag, or release
 asset is dependency authority. The v0.1.0 artifact remains only for
 inventory-only consumers pinned to its historical release commit. The v0.2.0
 line remains available to consumers that need enrollment and authentication
 without lifecycle v1; v0.3.0 remains the immutable lifecycle line without
-effective-policy v1.
+effective-policy. v0.4.0 remains the immutable effective-policy v1 line.
