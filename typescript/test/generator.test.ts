@@ -9,6 +9,7 @@ const {
   renderBrowserAuthLimitBindings,
   renderDeviceAdmissionLimitBindings,
   renderDeviceAuthenticationV2Bindings,
+  renderDeviceLifecycleV1Bindings,
 } = await import(new URL("../scripts/generate.mts", import.meta.url).href);
 
 describe("deterministic TypeScript generation", () => {
@@ -63,6 +64,35 @@ describe("deterministic TypeScript generation", () => {
       changed[name] = value + 1;
       expect(renderDeviceAdmissionLimitBindings(changed).go).not.toBe(baseline.go);
     }
+  });
+
+  it("changes generated lifecycle Go bindings for every source limit and proof schema change", () => {
+    const limits = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-lifecycle-limits.v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, number>;
+    const lifecycle = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-lifecycle.v1.schema.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    const baseline = renderDeviceLifecycleV1Bindings(limits, lifecycle).go;
+
+    for (const [name, value] of Object.entries(limits)) {
+      const changedLimits = structuredClone(limits);
+      changedLimits[name] = value + 1;
+      expect(renderDeviceLifecycleV1Bindings(changedLimits, lifecycle).go).not.toBe(baseline);
+    }
+
+    const changedProof = structuredClone(lifecycle);
+    const definitions = changedProof.$defs as Record<string, Record<string, unknown>>;
+    const proofChallenge = definitions.proofChallenge as Record<string, Record<string, unknown>>;
+    const properties = proofChallenge.properties as Record<string, Record<string, unknown>>;
+    properties.operationId = { $ref: "#/$defs/unixSeconds" };
+    expect(renderDeviceLifecycleV1Bindings(limits, changedProof).go).not.toBe(baseline);
   });
 
   it("makes v2 generated bindings drift when either authoritative v2 schema changes", () => {
