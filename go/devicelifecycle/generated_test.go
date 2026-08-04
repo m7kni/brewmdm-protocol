@@ -35,6 +35,7 @@ func TestGeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
 		"aggregateJsonNodes":               DeviceLifecycleV1AggregateJsonNodes,
 		"maximumSafeInteger":               DeviceLifecycleV1MaximumSafeInteger,
 		"challengeLifetimeSeconds":         DeviceLifecycleV1ChallengeLifetimeSeconds,
+		"terminalReplayRetentionSeconds":   DeviceLifecycleV1TerminalReplayRetentionSeconds,
 		"reEnrollmentClaimLifetimeSeconds": DeviceLifecycleV1ReEnrollmentClaimLifetimeSeconds,
 	}
 	if len(source) != len(generated) {
