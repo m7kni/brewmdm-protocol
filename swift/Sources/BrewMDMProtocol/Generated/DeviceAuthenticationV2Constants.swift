@@ -28,6 +28,7 @@ public enum DeviceAuthenticationV2Limits {
   public static let aggregateJsonNodes = 4_096
   public static let signedFrames = 13
   public static let interactiveClaimLifetimeSeconds = 600
+  public static let interactiveClaimApprovalPollIntervalSeconds = 5
   public static let preApprovalChallengeLifetimeSeconds = 300
   public static let claimConsumptionChallengeLifetimeSeconds = 300
   public static let authenticationChallengeLifetimeSeconds = 300

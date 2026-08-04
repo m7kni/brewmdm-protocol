@@ -26,6 +26,7 @@ export const deviceAuthenticationLimitsV2 = Object.freeze({
   aggregateJsonNodes: 4096,
   signedFrames: 13,
   interactiveClaimLifetimeSeconds: 600,
+  interactiveClaimApprovalPollIntervalSeconds: 5,
   preApprovalChallengeLifetimeSeconds: 300,
   claimConsumptionChallengeLifetimeSeconds: 300,
   authenticationChallengeLifetimeSeconds: 300,

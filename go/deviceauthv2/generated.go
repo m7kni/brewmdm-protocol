@@ -4,37 +4,38 @@
 package deviceauthv2
 
 const (
-	DeviceAuthenticationV2FormatVersion                            uint64 = 1
-	DeviceAuthenticationV2DeviceNameUTF8Bytes                      uint64 = 128
-	DeviceAuthenticationV2PlacementUTF8Bytes                       uint64 = 256
-	DeviceAuthenticationV2ProtocolVersion                          uint64 = 2
-	DeviceAuthenticationV2VerificationUriUTF8Bytes                 uint64 = 2048
-	DeviceAuthenticationV2RegisteredRouteUTF8Bytes                 uint64 = 128
-	DeviceAuthenticationV2MethodAsciiBytes                         uint64 = 16
-	DeviceAuthenticationV2UuidBytes                                uint64 = 16
-	DeviceAuthenticationV2UnsignedIntegerFrameBytes                uint64 = 8
-	DeviceAuthenticationV2FrameLengthBytes                         uint64 = 2
-	DeviceAuthenticationV2PublicKeyBytes                           uint64 = 65
-	DeviceAuthenticationV2SignatureBytes                           uint64 = 64
-	DeviceAuthenticationV2CredentialBytes                          uint64 = 32
-	DeviceAuthenticationV2ChallengeBytes                           uint64 = 32
-	DeviceAuthenticationV2DigestBytes                              uint64 = 32
-	DeviceAuthenticationV2LocatorCodeCharacters                    uint64 = 8
-	DeviceAuthenticationV2MaximumSafeInteger                       uint64 = 9007199254740991
-	DeviceAuthenticationV2MaximumUnixSeconds                       uint64 = 253402300799
-	DeviceAuthenticationV2UnsignedRequestBodyBytes                 uint64 = 65536
-	DeviceAuthenticationV2EnrollmentIngressBytes                   uint64 = 16384
-	DeviceAuthenticationV2AuthenticationIngressBytes               uint64 = 8192
-	DeviceAuthenticationV2NestingDepth                             uint64 = 8
-	DeviceAuthenticationV2AggregateJsonNodes                       uint64 = 4096
-	DeviceAuthenticationV2SignedFrames                             uint64 = 13
-	DeviceAuthenticationV2InteractiveClaimLifetimeSeconds          uint64 = 600
-	DeviceAuthenticationV2PreApprovalChallengeLifetimeSeconds      uint64 = 300
-	DeviceAuthenticationV2ClaimConsumptionChallengeLifetimeSeconds uint64 = 300
-	DeviceAuthenticationV2AuthenticationChallengeLifetimeSeconds   uint64 = 300
-	DeviceAuthenticationV2DeviceSessionIdleLifetimeSeconds         uint64 = 300
-	DeviceAuthenticationV2DeviceSessionAbsoluteLifetimeSeconds     uint64 = 900
-	DeviceAuthenticationV2DeviceSessionIdleTouchIntervalSeconds    uint64 = 60
+	DeviceAuthenticationV2FormatVersion                               uint64 = 1
+	DeviceAuthenticationV2DeviceNameUTF8Bytes                         uint64 = 128
+	DeviceAuthenticationV2PlacementUTF8Bytes                          uint64 = 256
+	DeviceAuthenticationV2ProtocolVersion                             uint64 = 2
+	DeviceAuthenticationV2VerificationUriUTF8Bytes                    uint64 = 2048
+	DeviceAuthenticationV2RegisteredRouteUTF8Bytes                    uint64 = 128
+	DeviceAuthenticationV2MethodAsciiBytes                            uint64 = 16
+	DeviceAuthenticationV2UuidBytes                                   uint64 = 16
+	DeviceAuthenticationV2UnsignedIntegerFrameBytes                   uint64 = 8
+	DeviceAuthenticationV2FrameLengthBytes                            uint64 = 2
+	DeviceAuthenticationV2PublicKeyBytes                              uint64 = 65
+	DeviceAuthenticationV2SignatureBytes                              uint64 = 64
+	DeviceAuthenticationV2CredentialBytes                             uint64 = 32
+	DeviceAuthenticationV2ChallengeBytes                              uint64 = 32
+	DeviceAuthenticationV2DigestBytes                                 uint64 = 32
+	DeviceAuthenticationV2LocatorCodeCharacters                       uint64 = 8
+	DeviceAuthenticationV2MaximumSafeInteger                          uint64 = 9007199254740991
+	DeviceAuthenticationV2MaximumUnixSeconds                          uint64 = 253402300799
+	DeviceAuthenticationV2UnsignedRequestBodyBytes                    uint64 = 65536
+	DeviceAuthenticationV2EnrollmentIngressBytes                      uint64 = 16384
+	DeviceAuthenticationV2AuthenticationIngressBytes                  uint64 = 8192
+	DeviceAuthenticationV2NestingDepth                                uint64 = 8
+	DeviceAuthenticationV2AggregateJsonNodes                          uint64 = 4096
+	DeviceAuthenticationV2SignedFrames                                uint64 = 13
+	DeviceAuthenticationV2InteractiveClaimLifetimeSeconds             uint64 = 600
+	DeviceAuthenticationV2InteractiveClaimApprovalPollIntervalSeconds uint64 = 5
+	DeviceAuthenticationV2PreApprovalChallengeLifetimeSeconds         uint64 = 300
+	DeviceAuthenticationV2ClaimConsumptionChallengeLifetimeSeconds    uint64 = 300
+	DeviceAuthenticationV2AuthenticationChallengeLifetimeSeconds      uint64 = 300
+	DeviceAuthenticationV2DeviceSessionIdleLifetimeSeconds            uint64 = 300
+	DeviceAuthenticationV2DeviceSessionAbsoluteLifetimeSeconds        uint64 = 900
+	DeviceAuthenticationV2DeviceSessionIdleTouchIntervalSeconds       uint64 = 60
 )
 
 type SignedEnvelope struct {
