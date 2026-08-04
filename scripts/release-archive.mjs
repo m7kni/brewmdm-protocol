@@ -55,7 +55,11 @@ export async function buildReleaseArchive(root, relativePaths) {
   }
 
   chunks.push(Buffer.alloc(BLOCK_SIZE * 2));
-  return normalizeGzipHeader(gzipSync(Buffer.concat(chunks), { level: 9 }));
+  return buildPortableGzip(Buffer.concat(chunks));
+}
+
+export function buildPortableGzip(payload) {
+  return normalizeGzipHeader(gzipSync(payload, { level: 0 }));
 }
 
 export function normalizeGzipHeader(archive) {

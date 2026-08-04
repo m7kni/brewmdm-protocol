@@ -7,11 +7,22 @@ import test from "node:test";
 
 import {
   buildReleaseArchive,
+  buildPortableGzip,
   collectReleaseInputs,
   formatChecksumManifest,
   sha256,
   verifyChecksumManifest,
 } from "./release-archive.mjs";
+
+test("uses a platform-independent stored gzip stream", () => {
+  const archive = buildPortableGzip(Buffer.from("portable"));
+
+  assert.equal(
+    archive.toString("hex"),
+    "1f8b08000000000004ff010800f7ff706f727461626c6564a66dc208000000",
+  );
+  assert.equal(gunzipSync(archive).toString("utf8"), "portable");
+});
 
 test("builds byte-identical archives from sorted paths and normalized metadata", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
