@@ -1,11 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { gzipSync } from "node:zlib";
 
 import {
   expectedPackageEntries,
+  packagePayloadEquals,
   validatePackageEntries,
   validatePackedManifest,
 } from "./package-artifact.mjs";
+
+test("compares package payloads independently of the gzip implementation", () => {
+  const payload = Buffer.from("the exact package tar payload");
+  const fast = gzipSync(payload, { level: 1 });
+  const compact = gzipSync(payload, { level: 9 });
+
+  assert.notDeepEqual(fast, compact);
+  assert.equal(packagePayloadEquals(fast, compact), true);
+  assert.equal(packagePayloadEquals(fast, gzipSync(Buffer.from("different payload"))), false);
+});
 
 test("accepts only the frozen runtime, declarations, vectors, and package metadata", () => {
   assert.deepEqual(validatePackageEntries(expectedPackageEntries), []);

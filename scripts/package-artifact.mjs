@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { gunzipSync } from "node:zlib";
 
 export const expectedPackageEntries = Object.freeze(
   [
@@ -108,4 +109,8 @@ export function validatePackedManifest(manifest) {
     findings.push("packed package must have no runtime dependencies");
   }
   return findings;
+}
+
+export function packagePayloadEquals(first, second) {
+  return gunzipSync(first).equals(gunzipSync(second));
 }

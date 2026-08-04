@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   expectedPackageEntries,
+  packagePayloadEquals,
   validatePackageEntries,
   validatePackedManifest,
 } from "./package-artifact.mjs";
@@ -44,7 +45,7 @@ try {
   if (!committed.equals(normalizeGzipHeader(committed))) {
     findings.push("committed TypeScript package artifact has a platform-specific gzip header");
   }
-  if (!committed.equals(reproduced)) {
+  if (!packagePayloadEquals(committed, reproduced)) {
     findings.push("committed TypeScript package artifact is stale or non-deterministic");
   }
 
