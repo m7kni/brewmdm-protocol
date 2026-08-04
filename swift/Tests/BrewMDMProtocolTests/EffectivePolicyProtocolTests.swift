@@ -422,7 +422,9 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     private func policyVector() throws -> [String: Any] {
-        let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
         let data = try Data(contentsOf: root.appendingPathComponent("vectors/valid/effective-policy-v2.json"))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
     }

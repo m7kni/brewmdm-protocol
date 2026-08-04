@@ -19,6 +19,23 @@ export type {
   DeviceEnrollmentTransportV1,
 } from "./device-authentication.js";
 export {
+  buildDeviceAuthenticationSignedBytesV2,
+  decodeDeviceAuthenticationTransportV2,
+  decodeDeviceEnrollmentTransportV2,
+  deviceAuthenticationDomainV2,
+  DeviceAuthenticationV2ProtocolError,
+  parseDeviceAuthenticationSignedBytesV2,
+  verifyDeviceAuthenticationSignatureV2,
+} from "./device-authentication-v2.js";
+export type {
+  DeviceAuthenticationProofKindV2,
+  DeviceAuthenticationSignedEnvelopeV2,
+  DeviceAuthenticationTransportV2,
+  DeviceEnrollmentTransportV2,
+} from "./device-authentication-v2.js";
+export { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+export { browserAuthLimitsV1 } from "./browser-auth-generated.js";
+export {
   buildDeviceLifecycleSignedBytesV1,
   computeDeviceLifecycleKeyFingerprintV1,
   decodeDeviceKeyRotationTransportV1,

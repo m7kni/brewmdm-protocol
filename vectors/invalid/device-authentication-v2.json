@@ -1,0 +1,253 @@
+{
+  "formatVersion": 1,
+  "description": "Comprehensive v2 malformed encodings, field substitutions, strict transport boundaries, and instance-identity cases derived from the untouched v1 corpus.",
+  "cases": [
+    {
+      "id": "padded-base64url",
+      "operation": "decode-base64url",
+      "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+      "expectedByteCount": 32
+    },
+    {
+      "id": "compressed-sec1-key",
+      "operation": "validate-public-key",
+      "value": "A2sX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
+    },
+    {
+      "id": "wrong-sec1-prefix",
+      "operation": "validate-public-key",
+      "value": "AmsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
+    },
+    {
+      "id": "off-curve-sec1-key",
+      "operation": "validate-public-key",
+      "value": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfQ"
+    },
+    {
+      "id": "der-signature",
+      "operation": "validate-signature",
+      "value": "MAYCAQECAQE"
+    },
+    {
+      "id": "zero-r-signature",
+      "operation": "validate-signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ"
+    },
+    {
+      "id": "r-equals-order-signature",
+      "operation": "validate-signature",
+      "value": "_____wAAAAD__________7zm-q2nF56E87nKwvxjJVEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ"
+    },
+    {
+      "id": "zero-s-signature",
+      "operation": "validate-signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "s-equals-order-signature",
+      "operation": "validate-signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH_____AAAAAP__________vOb6racXnoTzucrC_GMlUQ"
+    },
+    {
+      "id": "high-s-signature",
+      "operation": "validate-signature",
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAF_____gAAAAH__________3nN9VtOLz0J53OVhfjGSqQ"
+    },
+    {
+      "id": "truncated-frame",
+      "operation": "parse-signed-bytes",
+      "valueHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102"
+    },
+    {
+      "id": "trailing-frame-byte",
+      "operation": "parse-signed-bytes",
+      "valueHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000101000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c0020202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f00"
+    },
+    {
+      "id": "ambiguous-domain-length",
+      "operation": "parse-signed-bytes",
+      "valueHex": "001c627265776d646d2e6465766963652d61757468656e7469636174696f6e000101000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c0020202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+    },
+    {
+      "id": "proof-kind-substitution",
+      "operation": "substitute",
+      "field": "proofKind",
+      "value": "enrollment-key-possession"
+    },
+    {
+      "id": "challenge-substitution",
+      "operation": "substitute",
+      "field": "challenge",
+      "value": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8"
+    },
+    {
+      "id": "challenge-id-substitution",
+      "operation": "substitute",
+      "field": "challengeId",
+      "value": "00112233-4455-6677-8899-aabbccddeefe"
+    },
+    {
+      "id": "device-id-substitution",
+      "operation": "substitute",
+      "field": "deviceId",
+      "value": "10213243-5465-7687-98a9-bacbdcedfe0e"
+    },
+    {
+      "id": "key-id-substitution",
+      "operation": "substitute",
+      "field": "keyId",
+      "value": "ffeeddcc-bbaa-9988-7766-554433221101"
+    },
+    {
+      "id": "method-substitution",
+      "operation": "substitute",
+      "field": "method",
+      "value": "PUT"
+    },
+    {
+      "id": "route-substitution",
+      "operation": "substitute",
+      "field": "registeredRoute",
+      "value": "/agent/v1/devices/{device_id}"
+    },
+    {
+      "id": "issued-at-substitution",
+      "operation": "substitute",
+      "field": "issuedAt",
+      "value": 1785753601
+    },
+    {
+      "id": "expires-at-substitution",
+      "operation": "substitute",
+      "field": "expiresAt",
+      "value": 1785753901
+    },
+    {
+      "id": "body-digest-substitution",
+      "operation": "substitute",
+      "field": "bodyDigest",
+      "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"
+    },
+    {
+      "id": "expiry-equality",
+      "operation": "expiry-equality"
+    },
+    {
+      "id": "raw-duplicate-decoded-key",
+      "operation": "decode-authentication-raw",
+      "expectedError": "duplicate-key",
+      "source": {
+        "kind": "raw-file",
+        "file": "device-auth-duplicate-key.raw"
+      }
+    },
+    {
+      "id": "raw-unpaired-surrogate",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "raw-file",
+        "file": "device-enrollment-unpaired-surrogate.raw"
+      }
+    },
+    {
+      "id": "raw-invalid-utf8",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "hex-bytes",
+        "hex": "7b2278223a22c328227d"
+      }
+    },
+    {
+      "id": "raw-authentication-over-limit",
+      "operation": "decode-authentication-raw",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "generated-spaces",
+        "encodedBytes": 8193
+      }
+    },
+    {
+      "id": "raw-depth-at-limit",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-transport",
+      "source": {
+        "kind": "nested-arrays",
+        "depth": 8
+      }
+    },
+    {
+      "id": "raw-depth-over-limit",
+      "operation": "decode-authentication-raw",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "nested-arrays",
+        "depth": 9
+      }
+    },
+    {
+      "id": "raw-nodes-at-limit",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-transport",
+      "source": {
+        "kind": "flat-zero-array",
+        "scalarNodes": 4095
+      }
+    },
+    {
+      "id": "raw-nodes-over-limit",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "limit-exceeded",
+      "source": {
+        "kind": "flat-zero-array",
+        "scalarNodes": 4096
+      }
+    },
+    {
+      "id": "verification-uri-bare-scheme",
+      "operation": "reject-verification-uri",
+      "expectedError": "invalid-transport",
+      "value": "https://"
+    },
+    {
+      "id": "verification-uri-ascii-space",
+      "operation": "reject-verification-uri",
+      "expectedError": "invalid-transport",
+      "value": "https://brewmdm.example/claim code"
+    },
+    {
+      "id": "extra-frame",
+      "operation": "parse-signed-bytes",
+      "valueHex": "0000"
+    },
+    {
+      "id": "mutated-instance-id-frame",
+      "operation": "mutate-instance-id",
+      "instanceId": "00112233-4455-6677-8899-aabbccddeefe"
+    },
+    {
+      "id": "missing-instance-id-proof-challenge",
+      "operation": "reject-authentication-transport",
+      "remove": "instanceId"
+    },
+    {
+      "id": "missing-instance-id-enrollment-proof",
+      "operation": "reject-enrollment-proof-transport",
+      "remove": "instanceId"
+    },
+    {
+      "id": "owner-projection-organization-id",
+      "operation": "reject-owner-projection-transport",
+      "replace": {
+        "instanceId": null,
+        "organizationId": "00112233-4455-6677-8899-aabbccddeeff"
+      }
+    },
+    {
+      "id": "duplicate-instance-id",
+      "operation": "duplicate-authentication-key",
+      "key": "instanceId"
+    }
+  ]
+}

@@ -6,9 +6,103 @@ const {
   renderPolicyLimitBindings,
   renderPolicyModels,
   renderPolicySchemaBindings,
+  renderBrowserAuthLimitBindings,
+  renderDeviceAdmissionLimitBindings,
+  renderDeviceAuthenticationV2Bindings,
 } = await import(new URL("../scripts/generate.mts", import.meta.url).href);
 
 describe("deterministic TypeScript generation", () => {
+  it("changes every browser-auth and device-authentication v2 generated binding for every source limit", () => {
+    for (const [file, render] of [
+      ["browser-auth-limits.v1.json", renderBrowserAuthLimitBindings],
+      ["device-authentication-limits.v2.json", renderDeviceAuthenticationV2Bindings],
+    ] as const) {
+      const limits = JSON.parse(
+        readFileSync(new URL(`../../schema/${file}`, import.meta.url), "utf8"),
+      ) as Record<string, number>;
+      const authSchema = JSON.parse(
+        readFileSync(
+          new URL("../../schema/device-authentication.v2.schema.json", import.meta.url),
+          "utf8",
+        ),
+      ) as Record<string, unknown>;
+      const enrollmentSchema = JSON.parse(
+        readFileSync(
+          new URL("../../schema/device-enrollment.v2.schema.json", import.meta.url),
+          "utf8",
+        ),
+      ) as Record<string, unknown>;
+      const baseline =
+        file === "device-authentication-limits.v2.json"
+          ? render(limits, authSchema, enrollmentSchema)
+          : render(limits);
+      for (const [name, value] of Object.entries(limits)) {
+        const changed = structuredClone(limits);
+        changed[name] = value + 1;
+        const rendered =
+          file === "device-authentication-limits.v2.json"
+            ? render(changed, authSchema, enrollmentSchema)
+            : render(changed);
+        expect(rendered.typescript).not.toBe(baseline.typescript);
+        expect(rendered.swift).not.toBe(baseline.swift);
+        expect(rendered.go).not.toBe(baseline.go);
+      }
+    }
+  });
+
+  it("changes the server device-admission binding for every source limit", () => {
+    const limits = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-admission-limits.v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, number>;
+    const baseline = renderDeviceAdmissionLimitBindings(limits);
+    for (const [name, value] of Object.entries(limits)) {
+      const changed = structuredClone(limits);
+      changed[name] = value + 1;
+      expect(renderDeviceAdmissionLimitBindings(changed).go).not.toBe(baseline.go);
+    }
+  });
+
+  it("makes v2 generated bindings drift when either authoritative v2 schema changes", () => {
+    const limits = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-authentication-limits.v2.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    const authentication = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-authentication.v2.schema.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    const enrollment = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-enrollment.v2.schema.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    const baseline = renderDeviceAuthenticationV2Bindings(limits, authentication, enrollment);
+    const changedAuthentication = structuredClone(authentication);
+    const authenticationDefinitions = changedAuthentication.$defs as Record<string, unknown>;
+    const challenge = authenticationDefinitions.proofChallenge as Record<string, unknown>;
+    const properties = challenge.properties as Record<string, unknown>;
+    properties.instanceId = { type: "string", pattern: "^changed$" };
+    const changedEnrollment = structuredClone(enrollment);
+    const enrollmentDefinitions = changedEnrollment.$defs as Record<string, unknown>;
+    (enrollmentDefinitions.ownerApprovalProjection as Record<string, unknown>).title = "changed";
+    for (const changed of [
+      renderDeviceAuthenticationV2Bindings(limits, changedAuthentication, enrollment),
+      renderDeviceAuthenticationV2Bindings(limits, authentication, changedEnrollment),
+    ]) {
+      expect(changed.typescript).not.toBe(baseline.typescript);
+      expect(changed.swift).not.toBe(baseline.swift);
+      expect(changed.go).not.toBe(baseline.go);
+    }
+  });
+
   it("keeps policy runtime bounds attached to their generated limit bindings", () => {
     const runtime = readFileSync(
       new URL("../src/effective-policy.ts", import.meta.url),
@@ -324,10 +418,15 @@ describe("deterministic TypeScript generation", () => {
     for (const [source, packaged] of [
       ["vectors/valid/homebrew-inventory-v1.json", "vectors/homebrew-inventory-v1.json"],
       ["vectors/valid/device-authentication-v1.json", "vectors/device-authentication-v1.json"],
+      ["vectors/valid/device-authentication-v2.json", "vectors/device-authentication-v2.json"],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
       [
         "vectors/invalid/device-authentication-v1.json",
         "vectors/device-authentication-invalid-v1.json",
+      ],
+      [
+        "vectors/invalid/device-authentication-v2.json",
+        "vectors/device-authentication-invalid-v2.json",
       ],
       ["vectors/invalid/device-auth-duplicate-key.raw", "vectors/device-auth-duplicate-key.raw"],
       [
@@ -359,8 +458,10 @@ describe("deterministic TypeScript generation", () => {
     expect(Object.keys(manifest.exports).filter((name) => name.startsWith("./vectors/"))).toEqual([
       "./vectors/homebrew-inventory-v1.json",
       "./vectors/device-authentication-v1.json",
+      "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json",
       "./vectors/device-authentication-invalid-v1.json",
+      "./vectors/device-authentication-invalid-v2.json",
       "./vectors/device-auth-duplicate-key.raw",
       "./vectors/device-enrollment-unpaired-surrogate.raw",
       "./vectors/device-lifecycle-v1.json",

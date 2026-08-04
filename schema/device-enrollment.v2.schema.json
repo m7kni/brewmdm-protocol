@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment:v2",
+  "title": "BrewMDM interactive device enrollment v2 messages",
+  "oneOf": [
+    { "$ref": "#/$defs/interactiveClaimInitiation" },
+    { "$ref": "#/$defs/interactiveClaimCreated" },
+    { "$ref": "#/$defs/claimConsumptionChallenge" },
+    { "$ref": "#/$defs/interactiveClaimStatus" },
+    { "$ref": "#/$defs/ownerApprovalProjection" },
+    { "$ref": "#/$defs/enrollmentCompletion" }
+  ],
+  "$defs": {
+    "protocolVersion": { "const": 2 },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "unixSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 253402300799
+    },
+    "canonicalBase64url32": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "canonicalBase64url65": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{87}$"
+    },
+    "deviceName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "placement": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "interactiveClaimInitiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "proposedDeviceName",
+        "proposedPlacement",
+        "publicKey"
+      ],
+      "properties": {
+        "messageType": { "const": "interactive-claim-initiation" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "proposedDeviceName": { "$ref": "#/$defs/deviceName" },
+        "proposedPlacement": { "$ref": "#/$defs/placement" },
+        "publicKey": { "$ref": "#/$defs/canonicalBase64url65" }
+      }
+    },
+    "interactiveClaimCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "instanceId",
+        "claimId",
+        "claimSecret",
+        "locatorCode",
+        "verificationUri",
+        "expiresAt",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "challengeExpiresAt",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": { "const": "interactive-claim-created" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "instanceId": { "$ref": "#/$defs/uuid" },
+        "claimId": { "$ref": "#/$defs/uuid" },
+        "claimSecret": { "$ref": "#/$defs/canonicalBase64url32" },
+        "locatorCode": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{8}$"
+        },
+        "verificationUri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^https://[^\\u0000-\\u0020\\u007f-\\u009f]+$"
+        },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "proofKind": { "const": "enrollment-key-possession" },
+        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "method": { "const": "POST" },
+        "registeredRoute": { "const": "/agent/v1/enrollment/complete" },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "challengeExpiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+      }
+    },
+    "claimConsumptionChallenge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "instanceId",
+        "claimId",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "challengeExpiresAt",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": { "const": "claim-consumption-challenge" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "instanceId": { "$ref": "#/$defs/uuid" },
+        "claimId": { "$ref": "#/$defs/uuid" },
+        "proofKind": { "const": "enrollment-key-possession" },
+        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "method": { "const": "POST" },
+        "registeredRoute": { "const": "/agent/v1/enrollment/complete" },
+        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
+        "challengeExpiresAt": { "$ref": "#/$defs/unixSeconds" },
+        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+      }
+    },
+    "interactiveClaimStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "claimId", "status", "expiresAt"],
+      "properties": {
+        "messageType": { "const": "interactive-claim-status" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "claimId": { "$ref": "#/$defs/uuid" },
+        "status": { "enum": ["pending", "approved", "rejected", "expired", "consumed"] },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" }
+      }
+    },
+    "ownerApprovalProjection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "claimId",
+        "locatorCode",
+        "instanceId",
+        "deviceId",
+        "keyId",
+        "keyFingerprint",
+        "approvedDeviceName",
+        "approvedPlacement",
+        "expiresAt"
+      ],
+      "properties": {
+        "messageType": { "const": "owner-approval-projection" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "claimId": { "$ref": "#/$defs/uuid" },
+        "locatorCode": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{8}$" },
+        "instanceId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "keyFingerprint": { "$ref": "#/$defs/canonicalBase64url32" },
+        "approvedDeviceName": { "$ref": "#/$defs/deviceName" },
+        "approvedPlacement": { "$ref": "#/$defs/placement" },
+        "expiresAt": { "$ref": "#/$defs/unixSeconds" }
+      }
+    },
+    "enrollmentCompletion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "claimId",
+        "claimSecret",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "signature"
+      ],
+      "properties": {
+        "messageType": { "const": "enrollment-completion" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "claimId": { "$ref": "#/$defs/uuid" },
+        "claimSecret": { "$ref": "#/$defs/canonicalBase64url32" },
+        "challengeId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "keyId": { "$ref": "#/$defs/uuid" },
+        "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+      }
+    }
+  }
+}

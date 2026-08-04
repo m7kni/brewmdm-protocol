@@ -1,0 +1,6 @@
+{
+  "formatVersion": 1,
+  "failedProofAttempts": 5,
+  "failedProofWindowSeconds": 900,
+  "activeChallengeSlotsPerDeviceKey": 1
+}
