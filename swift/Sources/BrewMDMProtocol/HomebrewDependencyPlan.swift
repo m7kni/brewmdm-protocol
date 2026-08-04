@@ -66,12 +66,16 @@ private func frameHomebrewDependencyPlan(_ frames: [Data]) throws -> Data {
     }
     var output = Data()
     for frame in frames {
-        let encodedLength = withUnsafeBytes(of: UInt64(frame.count).bigEndian, Data.init)
-        let discarded = encodedLength.dropLast(width)
-        guard discarded.allSatisfy({ $0 == 0 }) else {
+        var remainingLength = frame.count
+        var encodedLength = Data(repeating: 0, count: width)
+        for index in encodedLength.indices.reversed() {
+            encodedLength[index] = UInt8(truncatingIfNeeded: remainingLength)
+            remainingLength >>= UInt8.bitWidth
+        }
+        guard remainingLength == 0 else {
             throw EffectivePolicyProtocolError.invalidEnvelope
         }
-        output.append(encodedLength.suffix(width))
+        output.append(encodedLength)
         output.append(frame)
     }
     return output
