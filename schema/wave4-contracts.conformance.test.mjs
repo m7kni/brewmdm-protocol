@@ -43,4 +43,26 @@ test("magic-link, invitation, and maintenance contracts close their authority se
   assert.equal(typeof limits.transientStateRetentionSeconds, "number");
   assert.ok(Number.isSafeInteger(limits.transientStateRetentionSeconds));
   assert.ok(limits.transientStateRetentionSeconds > 0);
+  const cadences = [
+    limits.retentionCompactionCadenceSeconds,
+    limits.retentionDeletionCadenceSeconds,
+    limits.invitationMaintenanceCadenceSeconds,
+    limits.quotaMaintenanceCadenceSeconds,
+    limits.transientMaintenanceCadenceSeconds,
+  ];
+  const batchSizes = [
+    limits.retentionCompactionBatchSize,
+    limits.retentionDeletionBatchSize,
+    limits.invitationMaintenanceBatchSize,
+    limits.quotaMaintenanceBatchSize,
+    limits.transientMaintenanceBatchSize,
+  ];
+  for (const cadence of cadences) {
+    assert.ok(cadence >= limits.maintenanceCadenceMinimumSeconds);
+    assert.ok(cadence <= limits.maintenanceCadenceMaximumSeconds);
+  }
+  for (const batchSize of batchSizes) {
+    assert.ok(batchSize >= limits.maintenanceBatchSizeMinimum);
+    assert.ok(batchSize <= limits.maintenanceBatchSizeMaximum);
+  }
 });

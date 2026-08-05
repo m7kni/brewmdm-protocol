@@ -7,6 +7,10 @@ public enum RetentionMaintenanceLimitsV1 {
   public static let compactedHistoryDefaultRetentionDays = 0
   public static let retentionConfigurationMinimumDays = 1
   public static let retentionConfigurationMaximumDays = 36_500
+  public static let maintenanceCadenceMinimumSeconds = 60
+  public static let maintenanceCadenceMaximumSeconds = 86_400
+  public static let maintenanceBatchSizeMinimum = 1
+  public static let maintenanceBatchSizeMaximum = 10_000
   public static let retentionCompactionCadenceSeconds = 3_600
   public static let retentionCompactionBatchSize = 1_000
   public static let retentionDeletionCadenceSeconds = 3_600

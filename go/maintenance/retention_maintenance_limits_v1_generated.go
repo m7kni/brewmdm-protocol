@@ -8,6 +8,10 @@ const (
 	RetentionMaintenanceV1CompactedHistoryDefaultRetentionDays uint64 = 0
 	RetentionMaintenanceV1RetentionConfigurationMinimumDays    uint64 = 1
 	RetentionMaintenanceV1RetentionConfigurationMaximumDays    uint64 = 36500
+	RetentionMaintenanceV1MaintenanceCadenceMinimumSeconds     uint64 = 60
+	RetentionMaintenanceV1MaintenanceCadenceMaximumSeconds     uint64 = 86400
+	RetentionMaintenanceV1MaintenanceBatchSizeMinimum          uint64 = 1
+	RetentionMaintenanceV1MaintenanceBatchSizeMaximum          uint64 = 10000
 	RetentionMaintenanceV1RetentionCompactionCadenceSeconds    uint64 = 3600
 	RetentionMaintenanceV1RetentionCompactionBatchSize         uint64 = 1000
 	RetentionMaintenanceV1RetentionDeletionCadenceSeconds      uint64 = 3600
