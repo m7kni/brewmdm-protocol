@@ -34,6 +34,11 @@ export type {
   DeviceEnrollmentTransportV2,
 } from "./device-authentication-v2.js";
 export { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+export {
+  deviceEnrollmentRecordSchemaIdV1,
+  deviceIdentityCustodyV1,
+} from "./device-enrollment-record-generated.js";
+export type { DeviceEnrollmentRecordV1 } from "./device-enrollment-record-generated.js";
 export * from "./device-enrollment-commitment.js";
 export * from "./homebrew-containment-report.js";
 export { browserAuthLimitsV1 } from "./browser-auth-generated.js";

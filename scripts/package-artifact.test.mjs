@@ -60,6 +60,7 @@ test("requires the exact package identity and public vector exports", () => {
       "./vectors/homebrew-dependency-plan-v2.json": "./vectors/homebrew-dependency-plan-v2.json",
       "./vectors/device-enrollment-commitment-v1.json":
         "./vectors/device-enrollment-commitment-v1.json",
+      "./vectors/device-enrollment-record-v1.json": "./vectors/device-enrollment-record-v1.json",
       "./vectors/homebrew-containment-report-v1.json":
         "./vectors/homebrew-containment-report-v1.json",
       "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",

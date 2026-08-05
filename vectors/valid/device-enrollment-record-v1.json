@@ -1,0 +1,6 @@
+{
+  "schemaId": "urn:brewmdm:protocol:device-enrollment-record:v1",
+  "record": {
+    "deviceIdentityCustody": "system-keychain-root-helper/v1"
+  }
+}

@@ -10,6 +10,7 @@ const {
   renderDeviceAdmissionLimitBindings,
   renderDeviceAuthenticationV2Bindings,
   renderDeviceLifecycleV1Bindings,
+  renderDeviceEnrollmentRecordBindings,
   renderWave4AuthLimitBindings,
 } = await import(new URL("../scripts/generate.mts", import.meta.url).href);
 const { renderEndpointUpdateBindings } = await import(
@@ -17,6 +18,32 @@ const { renderEndpointUpdateBindings } = await import(
 );
 
 describe("deterministic TypeScript generation", () => {
+  it("renders the closed device enrollment record custody binding from its schema", () => {
+    const schema = JSON.parse(
+      readFileSync(
+        new URL("../../schema/device-enrollment-record.v1.schema.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, unknown>;
+    const baseline = renderDeviceEnrollmentRecordBindings(schema);
+    expect(baseline.typescript).toContain(
+      'deviceIdentityCustodyV1 = "system-keychain-root-helper/v1"',
+    );
+    expect(baseline.swift).toContain('deviceIdentityCustody = "system-keychain-root-helper/v1"');
+    expect(baseline.go).toContain('DeviceIdentityCustody = "system-keychain-root-helper/v1"');
+
+    const changed = structuredClone(schema) as {
+      properties: Record<string, Record<string, unknown>>;
+    };
+    const changedCustody = changed.properties.deviceIdentityCustody;
+    if (changedCustody === undefined) throw new Error("device identity custody is missing");
+    changedCustody.const = "changed/v1";
+    const rendered = renderDeviceEnrollmentRecordBindings(changed);
+    expect(rendered.typescript).not.toBe(baseline.typescript);
+    expect(rendered.swift).not.toBe(baseline.swift);
+    expect(rendered.go).not.toBe(baseline.go);
+  });
+
   it("changes endpoint update bindings for every limit and either schema", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
@@ -570,6 +597,10 @@ describe("deterministic TypeScript generation", () => {
         "vectors/device-enrollment-commitment-v1.json",
       ],
       [
+        "vectors/valid/device-enrollment-record-v1.json",
+        "vectors/device-enrollment-record-v1.json",
+      ],
+      [
         "vectors/valid/homebrew-containment-report-v1.json",
         "vectors/homebrew-containment-report-v1.json",
       ],
@@ -621,6 +652,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-dependency-plan-v1.json",
       "./vectors/homebrew-dependency-plan-v2.json",
       "./vectors/device-enrollment-commitment-v1.json",
+      "./vectors/device-enrollment-record-v1.json",
       "./vectors/homebrew-containment-report-v1.json",
       "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json",
