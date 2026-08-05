@@ -9,6 +9,8 @@ const (
 	OIDCV1PkceS256VerifierMinimumAsciiBytes         uint64 = 43
 	OIDCV1PkceS256VerifierMaximumAsciiBytes         uint64 = 128
 	OIDCV1AuthorizationAttemptLifetimeSeconds       uint64 = 600
+	OIDCV1AuthorizationStartGlobalBurst             uint64 = 30
+	OIDCV1AuthorizationStartGlobalRefillSeconds     uint64 = 2
 	OIDCV1AuthorizationCallbackIngressBytes         uint64 = 65536
 	OIDCV1IssuerUTF8Bytes                           uint64 = 2048
 	OIDCV1ClientIdentifierUTF8Bytes                 uint64 = 1024
@@ -20,4 +22,5 @@ const (
 	OIDCV1TokenResponseIngressBytes                 uint64 = 131072
 	OIDCV1JwksResponseIngressBytes                  uint64 = 1048576
 	OIDCV1JwksMaximumKeys                           uint64 = 100
+	OIDCV1ProviderRequestTimeoutSeconds             uint64 = 15
 )

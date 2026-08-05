@@ -7,6 +7,8 @@ export const oidcLimitsV1 = Object.freeze({
   pkceS256VerifierMinimumAsciiBytes: 43,
   pkceS256VerifierMaximumAsciiBytes: 128,
   authorizationAttemptLifetimeSeconds: 600,
+  authorizationStartGlobalBurst: 30,
+  authorizationStartGlobalRefillSeconds: 2,
   authorizationCallbackIngressBytes: 65536,
   issuerUtf8Bytes: 2048,
   clientIdentifierUtf8Bytes: 1024,
@@ -18,4 +20,5 @@ export const oidcLimitsV1 = Object.freeze({
   tokenResponseIngressBytes: 131072,
   jwksResponseIngressBytes: 1048576,
   jwksMaximumKeys: 100,
+  providerRequestTimeoutSeconds: 15,
 } as const);

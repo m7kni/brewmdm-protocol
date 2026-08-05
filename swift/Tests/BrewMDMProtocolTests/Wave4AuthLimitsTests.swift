@@ -74,6 +74,8 @@ final class Wave4AuthLimitsTests: XCTestCase {
                 "pkceS256VerifierMinimumAsciiBytes": OIDCLimitsV1.pkceS256VerifierMinimumAsciiBytes,
                 "pkceS256VerifierMaximumAsciiBytes": OIDCLimitsV1.pkceS256VerifierMaximumAsciiBytes,
                 "authorizationAttemptLifetimeSeconds": OIDCLimitsV1.authorizationAttemptLifetimeSeconds,
+                "authorizationStartGlobalBurst": OIDCLimitsV1.authorizationStartGlobalBurst,
+                "authorizationStartGlobalRefillSeconds": OIDCLimitsV1.authorizationStartGlobalRefillSeconds,
                 "authorizationCallbackIngressBytes": OIDCLimitsV1.authorizationCallbackIngressBytes,
                 "issuerUtf8Bytes": OIDCLimitsV1.issuerUtf8Bytes,
                 "clientIdentifierUtf8Bytes": OIDCLimitsV1.clientIdentifierUtf8Bytes,
@@ -85,6 +87,7 @@ final class Wave4AuthLimitsTests: XCTestCase {
                 "tokenResponseIngressBytes": OIDCLimitsV1.tokenResponseIngressBytes,
                 "jwksResponseIngressBytes": OIDCLimitsV1.jwksResponseIngressBytes,
                 "jwksMaximumKeys": OIDCLimitsV1.jwksMaximumKeys,
+                "providerRequestTimeoutSeconds": OIDCLimitsV1.providerRequestTimeoutSeconds,
             ]
         )
         try assertMatchesSource(
