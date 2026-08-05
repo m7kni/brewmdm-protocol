@@ -16,5 +16,6 @@ export const retentionMaintenanceLimitsV1 = Object.freeze({
   quotaMaintenanceBatchSize: 1000,
   transientMaintenanceCadenceSeconds: 300,
   transientMaintenanceBatchSize: 1000,
+  transientStateRetentionSeconds: 86400,
   cursorLeaseSeconds: 120,
 } as const);

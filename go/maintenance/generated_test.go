@@ -32,6 +32,7 @@ func TestGeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
 		"quotaMaintenanceBatchSize":           RetentionMaintenanceV1QuotaMaintenanceBatchSize,
 		"transientMaintenanceCadenceSeconds":  RetentionMaintenanceV1TransientMaintenanceCadenceSeconds,
 		"transientMaintenanceBatchSize":       RetentionMaintenanceV1TransientMaintenanceBatchSize,
+		"transientStateRetentionSeconds":      RetentionMaintenanceV1TransientStateRetentionSeconds,
 		"cursorLeaseSeconds":                  RetentionMaintenanceV1CursorLeaseSeconds,
 	}
 	want, err := json.Marshal(source)

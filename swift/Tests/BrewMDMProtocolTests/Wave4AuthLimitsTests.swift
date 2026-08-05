@@ -105,6 +105,7 @@ final class Wave4AuthLimitsTests: XCTestCase {
                 "quotaMaintenanceBatchSize": RetentionMaintenanceLimitsV1.quotaMaintenanceBatchSize,
                 "transientMaintenanceCadenceSeconds": RetentionMaintenanceLimitsV1.transientMaintenanceCadenceSeconds,
                 "transientMaintenanceBatchSize": RetentionMaintenanceLimitsV1.transientMaintenanceBatchSize,
+                "transientStateRetentionSeconds": RetentionMaintenanceLimitsV1.transientStateRetentionSeconds,
                 "cursorLeaseSeconds": RetentionMaintenanceLimitsV1.cursorLeaseSeconds,
             ]
         )

@@ -17,5 +17,6 @@ public enum RetentionMaintenanceLimitsV1 {
   public static let quotaMaintenanceBatchSize = 1_000
   public static let transientMaintenanceCadenceSeconds = 300
   public static let transientMaintenanceBatchSize = 1_000
+  public static let transientStateRetentionSeconds = 86_400
   public static let cursorLeaseSeconds = 120
 }

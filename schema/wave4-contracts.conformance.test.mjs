@@ -39,4 +39,8 @@ test("magic-link, invitation, and maintenance contracts close their authority se
   assert.equal(maintenance.compactedHistoryRetention, "configurable-default-indefinite");
   assert.equal(maintenance.compaction, "lossless-for-trend-reporting");
   assert.deepEqual(maintenance.domains, ["retention", "invitation", "quota", "transient"]);
+  const limits = read("schema/retention-maintenance-limits.v1.json");
+  assert.equal(typeof limits.transientStateRetentionSeconds, "number");
+  assert.ok(Number.isSafeInteger(limits.transientStateRetentionSeconds));
+  assert.ok(limits.transientStateRetentionSeconds > 0);
 });

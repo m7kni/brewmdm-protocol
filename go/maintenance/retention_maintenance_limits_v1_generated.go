@@ -18,5 +18,6 @@ const (
 	RetentionMaintenanceV1QuotaMaintenanceBatchSize            uint64 = 1000
 	RetentionMaintenanceV1TransientMaintenanceCadenceSeconds   uint64 = 300
 	RetentionMaintenanceV1TransientMaintenanceBatchSize        uint64 = 1000
+	RetentionMaintenanceV1TransientStateRetentionSeconds       uint64 = 86400
 	RetentionMaintenanceV1CursorLeaseSeconds                   uint64 = 120
 )
