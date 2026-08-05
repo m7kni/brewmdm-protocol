@@ -54,6 +54,8 @@ test("requires the exact package identity and public vector exports", () => {
         "./vectors/device-enrollment-commitment-v1.json",
       "./vectors/homebrew-containment-report-v1.json":
         "./vectors/homebrew-containment-report-v1.json",
+      "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",
+      "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",
       "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json": "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",

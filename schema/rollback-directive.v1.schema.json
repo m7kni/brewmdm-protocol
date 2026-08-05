@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:rollback-directive:v1",
+  "title": "BrewMDM signed endpoint update rollback directive v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "directiveId",
+    "rollbackTrustRootId",
+    "fromManifestDigest",
+    "toManifestDigest",
+    "rollbackFloor",
+    "issuedAt",
+    "expiresAt",
+    "signature"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:rollback-directive:v1" },
+    "protocolVersion": { "const": 1 },
+    "directiveId": { "$ref": "#/$defs/uuid" },
+    "rollbackTrustRootId": { "$ref": "#/$defs/trustRootId" },
+    "fromManifestDigest": { "$ref": "#/$defs/digest" },
+    "toManifestDigest": { "$ref": "#/$defs/digest" },
+    "rollbackFloor": { "$ref": "#/$defs/safeInteger" },
+    "issuedAt": { "$ref": "#/$defs/safeInteger" },
+    "expiresAt": { "$ref": "#/$defs/safeInteger" },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "trustRootId": { "type": "string", "maxLength": 96, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "formatVersion": 1,
+  "cases": [
+    {
+      "id": "manifest-package-digest",
+      "kind": "manifest",
+      "patch": { "packageSha256": "MzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzMzM" }
+    },
+    {
+      "id": "manifest-signature",
+      "kind": "manifest",
+      "patch": {
+        "signature": "RERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERERA"
+      }
+    },
+    {
+      "id": "directive-target-equals-source",
+      "kind": "directive",
+      "patch": { "toManifestDigest": "cMAf6xkXavfIYvFWJ7D3pO2MOM7SfQrF1TaPWz4PESU" }
+    },
+    {
+      "id": "directive-signature",
+      "kind": "directive",
+      "patch": {
+        "signature": "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ"
+      }
+    }
+  ]
+}

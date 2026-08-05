@@ -12,8 +12,50 @@ const {
   renderDeviceLifecycleV1Bindings,
   renderWave4AuthLimitBindings,
 } = await import(new URL("../scripts/generate.mts", import.meta.url).href);
+const { renderEndpointUpdateBindings } = await import(
+  new URL("../scripts/generate-endpoint-update.mts", import.meta.url).href
+);
 
 describe("deterministic TypeScript generation", () => {
+  it("changes endpoint update bindings for every limit and either schema", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const limits = readSchema("endpoint-update-limits.v1.json") as Record<string, number>;
+    const manifest = readSchema("endpoint-update-manifest.v1.schema.json");
+    const rollback = readSchema("rollback-directive.v1.schema.json");
+    const roots = readSchema("endpoint-update-trust-roots.v1.json");
+    const baseline = renderEndpointUpdateBindings(limits, manifest, rollback, roots);
+    for (const [name, value] of Object.entries(limits)) {
+      const changed = structuredClone(limits);
+      changed[name] = name === "maximumSafeInteger" ? value - 1 : value + 1;
+      const rendered = renderEndpointUpdateBindings(changed, manifest, rollback, roots);
+      expect(rendered.typescript).not.toBe(baseline.typescript);
+      expect(rendered.swift).not.toBe(baseline.swift);
+      expect(rendered.go).not.toBe(baseline.go);
+    }
+    const changedManifest = structuredClone(manifest);
+    const manifestVersion = (changedManifest.$defs as Record<string, Record<string, unknown>>)
+      .version;
+    if (manifestVersion === undefined)
+      throw new Error("endpoint update version definition missing");
+    manifestVersion.pattern = "^changed$";
+    const changedRollback = structuredClone(rollback);
+    const rollbackUUID = (changedRollback.$defs as Record<string, Record<string, unknown>>).uuid;
+    if (rollbackUUID === undefined) throw new Error("rollback directive UUID definition missing");
+    rollbackUUID.pattern = "^changed$";
+    for (const rendered of [
+      renderEndpointUpdateBindings(limits, changedManifest, rollback, roots),
+      renderEndpointUpdateBindings(limits, manifest, changedRollback, roots),
+    ]) {
+      expect(rendered.typescript).not.toBe(baseline.typescript);
+      expect(rendered.swift).not.toBe(baseline.swift);
+      expect(rendered.go).not.toBe(baseline.go);
+    }
+  });
+
   it("changes every browser-auth and device-authentication v2 generated binding for every source limit", () => {
     for (const [file, render] of [
       ["browser-auth-limits.v1.json", renderBrowserAuthLimitBindings],
@@ -541,6 +583,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-dependency-plan-v2.json",
       "./vectors/device-enrollment-commitment-v1.json",
       "./vectors/homebrew-containment-report-v1.json",
+      "./vectors/endpoint-update-v1.json",
+      "./vectors/endpoint-update-invalid-v1.json",
       "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json",

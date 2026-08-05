@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:endpoint-update-manifest:v1",
+  "title": "BrewMDM signed endpoint update manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "manifestId",
+    "projectTrustRootId",
+    "packageIdentifier",
+    "developerTeamIdentifier",
+    "releaseVersion",
+    "packageSizeBytes",
+    "packageSha256",
+    "compatibility",
+    "channel",
+    "rolloutRing",
+    "rollbackFloor",
+    "issuedAt",
+    "expiresAt",
+    "signature"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:endpoint-update-manifest:v1" },
+    "protocolVersion": { "const": 1 },
+    "manifestId": { "$ref": "#/$defs/uuid" },
+    "projectTrustRootId": { "$ref": "#/$defs/trustRootId" },
+    "packageIdentifier": { "$ref": "#/$defs/packageIdentifier" },
+    "developerTeamIdentifier": { "$ref": "#/$defs/developerTeamIdentifier" },
+    "releaseVersion": { "$ref": "#/$defs/version" },
+    "packageSizeBytes": { "$ref": "#/$defs/positiveSafeInteger" },
+    "packageSha256": { "$ref": "#/$defs/digest" },
+    "compatibility": { "$ref": "#/$defs/compatibility" },
+    "channel": { "enum": ["stable", "beta"] },
+    "rolloutRing": { "enum": ["canary", "general"] },
+    "rollbackFloor": { "$ref": "#/$defs/safeInteger" },
+    "issuedAt": { "$ref": "#/$defs/safeInteger" },
+    "expiresAt": { "$ref": "#/$defs/safeInteger" },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "positiveSafeInteger": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "packageIdentifier": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$"
+    },
+    "developerTeamIdentifier": { "type": "string", "pattern": "^[A-Z0-9]{10}$" },
+    "version": { "type": "string", "maxLength": 128, "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$" },
+    "compatibilityVersion": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$"
+    },
+    "trustRootId": { "type": "string", "maxLength": 96, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+    "compatibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minimumAgentVersion",
+        "maximumAgentVersion",
+        "minimumMacOSVersion",
+        "maximumMacOSVersion"
+      ],
+      "properties": {
+        "minimumAgentVersion": { "$ref": "#/$defs/compatibilityVersion" },
+        "maximumAgentVersion": { "$ref": "#/$defs/compatibilityVersion" },
+        "minimumMacOSVersion": { "$ref": "#/$defs/compatibilityVersion" },
+        "maximumMacOSVersion": { "$ref": "#/$defs/compatibilityVersion" }
+      }
+    }
+  }
+}

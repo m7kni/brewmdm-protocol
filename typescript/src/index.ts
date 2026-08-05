@@ -40,6 +40,7 @@ export { browserAuthLimitsV1 } from "./browser-auth-generated.js";
 export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
 export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
 export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
+export * from "./endpoint-update.js";
 export {
   buildDeviceLifecycleSignedBytesV1,
   computeDeviceLifecycleKeyFingerprintV1,

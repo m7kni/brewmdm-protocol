@@ -1,0 +1,43 @@
+import Foundation
+import XCTest
+@testable import BrewMDMProtocol
+
+final class EndpointUpdateProtocolTests: XCTestCase {
+  func testSharedSignedByteDigestAndSignatureVectors() throws {
+    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json")))
+    XCTAssertEqual(try EndpointUpdateProtocolV1.manifestSignedBytes(vector.manifest).map { String(format: "%02x", $0) }.joined(), vector.manifestSignedBytesHex)
+    XCTAssertEqual(try EndpointUpdateProtocolV1.manifestDigest(vector.manifest), vector.manifestDigest)
+    XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
+    XCTAssertEqual(try EndpointUpdateProtocolV1.rollbackDirectiveSignedBytes(vector.rollbackDirective).map { String(format: "%02x", $0) }.joined(), vector.rollbackDirectiveSignedBytesHex)
+    XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeManifest(JSONEncoder().encode(vector.manifest)), vector.manifest)
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONEncoder().encode(vector.rollbackDirective)), vector.rollbackDirective)
+  }
+
+  func testTransportDecodeRejectsDuplicateKeysAndUnknownFields() throws {
+    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json")))
+    let duplicate = Data("{\"schemaId\":\"urn:brewmdm:protocol:endpoint-update-manifest:v1\",\"schemaId\":\"urn:brewmdm:protocol:endpoint-update-manifest:v1\",\"protocolVersion\":1,\"manifestId\":\"\(vector.manifest.manifestId)\",\"packageIdentifier\":\"\(vector.manifest.packageIdentifier)\",\"developerTeamIdentifier\":\"\(vector.manifest.developerTeamIdentifier)\",\"releaseVersion\":\"\(vector.manifest.releaseVersion)\",\"packageSha256\":\"\(vector.manifest.packageSha256)\",\"compatibility\":{\"minimumAgentVersion\":\"\(vector.manifest.compatibility.minimumAgentVersion)\",\"maximumAgentVersion\":\"\(vector.manifest.compatibility.maximumAgentVersion)\",\"minimumMacOSVersion\":\"\(vector.manifest.compatibility.minimumMacOSVersion)\",\"maximumMacOSVersion\":\"\(vector.manifest.compatibility.maximumMacOSVersion)\"},\"rolloutRing\":\"\(vector.manifest.rolloutRing.rawValue)\",\"issuedAt\":\(vector.manifest.issuedAt),\"expiresAt\":\(vector.manifest.expiresAt),\"signature\":\"\(vector.manifest.signature)\"}".utf8)
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeManifest(duplicate))
+    var unknown = try JSONSerialization.jsonObject(with: JSONEncoder().encode(vector.rollbackDirective)) as! [String: Any]
+    unknown["unknown"] = true
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONSerialization.data(withJSONObject: unknown)))
+  }
+
+  private func root() -> URL {
+    var candidate = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+    while candidate.path != "/" {
+      if FileManager.default.fileExists(atPath: candidate.appendingPathComponent("vectors/valid/endpoint-update-v1.json").path) { return candidate }
+      candidate.deleteLastPathComponent()
+    }
+    preconditionFailure("repository root not found")
+  }
+}
+
+private struct Vector: Decodable {
+  let pinnedPublicKey: String
+  let manifest: EndpointUpdateManifestV1
+  let manifestSignedBytesHex: String
+  let manifestDigest: String
+  let rollbackDirective: RollbackDirectiveV1
+  let rollbackDirectiveSignedBytesHex: String
+}

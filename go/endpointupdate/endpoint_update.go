@@ -1,0 +1,248 @@
+package endpointupdate
+
+import (
+	"bytes"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"math/big"
+	"regexp"
+	"unicode/utf8"
+)
+
+const (
+	ManifestDomainV1 = "brewmdm.endpoint-update-manifest"
+	RollbackDomainV1 = "brewmdm.rollback-directive"
+	manifestSchemaV1 = "urn:brewmdm:protocol:endpoint-update-manifest:v1"
+	rollbackSchemaV1 = "urn:brewmdm:protocol:rollback-directive:v1"
+)
+
+var (
+	ErrInvalidProtocol = errors.New("invalid endpoint update protocol")
+	uuidPattern        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	packagePattern     = regexp.MustCompile(`^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$`)
+	teamPattern        = regexp.MustCompile(`^[A-Z0-9]{10}$`)
+	versionPattern     = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+_-]*$`)
+)
+
+func DecodeManifestV1(raw []byte) (ManifestV1, error) {
+	if uint64(len(raw)) > EndpointUpdateV1OuterIngressBytes || !utf8.Valid(raw) || hasDuplicateJSONKeys(raw) {
+		return ManifestV1{}, ErrInvalidProtocol
+	}
+	var value ManifestV1
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&value); err != nil || !validManifest(value, true) {
+		return ManifestV1{}, ErrInvalidProtocol
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err == nil {
+		return ManifestV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+func DecodeRollbackDirectiveV1(raw []byte) (RollbackDirectiveV1, error) {
+	if uint64(len(raw)) > EndpointUpdateV1OuterIngressBytes || !utf8.Valid(raw) || hasDuplicateJSONKeys(raw) {
+		return RollbackDirectiveV1{}, ErrInvalidProtocol
+	}
+	var value RollbackDirectiveV1
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&value); err != nil || !validRollback(value, true) {
+		return RollbackDirectiveV1{}, ErrInvalidProtocol
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err == nil {
+		return RollbackDirectiveV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+// hasDuplicateJSONKeys walks the encoded tree first: encoding/json otherwise keeps only
+// the last duplicate object member, which is not a stable signed transport interpretation.
+func hasDuplicateJSONKeys(raw []byte) bool {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	if err := walkJSONValue(decoder); err != nil {
+		return true
+	}
+	_, err := decoder.Token()
+	return err != io.EOF
+}
+
+func walkJSONValue(decoder *json.Decoder) error {
+	token, err := decoder.Token()
+	if err != nil {
+		return err
+	}
+	delimiter, ok := token.(json.Delim)
+	if !ok {
+		return nil
+	}
+	switch delimiter {
+	case '{':
+		keys := map[string]struct{}{}
+		for decoder.More() {
+			key, err := decoder.Token()
+			if err != nil {
+				return err
+			}
+			name, ok := key.(string)
+			if !ok {
+				return ErrInvalidProtocol
+			}
+			if _, exists := keys[name]; exists {
+				return ErrInvalidProtocol
+			}
+			keys[name] = struct{}{}
+			if err := walkJSONValue(decoder); err != nil {
+				return err
+			}
+		}
+		_, err := decoder.Token()
+		return err
+	case '[':
+		for decoder.More() {
+			if err := walkJSONValue(decoder); err != nil {
+				return err
+			}
+		}
+		_, err := decoder.Token()
+		return err
+	default:
+		return ErrInvalidProtocol
+	}
+}
+
+func BuildManifestSignedBytesV1(value ManifestV1) ([]byte, error) {
+	if !validManifest(value, false) {
+		return nil, ErrInvalidProtocol
+	}
+	return framed([][]byte{
+		[]byte(ManifestDomainV1), {byte(EndpointUpdateV1ProtocolVersion)}, mustUUID(value.ManifestID), []byte(value.ProjectTrustRootID), []byte(value.PackageIdentifier), []byte(value.DeveloperTeamIdentifier), []byte(value.ReleaseVersion), unsigned(value.PackageSizeBytes), mustDigest(value.PackageSHA256), []byte(value.Compatibility.MinimumAgentVersion), []byte(value.Compatibility.MaximumAgentVersion), []byte(value.Compatibility.MinimumMacOSVersion), []byte(value.Compatibility.MaximumMacOSVersion), []byte(value.Channel), []byte(value.RolloutRing), unsigned(value.RollbackFloor), unsigned(value.IssuedAt), unsigned(value.ExpiresAt),
+	})
+}
+
+func BuildRollbackDirectiveSignedBytesV1(value RollbackDirectiveV1) ([]byte, error) {
+	if !validRollback(value, false) {
+		return nil, ErrInvalidProtocol
+	}
+	return framed([][]byte{
+		[]byte(RollbackDomainV1), {byte(EndpointUpdateV1ProtocolVersion)}, mustUUID(value.DirectiveID), []byte(value.RollbackTrustRootID), mustDigest(value.FromManifestDigest), mustDigest(value.ToManifestDigest), unsigned(value.RollbackFloor), unsigned(value.IssuedAt), unsigned(value.ExpiresAt),
+	})
+}
+
+func ManifestDigestV1(value ManifestV1) (string, error) {
+	bytes, err := BuildManifestSignedBytesV1(value)
+	if err != nil {
+		return "", err
+	}
+	digest := sha256.Sum256(bytes)
+	return base64.RawURLEncoding.EncodeToString(digest[:]), nil
+}
+
+func VerifyManifestV1(value ManifestV1) (bool, error) {
+	if !validManifest(value, true) {
+		return false, ErrInvalidProtocol
+	}
+	if EndpointUpdateTrustRootsModeV1 != "production" {
+		return false, nil
+	}
+	bytes, err := BuildManifestSignedBytesV1(value)
+	if err != nil {
+		return false, err
+	}
+	return verify(ProjectReleaseTrustRootPublicKeyV1, value.Signature, bytes)
+}
+
+func VerifyRollbackDirectiveV1(value RollbackDirectiveV1) (bool, error) {
+	if !validRollback(value, true) {
+		return false, ErrInvalidProtocol
+	}
+	if EndpointUpdateTrustRootsModeV1 != "production" {
+		return false, nil
+	}
+	bytes, err := BuildRollbackDirectiveSignedBytesV1(value)
+	if err != nil {
+		return false, err
+	}
+	return verify(RollbackTrustRootPublicKeyV1, value.Signature, bytes)
+}
+
+func validManifest(value ManifestV1, signature bool) bool {
+	return value.SchemaID == manifestSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.ManifestID) && value.ProjectTrustRootID == ProjectReleaseTrustRootIDV1 && validText(value.PackageIdentifier, packagePattern, EndpointUpdateV1PackageIdentifierUTF8Bytes) && validText(value.DeveloperTeamIdentifier, teamPattern, EndpointUpdateV1DeveloperTeamIdentifierAsciiBytes) && validText(value.ReleaseVersion, versionPattern, EndpointUpdateV1ReleaseVersionUTF8Bytes) && value.PackageSizeBytes >= EndpointUpdateV1MinimumPackageSizeBytes && validDigest(value.PackageSHA256) && validText(value.Compatibility.MinimumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MinimumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && (value.Channel == ChannelV1Stable || value.Channel == ChannelV1Beta) && (value.RolloutRing == RolloutRingV1Canary || value.RolloutRing == RolloutRingV1General) && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
+}
+
+func validRollback(value RollbackDirectiveV1, signature bool) bool {
+	return value.SchemaID == rollbackSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.DirectiveID) && value.RollbackTrustRootID == RollbackTrustRootIDV1 && validDigest(value.FromManifestDigest) && validDigest(value.ToManifestDigest) && value.FromManifestDigest != value.ToManifestDigest && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
+}
+
+func validUUID(value string) bool {
+	return len(value) == int(EndpointUpdateV1UuidTextBytes) && uuidPattern.MatchString(value)
+}
+func validText(value string, pattern *regexp.Regexp, maximum uint64) bool {
+	return utf8.ValidString(value) && uint64(len([]byte(value))) <= maximum && pattern.MatchString(value)
+}
+func validTimes(issuedAt, expiresAt uint64) bool {
+	return issuedAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt > issuedAt
+}
+func validDigest(value string) bool { return validEncoded(value, int(EndpointUpdateV1DigestBytes)) }
+func validSignature(value string) bool {
+	return validEncoded(value, int(EndpointUpdateV1SignatureBytes))
+}
+func validEncoded(value string, bytes int) bool {
+	decoded, err := base64.RawURLEncoding.DecodeString(value)
+	return err == nil && len(decoded) == int(bytes) && base64.RawURLEncoding.EncodeToString(decoded) == value
+}
+func mustDigest(value string) []byte {
+	decoded, _ := base64.RawURLEncoding.DecodeString(value)
+	return decoded
+}
+func mustUUID(value string) []byte {
+	decoded, _ := hex.DecodeString(value[:8] + value[9:13] + value[14:18] + value[19:23] + value[24:])
+	return decoded
+}
+func unsigned(value uint64) []byte {
+	bytes := make([]byte, EndpointUpdateV1UnsignedIntegerFrameBytes)
+	binary.BigEndian.PutUint64(bytes, value)
+	return bytes
+}
+func framed(parts [][]byte) ([]byte, error) {
+	if len(parts) != int(EndpointUpdateV1EndpointUpdateManifestSignedFrames) && len(parts) != int(EndpointUpdateV1RollbackDirectiveSignedFrames) {
+		return nil, ErrInvalidProtocol
+	}
+	output := make([]byte, 0)
+	for _, part := range parts {
+		if len(part) > 65535 {
+			return nil, ErrInvalidProtocol
+		}
+		length := make([]byte, 2)
+		binary.BigEndian.PutUint16(length, uint16(len(part)))
+		output = append(output, length...)
+		output = append(output, part...)
+	}
+	return output, nil
+}
+func verify(publicKey, signature string, signed []byte) (bool, error) {
+	key, err := base64.RawURLEncoding.DecodeString(publicKey)
+	if err != nil || len(key) != int(EndpointUpdateV1PublicKeyBytes) || key[0] != 4 || base64.RawURLEncoding.EncodeToString(key) != publicKey {
+		return false, ErrInvalidProtocol
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(signature)
+	if err != nil || len(raw) != int(EndpointUpdateV1SignatureBytes) || base64.RawURLEncoding.EncodeToString(raw) != signature {
+		return false, ErrInvalidProtocol
+	}
+	curve := elliptic.P256()
+	x, y := elliptic.Unmarshal(curve, key)
+	if x == nil || y == nil {
+		return false, ErrInvalidProtocol
+	}
+	digest := sha256.Sum256(signed)
+	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], new(big.Int).SetBytes(raw[:32]), new(big.Int).SetBytes(raw[32:])), nil
+}

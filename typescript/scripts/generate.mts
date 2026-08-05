@@ -7,6 +7,7 @@ import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-g
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 import { renderEnrollmentCommitmentBindings } from "./generate-enrollment-commitment.mjs";
 import { renderHomebrewContainmentReportBindings } from "./generate-homebrew-containment-report.mjs";
+import { renderEndpointUpdateBindings } from "./generate-endpoint-update.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -42,6 +43,10 @@ const sourcePaths = {
   emailMagicLinkLimits: resolve(repositoryRoot, "schema/email-magic-link-limits.v1.json"),
   invitationLimits: resolve(repositoryRoot, "schema/invitation-limits.v1.json"),
   oidcLimits: resolve(repositoryRoot, "schema/oidc-limits.v1.json"),
+  endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
+  endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
+  rollbackDirective: resolve(repositoryRoot, "schema/rollback-directive.v1.schema.json"),
+  endpointUpdateTrustRoots: resolve(repositoryRoot, "schema/endpoint-update-trust-roots.v1.json"),
   deviceAdmissionLimits: resolve(repositoryRoot, "schema/device-admission-limits.v1.json"),
   deviceAuthenticationV2Limits: resolve(
     repositoryRoot,
@@ -69,6 +74,8 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/valid/homebrew-containment-report-v1.json",
   ),
+  endpointUpdateVector: resolve(repositoryRoot, "vectors/valid/endpoint-update-v1.json"),
+  endpointUpdateInvalid: resolve(repositoryRoot, "vectors/invalid/endpoint-update-v1.json"),
   deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(repositoryRoot, "vectors/valid/device-authentication-v2.json"),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
@@ -134,6 +141,11 @@ const wave4AuthOutputs = {
     go: resolve(repositoryRoot, "go/wave4auth/oidc_limits_v1_generated.go"),
   },
 } as const;
+const endpointUpdateOutputs = {
+  typescript: resolve(typescriptRoot, "src/endpoint-update-generated.ts"),
+  swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/EndpointUpdateV1.swift"),
+  go: resolve(repositoryRoot, "go/endpointupdate/generated.go"),
+} as const;
 const deviceAdmissionOutputs = {
   go: resolve(repositoryRoot, "go/deviceadmission/generated.go"),
 } as const;
@@ -189,6 +201,8 @@ const vectorOutputs = {
   dependencyPlanV2: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v2.json"),
   enrollmentCommitment: resolve(typescriptRoot, "vectors/device-enrollment-commitment-v1.json"),
   containmentReport: resolve(typescriptRoot, "vectors/homebrew-containment-report-v1.json"),
+  endpointUpdate: resolve(typescriptRoot, "vectors/endpoint-update-v1.json"),
+  endpointUpdateInvalid: resolve(typescriptRoot, "vectors/endpoint-update-invalid-v1.json"),
   deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(typescriptRoot, "vectors/device-authentication-v2.json"),
   invalid: resolve(typescriptRoot, "vectors/invalid-manifest.json"),
@@ -1694,6 +1708,12 @@ const generatedWave4Auth = {
     go: "OIDCV1",
   }),
 };
+const generatedEndpointUpdate = renderEndpointUpdateBindings(
+  readSource(sourcePaths.endpointUpdateLimits).json,
+  readSource(sourcePaths.endpointUpdateManifest).json,
+  readSource(sourcePaths.rollbackDirective).json,
+  readSource(sourcePaths.endpointUpdateTrustRoots).json,
+);
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
   readSource(sourcePaths.deviceAdmissionLimits).json,
 );
@@ -1713,6 +1733,8 @@ const vectorCopies = {
   [vectorOutputs.dependencyPlanV2]: readFileSync(sourcePaths.dependencyPlanVectorV2),
   [vectorOutputs.enrollmentCommitment]: readFileSync(sourcePaths.enrollmentCommitmentVector),
   [vectorOutputs.containmentReport]: readFileSync(sourcePaths.containmentReportVector),
+  [vectorOutputs.endpointUpdate]: readFileSync(sourcePaths.endpointUpdateVector),
+  [vectorOutputs.endpointUpdateInvalid]: readFileSync(sourcePaths.endpointUpdateInvalid),
   [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
   [vectorOutputs.deviceAuthenticationV2]: readFileSync(sourcePaths.deviceAuthenticationV2),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
@@ -1809,6 +1831,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
       }
     }
   }
+  for (const [language, path] of Object.entries(endpointUpdateOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedEndpointUpdate.go }).toString("utf8")
+        : generatedEndpointUpdate[language as keyof typeof generatedEndpointUpdate];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated endpoint update source is stale at ${path}; run pnpm generate`);
+    }
+  }
   for (const [, path] of Object.entries(deviceAdmissionOutputs)) {
     const expected = execFileSync("gofmt", [], { input: generatedDeviceAdmission.go }).toString(
       "utf8",
@@ -1888,6 +1919,11 @@ if (invokedAsScript && process.argv.includes("--check")) {
       writeFileSync(path, generated[language as keyof typeof generated]);
       if (language === "go") execFileSync("gofmt", ["-w", path]);
     }
+  }
+  for (const [language, path] of Object.entries(endpointUpdateOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, generatedEndpointUpdate[language as keyof typeof generatedEndpointUpdate]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [, path] of Object.entries(deviceAdmissionOutputs)) {
     mkdirSync(dirname(path), { recursive: true });

@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "mode": "test-only",
+  "official": {
+    "projectRelease": {
+      "id": "brewmdm-project-release-v1",
+      "publicKey": "BMKsGQf5q2SxSvhaa6Fvw6tLTxq_7oaL-8XzlZ0NnjmwPSX8w1nUK5oLmbfV8VMxRwN6CYCyGcWhHd24Whuk0Nk"
+    },
+    "rollback": {
+      "id": "brewmdm-project-rollback-v1",
+      "publicKey": "BB4g5S9He2PaUAVlnCZIs7aV1CVQIC9IK7Qs3UuCzvgOgOfnRom-grfENGprt1cv5ZsI0rhCmXYvnCWRh4OXCNM"
+    }
+  },
+  "forks": []
+}
