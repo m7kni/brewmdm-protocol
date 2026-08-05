@@ -22,6 +22,15 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			},
 		},
 		{
+			name:   "device enrollment runtime",
+			source: "device-enrollment-runtime-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":                         DeviceEnrollmentRuntimeV1FormatVersion,
+				"enrollmentReadinessDeadlineSeconds":     DeviceEnrollmentRuntimeV1EnrollmentReadinessDeadlineSeconds,
+				"enrollmentReadinessPollIntervalSeconds": DeviceEnrollmentRuntimeV1EnrollmentReadinessPollIntervalSeconds,
+			},
+		},
+		{
 			name:   "outbox runtime",
 			source: "outbox-runtime-limits.v1.json",
 			generated: map[string]any{

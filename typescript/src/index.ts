@@ -48,6 +48,7 @@ export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
 export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
 export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
 export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runtime-limits-v1-generated.js";
+export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
 export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
 export * from "./endpoint-update.js";
 export {

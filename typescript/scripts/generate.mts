@@ -53,6 +53,10 @@ const sourcePaths = {
     repositoryRoot,
     "schema/homebrew-containment-runtime-limits.v1.json",
   ),
+  deviceEnrollmentRuntimeLimits: resolve(
+    repositoryRoot,
+    "schema/device-enrollment-runtime-limits.v1.json",
+  ),
   outboxRuntimeLimits: resolve(repositoryRoot, "schema/outbox-runtime-limits.v1.json"),
   endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
   endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
@@ -179,6 +183,14 @@ const wave4AuthOutputs = {
       "swift/Sources/BrewMDMProtocol/Generated/HomebrewContainmentRuntimeLimitsV1.swift",
     ),
     go: resolve(repositoryRoot, "go/protocol/homebrew_containment_runtime_limits_v1_generated.go"),
+  },
+  deviceEnrollmentRuntime: {
+    typescript: resolve(typescriptRoot, "src/device-enrollment-runtime-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRuntimeLimitsV1.swift",
+    ),
+    go: resolve(repositoryRoot, "go/protocol/device_enrollment_runtime_limits_v1_generated.go"),
   },
   outboxRuntime: {
     typescript: resolve(typescriptRoot, "src/outbox-runtime-limits-v1-generated.ts"),
@@ -1831,6 +1843,15 @@ const generatedWave4Auth = {
       typescript: "homebrewContainmentRuntimeLimitsV1",
       swift: "HomebrewContainmentRuntimeLimitsV1",
       go: "HomebrewContainmentRuntimeV1",
+      goPackage: "protocol",
+    },
+  ),
+  deviceEnrollmentRuntime: renderWave4AuthLimitBindings(
+    readSource(sourcePaths.deviceEnrollmentRuntimeLimits).json,
+    {
+      typescript: "deviceEnrollmentRuntimeLimitsV1",
+      swift: "DeviceEnrollmentRuntimeLimitsV1",
+      go: "DeviceEnrollmentRuntimeV1",
       goPackage: "protocol",
     },
   ),

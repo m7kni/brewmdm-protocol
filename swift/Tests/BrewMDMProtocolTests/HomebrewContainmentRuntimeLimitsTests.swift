@@ -14,6 +14,14 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 ]
             ),
             (
+                "device-enrollment-runtime-limits.v1.json",
+                [
+                    "formatVersion": DeviceEnrollmentRuntimeLimitsV1.formatVersion,
+                    "enrollmentReadinessDeadlineSeconds": DeviceEnrollmentRuntimeLimitsV1.enrollmentReadinessDeadlineSeconds,
+                    "enrollmentReadinessPollIntervalSeconds": DeviceEnrollmentRuntimeLimitsV1.enrollmentReadinessPollIntervalSeconds,
+                ]
+            ),
+            (
                 "outbox-runtime-limits.v1.json",
                 [
                     "formatVersion": OutboxRuntimeLimitsV1.formatVersion,

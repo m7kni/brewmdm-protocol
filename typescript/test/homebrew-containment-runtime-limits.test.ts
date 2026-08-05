@@ -1,10 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { homebrewContainmentRuntimeLimitsV1, outboxRuntimeLimitsV1 } from "../src/index.js";
+import {
+  deviceEnrollmentRuntimeLimitsV1,
+  homebrewContainmentRuntimeLimitsV1,
+  outboxRuntimeLimitsV1,
+} from "../src/index.js";
 
 describe("Homebrew containment runtime generated limits", () => {
   for (const [sourceFilename, generated] of [
     ["homebrew-containment-runtime-limits.v1.json", homebrewContainmentRuntimeLimitsV1],
+    ["device-enrollment-runtime-limits.v1.json", deviceEnrollmentRuntimeLimitsV1],
     ["outbox-runtime-limits.v1.json", outboxRuntimeLimitsV1],
   ] as const) {
     it(`matches the authoritative ${sourceFilename}`, () => {

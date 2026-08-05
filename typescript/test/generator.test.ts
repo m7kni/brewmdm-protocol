@@ -178,6 +178,15 @@ describe("deterministic TypeScript generation", () => {
         },
       ],
       [
+        "device-enrollment-runtime-limits.v1.json",
+        {
+          typescript: "deviceEnrollmentRuntimeLimitsV1",
+          swift: "DeviceEnrollmentRuntimeLimitsV1",
+          go: "DeviceEnrollmentRuntimeV1",
+          goPackage: "protocol",
+        },
+      ],
+      [
         "outbox-runtime-limits.v1.json",
         {
           typescript: "outboxRuntimeLimitsV1",
