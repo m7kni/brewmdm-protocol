@@ -151,6 +151,31 @@ export function verifyRollbackDirectiveV1(directive: RollbackDirectiveV1): boole
   );
 }
 
+// verifyEndpointUpdateManifestTestVectorV1 verifies only the checked-in test vector
+// root. Production callers must use verifyEndpointUpdateManifestV1, which fails closed
+// until the generated roots explicitly enter production mode.
+export function verifyEndpointUpdateManifestTestVectorV1(
+  manifest: EndpointUpdateManifestV1,
+): boolean {
+  if (!validManifest(manifest)) fail("invalid-envelope");
+  if (endpointUpdateTrustRootsProductionEligible) return false;
+  return verifySigned(
+    buildEndpointUpdateManifestSignedBytesV1(manifest),
+    manifest.signature,
+    endpointUpdateTrustRootsV1.official.projectRelease.publicKey,
+  );
+}
+
+export function verifyRollbackDirectiveTestVectorV1(directive: RollbackDirectiveV1): boolean {
+  if (!validRollback(directive)) fail("invalid-envelope");
+  if (endpointUpdateTrustRootsProductionEligible) return false;
+  return verifySigned(
+    buildRollbackDirectiveSignedBytesV1(directive),
+    directive.signature,
+    endpointUpdateTrustRootsV1.official.rollback.publicKey,
+  );
+}
+
 function decode(
   bytes: Uint8Array,
   fields: readonly string[],

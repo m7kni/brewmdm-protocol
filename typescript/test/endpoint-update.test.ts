@@ -5,8 +5,11 @@ import {
   buildRollbackDirectiveSignedBytesV1,
   decodeEndpointUpdateManifestV1,
   decodeRollbackDirectiveV1,
+  endpointUpdateTrustRootsV1,
   endpointUpdateManifestDigestV1,
+  verifyEndpointUpdateManifestTestVectorV1,
   verifyEndpointUpdateManifestV1,
+  verifyRollbackDirectiveTestVectorV1,
   verifyRollbackDirectiveV1,
   type EndpointUpdateManifestV1,
   type RollbackDirectiveV1,
@@ -27,6 +30,24 @@ const invalid = JSON.parse(
 ) as { cases: { id: string; kind: "manifest" | "directive"; patch: Record<string, string> }[] };
 
 describe("endpoint update v1", () => {
+  it("keeps embedded test roots deeply immutable and verifies only test vectors", () => {
+    expect(Object.isFrozen(endpointUpdateTrustRootsV1)).toBe(true);
+    expect(Object.isFrozen(endpointUpdateTrustRootsV1.official)).toBe(true);
+    expect(Object.isFrozen(endpointUpdateTrustRootsV1.official.projectRelease)).toBe(true);
+    expect(() => {
+      (endpointUpdateTrustRootsV1.official.projectRelease as { publicKey: string }).publicKey =
+        "BXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
+    }).toThrow(TypeError);
+    expect(verifyEndpointUpdateManifestTestVectorV1(valid.manifest)).toBe(true);
+    expect(verifyRollbackDirectiveTestVectorV1(valid.rollbackDirective)).toBe(true);
+    expect(
+      verifyEndpointUpdateManifestTestVectorV1({
+        ...valid.manifest,
+        packageSha256: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      }),
+    ).toBe(false);
+  });
+
   it("matches the shared signed-byte and digest vectors", () => {
     expect(
       Buffer.from(buildEndpointUpdateManifestSignedBytesV1(valid.manifest)).toString("hex"),
@@ -56,6 +77,24 @@ describe("endpoint update v1", () => {
         expect(verifyRollbackDirectiveV1({ ...valid.rollbackDirective, ...candidate.patch })).toBe(
           false,
         );
+      }
+    }
+  });
+
+  it("does not bless any invalid vector through the test-only verification seam", () => {
+    for (const candidate of invalid.cases) {
+      if (candidate.id === "directive-target-equals-source") {
+        expect(() =>
+          verifyRollbackDirectiveTestVectorV1({ ...valid.rollbackDirective, ...candidate.patch }),
+        ).toThrow("invalid-envelope");
+      } else if (candidate.kind === "manifest") {
+        expect(
+          verifyEndpointUpdateManifestTestVectorV1({ ...valid.manifest, ...candidate.patch }),
+        ).toBe(false);
+      } else {
+        expect(
+          verifyRollbackDirectiveTestVectorV1({ ...valid.rollbackDirective, ...candidate.patch }),
+        ).toBe(false);
       }
     }
   });

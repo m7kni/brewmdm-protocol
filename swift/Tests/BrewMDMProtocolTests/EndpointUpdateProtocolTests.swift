@@ -8,8 +8,10 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertEqual(try EndpointUpdateProtocolV1.manifestSignedBytes(vector.manifest).map { String(format: "%02x", $0) }.joined(), vector.manifestSignedBytesHex)
     XCTAssertEqual(try EndpointUpdateProtocolV1.manifestDigest(vector.manifest), vector.manifestDigest)
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
+    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyManifestTestVector(vector.manifest))
     XCTAssertEqual(try EndpointUpdateProtocolV1.rollbackDirectiveSignedBytes(vector.rollbackDirective).map { String(format: "%02x", $0) }.joined(), vector.rollbackDirectiveSignedBytesHex)
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
+    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeManifest(JSONEncoder().encode(vector.manifest)), vector.manifest)
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONEncoder().encode(vector.rollbackDirective)), vector.rollbackDirective)
   }

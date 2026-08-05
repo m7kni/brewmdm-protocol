@@ -60,6 +60,18 @@ public enum EndpointUpdateProtocolV1 {
     return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.rollbackPublicKey)
   }
 
+  public static func verifyManifestTestVector(_ value: EndpointUpdateManifestV1) throws -> Bool {
+    guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+    guard EndpointUpdateTrustRootsV1.mode != "production" else { return false }
+    return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.projectReleasePublicKey)
+  }
+
+  public static func verifyRollbackDirectiveTestVector(_ value: RollbackDirectiveV1) throws -> Bool {
+    guard validRollback(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+    guard EndpointUpdateTrustRootsV1.mode != "production" else { return false }
+    return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.rollbackPublicKey)
+  }
+
   private static func validManifest(_ value: EndpointUpdateManifestV1, signature: Bool) -> Bool {
     value.schemaId == "urn:brewmdm:protocol:endpoint-update-manifest:v1"
       && value.protocolVersion == EndpointUpdateLimitsV1.protocolVersion

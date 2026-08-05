@@ -37,6 +37,9 @@ func TestSharedVectors(t *testing.T) {
 	if ok, err := VerifyManifestV1(vector.Manifest); err != nil || ok {
 		t.Fatalf("manifest verification=%t err=%v", ok, err)
 	}
+	if ok, err := VerifyManifestTestVectorV1(vector.Manifest); err != nil || !ok {
+		t.Fatalf("test-vector manifest verification=%t err=%v", ok, err)
+	}
 	rollbackBytes, err := BuildRollbackDirectiveSignedBytesV1(vector.RollbackDirective)
 	if err != nil {
 		t.Fatal(err)
@@ -46,6 +49,66 @@ func TestSharedVectors(t *testing.T) {
 	}
 	if ok, err := VerifyRollbackDirectiveV1(vector.RollbackDirective); err != nil || ok {
 		t.Fatalf("rollback verification=%t err=%v", ok, err)
+	}
+	if ok, err := VerifyRollbackDirectiveTestVectorV1(vector.RollbackDirective); err != nil || !ok {
+		t.Fatalf("test-vector rollback verification=%t err=%v", ok, err)
+	}
+}
+
+func TestInvalidVectorsCannotVerifyWithTestRoot(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          ManifestV1          `json:"manifest"`
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	invalidRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "invalid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var invalid struct {
+		Cases []struct {
+			ID    string            `json:"id"`
+			Kind  string            `json:"kind"`
+			Patch map[string]string `json:"patch"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(invalidRaw, &invalid); err != nil {
+		t.Fatal(err)
+	}
+	for _, testCase := range invalid.Cases {
+		switch testCase.ID {
+		case "manifest-package-digest", "manifest-signature":
+			manifest := vector.Manifest
+			if value, ok := testCase.Patch["packageSha256"]; ok {
+				manifest.PackageSHA256 = value
+			}
+			if value, ok := testCase.Patch["signature"]; ok {
+				manifest.Signature = value
+			}
+			ok, err := VerifyManifestTestVectorV1(manifest)
+			if err != nil || ok {
+				t.Fatalf("invalid manifest vector %q verification=%t err=%v", testCase.ID, ok, err)
+			}
+		case "directive-signature":
+			directive := vector.RollbackDirective
+			directive.Signature = testCase.Patch["signature"]
+			ok, err := VerifyRollbackDirectiveTestVectorV1(directive)
+			if err != nil || ok {
+				t.Fatalf("invalid directive vector verification=%t err=%v", ok, err)
+			}
+		case "directive-target-equals-source":
+			directive := vector.RollbackDirective
+			directive.ToManifestDigest = testCase.Patch["toManifestDigest"]
+			if _, err := VerifyRollbackDirectiveTestVectorV1(directive); err == nil {
+				t.Fatalf("invalid directive vector %q was accepted", testCase.ID)
+			}
+		}
 	}
 }
 

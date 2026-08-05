@@ -80,6 +80,7 @@ try {
         import deviceAuthentication from "@brewmdm/protocol/vectors/device-authentication-v1.json" with { type: "json" };
         import deviceLifecycle from "@brewmdm/protocol/vectors/device-lifecycle-v1.json" with { type: "json" };
         import effectivePolicy from "@brewmdm/protocol/vectors/effective-policy-v2.json" with { type: "json" };
+        import endpointUpdate from "@brewmdm/protocol/vectors/endpoint-update-v1.json" with { type: "json" };
         import {
           buildEffectivePolicySignedBytesV2,
           buildHomebrewDependencyPlanBytesV1,
@@ -98,6 +99,10 @@ try {
           verifyDeviceAuthenticationSignatureV1,
           verifyDeviceLifecycleSignatureV1,
           verifyEffectivePolicyBundleV2,
+          verifyEndpointUpdateManifestTestVectorV1,
+          verifyEndpointUpdateManifestV1,
+          verifyRollbackDirectiveTestVectorV1,
+          verifyRollbackDirectiveV1,
           verifyHomebrewInventorySnapshotV2,
           verifyPolicyTrustBootstrapSignatureV2,
           verifyPolicyTrustTransitionV2,
@@ -194,6 +199,18 @@ try {
           effectivePolicy.transition,
         )) {
           throw new Error("installed package cannot verify policy transition vector");
+        }
+        if (verifyEndpointUpdateManifestV1(endpointUpdate.manifest)) {
+          throw new Error("installed package unexpectedly permits test-only endpoint update staging");
+        }
+        if (!verifyEndpointUpdateManifestTestVectorV1(endpointUpdate.manifest)) {
+          throw new Error("installed package cannot verify endpoint update manifest vector");
+        }
+        if (verifyRollbackDirectiveV1(endpointUpdate.rollbackDirective)) {
+          throw new Error("installed package unexpectedly permits test-only rollback staging");
+        }
+        if (!verifyRollbackDirectiveTestVectorV1(endpointUpdate.rollbackDirective)) {
+          throw new Error("installed package cannot verify rollback directive vector");
         }
       `,
     ],

@@ -175,6 +175,37 @@ func VerifyRollbackDirectiveV1(value RollbackDirectiveV1) (bool, error) {
 	return verify(RollbackTrustRootPublicKeyV1, value.Signature, bytes)
 }
 
+// VerifyManifestTestVectorV1 verifies only the generated test-vector root. It is
+// intentionally unavailable once a production root artifact is generated, so it cannot
+// become a production staging path.
+func VerifyManifestTestVectorV1(value ManifestV1) (bool, error) {
+	if !validManifest(value, true) {
+		return false, ErrInvalidProtocol
+	}
+	if EndpointUpdateTrustRootsModeV1 == "production" {
+		return false, nil
+	}
+	bytes, err := BuildManifestSignedBytesV1(value)
+	if err != nil {
+		return false, err
+	}
+	return verify(ProjectReleaseTrustRootPublicKeyV1, value.Signature, bytes)
+}
+
+func VerifyRollbackDirectiveTestVectorV1(value RollbackDirectiveV1) (bool, error) {
+	if !validRollback(value, true) {
+		return false, ErrInvalidProtocol
+	}
+	if EndpointUpdateTrustRootsModeV1 == "production" {
+		return false, nil
+	}
+	bytes, err := BuildRollbackDirectiveSignedBytesV1(value)
+	if err != nil {
+		return false, err
+	}
+	return verify(RollbackTrustRootPublicKeyV1, value.Signature, bytes)
+}
+
 func validManifest(value ManifestV1, signature bool) bool {
 	return value.SchemaID == manifestSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.ManifestID) && value.ProjectTrustRootID == ProjectReleaseTrustRootIDV1 && validText(value.PackageIdentifier, packagePattern, EndpointUpdateV1PackageIdentifierUTF8Bytes) && validText(value.DeveloperTeamIdentifier, teamPattern, EndpointUpdateV1DeveloperTeamIdentifierAsciiBytes) && validText(value.ReleaseVersion, versionPattern, EndpointUpdateV1ReleaseVersionUTF8Bytes) && value.PackageSizeBytes >= EndpointUpdateV1MinimumPackageSizeBytes && validDigest(value.PackageSHA256) && validText(value.Compatibility.MinimumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MinimumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && (value.Channel == ChannelV1Stable || value.Channel == ChannelV1Beta) && (value.RolloutRing == RolloutRingV1Canary || value.RolloutRing == RolloutRingV1General) && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
 }
