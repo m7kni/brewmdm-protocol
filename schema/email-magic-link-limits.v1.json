@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "canonicalEmailAddressUtf8Bytes": 254,
+  "canonicalEmailLocalPartUtf8Bytes": 64,
+  "canonicalEmailDomainUtf8Bytes": 253,
+  "canonicalEmailDomainLabelUtf8Bytes": 63,
+  "bearerTokenBytes": 32,
+  "bearerTokenLifetimeSeconds": 600,
+  "correlationLifetimeSeconds": 300,
+  "requestGlobalBurst": 30,
+  "requestGlobalRefillSeconds": 2,
+  "requestIdentityBurst": 3,
+  "requestIdentityRefillSeconds": 1200,
+  "requestIdentityCooldownSeconds": 60,
+  "confirmationBurst": 60,
+  "confirmationRefillSeconds": 1,
+  "deliveryLeaseSeconds": 30,
+  "deliveryMaximumAttempts": 6,
+  "deliveryRetryDelaysSeconds": [5, 10, 20, 40, 80],
+  "terminalPayloadPurgeSeconds": 86400
+}

@@ -10,6 +10,7 @@ const {
   renderDeviceAdmissionLimitBindings,
   renderDeviceAuthenticationV2Bindings,
   renderDeviceLifecycleV1Bindings,
+  renderWave4AuthLimitBindings,
 } = await import(new URL("../scripts/generate.mts", import.meta.url).href);
 
 describe("deterministic TypeScript generation", () => {
@@ -63,6 +64,39 @@ describe("deterministic TypeScript generation", () => {
       const changed = structuredClone(limits);
       changed[name] = value + 1;
       expect(renderDeviceAdmissionLimitBindings(changed).go).not.toBe(baseline.go);
+    }
+  });
+
+  it("changes all Wave 4 auth bindings for every source limit", () => {
+    for (const [file, names] of [
+      [
+        "email-magic-link-limits.v1.json",
+        {
+          typescript: "emailMagicLinkLimitsV1",
+          swift: "EmailMagicLinkLimitsV1",
+          go: "EmailMagicLinkV1",
+        },
+      ],
+      [
+        "invitation-limits.v1.json",
+        { typescript: "invitationLimitsV1", swift: "InvitationLimitsV1", go: "InvitationV1" },
+      ],
+      ["oidc-limits.v1.json", { typescript: "oidcLimitsV1", swift: "OIDCLimitsV1", go: "OIDCV1" }],
+    ] as const) {
+      const limits = JSON.parse(
+        readFileSync(new URL(`../../schema/${file}`, import.meta.url), "utf8"),
+      ) as Record<string, number | number[]>;
+      const baseline = renderWave4AuthLimitBindings(limits, names);
+      for (const [name, value] of Object.entries(limits)) {
+        const changed = structuredClone(limits);
+        if (Array.isArray(value))
+          changed[name] = value.map((entry, index) => entry + (index === 0 ? 1 : 0));
+        else changed[name] = value + 1;
+        const rendered = renderWave4AuthLimitBindings(changed, names);
+        expect(rendered.typescript).not.toBe(baseline.typescript);
+        expect(rendered.swift).not.toBe(baseline.swift);
+        expect(rendered.go).not.toBe(baseline.go);
+      }
     }
   });
 

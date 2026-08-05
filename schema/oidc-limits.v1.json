@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "stateBytes": 32,
+  "nonceBytes": 32,
+  "pkceS256VerifierMinimumAsciiBytes": 43,
+  "pkceS256VerifierMaximumAsciiBytes": 128,
+  "authorizationAttemptLifetimeSeconds": 600
+}

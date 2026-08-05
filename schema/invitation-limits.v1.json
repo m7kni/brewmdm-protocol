@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "tokenBytes": 32,
+  "lifetimeSeconds": 86400,
+  "idempotencyKeyMinimumAsciiBytes": 16,
+  "idempotencyKeyMaximumAsciiBytes": 128
+}
