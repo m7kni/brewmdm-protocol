@@ -6,6 +6,7 @@ import {
   decodeEndpointUpdateManifestV1,
   decodeRollbackDirectiveV1,
   endpointUpdateTrustRootsV1,
+  endpointUpdateLimitsV1,
   endpointUpdateManifestDigestV1,
   verifyEndpointUpdateManifestTestVectorV1,
   verifyEndpointUpdateManifestV1,
@@ -28,6 +29,15 @@ const valid = JSON.parse(
 const invalid = JSON.parse(
   readFileSync(new URL("../../vectors/invalid/endpoint-update-v1.json", import.meta.url), "utf8"),
 ) as { cases: { id: string; kind: "manifest" | "directive"; patch: Record<string, string> }[] };
+const packageSizeBoundaries = JSON.parse(
+  readFileSync(
+    new URL("../../vectors/endpoint-update-package-size-boundaries.v1.json", import.meta.url),
+    "utf8",
+  ),
+) as {
+  schemaId: string;
+  cases: { id: string; selector: "minimum" | "maximum" | "above-maximum"; accepted: boolean }[];
+};
 
 describe("endpoint update v1", () => {
   it("keeps embedded test roots deeply immutable and verifies only test vectors", () => {
@@ -96,6 +106,24 @@ describe("endpoint update v1", () => {
           verifyRollbackDirectiveTestVectorV1({ ...valid.rollbackDirective, ...candidate.patch }),
         ).toBe(false);
       }
+    }
+  });
+
+  it("enforces shared package-size boundary vectors before signing", () => {
+    expect(packageSizeBoundaries.schemaId).toBe(
+      "urn:brewmdm:protocol:endpoint-update-package-size-boundaries:v1",
+    );
+    for (const boundary of packageSizeBoundaries.cases) {
+      const packageSizeBytes =
+        boundary.selector === "minimum"
+          ? endpointUpdateLimitsV1.minimumPackageSizeBytes
+          : boundary.selector === "maximum"
+            ? endpointUpdateLimitsV1.maximumPackageSizeBytes
+            : endpointUpdateLimitsV1.maximumPackageSizeBytes + 1;
+      const build = () =>
+        buildEndpointUpdateManifestSignedBytesV1({ ...valid.manifest, packageSizeBytes });
+      if (boundary.accepted) expect(build).not.toThrow();
+      else expect(build).toThrow("invalid-envelope");
     }
   });
 

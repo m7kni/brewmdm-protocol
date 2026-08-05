@@ -7,4 +7,17 @@ public enum InvitationLimitsV1 {
   public static let lifetimeSeconds = 86_400
   public static let idempotencyKeyMinimumAsciiBytes = 16
   public static let idempotencyKeyMaximumAsciiBytes = 128
+  public static let outerIngressBytes = 65_536
+  public static let admissionGlobalBurst = 30
+  public static let admissionGlobalRefillSeconds = 2
+  public static let admissionGlobalCooldownSeconds = 60
+  public static let admissionPreResolutionBurst = 3
+  public static let admissionPreResolutionRefillSeconds = 1_200
+  public static let admissionPreResolutionCooldownSeconds = 60
+  public static let admissionPostResolutionBurst = 3
+  public static let admissionPostResolutionRefillSeconds = 1_200
+  public static let admissionPostResolutionCooldownSeconds = 60
+  public static let admissionSpendPersistenceSeconds = 86_400
+  public static let admissionPruneCadenceSeconds = 300
+  public static let admissionPruneBatchSize = 1_000
 }

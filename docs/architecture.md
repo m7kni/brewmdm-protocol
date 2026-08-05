@@ -38,3 +38,10 @@ Wave 4 publishes the email magic-link, invitation, and OIDC limit documents
 through generated Go, Swift, and TypeScript bindings. Invitation idempotency
 uses the existing Owner-mutation header contract: one visible ASCII key, with
 the source-owned minimum and maximum bounds in `invitation-limits.v1.json`.
+
+Endpoint-update package allocation is bounded from the dedicated limits source.
+The ceiling is deliberately far above the current BrewMDM macOS-agent executable
+payload, while remaining small enough to prevent a signed manifest from becoming
+a generic installer-sized disk or download commitment. It is an envelope for a
+realistic signed agent package and near-term growth, not a trust decision about
+arbitrary macOS installers.

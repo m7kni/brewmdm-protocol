@@ -81,6 +81,7 @@ public enum EndpointUpdateProtocolV1 {
       && valid(value.developerTeamIdentifier, pattern: "^[A-Z0-9]{10}$", maximum: EndpointUpdateLimitsV1.developerTeamIdentifierAsciiBytes)
       && validVersion(value.releaseVersion, maximum: EndpointUpdateLimitsV1.releaseVersionUtf8Bytes)
       && value.packageSizeBytes >= EndpointUpdateLimitsV1.minimumPackageSizeBytes
+      && value.packageSizeBytes <= EndpointUpdateLimitsV1.maximumPackageSizeBytes
       && validDigest(value.packageSha256)
       && validVersion(value.compatibility.minimumAgentVersion, maximum: EndpointUpdateLimitsV1.compatibilityVersionUtf8Bytes)
       && validVersion(value.compatibility.maximumAgentVersion, maximum: EndpointUpdateLimitsV1.compatibilityVersionUtf8Bytes)

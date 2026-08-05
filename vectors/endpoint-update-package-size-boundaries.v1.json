@@ -1,0 +1,8 @@
+{
+  "schemaId": "urn:brewmdm:protocol:endpoint-update-package-size-boundaries:v1",
+  "cases": [
+    { "id": "minimum", "selector": "minimum", "accepted": true },
+    { "id": "maximum", "selector": "maximum", "accepted": true },
+    { "id": "above-maximum", "selector": "above-maximum", "accepted": false }
+  ]
+}

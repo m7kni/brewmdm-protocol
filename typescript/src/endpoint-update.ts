@@ -341,6 +341,7 @@ function validManifest(value: unknown, requireSignature = true): value is Endpoi
     string(m.releaseVersion, version, endpointUpdateLimitsV1.releaseVersionUtf8Bytes) &&
     integer(m.packageSizeBytes) &&
     Number(m.packageSizeBytes) >= endpointUpdateLimitsV1.minimumPackageSizeBytes &&
+    Number(m.packageSizeBytes) <= endpointUpdateLimitsV1.maximumPackageSizeBytes &&
     base64(m.packageSha256, endpointUpdateLimitsV1.digestBytes) &&
     c !== null &&
     typeof c === "object" &&

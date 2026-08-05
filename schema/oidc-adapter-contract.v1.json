@@ -1,0 +1,18 @@
+{
+  "contract": "urn:brewmdm:protocol:oidc-adapter-contract:v1",
+  "discoveryProvenance": "issuer-derived-rfc8414",
+  "discoveryRedirectPolicy": "reject",
+  "endpointRedirectPolicy": "reject",
+  "transport": "https-only",
+  "discoveryIssuerMatch": "exact-normalized-issuer",
+  "secretReference": "immutable-versioned-server-custody",
+  "secretReferenceSyntax": "secret://oidc/{unreserved-id}",
+  "secretVersionLocatorSyntax": "version/{canonical-positive-decimal}",
+  "secretVersionAliases": "rejected",
+  "authorizationAttemptKey": "opaque-server-custody",
+  "authorizationAttemptKeySyntax": "attempt-key://oidc/{unreserved-id}/version/{canonical-positive-decimal}",
+  "authorizationAttemptKeyExposure": "never-persist-or-browser-present",
+  "sessionAdapter": "general-session-v1",
+  "mutableAliases": "rejected",
+  "plaintextSecretReferences": "rejected"
+}

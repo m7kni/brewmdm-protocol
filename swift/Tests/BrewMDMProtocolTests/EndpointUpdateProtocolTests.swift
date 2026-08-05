@@ -25,6 +25,23 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONSerialization.data(withJSONObject: unknown)))
   }
 
+  func testManifestEnforcesSharedPackageSizeBoundaryVectors() throws {
+    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json")))
+    let boundaries = try JSONDecoder().decode(PackageSizeBoundaries.self, from: Data(contentsOf: root().appendingPathComponent("vectors/endpoint-update-package-size-boundaries.v1.json")))
+    XCTAssertEqual(boundaries.schemaId, "urn:brewmdm:protocol:endpoint-update-package-size-boundaries:v1")
+    for boundary in boundaries.cases {
+      var manifest = vector.manifest
+      switch boundary.selector {
+      case "minimum": manifest.packageSizeBytes = UInt64(EndpointUpdateLimitsV1.minimumPackageSizeBytes)
+      case "maximum": manifest.packageSizeBytes = UInt64(EndpointUpdateLimitsV1.maximumPackageSizeBytes)
+      case "above-maximum": manifest.packageSizeBytes = UInt64(EndpointUpdateLimitsV1.maximumPackageSizeBytes) + 1
+      default: XCTFail("unexpected package size selector \(boundary.selector)"); continue
+      }
+      if boundary.accepted { XCTAssertNoThrow(try EndpointUpdateProtocolV1.manifestSignedBytes(manifest), boundary.id) }
+      else { XCTAssertThrowsError(try EndpointUpdateProtocolV1.manifestSignedBytes(manifest), boundary.id) }
+    }
+  }
+
   private func root() -> URL {
     var candidate = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     while candidate.path != "/" {
@@ -42,4 +59,15 @@ private struct Vector: Decodable {
   let manifestDigest: String
   let rollbackDirective: RollbackDirectiveV1
   let rollbackDirectiveSignedBytesHex: String
+}
+
+private struct PackageSizeBoundaries: Decodable {
+  let schemaId: String
+  let cases: [Case]
+
+  struct Case: Decodable {
+    let id: String
+    let selector: String
+    let accepted: Bool
+  }
 }

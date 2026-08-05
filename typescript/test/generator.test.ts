@@ -120,10 +120,27 @@ describe("deterministic TypeScript generation", () => {
         },
       ],
       [
+        "email-magic-link-v2-limits.v1.json",
+        {
+          typescript: "emailMagicLinkV2LimitsV1",
+          swift: "EmailMagicLinkV2LimitsV1",
+          go: "EmailMagicLinkV2V1",
+        },
+      ],
+      [
         "invitation-limits.v1.json",
         { typescript: "invitationLimitsV1", swift: "InvitationLimitsV1", go: "InvitationV1" },
       ],
       ["oidc-limits.v1.json", { typescript: "oidcLimitsV1", swift: "OIDCLimitsV1", go: "OIDCV1" }],
+      [
+        "retention-maintenance-limits.v1.json",
+        {
+          typescript: "retentionMaintenanceLimitsV1",
+          swift: "RetentionMaintenanceLimitsV1",
+          go: "RetentionMaintenanceV1",
+          goPackage: "maintenance",
+        },
+      ],
     ] as const) {
       const limits = JSON.parse(
         readFileSync(new URL(`../../schema/${file}`, import.meta.url), "utf8"),
@@ -539,6 +556,10 @@ describe("deterministic TypeScript generation", () => {
         "vectors/homebrew-containment-report-v1.json",
       ],
       ["vectors/valid/device-authentication-v1.json", "vectors/device-authentication-v1.json"],
+      [
+        "vectors/endpoint-update-package-size-boundaries.v1.json",
+        "vectors/endpoint-update-package-size-boundaries.v1.json",
+      ],
       ["vectors/valid/device-authentication-v2.json", "vectors/device-authentication-v2.json"],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
       [
@@ -585,6 +606,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-containment-report-v1.json",
       "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json",
+      "./vectors/endpoint-update-package-size-boundaries.v1.json",
       "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json",
       "./vectors/invalid-manifest.json",

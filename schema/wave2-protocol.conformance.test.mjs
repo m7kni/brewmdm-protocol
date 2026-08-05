@@ -86,6 +86,14 @@ test("endpoint update schemas derive numeric constraints from their dedicated li
     endpointUpdateLimits.compatibilityVersionUtf8Bytes,
   );
   assert.equal(
+    endpointUpdateManifest.$defs.positiveSafeInteger.minimum,
+    endpointUpdateLimits.minimumPackageSizeBytes,
+  );
+  assert.equal(
+    endpointUpdateManifest.$defs.positiveSafeInteger.maximum,
+    endpointUpdateLimits.maximumPackageSizeBytes,
+  );
+  assert.equal(
     endpointUpdateManifest.$defs.digest.pattern,
     canonicalBase64URLPattern(endpointUpdateLimits.digestBytes),
   );
@@ -114,5 +122,12 @@ test("endpoint update vectors conform to both closed schemas", () => {
     JSON.stringify(directive.errors),
   );
   assert.equal(manifest({ ...endpointUpdateVector.manifest, unknown: true }), false);
+  assert.equal(
+    manifest({
+      ...endpointUpdateVector.manifest,
+      packageSizeBytes: endpointUpdateLimits.maximumPackageSizeBytes + 1,
+    }),
+    false,
+  );
   assert.equal(directive({ ...endpointUpdateVector.rollbackDirective, unknown: true }), false);
 });

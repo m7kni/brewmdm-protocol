@@ -20,6 +20,7 @@
   "channelUtf8Bytes": 16,
   "trustRootIdAsciiBytes": 96,
   "minimumPackageSizeBytes": 1,
+  "maximumPackageSizeBytes": 536870912,
   "endpointUpdateManifestSignedFrames": 18,
   "rollbackDirectiveSignedFrames": 9
 }

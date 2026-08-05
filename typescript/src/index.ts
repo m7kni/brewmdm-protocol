@@ -38,8 +38,10 @@ export * from "./device-enrollment-commitment.js";
 export * from "./homebrew-containment-report.js";
 export { browserAuthLimitsV1 } from "./browser-auth-generated.js";
 export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
+export { emailMagicLinkV2LimitsV1 } from "./email-magic-link-v2-limits-v1-generated.js";
 export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
 export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
+export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
 export * from "./endpoint-update.js";
 export {
   buildDeviceLifecycleSignedBytesV1,

@@ -3,5 +3,18 @@
   "tokenBytes": 32,
   "lifetimeSeconds": 86400,
   "idempotencyKeyMinimumAsciiBytes": 16,
-  "idempotencyKeyMaximumAsciiBytes": 128
+  "idempotencyKeyMaximumAsciiBytes": 128,
+  "outerIngressBytes": 65536,
+  "admissionGlobalBurst": 30,
+  "admissionGlobalRefillSeconds": 2,
+  "admissionGlobalCooldownSeconds": 60,
+  "admissionPreResolutionBurst": 3,
+  "admissionPreResolutionRefillSeconds": 1200,
+  "admissionPreResolutionCooldownSeconds": 60,
+  "admissionPostResolutionBurst": 3,
+  "admissionPostResolutionRefillSeconds": 1200,
+  "admissionPostResolutionCooldownSeconds": 60,
+  "admissionSpendPersistenceSeconds": 86400,
+  "admissionPruneCadenceSeconds": 300,
+  "admissionPruneBatchSize": 1000
 }

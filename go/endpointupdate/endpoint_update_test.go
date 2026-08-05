@@ -112,6 +112,57 @@ func TestInvalidVectorsCannotVerifyWithTestRoot(t *testing.T) {
 	}
 }
 
+func TestManifestEnforcesSharedPackageSizeBoundaryVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest ManifestV1 `json:"manifest"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	boundariesRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "endpoint-update-package-size-boundaries.v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var boundaries struct {
+		SchemaID string `json:"schemaId"`
+		Cases    []struct {
+			ID       string `json:"id"`
+			Selector string `json:"selector"`
+			Accepted bool   `json:"accepted"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(boundariesRaw, &boundaries); err != nil {
+		t.Fatal(err)
+	}
+	if boundaries.SchemaID != "urn:brewmdm:protocol:endpoint-update-package-size-boundaries:v1" {
+		t.Fatal("unexpected package size boundary vector schema")
+	}
+	for _, boundary := range boundaries.Cases {
+		manifest := vector.Manifest
+		switch boundary.Selector {
+		case "minimum":
+			manifest.PackageSizeBytes = EndpointUpdateV1MinimumPackageSizeBytes
+		case "maximum":
+			manifest.PackageSizeBytes = EndpointUpdateV1MaximumPackageSizeBytes
+		case "above-maximum":
+			manifest.PackageSizeBytes = EndpointUpdateV1MaximumPackageSizeBytes + 1
+		default:
+			t.Fatalf("unknown selector %q", boundary.Selector)
+		}
+		_, err := BuildManifestSignedBytesV1(manifest)
+		if boundary.Accepted && err != nil {
+			t.Fatalf("accepted package size %q: %v", boundary.ID, err)
+		}
+		if !boundary.Accepted && err == nil {
+			t.Fatalf("rejected package size %q was accepted", boundary.ID)
+		}
+	}
+}
+
 func TestDecodersRejectDuplicateKeysAndUnknownFields(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
 	if err != nil {

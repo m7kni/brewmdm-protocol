@@ -4,5 +4,16 @@
   "nonceBytes": 32,
   "pkceS256VerifierMinimumAsciiBytes": 43,
   "pkceS256VerifierMaximumAsciiBytes": 128,
-  "authorizationAttemptLifetimeSeconds": 600
+  "authorizationAttemptLifetimeSeconds": 600,
+  "authorizationCallbackIngressBytes": 65536,
+  "issuerUtf8Bytes": 2048,
+  "clientIdentifierUtf8Bytes": 1024,
+  "immutableSecretReferenceUtf8Bytes": 256,
+  "immutableSecretVersionLocatorUtf8Bytes": 64,
+  "authorizationAttemptKeyBytes": 32,
+  "authorizationAttemptKeyReferenceUtf8Bytes": 256,
+  "discoveryResponseIngressBytes": 65536,
+  "tokenResponseIngressBytes": 131072,
+  "jwksResponseIngressBytes": 1048576,
+  "jwksMaximumKeys": 100
 }
