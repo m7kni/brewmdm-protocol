@@ -48,6 +48,11 @@ const sourcePaths = {
     repositoryRoot,
     "schema/retention-maintenance-limits.v1.json",
   ),
+  homebrewContainmentRuntimeLimits: resolve(
+    repositoryRoot,
+    "schema/homebrew-containment-runtime-limits.v1.json",
+  ),
+  outboxRuntimeLimits: resolve(repositoryRoot, "schema/outbox-runtime-limits.v1.json"),
   endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
   endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
   rollbackDirective: resolve(repositoryRoot, "schema/rollback-directive.v1.schema.json"),
@@ -164,6 +169,22 @@ const wave4AuthOutputs = {
       "swift/Sources/BrewMDMProtocol/Generated/RetentionMaintenanceLimitsV1.swift",
     ),
     go: resolve(repositoryRoot, "go/maintenance/retention_maintenance_limits_v1_generated.go"),
+  },
+  homebrewContainmentRuntime: {
+    typescript: resolve(typescriptRoot, "src/homebrew-containment-runtime-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/HomebrewContainmentRuntimeLimitsV1.swift",
+    ),
+    go: resolve(repositoryRoot, "go/protocol/homebrew_containment_runtime_limits_v1_generated.go"),
+  },
+  outboxRuntime: {
+    typescript: resolve(typescriptRoot, "src/outbox-runtime-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/OutboxRuntimeLimitsV1.swift",
+    ),
+    go: resolve(repositoryRoot, "go/protocol/outbox_runtime_limits_v1_generated.go"),
   },
 } as const;
 const endpointUpdateOutputs = {
@@ -1758,6 +1779,21 @@ const generatedWave4Auth = {
       goPackage: "maintenance",
     },
   ),
+  homebrewContainmentRuntime: renderWave4AuthLimitBindings(
+    readSource(sourcePaths.homebrewContainmentRuntimeLimits).json,
+    {
+      typescript: "homebrewContainmentRuntimeLimitsV1",
+      swift: "HomebrewContainmentRuntimeLimitsV1",
+      go: "HomebrewContainmentRuntimeV1",
+      goPackage: "protocol",
+    },
+  ),
+  outboxRuntime: renderWave4AuthLimitBindings(readSource(sourcePaths.outboxRuntimeLimits).json, {
+    typescript: "outboxRuntimeLimitsV1",
+    swift: "OutboxRuntimeLimitsV1",
+    go: "OutboxRuntimeV1",
+    goPackage: "protocol",
+  }),
 };
 const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateLimits).json,

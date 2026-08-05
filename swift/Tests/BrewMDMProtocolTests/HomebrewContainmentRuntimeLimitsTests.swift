@@ -1,0 +1,52 @@
+import Foundation
+import XCTest
+
+@testable import BrewMDMProtocol
+
+final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
+    func testGeneratedBindingsMatchAuthoritativeSources() throws {
+        let tests: [(filename: String, generated: [String: Any])] = [
+            (
+                "homebrew-containment-runtime-limits.v1.json",
+                [
+                    "formatVersion": HomebrewContainmentRuntimeLimitsV1.formatVersion,
+                    "scheduledReconciliationCadenceSeconds": HomebrewContainmentRuntimeLimitsV1.scheduledReconciliationCadenceSeconds,
+                ]
+            ),
+            (
+                "outbox-runtime-limits.v1.json",
+                [
+                    "formatVersion": OutboxRuntimeLimitsV1.formatVersion,
+                    "leaseSeconds": OutboxRuntimeLimitsV1.leaseSeconds,
+                    "pollIntervalSeconds": OutboxRuntimeLimitsV1.pollIntervalSeconds,
+                ]
+            ),
+        ]
+
+        for test in tests {
+            let sourceURL = repositoryRootURL()
+                .appendingPathComponent("schema")
+                .appendingPathComponent(test.filename)
+            let source = try JSONSerialization.jsonObject(with: Data(contentsOf: sourceURL))
+            let sourceData = try JSONSerialization.data(withJSONObject: source, options: [.sortedKeys])
+            let generatedData = try JSONSerialization.data(
+                withJSONObject: test.generated,
+                options: [.sortedKeys]
+            )
+            XCTAssertEqual(generatedData, sourceData, test.filename)
+        }
+    }
+
+    private func repositoryRootURL() -> URL {
+        var candidate = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        while candidate.path != "/" {
+            if FileManager.default.fileExists(
+                atPath: candidate.appendingPathComponent("schema/homebrew-containment-runtime-limits.v1.json").path
+            ) {
+                return candidate
+            }
+            candidate.deleteLastPathComponent()
+        }
+        preconditionFailure("repository root not found from \(#filePath)")
+    }
+}

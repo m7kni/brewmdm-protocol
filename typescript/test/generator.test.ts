@@ -141,6 +141,24 @@ describe("deterministic TypeScript generation", () => {
           goPackage: "maintenance",
         },
       ],
+      [
+        "homebrew-containment-runtime-limits.v1.json",
+        {
+          typescript: "homebrewContainmentRuntimeLimitsV1",
+          swift: "HomebrewContainmentRuntimeLimitsV1",
+          go: "HomebrewContainmentRuntimeV1",
+          goPackage: "protocol",
+        },
+      ],
+      [
+        "outbox-runtime-limits.v1.json",
+        {
+          typescript: "outboxRuntimeLimitsV1",
+          swift: "OutboxRuntimeLimitsV1",
+          go: "OutboxRuntimeV1",
+          goPackage: "protocol",
+        },
+      ],
     ] as const) {
       const limits = JSON.parse(
         readFileSync(new URL(`../../schema/${file}`, import.meta.url), "utf8"),

@@ -24,6 +24,14 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
   assert.ok(expectedPackageEntries.includes("package/dist/effective-policy-generated.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/dist/effective-policy-generated.js"));
   assert.ok(expectedPackageEntries.includes("package/dist/homebrew-inventory-v2.d.ts"));
+  assert.ok(
+    expectedPackageEntries.includes(
+      "package/dist/homebrew-containment-runtime-limits-v1-generated.d.ts",
+    ),
+  );
+  assert.ok(
+    expectedPackageEntries.includes("package/dist/outbox-runtime-limits-v1-generated.d.ts"),
+  );
   assert.ok(expectedPackageEntries.includes("package/dist/homebrew-dependency-plan.d.ts"));
   assert.deepEqual(validatePackageEntries([...expectedPackageEntries, "package/.env"]), [
     "package artifact contains unexpected entries: package/.env",

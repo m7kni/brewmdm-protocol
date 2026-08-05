@@ -1,0 +1,58 @@
+package protocol
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
+	tests := []struct {
+		name      string
+		source    string
+		generated map[string]any
+	}{
+		{
+			name:   "homebrew containment runtime",
+			source: "homebrew-containment-runtime-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":                         HomebrewContainmentRuntimeV1FormatVersion,
+				"scheduledReconciliationCadenceSeconds": HomebrewContainmentRuntimeV1ScheduledReconciliationCadenceSeconds,
+			},
+		},
+		{
+			name:   "outbox runtime",
+			source: "outbox-runtime-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":      OutboxRuntimeV1FormatVersion,
+				"leaseSeconds":        OutboxRuntimeV1LeaseSeconds,
+				"pollIntervalSeconds": OutboxRuntimeV1PollIntervalSeconds,
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			raw, err := os.ReadFile(filepath.Join("..", "..", "schema", test.source))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var source map[string]any
+			if err := json.Unmarshal(raw, &source); err != nil {
+				t.Fatal(err)
+			}
+			want, err := json.Marshal(source)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := json.Marshal(test.generated)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != string(want) {
+				t.Fatalf("generated binding differs\n got: %s\nwant: %s", got, want)
+			}
+		})
+	}
+}
