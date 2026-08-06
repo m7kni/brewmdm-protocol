@@ -50,6 +50,7 @@ const sourcePaths = {
   ),
   effectivePolicyLimits: resolve(repositoryRoot, "schema/effective-policy-limits.v1.json"),
   browserAuthLimits: resolve(repositoryRoot, "schema/browser-auth-limits.v1.json"),
+  emailLimits: resolve(repositoryRoot, "schema/email-limits.v1.json"),
   emailMagicLinkLimits: resolve(repositoryRoot, "schema/email-magic-link-limits.v1.json"),
   emailMagicLinkV2Limits: resolve(repositoryRoot, "schema/email-magic-link-v2-limits.v1.json"),
   invitationLimits: resolve(repositoryRoot, "schema/invitation-limits.v1.json"),
@@ -153,6 +154,11 @@ const browserAuthOutputs = {
   go: resolve(repositoryRoot, "go/browserauth/generated.go"),
 } as const;
 const wave4AuthOutputs = {
+  email: {
+    typescript: resolve(typescriptRoot, "src/email-limits-v1-generated.ts"),
+    swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/EmailLimitsV1.swift"),
+    go: resolve(repositoryRoot, "go/email/email_limits_v1_generated.go"),
+  },
   emailMagicLink: {
     typescript: resolve(typescriptRoot, "src/email-magic-link-limits-v1-generated.ts"),
     swift: resolve(
@@ -1833,6 +1839,12 @@ const generatedBrowserAuth = renderBrowserAuthLimitBindings(
   readSource(sourcePaths.browserAuthLimits).json,
 );
 const generatedWave4Auth = {
+  email: renderWave4AuthLimitBindings(readSource(sourcePaths.emailLimits).json, {
+    typescript: "emailLimitsV1",
+    swift: "EmailLimitsV1",
+    go: "EmailV1",
+    goPackage: "email",
+  }),
   emailMagicLink: renderWave4AuthLimitBindings(readSource(sourcePaths.emailMagicLinkLimits).json, {
     typescript: "emailMagicLinkLimitsV1",
     swift: "EmailMagicLinkLimitsV1",

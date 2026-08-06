@@ -43,6 +43,7 @@ export * from "./device-enrollment-commitment.js";
 export * from "./homebrew-containment-report.js";
 export * from "./operation.js";
 export { browserAuthLimitsV1 } from "./browser-auth-generated.js";
+export { emailLimitsV1 } from "./email-limits-v1-generated.js";
 export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
 export { emailMagicLinkV2LimitsV1 } from "./email-magic-link-v2-limits-v1-generated.js";
 export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";

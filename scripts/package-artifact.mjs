@@ -30,6 +30,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/effective-policy-generated.js",
     "package/dist/effective-policy.d.ts",
     "package/dist/effective-policy.js",
+    "package/dist/email-limits-v1-generated.d.ts",
+    "package/dist/email-limits-v1-generated.js",
     "package/dist/email-magic-link-limits-v1-generated.d.ts",
     "package/dist/email-magic-link-limits-v1-generated.js",
     "package/dist/email-magic-link-v2-limits-v1-generated.d.ts",
