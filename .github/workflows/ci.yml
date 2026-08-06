@@ -27,11 +27,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libatomic1
-
       - name: Install pnpm
         uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
 
@@ -68,11 +63,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libatomic1
-
       - name: Install pnpm
         uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
 
@@ -106,11 +96,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libatomic1
-
       - name: Install pnpm
         uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
 
@@ -142,23 +127,13 @@ jobs:
 
   generated:
     name: Generated bindings
-    # Stays on a hosted runner: the binding check runs the generator as a Swift
-    # script, and the ARC runner image ships no Swift toolchain. Installing one
-    # needs either a third-party action (blocked by this repo's one-entry
-    # action allowlist) or a ~1 GB download on every run. Tracked in
-    # m7kni/rkps-awsinfra#271 as the driver for a custom runner image.
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libatomic1
 
       - name: Install pnpm
         uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
@@ -199,11 +174,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libatomic1
-
       - name: Install pnpm
         uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
 
@@ -242,11 +212,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libatomic1
 
       - name: Install pnpm
         uses: pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9 # v6.0.9
@@ -310,11 +275,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Install runner image prerequisites
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential
 
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
