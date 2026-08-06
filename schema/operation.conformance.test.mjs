@@ -10,6 +10,12 @@ const schema = read("operation.v1.schema.json");
 const vector = JSON.parse(
   readFileSync(new URL("../vectors/valid/operation-offer-v1.json", import.meta.url), "utf8"),
 );
+const canonical = JSON.parse(
+  readFileSync(new URL("../vectors/valid/operation-canonical-v1.json", import.meta.url), "utf8"),
+);
+const invalid = JSON.parse(
+  readFileSync(new URL("../vectors/invalid/operation-v1.json", import.meta.url), "utf8"),
+);
 
 test("operation schema constraints derive from its authoritative limit sources", () => {
   assert.equal(schema.$defs.safeInteger.maximum, command.maximumSafeInteger);
@@ -33,4 +39,14 @@ test("operation offer and standalone manifest vectors are closed schema members"
   assert.equal(validate({ ...vector.manifest, unknown: true }), false);
   assert.equal(validate(vector.outputChunk), true, JSON.stringify(validate.errors));
   assert.equal(validate(vector.caskUninstallRequest), true, JSON.stringify(validate.errors));
+});
+
+test("operation journal terminal matrix is schema-enforced", () => {
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+  for (const item of canonical.cases.filter((item) => item.type === "journal")) {
+    assert.equal(validate(item.value), true, JSON.stringify(validate.errors));
+  }
+  for (const item of invalid.cases.filter((item) => item.type === "journal")) {
+    assert.equal(validate(item.value), false, "invalid operation journal was accepted by schema");
+  }
 });

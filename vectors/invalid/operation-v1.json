@@ -44,7 +44,7 @@
         "creatorUserId": "22222222-2222-4222-8222-222222222222",
         "createdAt": 0,
         "policyIdentity": {
-          "effectiveRevision": 0,
+          "effectiveRevision": 1,
           "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         }
       }
@@ -56,12 +56,15 @@
         "protocolVersion": 1,
         "operationId": "11111111-1111-4111-8111-111111111111",
         "operation": "install",
-        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "target": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "creatorUserId": "22222222-2222-4222-8222-222222222222",
         "createdAt": 0,
         "policyIdentity": {
-          "effectiveRevision": null,
+          "effectiveRevision": 1,
           "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         }
       }
@@ -80,11 +83,15 @@
         "protocolVersion": 1,
         "operationId": "11111111-1111-4111-8111-111111111111",
         "operation": "install",
-        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "target": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "creatorUserId": "22222222-2222-4222-8222-222222222222",
         "createdAt": 0,
         "policyIdentity": {
+          "effectiveRevision": 1,
           "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         }
       }
@@ -96,16 +103,28 @@
         "protocolVersion": 1,
         "targets": [
           {
-            "endpointId": "44444444-4444-4444-8444-444444444444",
-            "deviceKeyId": "55555555-5555-4555-8555-555555555555",
-            "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "authorityVersion": 0
+            "targetBinding": {
+              "endpointId": "44444444-4444-4444-8444-444444444444",
+              "deviceKeyId": "55555555-5555-4555-8555-555555555555",
+              "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "authorityVersion": 0
+            },
+            "policyIdentity": {
+              "effectiveRevision": 1,
+              "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+            }
           },
           {
-            "endpointId": "33333333-3333-4333-8333-333333333333",
-            "deviceKeyId": "66666666-6666-4666-8666-666666666666",
-            "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "authorityVersion": 0
+            "targetBinding": {
+              "endpointId": "33333333-3333-4333-8333-333333333333",
+              "deviceKeyId": "66666666-6666-4666-8666-666666666666",
+              "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "authorityVersion": 0
+            },
+            "policyIdentity": {
+              "effectiveRevision": 2,
+              "authenticatedEnvelopeDigest": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0"
+            }
           }
         ]
       }
@@ -117,16 +136,28 @@
         "protocolVersion": 1,
         "targets": [
           {
-            "endpointId": "33333333-3333-4333-8333-333333333333",
-            "deviceKeyId": "55555555-5555-4555-8555-555555555555",
-            "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "authorityVersion": 0
+            "targetBinding": {
+              "endpointId": "33333333-3333-4333-8333-333333333333",
+              "deviceKeyId": "55555555-5555-4555-8555-555555555555",
+              "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "authorityVersion": 0
+            },
+            "policyIdentity": {
+              "effectiveRevision": 1,
+              "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+            }
           },
           {
-            "endpointId": "33333333-3333-4333-8333-333333333333",
-            "deviceKeyId": "66666666-6666-4666-8666-666666666666",
-            "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-            "authorityVersion": 0
+            "targetBinding": {
+              "endpointId": "33333333-3333-4333-8333-333333333333",
+              "deviceKeyId": "66666666-6666-4666-8666-666666666666",
+              "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "authorityVersion": 0
+            },
+            "policyIdentity": {
+              "effectiveRevision": 2,
+              "authenticatedEnvelopeDigest": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0"
+            }
           }
         ]
       }
@@ -138,14 +169,13 @@
         "protocolVersion": 1,
         "operationId": "11111111-1111-4111-8111-111111111111",
         "operation": "install",
-        "target": { "kind": "cask", "identity": "homebrew/cask/firefox" },
+        "target": {
+          "kind": "cask",
+          "identity": "homebrew/cask/firefox"
+        },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "creatorUserId": "22222222-2222-4222-8222-222222222222",
-        "createdAt": 1,
-        "policyIdentity": {
-          "effectiveRevision": 1,
-          "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-        }
+        "createdAt": 1
       }
     },
     {
@@ -163,7 +193,10 @@
           "authorityVersion": 1
         },
         "operation": "upgrade",
-        "target": { "kind": "cask", "identity": "homebrew/cask/firefox" },
+        "target": {
+          "kind": "cask",
+          "identity": "homebrew/cask/firefox"
+        },
         "policyIdentity": {
           "effectiveRevision": 1,
           "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -188,7 +221,10 @@
           "authorityVersion": 1
         },
         "operation": "install",
-        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "target": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
         "policyIdentity": {
           "effectiveRevision": 1,
           "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -285,7 +321,9 @@
         "containmentReportDigest": null,
         "resultDigest": null,
         "nextOutputOrdinal": 65,
-        "updatedAt": 1
+        "updatedAt": 1,
+        "terminalDisposition": null,
+        "failureReason": null
       }
     },
     {
@@ -303,14 +341,13 @@
         "protocolVersion": 1,
         "operationId": "11111111-1111-4111-8111-111111111111",
         "operation": "cask-install",
-        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "target": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         "creatorUserId": "22222222-2222-4222-8222-222222222222",
-        "createdAt": 1,
-        "policyIdentity": {
-          "effectiveRevision": 1,
-          "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-        }
+        "createdAt": 1
       }
     },
     {
@@ -328,7 +365,10 @@
           "authorityVersion": 1
         },
         "operation": "install",
-        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "target": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
         "policyIdentity": {
           "effectiveRevision": 1,
           "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
@@ -495,7 +535,319 @@
         "containmentReportDigest": null,
         "resultDigest": null,
         "nextOutputOrdinal": 0,
-        "updatedAt": 1
+        "updatedAt": 1,
+        "terminalDisposition": "completed",
+        "failureReason": null
+      }
+    },
+    {
+      "type": "request",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "operation": "install",
+        "target": {
+          "kind": "formula",
+          "identity": "homebrew/core/curl"
+        },
+        "targetSnapshotDigest": "eGiMFTpffPvDknM5U7iUuG_cQbhCKxFhp8HdWwJ8QmM",
+        "creatorUserId": "55555555-5555-4555-8555-555555555555",
+        "createdAt": 1700000000,
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        }
+      }
+    },
+    {
+      "type": "snapshot",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-target-snapshot:v1",
+        "protocolVersion": 1,
+        "targets": [
+          {
+            "endpointId": "33333333-3333-4333-8333-333333333333",
+            "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+            "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+            "authorityVersion": 7
+          }
+        ]
+      }
+    },
+    {
+      "type": "snapshot",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-target-snapshot:v1",
+        "protocolVersion": 1,
+        "targets": [
+          {
+            "targetBinding": {
+              "endpointId": "33333333-3333-4333-8333-333333333333",
+              "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+              "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+              "authorityVersion": 7
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "snapshot",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-target-snapshot:v1",
+        "protocolVersion": 1,
+        "targets": [
+          {
+            "targetBinding": {
+              "endpointId": "33333333-3333-4333-8333-333333333333",
+              "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+              "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+              "authorityVersion": 7
+            },
+            "policyIdentity": {
+              "effectiveRevision": 1,
+              "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+            },
+            "unknown": true
+          }
+        ]
+      }
+    },
+    {
+      "type": "snapshot",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-target-snapshot:v1",
+        "protocolVersion": 1,
+        "targets": [
+          {
+            "targetBinding": {
+              "endpointId": "66666666-6666-4666-8666-666666666666",
+              "deviceKeyId": "77777777-7777-4777-8777-777777777777",
+              "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+              "authorityVersion": 8
+            },
+            "policyIdentity": {
+              "effectiveRevision": 2,
+              "authenticatedEnvelopeDigest": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0"
+            }
+          },
+          {
+            "targetBinding": {
+              "endpointId": "33333333-3333-4333-8333-333333333333",
+              "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+              "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+              "authorityVersion": 7
+            },
+            "policyIdentity": {
+              "effectiveRevision": 1,
+              "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "received",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": null,
+        "startReceiptDigest": null,
+        "containmentReportDigest": null,
+        "resultDigest": null,
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000011,
+        "terminalDisposition": "completed",
+        "failureReason": null
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": null,
+        "startReceiptDigest": null,
+        "containmentReportDigest": null,
+        "resultDigest": null,
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000021,
+        "terminalDisposition": "prelaunch-failed",
+        "failureReason": null
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": "UPfWv0uEDadS81d-JcJLDjwyUKb4mXoKhcaVBFz32LE",
+        "startReceiptDigest": null,
+        "containmentReportDigest": null,
+        "resultDigest": null,
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000021,
+        "terminalDisposition": "post-start-failed",
+        "failureReason": "policy-changed"
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": "UPfWv0uEDadS81d-JcJLDjwyUKb4mXoKhcaVBFz32LE",
+        "startReceiptDigest": "WQvoEe_l181qOP-Uya0XPHbqcLR4VWbUgDCBrNHH6Bs",
+        "containmentReportDigest": "6gvrH-_Xwc0-lXN09oR6qf7XAy7qptn1fv9UQyu0LpA",
+        "resultDigest": "R3iisfXqXZ6etHoKh4qXkTueN8r1sUW61E1Q-MzBpmQ",
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000021,
+        "terminalDisposition": "report-pending",
+        "failureReason": null
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": null,
+        "startReceiptDigest": "WQvoEe_l181qOP-Uya0XPHbqcLR4VWbUgDCBrNHH6Bs",
+        "containmentReportDigest": "6gvrH-_Xwc0-lXN09oR6qf7XAy7qptn1fv9UQyu0LpA",
+        "resultDigest": "R3iisfXqXZ6etHoKh4qXkTueN8r1sUW61E1Q-MzBpmQ",
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000021,
+        "terminalDisposition": "result-pending",
+        "failureReason": null
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": "UPfWv0uEDadS81d-JcJLDjwyUKb4mXoKhcaVBFz32LE",
+        "startReceiptDigest": "WQvoEe_l181qOP-Uya0XPHbqcLR4VWbUgDCBrNHH6Bs",
+        "containmentReportDigest": "6gvrH-_Xwc0-lXN09oR6qf7XAy7qptn1fv9UQyu0LpA",
+        "resultDigest": "R3iisfXqXZ6etHoKh4qXkTueN8r1sUW61E1Q-MzBpmQ",
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000021,
+        "terminalDisposition": "unknown",
+        "failureReason": null
+      }
+    },
+    {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": "UPfWv0uEDadS81d-JcJLDjwyUKb4mXoKhcaVBFz32LE",
+        "startReceiptDigest": "WQvoEe_l181qOP-Uya0XPHbqcLR4VWbUgDCBrNHH6Bs",
+        "containmentReportDigest": "6gvrH-_Xwc0-lXN09oR6qf7XAy7qptn1fv9UQyu0LpA",
+        "resultDigest": "R3iisfXqXZ6etHoKh4qXkTueN8r1sUW61E1Q-MzBpmQ",
+        "nextOutputOrdinal": 0,
+        "updatedAt": 1700000021,
+        "terminalDisposition": "completed",
+        "failureReason": "policy-changed"
       }
     }
   ]

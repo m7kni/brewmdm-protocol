@@ -29,11 +29,15 @@ export type TargetBindingV1 = Readonly<{
   deviceKeyFingerprint: string;
   authorityVersion: number;
 }>;
+export type OperationTargetSnapshotEntryV1 = Readonly<{
+  targetBinding: TargetBindingV1;
+  policyIdentity: PolicyIdentityV1;
+}>;
 type Base = Readonly<{ schemaId: string; protocolVersion: 1 }>;
 export type OperationTargetSnapshotV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-target-snapshot"];
-    targets: readonly TargetBindingV1[];
+    targets: readonly OperationTargetSnapshotEntryV1[];
   }>;
 export type OperationRequestV1 = Base &
   Readonly<{
@@ -44,7 +48,6 @@ export type OperationRequestV1 = Base &
     targetSnapshotDigest: string;
     creatorUserId: string;
     createdAt: number;
-    policyIdentity: PolicyIdentityV1;
   }>;
 export type OperationOfferV1 = Base &
   Readonly<{
@@ -60,6 +63,18 @@ export type OperationOfferV1 = Base &
     leaseExpiresAt: number;
     offerDigest: string;
   }>;
+/** Exact digest-excluded offer fields. The builder supplies the fixed envelope and digest. */
+export type OperationOfferDraftV1 = Readonly<{
+  operationId: string;
+  deliveryAttemptId: string;
+  requestDigest: string;
+  targetBinding: TargetBindingV1;
+  operation: HomebrewPolicyOperationV1;
+  target: HomebrewPackageReferenceV1;
+  policyIdentity: PolicyIdentityV1;
+  offeredAt: number;
+  leaseExpiresAt: number;
+}>;
 export type OperationAcknowledgementRequestV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-acknowledgement-request"];
@@ -165,6 +180,20 @@ export type OperationJournalRecordV1 = Base &
     startReceiptDigest: string | null;
     containmentReportDigest: string | null;
     resultDigest: string | null;
+    terminalDisposition:
+      | "prelaunch-failed"
+      | "post-start-failed"
+      | "report-pending"
+      | "result-pending"
+      | "completed"
+      | null;
+    failureReason:
+      | "target-authority-changed"
+      | "policy-refresh-unavailable"
+      | "policy-changed"
+      | "authoritative-state-unavailable"
+      | "report-construction-or-reservation-unavailable"
+      | null;
     nextOutputOrdinal: number;
     updatedAt: number;
   }>;
@@ -238,24 +267,42 @@ export function encodeOperationDigestV1(bytes: Uint8Array): string {
 export function hashOperationDigestV1(value: OperationMessageV1): string {
   return encodeOperationDigestV1(hashOperationV1(value));
 }
-export function buildOperationOfferBytesV1(value: OperationOfferV1): Uint8Array {
-  validateOperationV1(value, false);
-  const { offerDigest: _offerDigest, ...withoutDigest } = value;
+export function buildOperationOfferBytesV1(value: OperationOfferDraftV1): Uint8Array {
+  validateOperationOfferDraftV1(value);
   return frame(
     [
       encoder.encode(operationDomainV1),
-      encoder.encode(value.schemaId),
-      encoder.encode(canonical(withoutDigest)),
+      encoder.encode(operationSchemaIdsV1["operation-offer"]),
+      encoder.encode(
+        canonical({
+          schemaId: operationSchemaIdsV1["operation-offer"],
+          protocolVersion: commandLimitsV1.protocolVersion,
+          ...value,
+        }),
+      ),
     ],
     commandLimitsV1.frameLengthBytes,
   );
 }
-export function hashOperationOfferV1(value: OperationOfferV1): Uint8Array {
+export function hashOperationOfferV1(value: OperationOfferDraftV1): Uint8Array {
   return new Uint8Array(createHash("sha256").update(buildOperationOfferBytesV1(value)).digest());
+}
+export function buildOperationOfferV1(value: OperationOfferDraftV1): OperationOfferV1 {
+  validateOperationOfferDraftV1(value);
+  const offer = {
+    schemaId: operationSchemaIdsV1["operation-offer"],
+    protocolVersion: commandLimitsV1.protocolVersion,
+    ...value,
+    offerDigest: encodeOperationDigestV1(hashOperationOfferV1(value)),
+  } as OperationOfferV1;
+  validateOperationV1(offer);
+  return offer;
 }
 export function verifyOperationOfferDigestV1(value: OperationOfferV1): boolean {
   try {
-    return encodeOperationDigestV1(hashOperationOfferV1(value)) === value.offerDigest;
+    validateOperationV1(value, false);
+    const { schemaId: _schemaId, protocolVersion: _protocolVersion, offerDigest, ...draft } = value;
+    return encodeOperationDigestV1(hashOperationOfferV1(draft)) === offerDigest;
   } catch {
     return false;
   }
@@ -283,6 +330,35 @@ export function verifyOperationOutputManifestV1(
     return false;
   }
 }
+function validateOperationOfferDraftV1(value: unknown): asserts value is OperationOfferDraftV1 {
+  const object = record(value);
+  exact(object, [
+    "operationId",
+    "deliveryAttemptId",
+    "requestDigest",
+    "targetBinding",
+    "operation",
+    "target",
+    "policyIdentity",
+    "offeredAt",
+    "leaseExpiresAt",
+  ]);
+  uuidValue(object.operationId);
+  uuidValue(object.deliveryAttemptId);
+  digest(object.requestDigest);
+  binding(object.targetBinding);
+  if (!operations.has(string(object.operation))) fail();
+  packageReference(object.target);
+  if (record(object.target).kind === "cask" && object.operation !== "uninstall") fail();
+  policy(object.policyIdentity);
+  const offeredAt = integer(object.offeredAt);
+  const leaseExpiresAt = integer(object.leaseExpiresAt);
+  if (
+    leaseExpiresAt <= offeredAt ||
+    leaseExpiresAt - offeredAt > operationTransportLimitsV1.offerLeaseSeconds
+  )
+    fail();
+}
 
 function validateOperationV1(
   value: unknown,
@@ -303,7 +379,6 @@ function validateOperationV1(
       "targetSnapshotDigest",
       "creatorUserId",
       "createdAt",
-      "policyIdentity",
     ],
     [operationSchemaIdsV1["operation-offer"]]: [
       ...common,
@@ -413,6 +488,8 @@ function validateOperationV1(
       "startReceiptDigest",
       "containmentReportDigest",
       "resultDigest",
+      "terminalDisposition",
+      "failureReason",
       "nextOutputOrdinal",
       "updatedAt",
     ],
@@ -459,8 +536,11 @@ function validateOperationV1(
     if (!targets.length || targets.length > commandLimitsV1.operationTargets) fail();
     let prior = "";
     for (const target of targets) {
-      binding(target);
-      const endpointId = record(target).endpointId as string;
+      const entry = record(target);
+      exact(entry, ["targetBinding", "policyIdentity"]);
+      binding(entry.targetBinding);
+      policy(entry.policyIdentity);
+      const endpointId = record(entry.targetBinding).endpointId as string;
       if (endpointId <= prior) fail();
       prior = endpointId;
     }
@@ -582,7 +662,6 @@ function journal(value: Record<string, unknown>): void {
     received: [false, false, false, false],
     "preflight-accepted": [true, false, false, false],
     "start-accepted": [true, true, false, false],
-    terminal: [true, true, true, true],
   };
   const present = [
     "preStateDigest",
@@ -590,7 +669,71 @@ function journal(value: Record<string, unknown>): void {
     "containmentReportDigest",
     "resultDigest",
   ].map((key) => value[key] !== null);
-  if (present.some((item, index) => item !== requirement[phase]![index])) fail();
+  const disposition = value.terminalDisposition;
+  const failureReason = value.failureReason;
+  const dispositions = new Set([
+    "prelaunch-failed",
+    "post-start-failed",
+    "report-pending",
+    "result-pending",
+    "completed",
+  ]);
+  const reasons = new Set([
+    "target-authority-changed",
+    "policy-refresh-unavailable",
+    "policy-changed",
+    "authoritative-state-unavailable",
+    "report-construction-or-reservation-unavailable",
+  ]);
+  if (phase !== "terminal") {
+    if (
+      present.some((item, index) => item !== requirement[phase]![index]) ||
+      disposition !== null ||
+      failureReason !== null
+    )
+      fail();
+    return;
+  }
+  if (!dispositions.has(string(disposition))) fail();
+  if (failureReason !== null && !reasons.has(string(failureReason))) fail();
+  switch (disposition) {
+    case "prelaunch-failed":
+      if (
+        failureReason === null ||
+        value.startReceiptDigest !== null ||
+        value.containmentReportDigest !== null ||
+        value.resultDigest !== null ||
+        next !== 0
+      )
+        fail();
+      return;
+    case "post-start-failed":
+      if (
+        failureReason === null ||
+        value.preStateDigest === null ||
+        value.startReceiptDigest === null ||
+        value.resultDigest !== null
+      )
+        fail();
+      return;
+    case "report-pending":
+      if (
+        failureReason !== null ||
+        value.containmentReportDigest === null ||
+        value.resultDigest !== null
+      )
+        fail();
+      return;
+    case "result-pending":
+    case "completed":
+      if (
+        failureReason !== null ||
+        value.preStateDigest === null ||
+        value.containmentReportDigest === null ||
+        value.resultDigest === null
+      )
+        fail();
+  }
 }
 function policy(value: unknown): void {
   const object = record(value);

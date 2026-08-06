@@ -155,11 +155,17 @@ func TestOperationOfferV1DigestVector(t *testing.T) {
 		t.Fatalf("decode cask uninstall: %v", err)
 	}
 	digest := "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
-	offer := OperationOfferV1{
-		OperationBaseV1: OperationBaseV1{SchemaID: OperationOfferV1SchemaID, ProtocolVersion: 1},
-		OperationID:     "11111111-1111-4111-8111-111111111111", DeliveryAttemptID: "22222222-2222-4222-8222-222222222222", RequestDigest: digest,
+	draft := OperationOfferDraftV1{
+		OperationID: "11111111-1111-4111-8111-111111111111", DeliveryAttemptID: "22222222-2222-4222-8222-222222222222", RequestDigest: digest,
 		TargetBinding: TargetBindingV1{EndpointID: "33333333-3333-4333-8333-333333333333", DeviceKeyID: "44444444-4444-4444-8444-444444444444", DeviceKeyFingerprint: digest, AuthorityVersion: 1},
-		Operation:     HomebrewPolicyOperationV1Install, Target: HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/curl"}, PolicyIdentity: PolicyIdentityV1{EffectiveRevision: 1, AuthenticatedEnvelopeDigest: digest}, OfferedAt: 1, LeaseExpiresAt: 2, OfferDigest: "Qq0cLbg2jxZVnKnK-PpX_ALzPqQbwwu0jZ2ePEjbh-E",
+		Operation:     HomebrewPolicyOperationV1Install, Target: HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/curl"}, PolicyIdentity: PolicyIdentityV1{EffectiveRevision: 1, AuthenticatedEnvelopeDigest: digest}, OfferedAt: 1, LeaseExpiresAt: 2,
+	}
+	offer, err := BuildOperationOfferV1(draft)
+	if err != nil || offer.OfferDigest != "Qq0cLbg2jxZVnKnK-PpX_ALzPqQbwwu0jZ2ePEjbh-E" {
+		t.Fatal("builder did not construct the exact offer")
+	}
+	if hash, err := HashOperationOfferV1(draft); err != nil || EncodeOperationDigestV1(hash) != offer.OfferDigest {
+		t.Fatal("draft hash did not match constructed offer")
 	}
 	if !VerifyOperationOfferDigestV1(offer) {
 		t.Fatal("offer digest did not match cross-language vector")

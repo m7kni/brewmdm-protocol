@@ -17,8 +17,20 @@ final class OperationProtocolTests: XCTestCase {
         _ = try decodeOperationRequestV1(caskUninstall)
         let data = try JSONSerialization.data(withJSONObject: root["offer"]!)
         let offer = try decodeOperationOfferV1(data)
+        let draft = OperationOfferDraftV1(
+            operationId: offer.operationId,
+            deliveryAttemptId: offer.deliveryAttemptId,
+            requestDigest: offer.requestDigest,
+            targetBinding: offer.targetBinding,
+            operation: offer.operation,
+            target: offer.target,
+            policyIdentity: offer.policyIdentity,
+            offeredAt: offer.offeredAt,
+            leaseExpiresAt: offer.leaseExpiresAt
+        )
+        XCTAssertEqual(try buildOperationOfferV1(draft), offer)
         XCTAssertEqual(
-            Base64URL.encode(Array(try hashOperationOfferV1(offer))),
+            Base64URL.encode(Array(try hashOperationOfferV1(draft))),
             offer.offerDigest
         )
         var wrongDigest = root["offer"] as! [String: Any]

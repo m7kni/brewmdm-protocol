@@ -3,33 +3,68 @@
   "$id": "urn:brewmdm:protocol:operation:v1",
   "title": "BrewMDM operation protocol v1",
   "oneOf": [
-    { "$ref": "#/$defs/operationRequest" },
-    { "$ref": "#/$defs/operationTargetSnapshot" },
-    { "$ref": "#/$defs/operationOffer" },
-    { "$ref": "#/$defs/operationAcknowledgementRequest" },
-    { "$ref": "#/$defs/operationAcknowledgementReceipt" },
-    { "$ref": "#/$defs/operationStartRequest" },
-    { "$ref": "#/$defs/operationStartReceipt" },
-    { "$ref": "#/$defs/operationOutputChunk" },
-    { "$ref": "#/$defs/operationOutputChunkReceipt" },
-    { "$ref": "#/$defs/outputManifest" },
-    { "$ref": "#/$defs/operationResult" },
-    { "$ref": "#/$defs/operationResultReceipt" },
-    { "$ref": "#/$defs/operationJournalRecord" }
+    {
+      "$ref": "#/$defs/operationRequest"
+    },
+    {
+      "$ref": "#/$defs/operationTargetSnapshot"
+    },
+    {
+      "$ref": "#/$defs/operationOffer"
+    },
+    {
+      "$ref": "#/$defs/operationAcknowledgementRequest"
+    },
+    {
+      "$ref": "#/$defs/operationAcknowledgementReceipt"
+    },
+    {
+      "$ref": "#/$defs/operationStartRequest"
+    },
+    {
+      "$ref": "#/$defs/operationStartReceipt"
+    },
+    {
+      "$ref": "#/$defs/operationOutputChunk"
+    },
+    {
+      "$ref": "#/$defs/operationOutputChunkReceipt"
+    },
+    {
+      "$ref": "#/$defs/outputManifest"
+    },
+    {
+      "$ref": "#/$defs/operationResult"
+    },
+    {
+      "$ref": "#/$defs/operationResultReceipt"
+    },
+    {
+      "$ref": "#/$defs/operationJournalRecord"
+    }
   ],
   "$defs": {
     "uuid": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     },
-    "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
-    "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "digest": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "safeInteger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
     "reference": {
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "identity"],
       "properties": {
-        "kind": { "enum": ["formula", "cask"] },
+        "kind": {
+          "enum": ["formula", "cask"]
+        },
         "identity": {
           "type": "string",
           "maxLength": 229,
@@ -42,8 +77,12 @@
       "additionalProperties": false,
       "required": ["effectiveRevision", "authenticatedEnvelopeDigest"],
       "properties": {
-        "effectiveRevision": { "$ref": "#/$defs/safeInteger" },
-        "authenticatedEnvelopeDigest": { "$ref": "#/$defs/digest" }
+        "effectiveRevision": {
+          "$ref": "#/$defs/safeInteger"
+        },
+        "authenticatedEnvelopeDigest": {
+          "$ref": "#/$defs/digest"
+        }
       }
     },
     "targetBinding": {
@@ -51,10 +90,31 @@
       "additionalProperties": false,
       "required": ["endpointId", "deviceKeyId", "deviceKeyFingerprint", "authorityVersion"],
       "properties": {
-        "endpointId": { "$ref": "#/$defs/uuid" },
-        "deviceKeyId": { "$ref": "#/$defs/uuid" },
-        "deviceKeyFingerprint": { "$ref": "#/$defs/digest" },
-        "authorityVersion": { "$ref": "#/$defs/safeInteger" }
+        "endpointId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceKeyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceKeyFingerprint": {
+          "$ref": "#/$defs/digest"
+        },
+        "authorityVersion": {
+          "$ref": "#/$defs/safeInteger"
+        }
+      }
+    },
+    "targetSnapshotEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetBinding", "policyIdentity"],
+      "properties": {
+        "targetBinding": {
+          "$ref": "#/$defs/targetBinding"
+        },
+        "policyIdentity": {
+          "$ref": "#/$defs/policyIdentity"
+        }
       }
     },
     "outputManifest": {
@@ -70,34 +130,95 @@
         "truncated"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-output-manifest:v1" },
-        "protocolVersion": { "const": 1 },
-        "disposition": { "enum": ["not-captured", "captured", "truncated"] },
-        "chunkDigests": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/digest" } },
-        "aggregateDigest": { "$ref": "#/$defs/digest" },
-        "redactedBytes": {
-          "allOf": [{ "$ref": "#/$defs/safeInteger" }, { "type": "integer", "maximum": 1048576 }]
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-output-manifest:v1"
         },
-        "truncated": { "type": "boolean" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "disposition": {
+          "enum": ["not-captured", "captured", "truncated"]
+        },
+        "chunkDigests": {
+          "type": "array",
+          "maxItems": 64,
+          "items": {
+            "$ref": "#/$defs/digest"
+          }
+        },
+        "aggregateDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "redactedBytes": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/safeInteger"
+            },
+            {
+              "type": "integer",
+              "maximum": 1048576
+            }
+          ]
+        },
+        "truncated": {
+          "type": "boolean"
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "disposition": { "const": "not-captured" } } },
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "not-captured"
+              }
+            }
+          },
           "then": {
             "properties": {
-              "chunkDigests": { "type": "array", "maxItems": 0 },
-              "redactedBytes": { "const": 0 },
-              "truncated": { "const": false }
+              "chunkDigests": {
+                "type": "array",
+                "maxItems": 0
+              },
+              "redactedBytes": {
+                "const": 0
+              },
+              "truncated": {
+                "const": false
+              }
             }
           }
         },
         {
-          "if": { "properties": { "disposition": { "const": "captured" } } },
-          "then": { "properties": { "truncated": { "const": false } } }
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "captured"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "truncated": {
+                "const": false
+              }
+            }
+          }
         },
         {
-          "if": { "properties": { "disposition": { "const": "truncated" } } },
-          "then": { "properties": { "truncated": { "const": true } } }
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "truncated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "truncated": {
+                "const": true
+              }
+            }
+          }
         }
       ]
     },
@@ -106,13 +227,19 @@
       "additionalProperties": false,
       "required": ["schemaId", "protocolVersion", "targets"],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-target-snapshot:v1" },
-        "protocolVersion": { "const": 1 },
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-target-snapshot:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
         "targets": {
           "type": "array",
           "minItems": 1,
           "maxItems": 256,
-          "items": { "$ref": "#/$defs/targetBinding" }
+          "items": {
+            "$ref": "#/$defs/targetSnapshotEntry"
+          }
         }
       }
     },
@@ -127,28 +254,55 @@
         "target",
         "targetSnapshotDigest",
         "creatorUserId",
-        "createdAt",
-        "policyIdentity"
+        "createdAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-request:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "operation": { "enum": ["install", "upgrade", "uninstall"] },
-        "target": { "$ref": "#/$defs/reference" },
-        "targetSnapshotDigest": { "$ref": "#/$defs/digest" },
-        "creatorUserId": { "$ref": "#/$defs/uuid" },
-        "createdAt": { "$ref": "#/$defs/safeInteger" },
-        "policyIdentity": { "$ref": "#/$defs/policyIdentity" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-request:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "operation": {
+          "enum": ["install", "upgrade", "uninstall"]
+        },
+        "target": {
+          "$ref": "#/$defs/reference"
+        },
+        "targetSnapshotDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "creatorUserId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       },
       "allOf": [
         {
           "if": {
             "properties": {
-              "target": { "type": "object", "properties": { "kind": { "const": "cask" } } }
+              "target": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "cask"
+                  }
+                }
+              }
             }
           },
-          "then": { "properties": { "operation": { "const": "uninstall" } } }
+          "then": {
+            "properties": {
+              "operation": {
+                "const": "uninstall"
+              }
+            }
+          }
         }
       ]
     },
@@ -170,27 +324,64 @@
         "offerDigest"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-offer:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "requestDigest": { "$ref": "#/$defs/digest" },
-        "targetBinding": { "$ref": "#/$defs/targetBinding" },
-        "operation": { "enum": ["install", "upgrade", "uninstall"] },
-        "target": { "$ref": "#/$defs/reference" },
-        "policyIdentity": { "$ref": "#/$defs/policyIdentity" },
-        "offeredAt": { "$ref": "#/$defs/safeInteger" },
-        "leaseExpiresAt": { "$ref": "#/$defs/safeInteger" },
-        "offerDigest": { "$ref": "#/$defs/digest" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-offer:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "requestDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "targetBinding": {
+          "$ref": "#/$defs/targetBinding"
+        },
+        "operation": {
+          "enum": ["install", "upgrade", "uninstall"]
+        },
+        "target": {
+          "$ref": "#/$defs/reference"
+        },
+        "policyIdentity": {
+          "$ref": "#/$defs/policyIdentity"
+        },
+        "offeredAt": {
+          "$ref": "#/$defs/safeInteger"
+        },
+        "leaseExpiresAt": {
+          "$ref": "#/$defs/safeInteger"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        }
       },
       "allOf": [
         {
           "if": {
             "properties": {
-              "target": { "type": "object", "properties": { "kind": { "const": "cask" } } }
+              "target": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "cask"
+                  }
+                }
+              }
             }
           },
-          "then": { "properties": { "operation": { "const": "uninstall" } } }
+          "then": {
+            "properties": {
+              "operation": {
+                "const": "uninstall"
+              }
+            }
+          }
         }
       ]
     },
@@ -207,13 +398,27 @@
         "acknowledgedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-acknowledgement-request:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "journalDigest": { "$ref": "#/$defs/digest" },
-        "acknowledgedAt": { "$ref": "#/$defs/safeInteger" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-acknowledgement-request:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "acknowledgedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationAcknowledgementReceipt": {
@@ -230,14 +435,30 @@
         "acceptedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-acknowledgement-receipt:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "journalDigest": { "$ref": "#/$defs/digest" },
-        "state": { "const": "acknowledged" },
-        "acceptedAt": { "$ref": "#/$defs/safeInteger" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-acknowledgement-receipt:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "state": {
+          "const": "acknowledged"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationStartRequest": {
@@ -255,15 +476,33 @@
         "requestedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-start-request:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "journalDigest": { "$ref": "#/$defs/digest" },
-        "policyIdentity": { "$ref": "#/$defs/policyIdentity" },
-        "preStateDigest": { "$ref": "#/$defs/digest" },
-        "requestedAt": { "$ref": "#/$defs/safeInteger" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-start-request:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "policyIdentity": {
+          "$ref": "#/$defs/policyIdentity"
+        },
+        "preStateDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationStartReceipt": {
@@ -280,14 +519,30 @@
         "acceptedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-start-receipt:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "state": { "const": "running" },
-        "policyIdentity": { "$ref": "#/$defs/policyIdentity" },
-        "acceptedAt": { "$ref": "#/$defs/safeInteger" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-start-receipt:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "state": {
+          "const": "running"
+        },
+        "policyIdentity": {
+          "$ref": "#/$defs/policyIdentity"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationOutputChunk": {
@@ -304,16 +559,40 @@
         "payload"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-output-chunk:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "ordinal": {
-          "allOf": [{ "$ref": "#/$defs/safeInteger" }, { "type": "integer", "maximum": 63 }]
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-output-chunk:v1"
         },
-        "payloadDigest": { "$ref": "#/$defs/digest" },
-        "payload": { "type": "string", "maxLength": 21846, "pattern": "^[A-Za-z0-9_-]*$" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "ordinal": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/safeInteger"
+            },
+            {
+              "type": "integer",
+              "maximum": 63
+            }
+          ]
+        },
+        "payloadDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "payload": {
+          "type": "string",
+          "maxLength": 21846,
+          "pattern": "^[A-Za-z0-9_-]*$"
+        }
       }
     },
     "operationOutputChunkReceipt": {
@@ -330,16 +609,38 @@
         "acceptedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-output-chunk-receipt:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "ordinal": {
-          "allOf": [{ "$ref": "#/$defs/safeInteger" }, { "type": "integer", "maximum": 63 }]
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-output-chunk-receipt:v1"
         },
-        "payloadDigest": { "$ref": "#/$defs/digest" },
-        "acceptedAt": { "$ref": "#/$defs/safeInteger" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "ordinal": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/safeInteger"
+            },
+            {
+              "type": "integer",
+              "maximum": 63
+            }
+          ]
+        },
+        "payloadDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationResult": {
@@ -358,16 +659,43 @@
         "completedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-result:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "journalDigest": { "$ref": "#/$defs/digest" },
-        "postStateDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
-        "containmentReportDigest": { "$ref": "#/$defs/digest" },
-        "outputManifest": { "$ref": "#/$defs/outputManifest" },
-        "completedAt": { "$ref": "#/$defs/safeInteger" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-result:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "postStateDigest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "containmentReportDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "outputManifest": {
+          "$ref": "#/$defs/outputManifest"
+        },
+        "completedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationResultReceipt": {
@@ -385,15 +713,33 @@
         "acceptedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-result-receipt:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "containmentReportDigest": { "$ref": "#/$defs/digest" },
-        "outputManifestDigest": { "$ref": "#/$defs/digest" },
-        "targetState": { "enum": ["succeeded", "failed"] },
-        "acceptedAt": { "$ref": "#/$defs/safeInteger" }
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-result-receipt:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "containmentReportDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "outputManifestDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "targetState": {
+          "enum": ["succeeded", "failed"]
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
       }
     },
     "operationJournalRecord": {
@@ -412,71 +758,327 @@
         "startReceiptDigest",
         "containmentReportDigest",
         "resultDigest",
+        "terminalDisposition",
+        "failureReason",
         "nextOutputOrdinal",
         "updatedAt"
       ],
       "properties": {
-        "schemaId": { "const": "urn:brewmdm:protocol:operation-journal-record:v1" },
-        "protocolVersion": { "const": 1 },
-        "operationId": { "$ref": "#/$defs/uuid" },
-        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
-        "offerDigest": { "$ref": "#/$defs/digest" },
-        "targetBinding": { "$ref": "#/$defs/targetBinding" },
-        "phase": { "enum": ["received", "preflight-accepted", "start-accepted", "terminal"] },
-        "policyIdentity": { "$ref": "#/$defs/policyIdentity" },
-        "preStateDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
-        "startReceiptDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
-        "containmentReportDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
-        "resultDigest": { "oneOf": [{ "$ref": "#/$defs/digest" }, { "type": "null" }] },
-        "nextOutputOrdinal": {
-          "allOf": [{ "$ref": "#/$defs/safeInteger" }, { "type": "integer", "maximum": 64 }]
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-journal-record:v1"
         },
-        "updatedAt": { "$ref": "#/$defs/safeInteger" }
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "targetBinding": {
+          "$ref": "#/$defs/targetBinding"
+        },
+        "phase": {
+          "enum": ["received", "preflight-accepted", "start-accepted", "terminal"]
+        },
+        "policyIdentity": {
+          "$ref": "#/$defs/policyIdentity"
+        },
+        "preStateDigest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startReceiptDigest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "containmentReportDigest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resultDigest": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/digest"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "nextOutputOrdinal": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/safeInteger"
+            },
+            {
+              "type": "integer",
+              "maximum": 64
+            }
+          ]
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/safeInteger"
+        },
+        "terminalDisposition": {
+          "type": ["string", "null"],
+          "enum": [
+            "prelaunch-failed",
+            "post-start-failed",
+            "report-pending",
+            "result-pending",
+            "completed",
+            null
+          ]
+        },
+        "failureReason": {
+          "type": ["string", "null"],
+          "enum": [
+            "target-authority-changed",
+            "policy-refresh-unavailable",
+            "policy-changed",
+            "authoritative-state-unavailable",
+            "report-construction-or-reservation-unavailable",
+            null
+          ]
+        }
       },
       "allOf": [
         {
-          "if": { "properties": { "phase": { "const": "received" } } },
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "received"
+              }
+            }
+          },
           "then": {
             "properties": {
-              "preStateDigest": { "type": "null" },
-              "startReceiptDigest": { "type": "null" },
-              "containmentReportDigest": { "type": "null" },
-              "resultDigest": { "type": "null" },
-              "nextOutputOrdinal": { "const": 0 }
+              "preStateDigest": {
+                "type": "null"
+              },
+              "startReceiptDigest": {
+                "type": "null"
+              },
+              "containmentReportDigest": {
+                "type": "null"
+              },
+              "resultDigest": {
+                "type": "null"
+              },
+              "nextOutputOrdinal": {
+                "const": 0
+              },
+              "terminalDisposition": {
+                "type": "null"
+              },
+              "failureReason": {
+                "type": "null"
+              }
             }
           }
         },
         {
-          "if": { "properties": { "phase": { "const": "preflight-accepted" } } },
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "preflight-accepted"
+              }
+            }
+          },
           "then": {
             "properties": {
-              "preStateDigest": { "$ref": "#/$defs/digest" },
-              "startReceiptDigest": { "type": "null" },
-              "containmentReportDigest": { "type": "null" },
-              "resultDigest": { "type": "null" },
-              "nextOutputOrdinal": { "const": 0 }
+              "preStateDigest": {
+                "$ref": "#/$defs/digest"
+              },
+              "startReceiptDigest": {
+                "type": "null"
+              },
+              "containmentReportDigest": {
+                "type": "null"
+              },
+              "resultDigest": {
+                "type": "null"
+              },
+              "nextOutputOrdinal": {
+                "const": 0
+              },
+              "terminalDisposition": {
+                "type": "null"
+              },
+              "failureReason": {
+                "type": "null"
+              }
             }
           }
         },
         {
-          "if": { "properties": { "phase": { "const": "start-accepted" } } },
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "start-accepted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "preStateDigest": {
+                "$ref": "#/$defs/digest"
+              },
+              "startReceiptDigest": {
+                "$ref": "#/$defs/digest"
+              },
+              "containmentReportDigest": {
+                "type": "null"
+              },
+              "resultDigest": {
+                "type": "null"
+              },
+              "terminalDisposition": {
+                "type": "null"
+              },
+              "failureReason": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "terminal"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "terminalDisposition": {
+                "enum": [
+                  "prelaunch-failed",
+                  "post-start-failed",
+                  "report-pending",
+                  "result-pending",
+                  "completed"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": {
+                "const": "terminal"
+              },
+              "terminalDisposition": {
+                "const": "prelaunch-failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "terminalDisposition": {
+                "const": "prelaunch-failed"
+              },
+              "failureReason": {
+                "enum": [
+                  "target-authority-changed",
+                  "policy-refresh-unavailable",
+                  "policy-changed",
+                  "authoritative-state-unavailable",
+                  "report-construction-or-reservation-unavailable"
+                ]
+              },
+              "startReceiptDigest": {
+                "type": "null"
+              },
+              "containmentReportDigest": {
+                "type": "null"
+              },
+              "resultDigest": {
+                "type": "null"
+              },
+              "nextOutputOrdinal": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": { "const": "terminal" },
+              "terminalDisposition": { "const": "post-start-failed" }
+            }
+          },
           "then": {
             "properties": {
               "preStateDigest": { "$ref": "#/$defs/digest" },
               "startReceiptDigest": { "$ref": "#/$defs/digest" },
-              "containmentReportDigest": { "type": "null" },
-              "resultDigest": { "type": "null" }
+              "resultDigest": { "type": "null" },
+              "failureReason": {
+                "enum": [
+                  "target-authority-changed",
+                  "policy-refresh-unavailable",
+                  "policy-changed",
+                  "authoritative-state-unavailable",
+                  "report-construction-or-reservation-unavailable"
+                ]
+              }
             }
           }
         },
         {
-          "if": { "properties": { "phase": { "const": "terminal" } } },
+          "if": {
+            "properties": {
+              "phase": { "const": "terminal" },
+              "terminalDisposition": { "const": "report-pending" }
+            }
+          },
           "then": {
             "properties": {
-              "preStateDigest": { "$ref": "#/$defs/digest" },
-              "startReceiptDigest": { "$ref": "#/$defs/digest" },
               "containmentReportDigest": { "$ref": "#/$defs/digest" },
-              "resultDigest": { "$ref": "#/$defs/digest" }
+              "resultDigest": { "type": "null" },
+              "failureReason": { "type": "null" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "phase": { "const": "terminal" },
+              "terminalDisposition": { "enum": ["result-pending", "completed"] }
+            }
+          },
+          "then": {
+            "properties": {
+              "preStateDigest": { "$ref": "#/$defs/digest" },
+              "containmentReportDigest": { "$ref": "#/$defs/digest" },
+              "resultDigest": { "$ref": "#/$defs/digest" },
+              "failureReason": { "type": "null" }
             }
           }
         }

@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
   buildOperationBytesV1,
+  buildOperationOfferV1,
   commandLimitsV1,
   decodeOperationV1,
   hashOperationDigestV1,
@@ -9,6 +10,7 @@ import {
   operationOutputLimitsV1,
   verifyOperationOfferDigestV1,
   type OperationOfferV1,
+  type OperationOfferDraftV1,
   type OperationOutputChunkV1,
   type OperationOutputManifestV1,
   type OperationRequestV1,
@@ -37,8 +39,16 @@ describe("operation protocol v1", () => {
     expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.caskUninstallRequest)))).toEqual(
       vector.caskUninstallRequest,
     );
-    expect(verifyOperationOfferDigestV1(vector.offer)).toBe(true);
-    expect(Buffer.from(hashOperationOfferV1(vector.offer))).toHaveLength(32);
+    const {
+      schemaId: _schemaId,
+      protocolVersion: _protocolVersion,
+      offerDigest: _offerDigest,
+      ...draft
+    } = vector.offer;
+    const constructed = buildOperationOfferV1(draft as OperationOfferDraftV1);
+    expect(constructed).toEqual(vector.offer);
+    expect(verifyOperationOfferDigestV1(constructed)).toBe(true);
+    expect(Buffer.from(hashOperationOfferV1(draft as OperationOfferDraftV1))).toHaveLength(32);
   });
 
   it("rejects unknown, unordered and malformed operation envelopes", async () => {
