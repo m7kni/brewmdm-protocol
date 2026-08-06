@@ -142,7 +142,12 @@ jobs:
 
   generated:
     name: Generated bindings
-    runs-on: arc-arm64
+    # Stays on a hosted runner: the binding check runs the generator as a Swift
+    # script, and the ARC runner image ships no Swift toolchain. Installing one
+    # needs either a third-party action (blocked by this repo's one-entry
+    # action allowlist) or a ~1 GB download on every run. Tracked in
+    # m7kni/rkps-awsinfra#271 as the driver for a custom runner image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -177,11 +182,6 @@ jobs:
         with:
           go-version-file: go/go.mod
           cache: false
-
-      - name: Install Swift for the binding generator
-        uses: swift-actions/setup-swift@7ca6abe6b3b0e8b5421b88be48feee39cbf52c6a # v2.4.0
-        with:
-          swift-version: "6.1"
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
