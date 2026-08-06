@@ -1,0 +1,57 @@
+{
+  "manifest": {
+    "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",
+    "protocolVersion": 1,
+    "disposition": "not-captured",
+    "chunkDigests": [],
+    "aggregateDigest": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+    "redactedBytes": 0,
+    "truncated": false
+  },
+  "outputChunk": {
+    "schemaId": "urn:brewmdm:protocol:operation-output-chunk:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+    "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "ordinal": 0,
+    "payloadDigest": "LPJNul-wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ",
+    "payload": "aGVsbG8"
+  },
+  "caskUninstallRequest": {
+    "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "operation": "uninstall",
+    "target": { "kind": "cask", "identity": "homebrew/cask/firefox" },
+    "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "creatorUserId": "22222222-2222-4222-8222-222222222222",
+    "createdAt": 0,
+    "policyIdentity": {
+      "effectiveRevision": 0,
+      "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  "offer": {
+    "schemaId": "urn:brewmdm:protocol:operation-offer:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+    "requestDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "targetBinding": {
+      "endpointId": "33333333-3333-4333-8333-333333333333",
+      "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+      "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "authorityVersion": 1
+    },
+    "operation": "install",
+    "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+    "policyIdentity": {
+      "effectiveRevision": 1,
+      "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "offeredAt": 1,
+    "leaseExpiresAt": 2,
+    "offerDigest": "Qq0cLbg2jxZVnKnK-PpX_ALzPqQbwwu0jZ2ePEjbh-E"
+  }
+}

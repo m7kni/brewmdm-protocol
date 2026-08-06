@@ -7,6 +7,7 @@ import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-g
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 import { renderEnrollmentCommitmentBindings } from "./generate-enrollment-commitment.mjs";
 import { renderHomebrewContainmentReportBindings } from "./generate-homebrew-containment-report.mjs";
+import { renderOperationBindings } from "./generate-operation.mjs";
 import { renderEndpointUpdateBindings } from "./generate-endpoint-update.mjs";
 
 type JsonObject = Record<string, unknown>;
@@ -39,6 +40,10 @@ const sourcePaths = {
     repositoryRoot,
     "schema/homebrew-containment-report.v1.schema.json",
   ),
+  commandLimits: resolve(repositoryRoot, "schema/command-limits.v1.json"),
+  operationOutputLimits: resolve(repositoryRoot, "schema/operation-output-limits.v1.json"),
+  operationTransportLimits: resolve(repositoryRoot, "schema/operation-transport-limits.v1.json"),
+  operationSchema: resolve(repositoryRoot, "schema/operation.v1.schema.json"),
   effectivePolicyLimits: resolve(repositoryRoot, "schema/effective-policy-limits.v1.json"),
   browserAuthLimits: resolve(repositoryRoot, "schema/browser-auth-limits.v1.json"),
   emailMagicLinkLimits: resolve(repositoryRoot, "schema/email-magic-link-limits.v1.json"),
@@ -90,6 +95,7 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/valid/homebrew-containment-report-v1.json",
   ),
+  operationOfferVector: resolve(repositoryRoot, "vectors/valid/operation-offer-v1.json"),
   endpointUpdateVector: resolve(repositoryRoot, "vectors/valid/endpoint-update-v1.json"),
   endpointUpdateInvalid: resolve(repositoryRoot, "vectors/invalid/endpoint-update-v1.json"),
   endpointUpdatePackageSizeBoundaries: resolve(
@@ -254,6 +260,11 @@ const containmentReportOutputs = {
   ),
   go: resolve(repositoryRoot, "go/protocol/homebrew_containment_report_generated.go"),
 } as const;
+const operationOutputs = {
+  typescript: resolve(typescriptRoot, "src/operation-generated.ts"),
+  swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/OperationV1.swift"),
+  go: resolve(repositoryRoot, "go/protocol/operation_generated.go"),
+} as const;
 const policyOutputs = {
   typescript: resolve(typescriptRoot, "src/effective-policy-generated.ts"),
   swift: resolve(
@@ -270,6 +281,7 @@ const vectorOutputs = {
   enrollmentCommitment: resolve(typescriptRoot, "vectors/device-enrollment-commitment-v1.json"),
   enrollmentRecord: resolve(typescriptRoot, "vectors/device-enrollment-record-v1.json"),
   containmentReport: resolve(typescriptRoot, "vectors/homebrew-containment-report-v1.json"),
+  operationOffer: resolve(typescriptRoot, "vectors/operation-offer-v1.json"),
   endpointUpdate: resolve(typescriptRoot, "vectors/endpoint-update-v1.json"),
   endpointUpdateInvalid: resolve(typescriptRoot, "vectors/endpoint-update-invalid-v1.json"),
   endpointUpdatePackageSizeBoundaries: resolve(
@@ -1796,6 +1808,12 @@ const generatedContainmentReport = renderHomebrewContainmentReportBindings(
   readSource(sourcePaths.containmentReportLimits).json,
   readSource(sourcePaths.containmentReportSchema).json,
 );
+const generatedOperation = renderOperationBindings(
+  readSource(sourcePaths.commandLimits).json,
+  readSource(sourcePaths.operationOutputLimits).json,
+  readSource(sourcePaths.operationTransportLimits).json,
+  readSource(sourcePaths.operationSchema).json,
+);
 const generatedPolicy = {
   typescript: renderPolicyConstants("typescript"),
   swift: renderPolicyConstants("swift"),
@@ -1888,6 +1906,7 @@ const vectorCopies = {
   [vectorOutputs.enrollmentCommitment]: readFileSync(sourcePaths.enrollmentCommitmentVector),
   [vectorOutputs.enrollmentRecord]: readFileSync(sourcePaths.enrollmentRecordVector),
   [vectorOutputs.containmentReport]: readFileSync(sourcePaths.containmentReportVector),
+  [vectorOutputs.operationOffer]: readFileSync(sourcePaths.operationOfferVector),
   [vectorOutputs.endpointUpdate]: readFileSync(sourcePaths.endpointUpdateVector),
   [vectorOutputs.endpointUpdateInvalid]: readFileSync(sourcePaths.endpointUpdateInvalid),
   [vectorOutputs.endpointUpdatePackageSizeBoundaries]: readFileSync(
@@ -1964,6 +1983,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
         : generatedContainmentReport[language as keyof typeof generatedContainmentReport];
     if (readFileSync(path, "utf8") !== expected) {
       throw new Error(`Generated containment-report source is stale at ${path}; run pnpm generate`);
+    }
+  }
+  for (const [language, path] of Object.entries(operationOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedOperation.go }).toString("utf8")
+        : generatedOperation[language as keyof typeof generatedOperation];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated operation source is stale at ${path}; run pnpm generate`);
     }
   }
   for (const [language, path] of Object.entries(policyOutputs)) {
@@ -2075,6 +2103,11 @@ if (invokedAsScript && process.argv.includes("--check")) {
       path,
       generatedContainmentReport[language as keyof typeof generatedContainmentReport],
     );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(operationOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, generatedOperation[language as keyof typeof generatedOperation]);
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(policyOutputs)) {

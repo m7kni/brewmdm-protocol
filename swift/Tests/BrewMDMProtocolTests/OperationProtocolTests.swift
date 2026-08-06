@@ -1,0 +1,128 @@
+import Foundation
+import XCTest
+
+@testable import BrewMDMProtocol
+
+final class OperationProtocolTests: XCTestCase {
+    func testOfferVectorBindsTheSharedDigest() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let manifest = try JSONSerialization.data(withJSONObject: root["manifest"]!)
+        _ = try decodeOperationOutputManifestV1(manifest)
+        let outputChunk = try JSONSerialization.data(withJSONObject: root["outputChunk"]!)
+        _ = try decodeOperationOutputChunkV1(outputChunk)
+        let caskUninstall = try JSONSerialization.data(withJSONObject: root["caskUninstallRequest"]!)
+        _ = try decodeOperationRequestV1(caskUninstall)
+        let data = try JSONSerialization.data(withJSONObject: root["offer"]!)
+        let offer = try decodeOperationOfferV1(data)
+        XCTAssertEqual(
+            Base64URL.encode(Array(try hashOperationOfferV1(offer))),
+            offer.offerDigest
+        )
+        var wrongDigest = root["offer"] as! [String: Any]
+        wrongDigest["offerDigest"] = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        XCTAssertThrowsError(try decodeOperationOfferV1(JSONSerialization.data(withJSONObject: wrongDigest)))
+        var caskInstall = root["offer"] as! [String: Any]
+        caskInstall["target"] = ["kind": "cask", "identity": "homebrew/cask/firefox"]
+        XCTAssertThrowsError(try decodeOperationOfferV1(JSONSerialization.data(withJSONObject: caskInstall)))
+    }
+
+    func testOfferDecoderRejectsUnknownMember() throws {
+        let data = Data("{\"schemaId\":\"urn:brewmdm:protocol:operation-offer:v1\",\"protocolVersion\":1,\"unknown\":true}".utf8)
+        XCTAssertThrowsError(try decodeOperationOfferV1(data))
+    }
+
+    func testEverySharedSemanticInvalidOperationMessageIsRejected() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/invalid/operation-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        for item in root["cases"] as! [[String: Any]] {
+            let data = try JSONSerialization.data(withJSONObject: item["value"]!)
+            let type = item["type"] as! String
+            XCTAssertThrowsError(try decodeInvalid(type, data), type)
+        }
+    }
+
+    func testEveryIndependentCanonicalOperationFrameAndDigest() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-canonical-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        for item in root["cases"] as! [[String: Any]] {
+            let name = (item["type"] as! String) + ((item["phase"] as? String).map { ":\($0)" } ?? "")
+            do {
+                let data = try JSONSerialization.data(withJSONObject: item["value"]!)
+                let value = try decodeOperationMessageV1(data)
+                let framed: Data
+                do { framed = try buildOperationBytesV1(value) } catch { XCTFail("build \(name): \(error)"); continue }
+                let canonical = item["canonicalJson"] as! String
+                XCTAssertEqual(Base64URL.encode(Array(framed)), item["framedBytesBase64url"] as! String, name)
+                XCTAssertEqual(String(data: framed.suffix(canonical.utf8.count), encoding: .utf8), canonical, name)
+                XCTAssertEqual(Base64URL.encode(Array(try hashOperationV1(value))), item["digest"] as! String, name)
+            } catch { XCTFail("\(name): \(error)") }
+        }
+    }
+
+    func testOutputManifestVerifierBindsMultiChunkOrderAndAggregate() {
+        let digestA = Base64URL.encode(SHA256.hash(Data("a".utf8)))
+        let digestB = Base64URL.encode(SHA256.hash(Data("b".utf8)))
+        let aggregate = Base64URL.encode(SHA256.hash(Data("ab".utf8)))
+        let chunks = [
+            OperationOutputChunkV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", ordinal: 0, payloadDigest: digestA, payload: "YQ"),
+            OperationOutputChunkV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", ordinal: 1, payloadDigest: digestB, payload: "Yg"),
+        ]
+        let manifest = OperationOutputManifestV1(disposition: "captured", chunkDigests: [digestA, digestB], aggregateDigest: aggregate, redactedBytes: 2, truncated: false)
+        XCTAssertTrue(verifyOperationOutputManifestV1(manifest, chunks: chunks))
+        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks.reversed()))
+    }
+
+    func testOperationFramesUseGeneratedSchemaSpecificWidthsWithoutUInt32Framing() throws {
+        XCTAssertEqual(OperationOutputLimitsV1.frameLengthBytes, 4)
+        XCTAssertEqual(CommandLimitsV1.frameLengthBytes, 4)
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let output = try buildOperationBytesV1(try decodeOperationMessageV1(JSONSerialization.data(withJSONObject: root["outputChunk"]!)))
+        let command = try buildOperationBytesV1(try decodeOperationMessageV1(JSONSerialization.data(withJSONObject: root["caskUninstallRequest"]!)))
+        XCTAssertEqual(framePrefix(output, width: Int(OperationOutputLimitsV1.frameLengthBytes)), operationDomainV1.utf8.count)
+        XCTAssertEqual(framePrefix(command, width: Int(CommandLimitsV1.frameLengthBytes)), operationDomainV1.utf8.count)
+        XCTAssertEqual(output[Int(OperationOutputLimitsV1.frameLengthBytes)], Character("b").asciiValue)
+        XCTAssertEqual(command[Int(CommandLimitsV1.frameLengthBytes)], Character("b").asciiValue)
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/BrewMDMProtocol/OperationProtocol.swift"))
+        XCTAssertTrue(source.contains("operationOutputSchemaV1(schemaId) ? OperationOutputLimitsV1.frameLengthBytes : CommandLimitsV1.frameLengthBytes"))
+        XCTAssertTrue(source.contains("frameLengthBytes: UInt64"))
+        XCTAssertFalse(source.contains("UInt32(value.count)"))
+    }
+
+    func testUnifiedOperationDispatchAppliesOutputAdmissionAfterBoundedSchemaIdentification() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        var padded = try JSONSerialization.data(withJSONObject: root["outputChunk"]!)
+        padded.append(Data(repeating: 0x20, count: Int(OperationOutputLimitsV1.ingressBytes) + 1 - padded.count))
+        XCTAssertLessThanOrEqual(padded.count, Int(OperationTransportLimitsV1.messageIngressBytes))
+        XCTAssertThrowsError(try decodeOperationMessageV1(padded))
+    }
+
+    private func decodeInvalid(_ type: String, _ data: Data) throws {
+        switch type {
+        case "snapshot": _ = try decodeOperationTargetSnapshotV1(data)
+        case "request": _ = try decodeOperationRequestV1(data)
+        case "offer": _ = try decodeOperationOfferV1(data)
+        case "ack": _ = try decodeOperationAcknowledgementRequestV1(data)
+        case "ackReceipt": _ = try decodeOperationAcknowledgementReceiptV1(data)
+        case "start": _ = try decodeOperationStartRequestV1(data)
+        case "startReceipt": _ = try decodeOperationStartReceiptV1(data)
+        case "chunk": _ = try decodeOperationOutputChunkV1(data)
+        case "chunkReceipt": _ = try decodeOperationOutputChunkReceiptV1(data)
+        case "manifest": _ = try decodeOperationOutputManifestV1(data)
+        case "result": _ = try decodeOperationResultV1(data)
+        case "resultReceipt": _ = try decodeOperationResultReceiptV1(data)
+        case "journal": _ = try decodeOperationJournalRecordV1(data)
+        default: XCTFail("unknown invalid vector type \(type)")
+        }
+    }
+
+    private func framePrefix(_ frame: Data, width: Int) -> Int { frame.prefix(width).reduce(0) { $0 * 256 + Int($1) } }
+}

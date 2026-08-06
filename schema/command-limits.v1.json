@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "uuidBytes": 16,
+  "digestBytes": 32,
+  "frameLengthBytes": 4,
+  "maximumSafeInteger": 9007199254740991,
+  "ingressBytes": 65536,
+  "nestingDepth": 12,
+  "aggregateJsonNodes": 8192,
+  "operationTargets": 256,
+  "packageIdentityUtf8Bytes": 229
+}

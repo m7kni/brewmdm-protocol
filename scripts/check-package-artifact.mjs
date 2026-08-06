@@ -81,6 +81,7 @@ try {
         import deviceLifecycle from "@brewmdm/protocol/vectors/device-lifecycle-v1.json" with { type: "json" };
         import effectivePolicy from "@brewmdm/protocol/vectors/effective-policy-v2.json" with { type: "json" };
         import endpointUpdate from "@brewmdm/protocol/vectors/endpoint-update-v1.json" with { type: "json" };
+        import operationOffer from "@brewmdm/protocol/vectors/operation-offer-v1.json" with { type: "json" };
         import {
           buildEffectivePolicySignedBytesV2,
           buildHomebrewDependencyPlanBytesV1,
@@ -89,6 +90,7 @@ try {
           canonicalizeHomebrewInventoryContentV1,
           computeDeviceLifecycleKeyFingerprintV1,
           decodeDeviceAuthenticationTransportV1,
+          decodeOperationV1,
           hashHomebrewInventoryContentV1,
           hashHomebrewDependencyPlanV1,
           hashHomebrewInventoryContentV2,
@@ -106,6 +108,7 @@ try {
           verifyHomebrewInventorySnapshotV2,
           verifyPolicyTrustBootstrapSignatureV2,
           verifyPolicyTrustTransitionV2,
+          verifyOperationOfferDigestV1,
         } from "@brewmdm/protocol";
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
@@ -211,6 +214,12 @@ try {
         }
         if (!verifyRollbackDirectiveTestVectorV1(endpointUpdate.rollbackDirective)) {
           throw new Error("installed package cannot verify rollback directive vector");
+        }
+        const decodedOffer = decodeOperationV1(
+          new TextEncoder().encode(JSON.stringify(operationOffer.offer)),
+        );
+        if (decodedOffer.schemaId !== operationOffer.offer.schemaId || !verifyOperationOfferDigestV1(operationOffer.offer)) {
+          throw new Error("installed package cannot consume the operation offer vector");
         }
       `,
     ],

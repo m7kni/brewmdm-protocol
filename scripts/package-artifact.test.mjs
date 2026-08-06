@@ -30,6 +30,14 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
     ),
   );
   assert.ok(
+    expectedPackageEntries.includes(
+      "package/dist/device-enrollment-runtime-limits-v1-generated.d.ts",
+    ),
+  );
+  assert.ok(expectedPackageEntries.includes("package/dist/operation-generated.d.ts"));
+  assert.ok(expectedPackageEntries.includes("package/dist/operation.d.ts"));
+  assert.ok(expectedPackageEntries.includes("package/vectors/operation-offer-v1.json"));
+  assert.ok(
     expectedPackageEntries.includes("package/dist/outbox-runtime-limits-v1-generated.d.ts"),
   );
   assert.ok(expectedPackageEntries.includes("package/dist/homebrew-dependency-plan.d.ts"));
@@ -63,6 +71,7 @@ test("requires the exact package identity and public vector exports", () => {
       "./vectors/device-enrollment-record-v1.json": "./vectors/device-enrollment-record-v1.json",
       "./vectors/homebrew-containment-report-v1.json":
         "./vectors/homebrew-containment-report-v1.json",
+      "./vectors/operation-offer-v1.json": "./vectors/operation-offer-v1.json",
       "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",
       "./vectors/endpoint-update-package-size-boundaries.v1.json":

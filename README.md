@@ -25,6 +25,9 @@ same fixed vectors. No implementation defines the wire format.
   pinned-root transition: `urn:brewmdm:protocol:effective-policy:v2`,
   `urn:brewmdm:protocol:policy-trust-bootstrap:v2`, and
   `urn:brewmdm:protocol:policy-trust-transition:v2`.
+- Typed Wave 3 operation request, immutable targeting, offer, HTTP receipt,
+  output-manifest, result and endpoint-journal contracts. See
+  [`docs/operation-v1.md`](docs/operation-v1.md).
 - Canonical JSON for the number-free inventory schema subset, SHA-256 content
   digests encoded as unpadded base64url, byte-oriented ingress limits, and
   duplicate-member rejection.

@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "offerIngressBytes": 65536,
+  "messageIngressBytes": 65536,
+  "offerLeaseSeconds": 120,
+  "longPollWaitSeconds": 25,
+  "maximumDeliveryAttempts": 5,
+  "retryBaseSeconds": 5,
+  "retryMaximumSeconds": 300,
+  "operationLifetimeSeconds": 86400,
+  "recoveryPollSeconds": 5
+}

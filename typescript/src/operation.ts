@@ -1,0 +1,705 @@
+import { createHash } from "node:crypto";
+import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
+import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
+import {
+  commandLimitsV1,
+  operationOutputLimitsV1,
+  operationSchemaIdsV1,
+  operationTransportLimitsV1,
+} from "./operation-generated.js";
+import type {
+  HomebrewPackageReferenceV1,
+  HomebrewPolicyOperationV1,
+} from "./homebrew-dependency-plan-generated.js";
+
+export {
+  commandLimitsV1,
+  operationOutputLimitsV1,
+  operationSchemaIdsV1,
+  operationTransportLimitsV1,
+} from "./operation-generated.js";
+export const operationDomainV1 = "brewmdm.operation" as const;
+export type PolicyIdentityV1 = Readonly<{
+  effectiveRevision: number;
+  authenticatedEnvelopeDigest: string;
+}>;
+export type TargetBindingV1 = Readonly<{
+  endpointId: string;
+  deviceKeyId: string;
+  deviceKeyFingerprint: string;
+  authorityVersion: number;
+}>;
+type Base = Readonly<{ schemaId: string; protocolVersion: 1 }>;
+export type OperationTargetSnapshotV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-target-snapshot"];
+    targets: readonly TargetBindingV1[];
+  }>;
+export type OperationRequestV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-request"];
+    operationId: string;
+    operation: HomebrewPolicyOperationV1;
+    target: HomebrewPackageReferenceV1;
+    targetSnapshotDigest: string;
+    creatorUserId: string;
+    createdAt: number;
+    policyIdentity: PolicyIdentityV1;
+  }>;
+export type OperationOfferV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-offer"];
+    operationId: string;
+    deliveryAttemptId: string;
+    requestDigest: string;
+    targetBinding: TargetBindingV1;
+    operation: HomebrewPolicyOperationV1;
+    target: HomebrewPackageReferenceV1;
+    policyIdentity: PolicyIdentityV1;
+    offeredAt: number;
+    leaseExpiresAt: number;
+    offerDigest: string;
+  }>;
+export type OperationAcknowledgementRequestV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-acknowledgement-request"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    acknowledgedAt: number;
+  }>;
+export type OperationAcknowledgementReceiptV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-acknowledgement-receipt"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    state: "acknowledged";
+    acceptedAt: number;
+  }>;
+export type OperationStartRequestV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-start-request"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    policyIdentity: PolicyIdentityV1;
+    preStateDigest: string;
+    requestedAt: number;
+  }>;
+export type OperationStartReceiptV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-start-receipt"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    state: "running";
+    policyIdentity: PolicyIdentityV1;
+    acceptedAt: number;
+  }>;
+export type OperationOutputChunkV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-output-chunk"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    ordinal: number;
+    payloadDigest: string;
+    payload: string;
+  }>;
+export type OperationOutputChunkReceiptV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-output-chunk-receipt"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    ordinal: number;
+    payloadDigest: string;
+    acceptedAt: number;
+  }>;
+export type OperationOutputManifestV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-output-manifest"];
+    disposition: "not-captured" | "captured" | "truncated";
+    chunkDigests: readonly string[];
+    aggregateDigest: string;
+    redactedBytes: number;
+    truncated: boolean;
+  }>;
+export type OperationResultV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-result"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    postStateDigest: string | null;
+    containmentReportDigest: string;
+    outputManifest: OperationOutputManifestV1;
+    completedAt: number;
+  }>;
+export type OperationResultReceiptV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-result-receipt"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    containmentReportDigest: string;
+    outputManifestDigest: string;
+    targetState: "succeeded" | "failed";
+    acceptedAt: number;
+  }>;
+export type OperationJournalRecordV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-journal-record"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    targetBinding: TargetBindingV1;
+    phase: "received" | "preflight-accepted" | "start-accepted" | "terminal";
+    policyIdentity: PolicyIdentityV1;
+    preStateDigest: string | null;
+    startReceiptDigest: string | null;
+    containmentReportDigest: string | null;
+    resultDigest: string | null;
+    nextOutputOrdinal: number;
+    updatedAt: number;
+  }>;
+export type OperationMessageV1 =
+  | OperationTargetSnapshotV1
+  | OperationRequestV1
+  | OperationOfferV1
+  | OperationAcknowledgementRequestV1
+  | OperationAcknowledgementReceiptV1
+  | OperationStartRequestV1
+  | OperationStartReceiptV1
+  | OperationOutputChunkV1
+  | OperationOutputChunkReceiptV1
+  | OperationOutputManifestV1
+  | OperationResultV1
+  | OperationResultReceiptV1
+  | OperationJournalRecordV1;
+
+export class OperationProtocolError extends Error {
+  constructor() {
+    super("invalid-operation");
+    this.name = "OperationProtocolError";
+  }
+}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const identity = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}\/[a-z0-9][a-z0-9+@._-]{0,127}$/;
+const operations = new Set(["install", "upgrade", "uninstall"]);
+const schemaIDs = new Set<string>(Object.values(operationSchemaIdsV1));
+const encoder = new TextEncoder();
+
+export function decodeOperationV1(bytes: Uint8Array): OperationMessageV1 {
+  const preliminary = decodeStrictProtocolJSONObject(
+    bytes,
+    operationTransportLimitsV1.messageIngressBytes,
+    commandLimitsV1.nestingDepth,
+    commandLimitsV1.aggregateJsonNodes,
+  );
+  const preliminarySchema = string(preliminary.schemaId);
+  const output = operationOutputSchemaV1(preliminarySchema);
+  const offer = preliminarySchema === operationSchemaIdsV1["operation-offer"];
+  const value = decodeStrictProtocolJSONObject(
+    bytes,
+    output
+      ? operationOutputLimitsV1.ingressBytes
+      : offer
+        ? operationTransportLimitsV1.offerIngressBytes
+        : commandLimitsV1.ingressBytes,
+    output ? operationOutputLimitsV1.nestingDepth : commandLimitsV1.nestingDepth,
+    output ? operationOutputLimitsV1.aggregateJsonNodes : commandLimitsV1.aggregateJsonNodes,
+  );
+  validateOperationV1(value);
+  return value as OperationMessageV1;
+}
+export function buildOperationBytesV1(value: OperationMessageV1): Uint8Array {
+  validateOperationV1(value);
+  return frame(
+    [
+      encoder.encode(operationDomainV1),
+      encoder.encode(value.schemaId),
+      encoder.encode(canonical(value)),
+    ],
+    operationFrameLengthBytesV1(value.schemaId),
+  );
+}
+export function hashOperationV1(value: OperationMessageV1): Uint8Array {
+  return new Uint8Array(createHash("sha256").update(buildOperationBytesV1(value)).digest());
+}
+export function encodeOperationDigestV1(bytes: Uint8Array): string {
+  return encodeCanonicalBase64urlV1(bytes);
+}
+export function hashOperationDigestV1(value: OperationMessageV1): string {
+  return encodeOperationDigestV1(hashOperationV1(value));
+}
+export function buildOperationOfferBytesV1(value: OperationOfferV1): Uint8Array {
+  validateOperationV1(value, false);
+  const { offerDigest: _offerDigest, ...withoutDigest } = value;
+  return frame(
+    [
+      encoder.encode(operationDomainV1),
+      encoder.encode(value.schemaId),
+      encoder.encode(canonical(withoutDigest)),
+    ],
+    commandLimitsV1.frameLengthBytes,
+  );
+}
+export function hashOperationOfferV1(value: OperationOfferV1): Uint8Array {
+  return new Uint8Array(createHash("sha256").update(buildOperationOfferBytesV1(value)).digest());
+}
+export function verifyOperationOfferDigestV1(value: OperationOfferV1): boolean {
+  try {
+    return encodeOperationDigestV1(hashOperationOfferV1(value)) === value.offerDigest;
+  } catch {
+    return false;
+  }
+}
+export function verifyOperationOutputManifestV1(
+  manifest: OperationOutputManifestV1,
+  chunks: readonly OperationOutputChunkV1[],
+): boolean {
+  try {
+    validateManifest(manifest);
+    if (chunks.length !== manifest.chunkDigests.length) return false;
+    const payloads = chunks.map((chunk, ordinal) => {
+      validateOperationV1(chunk);
+      if (chunk.ordinal !== ordinal || chunk.payloadDigest !== manifest.chunkDigests[ordinal])
+        fail();
+      return payloadBytes(chunk.payload);
+    });
+    const payload = Buffer.concat(payloads.map((item) => Buffer.from(item)));
+    return (
+      payload.length === manifest.redactedBytes &&
+      encodeOperationDigestV1(new Uint8Array(createHash("sha256").update(payload).digest())) ===
+        manifest.aggregateDigest
+    );
+  } catch {
+    return false;
+  }
+}
+
+function validateOperationV1(
+  value: unknown,
+  verifyOfferDigest = true,
+): asserts value is Record<string, unknown> {
+  const object = record(value);
+  const schemaId = string(object.schemaId);
+  if (!schemaIDs.has(schemaId) || object.protocolVersion !== commandLimitsV1.protocolVersion)
+    fail();
+  const common = ["schemaId", "protocolVersion"];
+  const fields: Record<string, readonly string[]> = {
+    [operationSchemaIdsV1["operation-target-snapshot"]]: [...common, "targets"],
+    [operationSchemaIdsV1["operation-request"]]: [
+      ...common,
+      "operationId",
+      "operation",
+      "target",
+      "targetSnapshotDigest",
+      "creatorUserId",
+      "createdAt",
+      "policyIdentity",
+    ],
+    [operationSchemaIdsV1["operation-offer"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "requestDigest",
+      "targetBinding",
+      "operation",
+      "target",
+      "policyIdentity",
+      "offeredAt",
+      "leaseExpiresAt",
+      "offerDigest",
+    ],
+    [operationSchemaIdsV1["operation-acknowledgement-request"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "acknowledgedAt",
+    ],
+    [operationSchemaIdsV1["operation-acknowledgement-receipt"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "state",
+      "acceptedAt",
+    ],
+    [operationSchemaIdsV1["operation-start-request"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "policyIdentity",
+      "preStateDigest",
+      "requestedAt",
+    ],
+    [operationSchemaIdsV1["operation-start-receipt"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "state",
+      "policyIdentity",
+      "acceptedAt",
+    ],
+    [operationSchemaIdsV1["operation-output-chunk"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "ordinal",
+      "payloadDigest",
+      "payload",
+    ],
+    [operationSchemaIdsV1["operation-output-chunk-receipt"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "ordinal",
+      "payloadDigest",
+      "acceptedAt",
+    ],
+    [operationSchemaIdsV1["operation-output-manifest"]]: [
+      ...common,
+      "disposition",
+      "chunkDigests",
+      "aggregateDigest",
+      "redactedBytes",
+      "truncated",
+    ],
+    [operationSchemaIdsV1["operation-result"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "postStateDigest",
+      "containmentReportDigest",
+      "outputManifest",
+      "completedAt",
+    ],
+    [operationSchemaIdsV1["operation-result-receipt"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "containmentReportDigest",
+      "outputManifestDigest",
+      "targetState",
+      "acceptedAt",
+    ],
+    [operationSchemaIdsV1["operation-journal-record"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "targetBinding",
+      "phase",
+      "policyIdentity",
+      "preStateDigest",
+      "startReceiptDigest",
+      "containmentReportDigest",
+      "resultDigest",
+      "nextOutputOrdinal",
+      "updatedAt",
+    ],
+  };
+  exact(object, fields[schemaId]!);
+  for (const key of [
+    "operationId",
+    "deliveryAttemptId",
+    "creatorUserId",
+    "endpointId",
+    "deviceKeyId",
+  ])
+    if (key in object) uuidValue(object[key]);
+  for (const key of [
+    "targetSnapshotDigest",
+    "requestDigest",
+    "offerDigest",
+    "journalDigest",
+    "preStateDigest",
+    "postStateDigest",
+    "containmentReportDigest",
+    "resultDigest",
+    "startReceiptDigest",
+    "outputManifestDigest",
+    "payloadDigest",
+    "aggregateDigest",
+    "deviceKeyFingerprint",
+    "authenticatedEnvelopeDigest",
+  ])
+    if (key in object && object[key] !== null) digest(object[key]);
+  if ("operation" in object && !operations.has(string(object.operation))) fail();
+  if ("target" in object) packageReference(object.target);
+  if ("targetBinding" in object) binding(object.targetBinding);
+  if ("policyIdentity" in object) policy(object.policyIdentity);
+  if (
+    "operation" in object &&
+    "target" in object &&
+    record(object.target).kind === "cask" &&
+    object.operation !== "uninstall"
+  )
+    fail();
+  if (schemaId === operationSchemaIdsV1["operation-target-snapshot"]) {
+    const targets = array(object.targets);
+    if (!targets.length || targets.length > commandLimitsV1.operationTargets) fail();
+    let prior = "";
+    for (const target of targets) {
+      binding(target);
+      const endpointId = record(target).endpointId as string;
+      if (endpointId <= prior) fail();
+      prior = endpointId;
+    }
+  }
+  if (
+    schemaId === operationSchemaIdsV1["operation-offer"] &&
+    (integer(object.leaseExpiresAt) <= integer(object.offeredAt) ||
+      integer(object.leaseExpiresAt) - integer(object.offeredAt) >
+        operationTransportLimitsV1.offerLeaseSeconds ||
+      (verifyOfferDigest && !verifyOperationOfferDigestV1(object as OperationOfferV1)))
+  )
+    fail();
+  if (
+    schemaId === operationSchemaIdsV1["operation-acknowledgement-receipt"] &&
+    object.state !== "acknowledged"
+  )
+    fail();
+  if (schemaId === operationSchemaIdsV1["operation-start-receipt"] && object.state !== "running")
+    fail();
+  if (schemaId === operationSchemaIdsV1["operation-output-chunk"]) {
+    const payload = payloadBytes(string(object.payload));
+    if (
+      integer(object.ordinal) >= operationOutputLimitsV1.chunkCount ||
+      payload.byteLength > operationOutputLimitsV1.chunkBytes ||
+      encodeOperationDigestV1(new Uint8Array(createHash("sha256").update(payload).digest())) !==
+        object.payloadDigest
+    )
+      fail();
+  }
+  if (
+    schemaId === operationSchemaIdsV1["operation-output-chunk-receipt"] &&
+    integer(object.ordinal) >= operationOutputLimitsV1.chunkCount
+  )
+    fail();
+  if (schemaId === operationSchemaIdsV1["operation-output-manifest"]) validateManifest(object);
+  if (schemaId === operationSchemaIdsV1["operation-result"]) {
+    if (object.postStateDigest !== null) digest(object.postStateDigest);
+    validateManifest(record(object.outputManifest));
+  }
+  if (
+    schemaId === operationSchemaIdsV1["operation-result-receipt"] &&
+    object.targetState !== "succeeded" &&
+    object.targetState !== "failed"
+  )
+    fail();
+  if (schemaId === operationSchemaIdsV1["operation-journal-record"]) journal(object);
+  for (const key of [
+    "createdAt",
+    "offeredAt",
+    "leaseExpiresAt",
+    "acknowledgedAt",
+    "requestedAt",
+    "acceptedAt",
+    "ordinal",
+    "redactedBytes",
+    "completedAt",
+    "nextOutputOrdinal",
+    "updatedAt",
+  ])
+    if (key in object) integer(object[key]);
+}
+function validateManifest(value: Record<string, unknown>): void {
+  exact(value, [
+    "schemaId",
+    "protocolVersion",
+    "disposition",
+    "chunkDigests",
+    "aggregateDigest",
+    "redactedBytes",
+    "truncated",
+  ]);
+  if (
+    value.schemaId !== operationSchemaIdsV1["operation-output-manifest"] ||
+    value.protocolVersion !== 1
+  )
+    fail();
+  const chunks = array(value.chunkDigests);
+  if (chunks.length > operationOutputLimitsV1.chunkCount) fail();
+  for (const item of chunks) digest(item);
+  digest(value.aggregateDigest);
+  const bytes = integer(value.redactedBytes);
+  if (
+    bytes > operationOutputLimitsV1.totalBytes ||
+    typeof value.truncated !== "boolean" ||
+    !["not-captured", "captured", "truncated"].includes(string(value.disposition))
+  )
+    fail();
+  if (
+    value.disposition === "not-captured" &&
+    (chunks.length ||
+      bytes ||
+      value.truncated ||
+      value.aggregateDigest !==
+        encodeOperationDigestV1(
+          new Uint8Array(createHash("sha256").update(Buffer.alloc(0)).digest()),
+        ))
+  )
+    fail();
+  if (value.disposition === "captured" && value.truncated) fail();
+  if (value.disposition === "truncated" && !value.truncated) fail();
+}
+function journal(value: Record<string, unknown>): void {
+  const phase = string(value.phase);
+  const next = integer(value.nextOutputOrdinal);
+  if (
+    !["received", "preflight-accepted", "start-accepted", "terminal"].includes(phase) ||
+    next > operationOutputLimitsV1.chunkCount ||
+    ((phase === "received" || phase === "preflight-accepted") && next !== 0)
+  )
+    fail();
+  const nullable = (key: string) => value[key] === null || (digest(value[key]), true);
+  if (
+    !["preStateDigest", "startReceiptDigest", "containmentReportDigest", "resultDigest"].every(
+      nullable,
+    )
+  )
+    fail();
+  const requirement: Record<string, readonly boolean[]> = {
+    received: [false, false, false, false],
+    "preflight-accepted": [true, false, false, false],
+    "start-accepted": [true, true, false, false],
+    terminal: [true, true, true, true],
+  };
+  const present = [
+    "preStateDigest",
+    "startReceiptDigest",
+    "containmentReportDigest",
+    "resultDigest",
+  ].map((key) => value[key] !== null);
+  if (present.some((item, index) => item !== requirement[phase]![index])) fail();
+}
+function policy(value: unknown): void {
+  const object = record(value);
+  exact(object, ["effectiveRevision", "authenticatedEnvelopeDigest"]);
+  integer(object.effectiveRevision);
+  digest(object.authenticatedEnvelopeDigest);
+}
+function binding(value: unknown): void {
+  const object = record(value);
+  exact(object, ["endpointId", "deviceKeyId", "deviceKeyFingerprint", "authorityVersion"]);
+  uuidValue(object.endpointId);
+  uuidValue(object.deviceKeyId);
+  digest(object.deviceKeyFingerprint);
+  integer(object.authorityVersion);
+}
+function packageReference(value: unknown): void {
+  const object = record(value);
+  exact(object, ["kind", "identity"]);
+  if (
+    (object.kind !== "formula" && object.kind !== "cask") ||
+    !identity.test(string(object.identity)) ||
+    encoder.encode(string(object.identity)).byteLength > commandLimitsV1.packageIdentityUtf8Bytes
+  )
+    fail();
+}
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
+  if (value !== null && typeof value === "object") {
+    const object = record(value);
+    return `{${Object.keys(object)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonical(object[key])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+function operationOutputSchemaV1(schemaId: string): boolean {
+  return (
+    schemaId === operationSchemaIdsV1["operation-output-chunk"] ||
+    schemaId === operationSchemaIdsV1["operation-output-chunk-receipt"] ||
+    schemaId === operationSchemaIdsV1["operation-output-manifest"]
+  );
+}
+function operationFrameLengthBytesV1(schemaId: string): number {
+  return operationOutputSchemaV1(schemaId)
+    ? operationOutputLimitsV1.frameLengthBytes
+    : commandLimitsV1.frameLengthBytes;
+}
+function frame(values: readonly Uint8Array[], frameLengthBytes: number): Uint8Array {
+  if (!Number.isSafeInteger(frameLengthBytes) || frameLengthBytes < 1 || frameLengthBytes > 4)
+    fail();
+  const maximum = 2 ** (frameLengthBytes * 8) - 1;
+  const size = values.reduce((total, value) => total + frameLengthBytes + value.byteLength, 0);
+  const result = new Uint8Array(size);
+  let offset = 0;
+  for (const value of values) {
+    if (value.byteLength > maximum) fail();
+    let remaining = value.byteLength;
+    for (let index = frameLengthBytes - 1; index >= 0; index -= 1) {
+      result[offset + index] = remaining & 255;
+      remaining = Math.floor(remaining / 256);
+    }
+    result.set(value, offset + frameLengthBytes);
+    offset += frameLengthBytes + value.byteLength;
+  }
+  return result;
+}
+function record(value: unknown): Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) fail();
+  return value as Record<string, unknown>;
+}
+function array(value: unknown): unknown[] {
+  if (!Array.isArray(value)) fail();
+  return value;
+}
+function string(value: unknown): string {
+  if (typeof value !== "string") fail();
+  return value;
+}
+function integer(value: unknown): number {
+  if (
+    !Number.isSafeInteger(value) ||
+    typeof value !== "number" ||
+    value < 0 ||
+    value > commandLimitsV1.maximumSafeInteger
+  )
+    fail();
+  return value;
+}
+function uuidValue(value: unknown): void {
+  if (!uuid.test(string(value))) fail();
+}
+function digest(value: unknown): void {
+  try {
+    decodeCanonicalBase64urlV1(string(value), commandLimitsV1.digestBytes);
+  } catch {
+    fail();
+  }
+}
+function payloadBytes(value: string): Uint8Array {
+  if (!/^[A-Za-z0-9_-]*$/.test(value)) fail();
+  const bytes = new Uint8Array(Buffer.from(value, "base64url"));
+  if (Buffer.from(bytes).toString("base64url") !== value) fail();
+  return bytes;
+}
+function exact(value: Record<string, unknown>, keys: readonly string[]): void {
+  const actual = Object.keys(value);
+  if (actual.length !== keys.length || actual.some((key) => !keys.includes(key))) fail();
+}
+function fail(): never {
+  throw new OperationProtocolError();
+}
