@@ -19,7 +19,7 @@ concurrency:
 jobs:
   node-quality:
     name: Formatting, lint, and repository policy
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -55,7 +55,7 @@ jobs:
 
   node-schema:
     name: Schema and vectors
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -88,7 +88,7 @@ jobs:
 
   typescript:
     name: TypeScript conformance
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -121,7 +121,7 @@ jobs:
 
   generated:
     name: Generated bindings
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -154,7 +154,7 @@ jobs:
 
   package:
     name: Package artifact
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -187,7 +187,7 @@ jobs:
 
   release:
     name: Release archive
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -250,7 +250,7 @@ jobs:
 
   go:
     name: Go conformance
-    runs-on: ubuntu-24.04
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
