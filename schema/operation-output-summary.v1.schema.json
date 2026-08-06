@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:operation-output-summary:v1",
+  "title": "BrewMDM operation output summary v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "stdoutCategories",
+    "stderrCategories",
+    "termination"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:operation-output-summary:v1"
+    },
+    "protocolVersion": {
+      "const": 1
+    },
+    "stdoutCategories": {
+      "$ref": "#/$defs/categories"
+    },
+    "stderrCategories": {
+      "$ref": "#/$defs/categories"
+    },
+    "termination": {
+      "enum": ["succeeded", "exited-nonzero", "terminated", "timed-out", "cancelled", "io-failed"]
+    }
+  },
+  "$defs": {
+    "categories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "progress-download",
+          "progress-install",
+          "progress-upgrade",
+          "progress-uninstall",
+          "progress-pour",
+          "progress-link",
+          "progress-cleanup",
+          "failure-package-unavailable",
+          "failure-not-installed",
+          "failure-already-installed",
+          "failure-dependency",
+          "failure-download",
+          "failure-checksum",
+          "failure-permission",
+          "failure-network",
+          "failure-generic",
+          "warning",
+          "unrecognised"
+        ]
+      }
+    }
+  }
+}

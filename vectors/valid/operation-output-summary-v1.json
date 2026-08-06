@@ -1,0 +1,10 @@
+{
+  "summary": {
+    "schemaId": "urn:brewmdm:protocol:operation-output-summary:v1",
+    "protocolVersion": 1,
+    "stdoutCategories": ["progress-download", "progress-install", "warning"],
+    "stderrCategories": ["failure-network", "unrecognised"],
+    "termination": "exited-nonzero"
+  },
+  "canonicalPayload": "{\"protocolVersion\":1,\"schemaId\":\"urn:brewmdm:protocol:operation-output-summary:v1\",\"stderrCategories\":[\"failure-network\",\"unrecognised\"],\"stdoutCategories\":[\"progress-download\",\"progress-install\",\"warning\"],\"termination\":\"exited-nonzero\"}"
+}

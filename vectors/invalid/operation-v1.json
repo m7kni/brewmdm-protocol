@@ -34,7 +34,8 @@
         "terminalDisposition": "report-pending",
         "failureReason": null,
         "nextOutputOrdinal": 1,
-        "updatedAt": 1700000024
+        "updatedAt": 1700000024,
+        "outputCaptureStarted": false
       }
     },
     {
@@ -59,6 +60,33 @@
         "aggregateDigest": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
         "redactedBytes": 0,
         "truncated": null
+      }
+    },
+    {
+      "type": "manifest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",
+        "protocolVersion": 1,
+        "disposition": "captured",
+        "chunkDigests": [],
+        "aggregateDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "redactedBytes": 1,
+        "truncated": false
+      }
+    },
+    {
+      "type": "manifest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",
+        "protocolVersion": 1,
+        "disposition": "truncated",
+        "chunkDigests": [
+          "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+        ],
+        "aggregateDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "redactedBytes": 1048576,
+        "truncated": true
       }
     },
     {
@@ -352,7 +380,8 @@
         "nextOutputOrdinal": 65,
         "updatedAt": 1,
         "terminalDisposition": null,
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": false
       }
     },
     {
@@ -566,7 +595,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1,
         "terminalDisposition": "completed",
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": false
       }
     },
     {
@@ -702,7 +732,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000011,
         "terminalDisposition": "completed",
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": false
       }
     },
     {
@@ -731,7 +762,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000021,
         "terminalDisposition": "prelaunch-failed",
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": false
       }
     },
     {
@@ -760,7 +792,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000021,
         "terminalDisposition": "post-start-failed",
-        "failureReason": "policy-changed"
+        "failureReason": "policy-changed",
+        "outputCaptureStarted": false
       }
     },
     {
@@ -789,7 +822,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000021,
         "terminalDisposition": "report-pending",
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": true
       }
     },
     {
@@ -818,7 +852,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000021,
         "terminalDisposition": "result-pending",
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": true
       }
     },
     {
@@ -847,7 +882,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000021,
         "terminalDisposition": "unknown",
-        "failureReason": null
+        "failureReason": null,
+        "outputCaptureStarted": true
       }
     },
     {
@@ -876,7 +912,8 @@
         "nextOutputOrdinal": 0,
         "updatedAt": 1700000021,
         "terminalDisposition": "completed",
-        "failureReason": "policy-changed"
+        "failureReason": "policy-changed",
+        "outputCaptureStarted": true
       }
     },
     {

@@ -4,6 +4,8 @@ import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import {
   commandLimitsV1,
   operationOutputLimitsV1,
+  operationOutputSummaryCategoriesV1,
+  operationOutputSummaryTerminationsV1,
   operationSchemaIdsV1,
   operationTransportLimitsV1,
 } from "./operation-generated.js";
@@ -15,6 +17,8 @@ import type {
 export {
   commandLimitsV1,
   operationOutputLimitsV1,
+  operationOutputSummaryCategoriesV1,
+  operationOutputSummaryTerminationsV1,
   operationSchemaIdsV1,
   operationTransportLimitsV1,
 } from "./operation-generated.js";
@@ -144,6 +148,15 @@ export type OperationOutputManifestV1 = Base &
     redactedBytes: number;
     truncated: boolean;
   }>;
+export type OperationOutputCategoryV1 = (typeof operationOutputSummaryCategoriesV1)[number];
+export type OperationOutputTerminationV1 = (typeof operationOutputSummaryTerminationsV1)[number];
+export type OperationOutputSummaryV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-output-summary"];
+    stdoutCategories: readonly OperationOutputCategoryV1[];
+    stderrCategories: readonly OperationOutputCategoryV1[];
+    termination: OperationOutputTerminationV1;
+  }>;
 export type OperationResultV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-result"];
@@ -225,6 +238,7 @@ export type OperationJournalRecordV1 = Base &
       | "report-construction-or-reservation-unavailable"
       | null;
     nextOutputOrdinal: number;
+    outputCaptureStarted: boolean;
     updatedAt: number;
   }>;
 export type OperationMessageV1 =
@@ -238,6 +252,7 @@ export type OperationMessageV1 =
   | OperationOutputChunkV1
   | OperationOutputChunkReceiptV1
   | OperationOutputManifestV1
+  | OperationOutputSummaryV1
   | OperationResultV1
   | OperationResultReceiptV1
   | OperationFailureRequestV1
@@ -254,6 +269,8 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const identity = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}\/[a-z0-9][a-z0-9+@._-]{0,127}$/;
 const operations = new Set(["install", "upgrade", "uninstall"]);
 const failureStages = new Set<OperationFailureStageV1>(["prelaunch", "post-start"]);
+const outputCategories = new Set<string>(operationOutputSummaryCategoriesV1);
+const outputTerminations = new Set<string>(operationOutputSummaryTerminationsV1);
 const schemaIDs = new Set<string>(Object.values(operationSchemaIdsV1));
 const encoder = new TextEncoder();
 
@@ -278,7 +295,21 @@ export function decodeOperationV1(bytes: Uint8Array): OperationMessageV1 {
     output ? operationOutputLimitsV1.aggregateJsonNodes : commandLimitsV1.aggregateJsonNodes,
   );
   validateOperationV1(value);
+  if (preliminarySchema === operationSchemaIdsV1["operation-output-summary"])
+    assertCanonicalSummaryPayload(bytes, value);
   return value as OperationMessageV1;
+}
+export function decodeOperationOutputSummaryV1(bytes: Uint8Array): OperationOutputSummaryV1 {
+  const value = decodeStrictProtocolJSONObject(
+    bytes,
+    operationOutputLimitsV1.ingressBytes,
+    operationOutputLimitsV1.nestingDepth,
+    operationOutputLimitsV1.aggregateJsonNodes,
+  );
+  validateOperationV1(value);
+  if (value.schemaId !== operationSchemaIdsV1["operation-output-summary"]) fail();
+  assertCanonicalSummaryPayload(bytes, value);
+  return value as OperationOutputSummaryV1;
 }
 export function buildOperationBytesV1(value: OperationMessageV1): Uint8Array {
   validateOperationV1(value);
@@ -343,19 +374,32 @@ export function verifyOperationOfferDigestV1(value: OperationOfferV1): boolean {
 export function verifyOperationOutputManifestV1(
   manifest: OperationOutputManifestV1,
   chunks: readonly OperationOutputChunkV1[],
+  operationId: string,
+  deliveryAttemptId: string,
+  offerDigest: string,
 ): boolean {
   try {
     validateManifest(manifest);
+    uuidValue(operationId);
+    uuidValue(deliveryAttemptId);
+    digest(offerDigest);
     if (chunks.length !== manifest.chunkDigests.length) return false;
-    const payloads = chunks.map((chunk, ordinal) => {
-      validateOperationV1(chunk);
-      if (chunk.ordinal !== ordinal || chunk.payloadDigest !== manifest.chunkDigests[ordinal])
-        fail();
-      return payloadBytes(chunk.payload);
-    });
-    const payload = Buffer.concat(payloads.map((item) => Buffer.from(item)));
+    if (manifest.disposition === "not-captured") return chunks.length === 0;
+    if (chunks.length !== 1) return false;
+    const chunk = chunks[0]!;
+    validateOperationV1(chunk);
+    if (
+      chunk.operationId !== operationId ||
+      chunk.deliveryAttemptId !== deliveryAttemptId ||
+      chunk.offerDigest !== offerDigest ||
+      chunk.ordinal !== 0 ||
+      chunk.payloadDigest !== manifest.chunkDigests[0]
+    )
+      fail();
+    const payload = payloadBytes(chunk.payload);
+    decodeOperationOutputSummaryV1(payload);
     return (
-      payload.length === manifest.redactedBytes &&
+      payload.byteLength === manifest.redactedBytes &&
       encodeOperationDigestV1(new Uint8Array(createHash("sha256").update(payload).digest())) ===
         manifest.aggregateDigest
     );
@@ -488,6 +532,12 @@ function validateOperationV1(
       "redactedBytes",
       "truncated",
     ],
+    [operationSchemaIdsV1["operation-output-summary"]]: [
+      ...common,
+      "stdoutCategories",
+      "stderrCategories",
+      "termination",
+    ],
     [operationSchemaIdsV1["operation-result"]]: [
       ...common,
       "operationId",
@@ -545,6 +595,7 @@ function validateOperationV1(
       "terminalDisposition",
       "failureReason",
       "nextOutputOrdinal",
+      "outputCaptureStarted",
       "updatedAt",
     ],
   };
@@ -618,18 +669,21 @@ function validateOperationV1(
     const payload = payloadBytes(string(object.payload));
     if (
       integer(object.ordinal) >= operationOutputLimitsV1.chunkCount ||
+      integer(object.ordinal) !== 0 ||
       payload.byteLength > operationOutputLimitsV1.chunkBytes ||
       encodeOperationDigestV1(new Uint8Array(createHash("sha256").update(payload).digest())) !==
         object.payloadDigest
     )
       fail();
+    decodeOperationOutputSummaryV1(payload);
   }
   if (
     schemaId === operationSchemaIdsV1["operation-output-chunk-receipt"] &&
-    integer(object.ordinal) >= operationOutputLimitsV1.chunkCount
+    (integer(object.ordinal) >= operationOutputLimitsV1.chunkCount || integer(object.ordinal) !== 0)
   )
     fail();
   if (schemaId === operationSchemaIdsV1["operation-output-manifest"]) validateManifest(object);
+  if (schemaId === operationSchemaIdsV1["operation-output-summary"]) validateOutputSummary(object);
   if (schemaId === operationSchemaIdsV1["operation-result"]) {
     if (object.postStateDigest !== null) digest(object.postStateDigest);
     validateManifest(record(object.outputManifest));
@@ -668,6 +722,23 @@ function validateOperationV1(
   ])
     if (key in object) integer(object[key]);
 }
+function validateOutputSummary(value: Record<string, unknown>): void {
+  const categories = (items: unknown): void => {
+    const values = array(items);
+    let prior = "";
+    for (const item of values) {
+      const category = string(item);
+      if (!outputCategories.has(category as OperationOutputCategoryV1) || category <= prior) fail();
+      prior = category;
+    }
+  };
+  categories(value.stdoutCategories);
+  categories(value.stderrCategories);
+  if (!outputTerminations.has(string(value.termination) as OperationOutputTerminationV1)) fail();
+}
+function assertCanonicalSummaryPayload(bytes: Uint8Array, value: Record<string, unknown>): void {
+  if (Buffer.from(bytes).toString("utf8") !== canonical(value)) fail();
+}
 function validateManifest(value: Record<string, unknown>): void {
   exact(value, [
     "schemaId",
@@ -705,12 +776,19 @@ function validateManifest(value: Record<string, unknown>): void {
         ))
   )
     fail();
+  if (value.disposition !== "not-captured" && chunks.length !== 1) fail();
   if (value.disposition === "captured" && value.truncated) fail();
   if (value.disposition === "truncated" && !value.truncated) fail();
 }
 function journal(value: Record<string, unknown>): void {
   const phase = string(value.phase);
   const next = integer(value.nextOutputOrdinal);
+  if (typeof value.outputCaptureStarted !== "boolean") fail();
+  if (
+    (!value.outputCaptureStarted && next !== 0) ||
+    (value.outputCaptureStarted && value.startReceiptDigest === null)
+  )
+    fail();
   if (
     !["received", "preflight-accepted", "start-accepted", "terminal"].includes(phase) ||
     next > operationOutputLimitsV1.chunkCount ||
@@ -758,7 +836,8 @@ function journal(value: Record<string, unknown>): void {
     if (
       present.some((item, index) => item !== requirement[phase]![index]) ||
       disposition !== null ||
-      failureReason !== null
+      failureReason !== null ||
+      ((phase === "received" || phase === "preflight-accepted") && value.outputCaptureStarted)
     )
       fail();
     return;
@@ -769,6 +848,7 @@ function journal(value: Record<string, unknown>): void {
     case "prelaunch-failed":
       if (
         failureReason === null ||
+        value.outputCaptureStarted ||
         value.startReceiptDigest !== null ||
         value.containmentReportDigest !== null ||
         value.resultDigest !== null ||
@@ -859,7 +939,8 @@ function operationOutputSchemaV1(schemaId: string): boolean {
   return (
     schemaId === operationSchemaIdsV1["operation-output-chunk"] ||
     schemaId === operationSchemaIdsV1["operation-output-chunk-receipt"] ||
-    schemaId === operationSchemaIdsV1["operation-output-manifest"]
+    schemaId === operationSchemaIdsV1["operation-output-manifest"] ||
+    schemaId === operationSchemaIdsV1["operation-output-summary"]
   );
 }
 function operationFrameLengthBytesV1(schemaId: string): number {

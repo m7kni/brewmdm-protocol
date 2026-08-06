@@ -44,6 +44,10 @@ const sourcePaths = {
   operationOutputLimits: resolve(repositoryRoot, "schema/operation-output-limits.v1.json"),
   operationTransportLimits: resolve(repositoryRoot, "schema/operation-transport-limits.v1.json"),
   operationSchema: resolve(repositoryRoot, "schema/operation.v1.schema.json"),
+  operationOutputSummarySchema: resolve(
+    repositoryRoot,
+    "schema/operation-output-summary.v1.schema.json",
+  ),
   effectivePolicyLimits: resolve(repositoryRoot, "schema/effective-policy-limits.v1.json"),
   browserAuthLimits: resolve(repositoryRoot, "schema/browser-auth-limits.v1.json"),
   emailMagicLinkLimits: resolve(repositoryRoot, "schema/email-magic-link-limits.v1.json"),
@@ -96,6 +100,10 @@ const sourcePaths = {
     "vectors/valid/homebrew-containment-report-v1.json",
   ),
   operationOfferVector: resolve(repositoryRoot, "vectors/valid/operation-offer-v1.json"),
+  operationOutputSummaryVector: resolve(
+    repositoryRoot,
+    "vectors/valid/operation-output-summary-v1.json",
+  ),
   endpointUpdateVector: resolve(repositoryRoot, "vectors/valid/endpoint-update-v1.json"),
   endpointUpdateInvalid: resolve(repositoryRoot, "vectors/invalid/endpoint-update-v1.json"),
   endpointUpdatePackageSizeBoundaries: resolve(
@@ -282,6 +290,7 @@ const vectorOutputs = {
   enrollmentRecord: resolve(typescriptRoot, "vectors/device-enrollment-record-v1.json"),
   containmentReport: resolve(typescriptRoot, "vectors/homebrew-containment-report-v1.json"),
   operationOffer: resolve(typescriptRoot, "vectors/operation-offer-v1.json"),
+  operationOutputSummary: resolve(typescriptRoot, "vectors/operation-output-summary-v1.json"),
   endpointUpdate: resolve(typescriptRoot, "vectors/endpoint-update-v1.json"),
   endpointUpdateInvalid: resolve(typescriptRoot, "vectors/endpoint-update-invalid-v1.json"),
   endpointUpdatePackageSizeBoundaries: resolve(
@@ -1813,6 +1822,7 @@ const generatedOperation = renderOperationBindings(
   readSource(sourcePaths.operationOutputLimits).json,
   readSource(sourcePaths.operationTransportLimits).json,
   readSource(sourcePaths.operationSchema).json,
+  readSource(sourcePaths.operationOutputSummarySchema).json,
 );
 const generatedPolicy = {
   typescript: renderPolicyConstants("typescript"),
@@ -1907,6 +1917,7 @@ const vectorCopies = {
   [vectorOutputs.enrollmentRecord]: readFileSync(sourcePaths.enrollmentRecordVector),
   [vectorOutputs.containmentReport]: readFileSync(sourcePaths.containmentReportVector),
   [vectorOutputs.operationOffer]: readFileSync(sourcePaths.operationOfferVector),
+  [vectorOutputs.operationOutputSummary]: readFileSync(sourcePaths.operationOutputSummaryVector),
   [vectorOutputs.endpointUpdate]: readFileSync(sourcePaths.endpointUpdateVector),
   [vectorOutputs.endpointUpdateInvalid]: readFileSync(sourcePaths.endpointUpdateInvalid),
   [vectorOutputs.endpointUpdatePackageSizeBoundaries]: readFileSync(

@@ -8,6 +8,24 @@
     "redactedBytes": 0,
     "truncated": false
   },
+  "capturedManifest": {
+    "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",
+    "protocolVersion": 1,
+    "disposition": "captured",
+    "chunkDigests": ["K0hvemIN4DVYAF-qxZMzJ6OVGJzuTSXm26FQxt1-a9g"],
+    "aggregateDigest": "K0hvemIN4DVYAF-qxZMzJ6OVGJzuTSXm26FQxt1-a9g",
+    "redactedBytes": 238,
+    "truncated": false
+  },
+  "truncatedManifest": {
+    "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",
+    "protocolVersion": 1,
+    "disposition": "truncated",
+    "chunkDigests": ["K0hvemIN4DVYAF-qxZMzJ6OVGJzuTSXm26FQxt1-a9g"],
+    "aggregateDigest": "K0hvemIN4DVYAF-qxZMzJ6OVGJzuTSXm26FQxt1-a9g",
+    "redactedBytes": 238,
+    "truncated": true
+  },
   "outputChunk": {
     "schemaId": "urn:brewmdm:protocol:operation-output-chunk:v1",
     "protocolVersion": 1,
@@ -15,8 +33,8 @@
     "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
     "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
     "ordinal": 0,
-    "payloadDigest": "LPJNul-wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ",
-    "payload": "aGVsbG8"
+    "payloadDigest": "K0hvemIN4DVYAF-qxZMzJ6OVGJzuTSXm26FQxt1-a9g",
+    "payload": "eyJwcm90b2NvbFZlcnNpb24iOjEsInNjaGVtYUlkIjoidXJuOmJyZXdtZG06cHJvdG9jb2w6b3BlcmF0aW9uLW91dHB1dC1zdW1tYXJ5OnYxIiwic3RkZXJyQ2F0ZWdvcmllcyI6WyJmYWlsdXJlLW5ldHdvcmsiLCJ1bnJlY29nbmlzZWQiXSwic3Rkb3V0Q2F0ZWdvcmllcyI6WyJwcm9ncmVzcy1kb3dubG9hZCIsInByb2dyZXNzLWluc3RhbGwiLCJ3YXJuaW5nIl0sInRlcm1pbmF0aW9uIjoiZXhpdGVkLW5vbnplcm8ifQ"
   },
   "caskUninstallRequest": {
     "schemaId": "urn:brewmdm:protocol:operation-request:v1",

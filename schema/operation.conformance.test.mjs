@@ -28,14 +28,8 @@ test("operation schema constraints derive from its authoritative limit sources",
     command.operationTargets,
   );
   assert.equal(schema.$defs.outputManifest.properties.chunkDigests.maxItems, output.chunkCount);
-  assert.equal(
-    schema.$defs.operationOutputChunk.properties.ordinal.allOf[1].maximum,
-    output.chunkCount - 1,
-  );
-  assert.equal(
-    schema.$defs.operationOutputChunkReceipt.properties.ordinal.allOf[1].maximum,
-    output.chunkCount - 1,
-  );
+  assert.equal(schema.$defs.operationOutputChunk.properties.ordinal.allOf[1].const, 0);
+  assert.equal(schema.$defs.operationOutputChunkReceipt.properties.ordinal.allOf[1].const, 0);
   assert.equal(
     schema.$defs.operationOutputChunk.properties.payload.maxLength,
     Math.ceil((output.chunkBytes * 4) / 3),
@@ -56,8 +50,38 @@ test("operation offer and standalone manifest vectors are closed schema members"
   assert.equal(validate(vector.offer), true, JSON.stringify(validate.errors));
   assert.equal(validate({ ...vector.offer, unknown: true }), false);
   assert.equal(validate(vector.manifest), true, JSON.stringify(validate.errors));
+  assert.equal(validate(vector.capturedManifest), true, JSON.stringify(validate.errors));
+  assert.equal(validate(vector.truncatedManifest), true, JSON.stringify(validate.errors));
   assert.equal(validate({ ...vector.manifest, unknown: true }), false);
+  assert.equal(
+    validate({ ...vector.capturedManifest, chunkDigests: [] }),
+    false,
+    "captured output has exactly one summary chunk",
+  );
+  assert.equal(
+    validate({ ...vector.truncatedManifest, chunkDigests: [] }),
+    false,
+    "truncated output has exactly one summary chunk",
+  );
+  for (const item of invalid.cases.filter((item) => item.type === "manifest")) {
+    assert.equal(validate(item.value), false, "invalid operation manifest was accepted by schema");
+  }
   assert.equal(validate(vector.outputChunk), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ ...vector.outputChunk, ordinal: 1 }), false);
+  assert.equal(
+    validate({
+      schemaId: "urn:brewmdm:protocol:operation-output-chunk-receipt:v1",
+      protocolVersion: 1,
+      operationId: vector.outputChunk.operationId,
+      deliveryAttemptId: vector.outputChunk.deliveryAttemptId,
+      offerDigest: vector.outputChunk.offerDigest,
+      ordinal: 1,
+      payloadDigest: vector.outputChunk.payloadDigest,
+      acceptedAt: 1,
+    }),
+    false,
+    "the summary chunk receipt ordinal is always zero",
+  );
   assert.equal(validate(vector.caskUninstallRequest), true, JSON.stringify(validate.errors));
 });
 
@@ -65,10 +89,44 @@ test("operation journal terminal matrix is schema-enforced", () => {
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
   for (const item of canonical.cases.filter((item) => item.type === "journal")) {
     assert.equal(validate(item.value), true, JSON.stringify(validate.errors));
+    if (
+      item.value.phase === "received" ||
+      item.value.phase === "preflight-accepted" ||
+      item.value.terminalDisposition === "prelaunch-failed"
+    ) {
+      assert.equal(item.value.outputCaptureStarted, false);
+    }
   }
   for (const item of invalid.cases.filter((item) => item.type === "journal")) {
     assert.equal(validate(item.value), false, "invalid operation journal was accepted by schema");
   }
+  const received = canonical.cases.find(
+    (item) => item.type === "journal" && item.phase === "received",
+  );
+  const prelaunchFailure = canonical.cases.find(
+    (item) => item.type === "journal" && item.value.terminalDisposition === "prelaunch-failed",
+  );
+  assert.notEqual(received, undefined);
+  assert.notEqual(prelaunchFailure, undefined);
+  assert.equal(
+    validate({ ...received.value, outputCaptureStarted: true }),
+    false,
+    "received journals cannot claim output capture",
+  );
+  assert.equal(
+    validate({ ...prelaunchFailure.value, outputCaptureStarted: true }),
+    false,
+    "prelaunch failures cannot claim output capture",
+  );
+  const started = canonical.cases.find(
+    (item) => item.type === "journal" && item.phase === "start-accepted",
+  );
+  assert.notEqual(started, undefined);
+  assert.equal(
+    validate({ ...started.value, outputCaptureStarted: false, nextOutputOrdinal: 1 }),
+    false,
+    "a journal cannot record output before capture starts",
+  );
 });
 
 test("operation failure request and receipt contracts are schema-enforced", () => {

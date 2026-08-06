@@ -74,7 +74,7 @@ final class OperationProtocolTests: XCTestCase {
         }
     }
 
-    func testOutputManifestVerifierBindsMultiChunkOrderAndAggregate() {
+    func testOutputManifestVerifierRejectsMultiChunkManifest() {
         let digestA = Base64URL.encode(SHA256.hash(Data("a".utf8)))
         let digestB = Base64URL.encode(SHA256.hash(Data("b".utf8)))
         let aggregate = Base64URL.encode(SHA256.hash(Data("ab".utf8)))
@@ -83,8 +83,95 @@ final class OperationProtocolTests: XCTestCase {
             OperationOutputChunkV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", ordinal: 1, payloadDigest: digestB, payload: "Yg"),
         ]
         let manifest = OperationOutputManifestV1(disposition: "captured", chunkDigests: [digestA, digestB], aggregateDigest: aggregate, redactedBytes: 2, truncated: false)
-        XCTAssertTrue(verifyOperationOutputManifestV1(manifest, chunks: chunks))
-        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks.reversed()))
+        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks, expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222", expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
+        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks.reversed(), expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222", expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
+    }
+
+    func testOutputSummaryIsCanonicalAndBindsTheOnlyCapturedChunk() throws {
+        let summary = OperationOutputSummaryV1(
+            stdoutCategories: ["progress-install", "warning"],
+            stderrCategories: ["failure-network"],
+            termination: "exited-nonzero"
+        )
+        let payload = try buildOperationOutputSummaryBytesV1(summary)
+        XCTAssertEqual(try decodeOperationOutputSummaryV1(payload), summary)
+        let frame = try buildOperationBytesV1(.outputSummary(summary))
+        XCTAssertEqual(frame.suffix(payload.count), payload)
+
+        let digest = Base64URL.encode(SHA256.hash(payload))
+        let chunk = OperationOutputChunkV1(
+            operationId: "11111111-1111-4111-8111-111111111111",
+            deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+            offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            ordinal: 0,
+            payloadDigest: digest,
+            payload: Base64URL.encode(Array(payload))
+        )
+        let manifest = OperationOutputManifestV1(
+            disposition: "captured", chunkDigests: [digest], aggregateDigest: digest,
+            redactedBytes: UInt64(payload.count), truncated: false
+        )
+        XCTAssertTrue(verifyOperationOutputManifestV1(manifest, chunks: [chunk], expectedOperationId: chunk.operationId, expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
+        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: [chunk], expectedOperationId: "33333333-3333-4333-8333-333333333333", expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
+
+        let truncated = OperationOutputManifestV1(
+            disposition: "truncated", chunkDigests: [digest], aggregateDigest: digest,
+            redactedBytes: UInt64(payload.count), truncated: true
+        )
+        XCTAssertTrue(verifyOperationOutputManifestV1(truncated, chunks: [chunk], expectedOperationId: chunk.operationId, expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
+
+        let nonCanonical = Data(#"{"schemaId":"urn:brewmdm:protocol:operation-output-summary:v1","protocolVersion":1,"stdoutCategories":["warning","progress-install"],"stderrCategories":["failure-network"],"termination":"exited-nonzero"}"#.utf8)
+        XCTAssertThrowsError(try decodeOperationOutputSummaryV1(nonCanonical))
+    }
+
+    func testJournalCaptureLatchRequiresStartAndPinsZeroOrdinalUntilCapture() throws {
+        let journal: [String: Any] = [
+            "schemaId": OperationSchemaIDsV1.operation_journal_record,
+            "protocolVersion": 1,
+            "operationId": "11111111-1111-4111-8111-111111111111",
+            "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+            "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "targetBinding": [
+                "endpointId": "33333333-3333-4333-8333-333333333333",
+                "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+                "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "authorityVersion": 1,
+            ],
+            "phase": "start-accepted",
+            "policyIdentity": ["effectiveRevision": 1, "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"],
+            "preStateDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "startReceiptDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            "containmentReportDigest": NSNull(),
+            "resultDigest": NSNull(),
+            "terminalDisposition": NSNull(),
+            "failureReason": NSNull(),
+            "outputCaptureStarted": false,
+            "nextOutputOrdinal": 0,
+            "updatedAt": 1,
+        ]
+        XCTAssertNoThrow(try decodeOperationJournalRecordV1(JSONSerialization.data(withJSONObject: journal)))
+
+        var progressedWithoutLatch = journal
+        progressedWithoutLatch["nextOutputOrdinal"] = 1
+        XCTAssertThrowsError(try decodeOperationJournalRecordV1(JSONSerialization.data(withJSONObject: progressedWithoutLatch)))
+
+        var started = journal
+        started["outputCaptureStarted"] = true
+        started["nextOutputOrdinal"] = 1
+        XCTAssertNoThrow(try decodeOperationJournalRecordV1(JSONSerialization.data(withJSONObject: started)))
+    }
+
+    func testOutputChunkOnlyAdmitsTheCanonicalSummaryAtOrdinalZero() throws {
+        let payload = Data("not-a-summary".utf8)
+        let chunk = OperationOutputChunkV1(
+            operationId: "11111111-1111-4111-8111-111111111111",
+            deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+            offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            ordinal: 0,
+            payloadDigest: Base64URL.encode(SHA256.hash(payload)),
+            payload: Base64URL.encode(Array(payload))
+        )
+        XCTAssertThrowsError(try decodeOperationOutputChunkV1(JSONEncoder().encode(chunk)))
     }
 
     func testOperationFramesUseGeneratedSchemaSpecificWidthsWithoutUInt32Framing() throws {

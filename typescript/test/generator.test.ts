@@ -16,8 +16,60 @@ const {
 const { renderEndpointUpdateBindings } = await import(
   new URL("../scripts/generate-endpoint-update.mts", import.meta.url).href
 );
+const { renderOperationBindings } = await import(
+  new URL("../scripts/generate-operation.mts", import.meta.url).href
+);
 
 describe("deterministic TypeScript generation", () => {
+  it("binds the output-summary schema identity and fingerprint into operation output", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const command = readSchema("command-limits.v1.json");
+    const output = readSchema("operation-output-limits.v1.json");
+    const transport = readSchema("operation-transport-limits.v1.json");
+    const operation = readSchema("operation.v1.schema.json");
+    const summary = readSchema("operation-output-summary.v1.schema.json");
+    const baseline = renderOperationBindings(command, output, transport, operation, summary);
+    expect(baseline.typescript).toContain(
+      '"operation-output-summary": "urn:brewmdm:protocol:operation-output-summary:v1"',
+    );
+    const changed = structuredClone(summary);
+    changed.title = "changed summary";
+    const rendered = renderOperationBindings(command, output, transport, operation, changed);
+    expect(rendered.typescript).not.toBe(baseline.typescript);
+    expect(rendered.swift).not.toBe(baseline.swift);
+    const changedCategories = structuredClone(summary) as {
+      $defs: { categories: { items: { enum: string[] } } };
+    };
+    changedCategories.$defs.categories.items.enum = ["changed-category"];
+    expect(
+      renderOperationBindings(command, output, transport, operation, changedCategories).typescript,
+    ).not.toBe(baseline.typescript);
+  });
+
+  it("keeps generated Go output-summary vocabularies package-private", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const rendered = renderOperationBindings(
+      readSchema("command-limits.v1.json"),
+      readSchema("operation-output-limits.v1.json"),
+      readSchema("operation-transport-limits.v1.json"),
+      readSchema("operation.v1.schema.json"),
+      readSchema("operation-output-summary.v1.schema.json"),
+    );
+
+    expect(rendered.go).toContain("var operationOutputSummaryCategoriesV1 = []string{");
+    expect(rendered.go).toContain("var operationOutputSummaryTerminationsV1 = []string{");
+    expect(rendered.go).not.toContain("var OperationOutputSummaryCategoriesV1");
+    expect(rendered.go).not.toContain("var OperationOutputSummaryTerminationsV1");
+  });
+
   it("renders the closed device enrollment record custody binding from its schema", () => {
     const schema = JSON.parse(
       readFileSync(
@@ -614,6 +666,10 @@ describe("deterministic TypeScript generation", () => {
         "vectors/homebrew-containment-report-v1.json",
       ],
       ["vectors/valid/operation-offer-v1.json", "vectors/operation-offer-v1.json"],
+      [
+        "vectors/valid/operation-output-summary-v1.json",
+        "vectors/operation-output-summary-v1.json",
+      ],
       ["vectors/valid/device-authentication-v1.json", "vectors/device-authentication-v1.json"],
       [
         "vectors/endpoint-update-package-size-boundaries.v1.json",
@@ -665,6 +721,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-enrollment-record-v1.json",
       "./vectors/homebrew-containment-report-v1.json",
       "./vectors/operation-offer-v1.json",
+      "./vectors/operation-output-summary-v1.json",
       "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json",
       "./vectors/endpoint-update-package-size-boundaries.v1.json",

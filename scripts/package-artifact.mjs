@@ -96,6 +96,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/homebrew-containment-report-v1.json",
     "package/vectors/invalid-manifest.json",
     "package/vectors/operation-offer-v1.json",
+    "package/vectors/operation-output-summary-v1.json",
     "package/vectors/unpaired-surrogate.raw",
   ].sort(),
 );
@@ -111,6 +112,7 @@ const expectedExports = {
   "./vectors/device-enrollment-record-v1.json": "./vectors/device-enrollment-record-v1.json",
   "./vectors/homebrew-containment-report-v1.json": "./vectors/homebrew-containment-report-v1.json",
   "./vectors/operation-offer-v1.json": "./vectors/operation-offer-v1.json",
+  "./vectors/operation-output-summary-v1.json": "./vectors/operation-output-summary-v1.json",
   "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",
   "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",
   "./vectors/endpoint-update-package-size-boundaries.v1.json":

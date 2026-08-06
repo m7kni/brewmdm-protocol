@@ -20,20 +20,45 @@ Offers are the only stream or long-poll payload. Acknowledgement, start, output
 chunks and result messages are HTTP-shaped request/receipt pairs. Exact replay
 uses the same immutable message; unequal reuse is an application conflict.
 
-`OperationOutputManifestV1` is embedded in the result. Initially a valid
-zero-chunk `not-captured` manifest is used. Its `aggregateDigest` is SHA-256 of
-the concatenated, redacted chunk payload bytes in ascending ordinal order;
-`chunkDigests` bind those same bytes per chunk and `redactedBytes` is their
-total length. `OperationResultV1` references the durable containment-report
-digest and never restates containment classification or arbitrary execution
-output. Output chunks are redacted before this protocol.
+`OperationOutputManifestV1` is embedded in the result. A `not-captured`
+manifest has zero chunks, zero redacted bytes, and `truncated: false`. Both
+`captured` and `truncated` manifests have exactly one chunk: that chunk is the
+UTF-8 canonical JSON payload of `OperationOutputSummaryV1`, not arbitrary
+Homebrew output. Its `aggregateDigest` is SHA-256 of that payload, its only
+`chunkDigests` member binds the same payload, and `redactedBytes` is the byte
+length after redaction. `OperationResultV1` references the durable
+containment-report digest and never restates containment classification or raw
+execution output.
+
+`OperationOutputSummaryV1` is a closed object with schema ID
+`urn:brewmdm:protocol:operation-output-summary:v1` and protocol version `1`.
+It contains lexicographically sorted, duplicate-free `stdoutCategories` and
+`stderrCategories` sets, plus a closed `termination` value. The category and
+termination vocabularies are defined by
+`operation-output-summary.v1.schema.json`; unknown output is represented only
+by `unrecognised`. The reviewed redaction gateway classifies data before this
+summary is encoded, so raw output and values removed by redaction never enter
+the protocol.
+
+Categories are `progress-download`, `progress-install`, `progress-upgrade`,
+`progress-uninstall`, `progress-pour`, `progress-link`, `progress-cleanup`,
+`failure-package-unavailable`, `failure-not-installed`,
+`failure-already-installed`, `failure-dependency`, `failure-download`,
+`failure-checksum`, `failure-permission`, `failure-network`,
+`failure-generic`, `warning`, and `unrecognised`. Termination is exactly one
+of `succeeded`, `exited-nonzero`, `terminated`, `timed-out`, `cancelled`, or
+`io-failed`.
 
 `OperationJournalRecordV1` is local replay evidence only. Its phase-presence
 rules and closed terminal disposition/failure-reason matrix prevent a record
 from claiming preflight, start, report, result, or failure evidence that is not
 durable. A completed/result-pending record may omit a start receipt only when
 the mandatory containment report is the evidence for a report-classified
-prelaunch denial. It is never server authority or process-launch authority.
+prelaunch denial. Its required `outputCaptureStarted` flag is false before a
+start is accepted and for every `prelaunch-failed` terminal record; later
+states may record either value. A false flag requires `nextOutputOrdinal: 0`,
+so durable output evidence cannot precede capture. It is never server authority
+or process-launch authority.
 
 `OperationFailureRequestV1` and `OperationFailureReceiptV1` provide the
 no-report terminal-failure path. They bind the operation, delivery attempt,

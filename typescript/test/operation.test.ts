@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
@@ -5,6 +6,7 @@ import {
   buildOperationOfferV1,
   commandLimitsV1,
   decodeOperationV1,
+  decodeOperationOutputSummaryV1,
   hashOperationDigestV1,
   hashOperationOfferV1,
   operationOutputLimitsV1,
@@ -13,12 +15,71 @@ import {
   type OperationOfferV1,
   type OperationOfferDraftV1,
   type OperationFailureRequestV1,
+  type OperationJournalRecordV1,
   type OperationOutputChunkV1,
   type OperationOutputManifestV1,
+  type OperationOutputSummaryV1,
   type OperationRequestV1,
 } from "../src/operation.js";
 
 describe("operation protocol v1", () => {
+  it("strictly decodes only the canonical closed output-summary payload", () => {
+    const summary: OperationOutputSummaryV1 = {
+      schemaId: "urn:brewmdm:protocol:operation-output-summary:v1",
+      protocolVersion: 1,
+      stdoutCategories: ["progress-download", "progress-install", "warning"],
+      stderrCategories: ["failure-network", "unrecognised"],
+      termination: "exited-nonzero",
+    };
+    const canonical =
+      '{"protocolVersion":1,"schemaId":"urn:brewmdm:protocol:operation-output-summary:v1","stderrCategories":["failure-network","unrecognised"],"stdoutCategories":["progress-download","progress-install","warning"],"termination":"exited-nonzero"}';
+    expect(decodeOperationOutputSummaryV1(Buffer.from(canonical))).toEqual(summary);
+    expect(decodeOperationV1(Buffer.from(canonical))).toEqual(summary);
+    expect(() => decodeOperationOutputSummaryV1(Buffer.from(JSON.stringify(summary)))).toThrow();
+    expect(() =>
+      decodeOperationOutputSummaryV1(
+        Buffer.from(
+          canonical.replace(
+            'progress-download","progress-install',
+            'progress-install","progress-download',
+          ),
+        ),
+      ),
+    ).toThrow();
+    expect(() =>
+      decodeOperationV1(
+        Buffer.from(
+          JSON.stringify({
+            schemaId: "urn:brewmdm:protocol:operation-output-chunk:v1",
+            protocolVersion: 1,
+            operationId: "11111111-1111-4111-8111-111111111111",
+            deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+            offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            ordinal: 0,
+            payloadDigest: "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs",
+            payload: "YQ",
+          }),
+        ),
+      ),
+    ).toThrow();
+    expect(() =>
+      decodeOperationV1(
+        Buffer.from(
+          JSON.stringify({
+            schemaId: "urn:brewmdm:protocol:operation-output-chunk-receipt:v1",
+            protocolVersion: 1,
+            operationId: "11111111-1111-4111-8111-111111111111",
+            deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+            offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            ordinal: 1,
+            payloadDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            acceptedAt: 1,
+          }),
+        ),
+      ),
+    ).toThrow();
+  });
+
   it("consumes the closed offer vector and binds its digest", async () => {
     const vector = JSON.parse(
       await readFile(
@@ -104,6 +165,62 @@ describe("operation protocol v1", () => {
     expect(() => decodeOperationV1(Buffer.from(JSON.stringify(request)))).not.toThrow();
   });
 
+  it("requires capture-started state and forbids it before launch", () => {
+    const journal: OperationJournalRecordV1 = {
+      schemaId: "urn:brewmdm:protocol:operation-journal-record:v1",
+      protocolVersion: 1,
+      operationId: "11111111-1111-4111-8111-111111111111",
+      deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+      offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      targetBinding: {
+        endpointId: "33333333-3333-4333-8333-333333333333",
+        deviceKeyId: "44444444-4444-4444-8444-444444444444",
+        deviceKeyFingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        authorityVersion: 1,
+      },
+      phase: "start-accepted",
+      policyIdentity: {
+        effectiveRevision: 1,
+        authenticatedEnvelopeDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      },
+      preStateDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      startReceiptDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      containmentReportDigest: null,
+      resultDigest: null,
+      terminalDisposition: null,
+      failureReason: null,
+      nextOutputOrdinal: 0,
+      outputCaptureStarted: false,
+      updatedAt: 1,
+    };
+    expect(() => decodeOperationV1(Buffer.from(JSON.stringify(journal)))).not.toThrow();
+    expect(() =>
+      decodeOperationV1(
+        Buffer.from(
+          JSON.stringify({
+            ...journal,
+            phase: "terminal",
+            terminalDisposition: "prelaunch-failed",
+            failureReason: "policy-changed",
+            preStateDigest: null,
+            startReceiptDigest: null,
+            outputCaptureStarted: true,
+          }),
+        ),
+      ),
+    ).toThrow();
+    expect(() =>
+      decodeOperationV1(Buffer.from(JSON.stringify({ ...journal, nextOutputOrdinal: 1 }))),
+    ).toThrow();
+    expect(() =>
+      decodeOperationV1(
+        Buffer.from(
+          JSON.stringify({ ...journal, outputCaptureStarted: true, startReceiptDigest: null }),
+        ),
+      ),
+    ).toThrow();
+  });
+
   it("rejects every shared semantic invalid operation message", async () => {
     const corpus = JSON.parse(
       await readFile(new URL("../../vectors/invalid/operation-v1.json", import.meta.url), "utf8"),
@@ -140,10 +257,10 @@ describe("operation protocol v1", () => {
     }
   });
 
-  it("binds the aggregate output digest to ordered redacted chunk payloads", () => {
-    const digestA = "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs";
-    const digestB = "PiPoFgA5WUoziU9lZOGxNIu9egCI1CxKy3PurtWcAJ0";
-    const aggregate = "-44g_C5MPySMYMOb1lLzwTRymLuXe4tNWQO4UFViBgM";
+  it("binds the one canonical summary chunk to its exact delivery coordinates", () => {
+    const canonical =
+      '{"protocolVersion":1,"schemaId":"urn:brewmdm:protocol:operation-output-summary:v1","stderrCategories":[],"stdoutCategories":["progress-install"],"termination":"succeeded"}';
+    const digest = createHash("sha256").update(canonical).digest("base64url");
     const chunks: readonly OperationOutputChunkV1[] = [
       {
         schemaId: "urn:brewmdm:protocol:operation-output-chunk:v1",
@@ -152,31 +269,46 @@ describe("operation protocol v1", () => {
         deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
         offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
         ordinal: 0,
-        payloadDigest: digestA,
-        payload: "YQ",
-      },
-      {
-        schemaId: "urn:brewmdm:protocol:operation-output-chunk:v1",
-        protocolVersion: 1,
-        operationId: "11111111-1111-4111-8111-111111111111",
-        deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
-        offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        ordinal: 1,
-        payloadDigest: digestB,
-        payload: "Yg",
+        payloadDigest: digest,
+        payload: Buffer.from(canonical).toString("base64url"),
       },
     ];
     const manifest: OperationOutputManifestV1 = {
       schemaId: "urn:brewmdm:protocol:operation-output-manifest:v1",
       protocolVersion: 1,
       disposition: "captured",
-      chunkDigests: [digestA, digestB],
-      aggregateDigest: aggregate,
-      redactedBytes: 2,
+      chunkDigests: [digest],
+      aggregateDigest: digest,
+      redactedBytes: Buffer.byteLength(canonical),
       truncated: false,
     };
-    expect(verifyOperationOutputManifestV1(manifest, chunks)).toBe(true);
-    expect(verifyOperationOutputManifestV1(manifest, [...chunks].reverse())).toBe(false);
+    expect(
+      verifyOperationOutputManifestV1(
+        manifest,
+        chunks,
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      ),
+    ).toBe(true);
+    expect(
+      verifyOperationOutputManifestV1(
+        manifest,
+        chunks,
+        "33333333-3333-4333-8333-333333333333",
+        "22222222-2222-4222-8222-222222222222",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      ),
+    ).toBe(false);
+    expect(
+      verifyOperationOutputManifestV1(
+        manifest,
+        [{ ...chunks[0]!, ordinal: 1 }],
+        "11111111-1111-4111-8111-111111111111",
+        "22222222-2222-4222-8222-222222222222",
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      ),
+    ).toBe(false);
   });
 
   it("uses generated schema-specific frame widths without a hard-coded command frame", async () => {

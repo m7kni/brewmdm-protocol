@@ -78,6 +78,7 @@ wire properties.
 The package exports only its root API and these fixed vector subpaths:
 
 - `@brewmdm/protocol/vectors/homebrew-inventory-v1.json`
+- `@brewmdm/protocol/vectors/operation-output-summary-v1.json`
 - `@brewmdm/protocol/vectors/device-authentication-v1.json`
 - `@brewmdm/protocol/vectors/device-authentication-invalid-v1.json`
 - `@brewmdm/protocol/vectors/device-auth-duplicate-key.raw`

@@ -204,6 +204,11 @@
           },
           "then": {
             "properties": {
+              "chunkDigests": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1
+              },
               "truncated": {
                 "const": false
               }
@@ -220,6 +225,11 @@
           },
           "then": {
             "properties": {
+              "chunkDigests": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 1
+              },
               "truncated": {
                 "const": true
               }
@@ -586,8 +596,7 @@
               "$ref": "#/$defs/safeInteger"
             },
             {
-              "type": "integer",
-              "maximum": 63
+              "const": 0
             }
           ]
         },
@@ -636,8 +645,7 @@
               "$ref": "#/$defs/safeInteger"
             },
             {
-              "type": "integer",
-              "maximum": 63
+              "const": 0
             }
           ]
         },
@@ -948,6 +956,7 @@
         "startReceiptDigest",
         "containmentReportDigest",
         "resultDigest",
+        "outputCaptureStarted",
         "terminalDisposition",
         "failureReason",
         "nextOutputOrdinal",
@@ -1018,6 +1027,9 @@
             }
           ]
         },
+        "outputCaptureStarted": {
+          "type": "boolean"
+        },
         "nextOutputOrdinal": {
           "allOf": [
             {
@@ -1078,6 +1090,9 @@
               "resultDigest": {
                 "type": "null"
               },
+              "outputCaptureStarted": {
+                "const": false
+              },
               "nextOutputOrdinal": {
                 "const": 0
               },
@@ -1111,6 +1126,9 @@
               },
               "resultDigest": {
                 "type": "null"
+              },
+              "outputCaptureStarted": {
+                "const": false
               },
               "nextOutputOrdinal": {
                 "const": 0
@@ -1180,6 +1198,22 @@
         {
           "if": {
             "properties": {
+              "outputCaptureStarted": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "nextOutputOrdinal": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "startReceiptDigest": {
                 "type": "null"
               }
@@ -1226,6 +1260,9 @@
               },
               "resultDigest": {
                 "type": "null"
+              },
+              "outputCaptureStarted": {
+                "const": false
               },
               "nextOutputOrdinal": {
                 "const": 0

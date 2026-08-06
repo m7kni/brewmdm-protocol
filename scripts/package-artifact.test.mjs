@@ -72,6 +72,7 @@ test("requires the exact package identity and public vector exports", () => {
       "./vectors/homebrew-containment-report-v1.json":
         "./vectors/homebrew-containment-report-v1.json",
       "./vectors/operation-offer-v1.json": "./vectors/operation-offer-v1.json",
+      "./vectors/operation-output-summary-v1.json": "./vectors/operation-output-summary-v1.json",
       "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",
       "./vectors/endpoint-update-package-size-boundaries.v1.json":
