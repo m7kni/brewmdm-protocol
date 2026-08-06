@@ -346,8 +346,11 @@ func DecodeOperationJournalRecordV1(raw []byte) (OperationJournalRecordV1, error
 }
 
 func decodeOperationTypedV1[T any](raw []byte, valid func(T) bool) (T, error) {
+	return decodeOperationTypedWithLimitsV1(raw, valid, OperationTransportMessageIngressBytes, OperationCommandNestingDepth, OperationCommandAggregateJsonNodes)
+}
+func decodeOperationTypedWithLimitsV1[T any](raw []byte, valid func(T) bool, maximumBytes, maximumDepth, maximumNodes uint64) (T, error) {
 	var zero T
-	if uint64(len(raw)) > OperationTransportMessageIngressBytes || !validOperationJSONStructureV1(raw, OperationCommandNestingDepth, OperationCommandAggregateJsonNodes) || hasDuplicateOperationJSONKeys(raw) || !validOperationRawKeysV1(raw) {
+	if uint64(len(raw)) > maximumBytes || !validOperationJSONStructureV1(raw, maximumDepth, maximumNodes) || hasDuplicateOperationJSONKeys(raw) || !validOperationRawKeysV1(raw) {
 		return zero, fmt.Errorf("invalid operation")
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -447,11 +450,7 @@ func exactOperationRawKeysV1(value map[string]json.RawMessage, expected []string
 	return true
 }
 func decodeOperationOutputTypedV1[T any](raw []byte, valid func(T) bool) (T, error) {
-	var zero T
-	if uint64(len(raw)) > OperationOutputIngressBytes || !validOperationJSONStructureV1(raw, OperationOutputNestingDepth, OperationOutputAggregateJsonNodes) {
-		return zero, fmt.Errorf("invalid operation")
-	}
-	return decodeOperationTypedV1(raw, valid)
+	return decodeOperationTypedWithLimitsV1(raw, valid, OperationOutputIngressBytes, OperationOutputNestingDepth, OperationOutputAggregateJsonNodes)
 }
 func validOperationJSONStructureV1(raw []byte, maximumDepth, maximumNodes uint64) bool {
 	return (&jsonPreflight{raw: raw, maximumDepth: int(maximumDepth), maximumNodes: int(maximumNodes)}).run() == nil
@@ -715,6 +714,9 @@ func validJournalV1(value OperationJournalRecordV1) bool {
 		if item != nil && !validDigestV1(*item) || value.Phase != "terminal" && (item != nil) != needs[index] {
 			return false
 		}
+	}
+	if value.StartReceiptDigest == nil && value.NextOutputOrdinal != 0 {
+		return false
 	}
 	if value.Phase != "terminal" {
 		return value.TerminalDisposition == nil && value.FailureReason == nil

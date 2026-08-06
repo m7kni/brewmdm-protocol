@@ -21,9 +21,12 @@ chunks and result messages are HTTP-shaped request/receipt pairs. Exact replay
 uses the same immutable message; unequal reuse is an application conflict.
 
 `OperationOutputManifestV1` is embedded in the result. Initially a valid
-zero-chunk `not-captured` manifest is used. `OperationResultV1` references the
-durable containment-report digest and never restates containment classification
-or arbitrary execution output. Output chunks are redacted before this protocol.
+zero-chunk `not-captured` manifest is used. Its `aggregateDigest` is SHA-256 of
+the concatenated, redacted chunk payload bytes in ascending ordinal order;
+`chunkDigests` bind those same bytes per chunk and `redactedBytes` is their
+total length. `OperationResultV1` references the durable containment-report
+digest and never restates containment classification or arbitrary execution
+output. Output chunks are redacted before this protocol.
 
 `OperationJournalRecordV1` is local replay evidence only. Its phase-presence
 rules and closed terminal disposition/failure-reason matrix prevent a record

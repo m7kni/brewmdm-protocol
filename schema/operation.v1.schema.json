@@ -990,6 +990,22 @@
         {
           "if": {
             "properties": {
+              "startReceiptDigest": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "nextOutputOrdinal": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
               "phase": {
                 "const": "terminal"
               },

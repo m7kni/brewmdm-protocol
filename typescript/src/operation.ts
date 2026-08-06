@@ -658,6 +658,9 @@ function journal(value: Record<string, unknown>): void {
     )
   )
     fail();
+  // Output is evidence of an accepted launch. A report can classify a
+  // prelaunch denial, but it cannot make pre-start output progress durable.
+  if (value.startReceiptDigest === null && next !== 0) fail();
   const requirement: Record<string, readonly boolean[]> = {
     received: [false, false, false, false],
     "preflight-accepted": [true, false, false, false],

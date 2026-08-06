@@ -9,6 +9,35 @@
       }
     },
     {
+      "type": "journal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-journal-record:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "offerDigest": "4nBmBf3OYl5w-rng5Q_vZYn7IjVzeqzqBYUHRm5Md5w",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "LHnCv1CJH9et8hJRkQo8wB8Gi1smJICs5GrMxORSTD0",
+          "authorityVersion": 7
+        },
+        "phase": "terminal",
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "Huff9G11AnOg9WMRaxjgxLs_idhEwC-tuPWogtJ6A4o"
+        },
+        "preStateDigest": null,
+        "startReceiptDigest": null,
+        "containmentReportDigest": "6gvrH-_Xwc0-lXN09oR6qf7XAy7qptn1fv9UQyu0LpA",
+        "resultDigest": null,
+        "terminalDisposition": "report-pending",
+        "failureReason": null,
+        "nextOutputOrdinal": 1,
+        "updatedAt": 1700000024
+      }
+    },
+    {
       "type": "manifest",
       "value": {
         "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",

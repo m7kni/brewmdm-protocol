@@ -28,6 +28,26 @@ test("operation schema constraints derive from its authoritative limit sources",
     command.operationTargets,
   );
   assert.equal(schema.$defs.outputManifest.properties.chunkDigests.maxItems, output.chunkCount);
+  assert.equal(
+    schema.$defs.operationOutputChunk.properties.ordinal.allOf[1].maximum,
+    output.chunkCount - 1,
+  );
+  assert.equal(
+    schema.$defs.operationOutputChunkReceipt.properties.ordinal.allOf[1].maximum,
+    output.chunkCount - 1,
+  );
+  assert.equal(
+    schema.$defs.operationOutputChunk.properties.payload.maxLength,
+    Math.ceil((output.chunkBytes * 4) / 3),
+  );
+  assert.equal(
+    schema.$defs.outputManifest.properties.redactedBytes.allOf[1].maximum,
+    output.totalBytes,
+  );
+  assert.equal(
+    schema.$defs.operationJournalRecord.properties.nextOutputOrdinal.allOf[1].maximum,
+    output.chunkCount,
+  );
   assert.equal(schema.$defs.digest.pattern, "^[A-Za-z0-9_-]{43}$");
 });
 

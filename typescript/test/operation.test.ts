@@ -9,6 +9,7 @@ import {
   hashOperationOfferV1,
   operationOutputLimitsV1,
   verifyOperationOfferDigestV1,
+  verifyOperationOutputManifestV1,
   type OperationOfferV1,
   type OperationOfferDraftV1,
   type OperationOutputChunkV1,
@@ -121,6 +122,45 @@ describe("operation protocol v1", () => {
       ).toBe(item.canonicalJson);
       expect(hashOperationDigestV1(value), item.type).toBe(item.digest);
     }
+  });
+
+  it("binds the aggregate output digest to ordered redacted chunk payloads", () => {
+    const digestA = "ypeBEsobvcr6wjGzmiPcTaeG7_gUfE5yuYB3ha_uSLs";
+    const digestB = "PiPoFgA5WUoziU9lZOGxNIu9egCI1CxKy3PurtWcAJ0";
+    const aggregate = "-44g_C5MPySMYMOb1lLzwTRymLuXe4tNWQO4UFViBgM";
+    const chunks: readonly OperationOutputChunkV1[] = [
+      {
+        schemaId: "urn:brewmdm:protocol:operation-output-chunk:v1",
+        protocolVersion: 1,
+        operationId: "11111111-1111-4111-8111-111111111111",
+        deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+        offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        ordinal: 0,
+        payloadDigest: digestA,
+        payload: "YQ",
+      },
+      {
+        schemaId: "urn:brewmdm:protocol:operation-output-chunk:v1",
+        protocolVersion: 1,
+        operationId: "11111111-1111-4111-8111-111111111111",
+        deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+        offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        ordinal: 1,
+        payloadDigest: digestB,
+        payload: "Yg",
+      },
+    ];
+    const manifest: OperationOutputManifestV1 = {
+      schemaId: "urn:brewmdm:protocol:operation-output-manifest:v1",
+      protocolVersion: 1,
+      disposition: "captured",
+      chunkDigests: [digestA, digestB],
+      aggregateDigest: aggregate,
+      redactedBytes: 2,
+      truncated: false,
+    };
+    expect(verifyOperationOutputManifestV1(manifest, chunks)).toBe(true);
+    expect(verifyOperationOutputManifestV1(manifest, [...chunks].reverse())).toBe(false);
   });
 
   it("uses generated schema-specific frame widths without a hard-coded command frame", async () => {
