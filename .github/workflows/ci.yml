@@ -238,7 +238,7 @@ jobs:
 
   swift:
     name: Swift conformance
-    runs-on: macos-26
+    runs-on: macos-mbp14
     timeout-minutes: 15
     steps:
       - name: Check out repository
