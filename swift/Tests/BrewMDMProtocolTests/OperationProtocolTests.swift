@@ -131,6 +131,8 @@ final class OperationProtocolTests: XCTestCase {
         case "manifest": _ = try decodeOperationOutputManifestV1(data)
         case "result": _ = try decodeOperationResultV1(data)
         case "resultReceipt": _ = try decodeOperationResultReceiptV1(data)
+        case "failureRequest": _ = try decodeOperationFailureRequestV1(data)
+        case "failureReceipt": _ = try decodeOperationFailureReceiptV1(data)
         case "journal": _ = try decodeOperationJournalRecordV1(data)
         default: XCTFail("unknown invalid vector type \(type)")
         }

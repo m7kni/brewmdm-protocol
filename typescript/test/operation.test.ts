@@ -12,6 +12,7 @@ import {
   verifyOperationOutputManifestV1,
   type OperationOfferV1,
   type OperationOfferDraftV1,
+  type OperationFailureRequestV1,
   type OperationOutputChunkV1,
   type OperationOutputManifestV1,
   type OperationRequestV1,
@@ -86,6 +87,21 @@ describe("operation protocol v1", () => {
         ),
       ),
     ).toThrow();
+  });
+
+  it("decodes a closed operation failure request", () => {
+    const request: OperationFailureRequestV1 = {
+      schemaId: "urn:brewmdm:protocol:operation-failure-request:v1",
+      protocolVersion: 1,
+      operationId: "11111111-1111-4111-8111-111111111111",
+      deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+      offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      journalDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      stage: "prelaunch",
+      failureReason: "policy-changed",
+      failedAt: 1,
+    };
+    expect(() => decodeOperationV1(Buffer.from(JSON.stringify(request)))).not.toThrow();
   });
 
   it("rejects every shared semantic invalid operation message", async () => {

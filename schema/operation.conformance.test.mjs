@@ -70,3 +70,21 @@ test("operation journal terminal matrix is schema-enforced", () => {
     assert.equal(validate(item.value), false, "invalid operation journal was accepted by schema");
   }
 });
+
+test("operation failure request and receipt contracts are schema-enforced", () => {
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+  for (const item of canonical.cases.filter(
+    (item) => item.type === "failureRequest" || item.type === "failureReceipt",
+  )) {
+    assert.equal(validate(item.value), true, JSON.stringify(validate.errors));
+  }
+  for (const item of invalid.cases.filter(
+    (item) => item.type === "failureRequest" || item.type === "failureReceipt",
+  )) {
+    assert.equal(
+      validate(item.value),
+      false,
+      "invalid operation failure message was accepted by schema",
+    );
+  }
+});

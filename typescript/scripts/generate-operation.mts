@@ -113,6 +113,8 @@ export function renderOperationBindings(
     "operation-output-manifest",
     "operation-result",
     "operation-result-receipt",
+    "operation-failure-request",
+    "operation-failure-receipt",
     "operation-journal-record",
   ];
   const tsIDs = ids

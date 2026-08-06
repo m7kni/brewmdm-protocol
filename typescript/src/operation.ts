@@ -167,6 +167,36 @@ export type OperationResultReceiptV1 = Base &
     targetState: "succeeded" | "failed";
     acceptedAt: number;
   }>;
+export type OperationFailureStageV1 = "prelaunch" | "post-start";
+export type OperationFailureReasonV1 =
+  | "target-authority-changed"
+  | "policy-refresh-unavailable"
+  | "policy-changed"
+  | "authoritative-state-unavailable"
+  | "report-construction-or-reservation-unavailable";
+export type OperationFailureRequestV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-failure-request"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    stage: OperationFailureStageV1;
+    failureReason: OperationFailureReasonV1;
+    failedAt: number;
+  }>;
+export type OperationFailureReceiptV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["operation-failure-receipt"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    stage: OperationFailureStageV1;
+    failureReason: OperationFailureReasonV1;
+    targetState: "failed";
+    acceptedAt: number;
+  }>;
 export type OperationJournalRecordV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-journal-record"];
@@ -210,6 +240,8 @@ export type OperationMessageV1 =
   | OperationOutputManifestV1
   | OperationResultV1
   | OperationResultReceiptV1
+  | OperationFailureRequestV1
+  | OperationFailureReceiptV1
   | OperationJournalRecordV1;
 
 export class OperationProtocolError extends Error {
@@ -221,6 +253,7 @@ export class OperationProtocolError extends Error {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const identity = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}\/[a-z0-9][a-z0-9+@._-]{0,127}$/;
 const operations = new Set(["install", "upgrade", "uninstall"]);
+const failureStages = new Set<OperationFailureStageV1>(["prelaunch", "post-start"]);
 const schemaIDs = new Set<string>(Object.values(operationSchemaIdsV1));
 const encoder = new TextEncoder();
 
@@ -476,6 +509,27 @@ function validateOperationV1(
       "targetState",
       "acceptedAt",
     ],
+    [operationSchemaIdsV1["operation-failure-request"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "stage",
+      "failureReason",
+      "failedAt",
+    ],
+    [operationSchemaIdsV1["operation-failure-receipt"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "stage",
+      "failureReason",
+      "targetState",
+      "acceptedAt",
+    ],
     [operationSchemaIdsV1["operation-journal-record"]]: [
       ...common,
       "operationId",
@@ -586,6 +640,17 @@ function validateOperationV1(
     object.targetState !== "failed"
   )
     fail();
+  if (
+    (schemaId === operationSchemaIdsV1["operation-failure-request"] ||
+      schemaId === operationSchemaIdsV1["operation-failure-receipt"]) &&
+    !validOperationFailureV1(string(object.stage), string(object.failureReason))
+  )
+    fail();
+  if (
+    schemaId === operationSchemaIdsV1["operation-failure-receipt"] &&
+    object.targetState !== "failed"
+  )
+    fail();
   if (schemaId === operationSchemaIdsV1["operation-journal-record"]) journal(object);
   for (const key of [
     "createdAt",
@@ -597,6 +662,7 @@ function validateOperationV1(
     "ordinal",
     "redactedBytes",
     "completedAt",
+    "failedAt",
     "nextOutputOrdinal",
     "updatedAt",
   ])
@@ -737,6 +803,22 @@ function journal(value: Record<string, unknown>): void {
       )
         fail();
   }
+}
+function validOperationFailureV1(stage: string, reason: string): boolean {
+  if (!failureStages.has(stage as OperationFailureStageV1)) return false;
+  if (stage === "prelaunch")
+    return [
+      "target-authority-changed",
+      "policy-refresh-unavailable",
+      "policy-changed",
+      "authoritative-state-unavailable",
+    ].includes(reason);
+  return [
+    "target-authority-changed",
+    "policy-changed",
+    "authoritative-state-unavailable",
+    "report-construction-or-reservation-unavailable",
+  ].includes(reason);
 }
 function policy(value: unknown): void {
   const object = record(value);

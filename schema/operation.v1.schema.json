@@ -40,6 +40,12 @@
       "$ref": "#/$defs/operationResultReceipt"
     },
     {
+      "$ref": "#/$defs/operationFailureRequest"
+    },
+    {
+      "$ref": "#/$defs/operationFailureReceipt"
+    },
+    {
       "$ref": "#/$defs/operationJournalRecord"
     }
   ],
@@ -741,6 +747,190 @@
           "$ref": "#/$defs/safeInteger"
         }
       }
+    },
+    "operationFailureRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "deliveryAttemptId",
+        "offerDigest",
+        "journalDigest",
+        "stage",
+        "failureReason",
+        "failedAt"
+      ],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-failure-request:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "stage": {
+          "enum": ["prelaunch", "post-start"]
+        },
+        "failureReason": {
+          "enum": [
+            "target-authority-changed",
+            "policy-refresh-unavailable",
+            "policy-changed",
+            "authoritative-state-unavailable",
+            "report-construction-or-reservation-unavailable"
+          ]
+        },
+        "failedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "stage": { "const": "prelaunch" }
+            }
+          },
+          "then": {
+            "properties": {
+              "failureReason": {
+                "enum": [
+                  "target-authority-changed",
+                  "policy-refresh-unavailable",
+                  "policy-changed",
+                  "authoritative-state-unavailable"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "stage": { "const": "post-start" }
+            }
+          },
+          "then": {
+            "properties": {
+              "failureReason": {
+                "enum": [
+                  "target-authority-changed",
+                  "policy-changed",
+                  "authoritative-state-unavailable",
+                  "report-construction-or-reservation-unavailable"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "operationFailureReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "deliveryAttemptId",
+        "offerDigest",
+        "journalDigest",
+        "stage",
+        "failureReason",
+        "targetState",
+        "acceptedAt"
+      ],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:operation-failure-receipt:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "stage": {
+          "enum": ["prelaunch", "post-start"]
+        },
+        "failureReason": {
+          "enum": [
+            "target-authority-changed",
+            "policy-refresh-unavailable",
+            "policy-changed",
+            "authoritative-state-unavailable",
+            "report-construction-or-reservation-unavailable"
+          ]
+        },
+        "targetState": {
+          "const": "failed"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "stage": { "const": "prelaunch" }
+            }
+          },
+          "then": {
+            "properties": {
+              "failureReason": {
+                "enum": [
+                  "target-authority-changed",
+                  "policy-refresh-unavailable",
+                  "policy-changed",
+                  "authoritative-state-unavailable"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "stage": { "const": "post-start" }
+            }
+          },
+          "then": {
+            "properties": {
+              "failureReason": {
+                "enum": [
+                  "target-authority-changed",
+                  "policy-changed",
+                  "authoritative-state-unavailable",
+                  "report-construction-or-reservation-unavailable"
+                ]
+              }
+            }
+          }
+        }
+      ]
     },
     "operationJournalRecord": {
       "type": "object",

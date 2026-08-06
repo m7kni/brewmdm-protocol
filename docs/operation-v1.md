@@ -35,6 +35,24 @@ durable. A completed/result-pending record may omit a start receipt only when
 the mandatory containment report is the evidence for a report-classified
 prelaunch denial. It is never server authority or process-launch authority.
 
+`OperationFailureRequestV1` and `OperationFailureReceiptV1` provide the
+no-report terminal-failure path. They bind the operation, delivery attempt,
+offer, and journal to a `stage` and `failureReason`; the request records
+`failedAt`, while the receipt fixes `targetState` to `failed` and records
+`acceptedAt`. The only stage/reason pairs are:
+
+- `prelaunch`: `target-authority-changed`, `policy-refresh-unavailable`,
+  `policy-changed`, or `authoritative-state-unavailable`.
+- `post-start`: `target-authority-changed`, `policy-changed`,
+  `authoritative-state-unavailable`, or
+  `report-construction-or-reservation-unavailable`.
+
+Neither failure message carries a containment report, output, start, or
+post-state field. `OperationResultV1` remains the report-backed path,
+including a report-classified prelaunch denial that has no start receipt.
+Replay/conflict handling and whether a state admits a stage are service-layer
+decisions; this protocol only validates the closed message shapes.
+
 All values decode as closed objects. Canonical bytes are domain-separated,
 length-framed `brewmdm.operation` frames containing the exact schema ID and
 sorted canonical JSON payload. The authoritative limits are `command-limits`,

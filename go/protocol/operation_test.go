@@ -125,6 +125,10 @@ func decodeCanonicalOperationV1(kind string, raw []byte) (any, error) {
 		return DecodeOperationResultV1(raw)
 	case "resultReceipt":
 		return DecodeOperationResultReceiptV1(raw)
+	case "failureRequest":
+		return DecodeOperationFailureRequestV1(raw)
+	case "failureReceipt":
+		return DecodeOperationFailureReceiptV1(raw)
 	case "journal":
 		return DecodeOperationJournalRecordV1(raw)
 	default:
@@ -260,6 +264,12 @@ func decodeInvalidOperationV1(kind string, raw []byte) error {
 		return err
 	case "resultReceipt":
 		_, err := DecodeOperationResultReceiptV1(raw)
+		return err
+	case "failureRequest":
+		_, err := DecodeOperationFailureRequestV1(raw)
+		return err
+	case "failureReceipt":
+		_, err := DecodeOperationFailureReceiptV1(raw)
 		return err
 	case "journal":
 		_, err := DecodeOperationJournalRecordV1(raw)
