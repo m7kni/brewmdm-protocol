@@ -9,6 +9,8 @@ import (
 	"io"
 	"regexp"
 	"sort"
+
+	catalogueprotocol "github.com/brewmdm/protocol/go/catalogue"
 )
 
 const OperationDomainV1 = "brewmdm.operation"
@@ -54,15 +56,39 @@ type OperationTargetSnapshotV1 struct {
 	OperationBaseV1
 	Targets []OperationTargetSnapshotEntryV1 `json:"targets"`
 }
+type OperationLocalMacOSUserV1 = catalogueprotocol.CatalogueLocalMacOSUserV1
+type OperationRequestCreatorV1 struct {
+	Kind      string                     `json:"kind"`
+	UserID    *string                    `json:"userId,omitempty"`
+	DeviceID  *string                    `json:"deviceId,omitempty"`
+	LocalUser *OperationLocalMacOSUserV1 `json:"localUser,omitempty"`
+}
 type OperationRequestV1 struct {
 	OperationBaseV1
 	OperationID          string                     `json:"operationId"`
 	Operation            HomebrewPolicyOperationV1  `json:"operation"`
 	Target               HomebrewPackageReferenceV1 `json:"target"`
 	TargetSnapshotDigest string                     `json:"targetSnapshotDigest"`
-	CreatorUserID        string                     `json:"creatorUserId"`
+	Creator              OperationRequestCreatorV1  `json:"creator"`
 	CreatedAt            uint64                     `json:"createdAt"`
 }
+
+func ValidOperationRequestCreatorV1(value OperationRequestCreatorV1) bool {
+	switch value.Kind {
+	case "console-user":
+		return value.UserID != nil && value.DeviceID == nil && value.LocalUser == nil && operationUUIDV1.MatchString(*value.UserID)
+	case "device-self-service":
+		return value.UserID == nil && value.DeviceID != nil && value.LocalUser != nil &&
+			operationUUIDV1.MatchString(*value.DeviceID) && value.LocalUser.Kind == "local-macos-user" &&
+			value.LocalUser.UID >= catalogueprotocol.CatalogueV1LocalUserUIDMinimum &&
+			value.LocalUser.UID <= catalogueprotocol.CatalogueV1LocalUserUIDMaximum &&
+			value.LocalUser.AuditSessionID >= int64(catalogueprotocol.CatalogueV1LocalUserAuditSessionIDMinimum) &&
+			value.LocalUser.AuditSessionID <= int64(catalogueprotocol.CatalogueV1LocalUserAuditSessionIDMaximum)
+	default:
+		return false
+	}
+}
+
 type OperationOfferV1 struct {
 	OperationBaseV1
 	OperationID       string                     `json:"operationId"`
@@ -431,7 +457,7 @@ func validOperationRawKeysV1(raw []byte) bool {
 		return false
 	}
 	fields := map[string][]string{
-		OperationTargetSnapshotV1SchemaID: {"schemaId", "protocolVersion", "targets"}, OperationRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "operation", "target", "targetSnapshotDigest", "creatorUserId", "createdAt"}, OperationOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "operation", "target", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, OperationAcknowledgementRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "acknowledgedAt"}, OperationAcknowledgementReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "state", "acceptedAt"}, OperationStartRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "policyIdentity", "preStateDigest", "requestedAt"}, OperationStartReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "state", "policyIdentity", "acceptedAt"}, OperationOutputChunkV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "payload"}, OperationOutputChunkReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "acceptedAt"}, OperationOutputManifestV1SchemaID: {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}, OperationOutputSummaryV1SchemaID: {"schemaId", "protocolVersion", "stdoutCategories", "stderrCategories", "termination"}, OperationResultV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "postStateDigest", "containmentReportDigest", "outputManifest", "completedAt"}, OperationResultReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "containmentReportDigest", "outputManifestDigest", "targetState", "acceptedAt"}, OperationFailureRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "failedAt"}, OperationFailureReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "targetState", "acceptedAt"}, OperationJournalRecordV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "targetBinding", "phase", "policyIdentity", "preStateDigest", "startReceiptDigest", "containmentReportDigest", "resultDigest", "terminalDisposition", "failureReason", "outputCaptureStarted", "nextOutputOrdinal", "updatedAt"},
+		OperationTargetSnapshotV1SchemaID: {"schemaId", "protocolVersion", "targets"}, OperationRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "operation", "target", "targetSnapshotDigest", "creator", "createdAt"}, OperationOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "operation", "target", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, OperationAcknowledgementRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "acknowledgedAt"}, OperationAcknowledgementReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "state", "acceptedAt"}, OperationStartRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "policyIdentity", "preStateDigest", "requestedAt"}, OperationStartReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "state", "policyIdentity", "acceptedAt"}, OperationOutputChunkV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "payload"}, OperationOutputChunkReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "acceptedAt"}, OperationOutputManifestV1SchemaID: {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}, OperationOutputSummaryV1SchemaID: {"schemaId", "protocolVersion", "stdoutCategories", "stderrCategories", "termination"}, OperationResultV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "postStateDigest", "containmentReportDigest", "outputManifest", "completedAt"}, OperationResultReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "containmentReportDigest", "outputManifestDigest", "targetState", "acceptedAt"}, OperationFailureRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "failedAt"}, OperationFailureReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "targetState", "acceptedAt"}, OperationJournalRecordV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "targetBinding", "phase", "policyIdentity", "preStateDigest", "startReceiptDigest", "containmentReportDigest", "resultDigest", "terminalDisposition", "failureReason", "outputCaptureStarted", "nextOutputOrdinal", "updatedAt"},
 	}
 	if !exactOperationRawKeysV1(root, fields[schema]) {
 		return false
@@ -439,6 +465,42 @@ func validOperationRawKeysV1(raw []byte) bool {
 	for _, key := range fields[schema] {
 		if operationRawNullV1(root[key]) && !operationNullableRawFieldV1(schema, key) {
 			return false
+		}
+	}
+	if creatorRaw, ok := root["creator"]; ok {
+		var creator map[string]json.RawMessage
+		if json.Unmarshal(creatorRaw, &creator) != nil {
+			return false
+		}
+		var kind string
+		if json.Unmarshal(creator["kind"], &kind) != nil {
+			return false
+		}
+		switch kind {
+		case "console-user":
+			if !exactOperationRawKeysV1(creator, []string{"kind", "userId"}) {
+				return false
+			}
+		case "device-self-service":
+			if !exactOperationRawKeysV1(creator, []string{"kind", "deviceId", "localUser"}) {
+				return false
+			}
+			var localUser map[string]json.RawMessage
+			if json.Unmarshal(creator["localUser"], &localUser) != nil || !exactOperationRawKeysV1(localUser, []string{"kind", "uid", "auditSessionId"}) {
+				return false
+			}
+			for _, value := range localUser {
+				if operationRawNullV1(value) {
+					return false
+				}
+			}
+		default:
+			return false
+		}
+		for _, value := range creator {
+			if operationRawNullV1(value) {
+				return false
+			}
 		}
 	}
 	for key, keys := range map[string][]string{"target": {"kind", "identity"}, "targetBinding": {"endpointId", "deviceKeyId", "deviceKeyFingerprint", "authorityVersion"}, "policyIdentity": {"effectiveRevision", "authenticatedEnvelopeDigest"}, "outputManifest": {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}} {
@@ -581,7 +643,7 @@ func validateOperationV1(value any) (string, error) {
 		if v.SchemaID != OperationRequestV1SchemaID || v.ProtocolVersion != OperationCommandProtocolVersion {
 			return "", fmt.Errorf("invalid operation")
 		}
-		if err := validateUUIDDigestV1(v.OperationID, "", v.TargetSnapshotDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !operationUUIDV1.MatchString(v.CreatorUserID) || !safeOperationIntegerV1(v.CreatedAt) {
+		if err := validateUUIDDigestV1(v.OperationID, "", v.TargetSnapshotDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !ValidOperationRequestCreatorV1(v.Creator) || !safeOperationIntegerV1(v.CreatedAt) {
 			return "", fmt.Errorf("invalid operation")
 		}
 	case OperationOfferV1:

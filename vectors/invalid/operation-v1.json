@@ -98,7 +98,10 @@
         "operation": "install",
         "target": null,
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "creatorUserId": "22222222-2222-4222-8222-222222222222",
+        "creator": {
+          "kind": "console-user",
+          "userId": "22222222-2222-4222-8222-222222222222"
+        },
         "createdAt": 0,
         "policyIdentity": {
           "effectiveRevision": 1,
@@ -118,7 +121,10 @@
           "identity": "homebrew/core/curl"
         },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "creatorUserId": "22222222-2222-4222-8222-222222222222",
+        "creator": {
+          "kind": "console-user",
+          "userId": "22222222-2222-4222-8222-222222222222"
+        },
         "createdAt": 0,
         "policyIdentity": {
           "effectiveRevision": 1,
@@ -145,7 +151,10 @@
           "identity": "homebrew/core/curl"
         },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "creatorUserId": "22222222-2222-4222-8222-222222222222",
+        "creator": {
+          "kind": "console-user",
+          "userId": "22222222-2222-4222-8222-222222222222"
+        },
         "createdAt": 0,
         "policyIdentity": {
           "effectiveRevision": 1,
@@ -231,7 +240,10 @@
           "identity": "homebrew/cask/firefox"
         },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "creatorUserId": "22222222-2222-4222-8222-222222222222",
+        "creator": {
+          "kind": "console-user",
+          "userId": "22222222-2222-4222-8222-222222222222"
+        },
         "createdAt": 1
       }
     },
@@ -404,7 +416,10 @@
           "identity": "homebrew/core/curl"
         },
         "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "creatorUserId": "22222222-2222-4222-8222-222222222222",
+        "creator": {
+          "kind": "console-user",
+          "userId": "22222222-2222-4222-8222-222222222222"
+        },
         "createdAt": 1
       }
     },
@@ -611,7 +626,10 @@
           "identity": "homebrew/core/curl"
         },
         "targetSnapshotDigest": "eGiMFTpffPvDknM5U7iUuG_cQbhCKxFhp8HdWwJ8QmM",
-        "creatorUserId": "55555555-5555-4555-8555-555555555555",
+        "creator": {
+          "kind": "console-user",
+          "userId": "55555555-5555-4555-8555-555555555555"
+        },
         "createdAt": 1700000000,
         "policyIdentity": {
           "effectiveRevision": 1,
@@ -1001,6 +1019,86 @@
         "failureReason": "policy-changed",
         "failedAt": 1700000014,
         "startReceiptDigest": "WQvoEe_l181qOP-Uya0XPHbqcLR4VWbUgDCBrNHH6Bs"
+      }
+    },
+    {
+      "type": "request",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "operation": "install",
+        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creatorUserId": "22222222-2222-4222-8222-222222222222",
+        "createdAt": 1
+      }
+    },
+    {
+      "type": "request",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "operation": "install",
+        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": {
+          "kind": "console-user",
+          "userId": "22222222-2222-4222-8222-222222222222",
+          "deviceId": "33333333-3333-4333-8333-333333333333"
+        },
+        "createdAt": 1
+      }
+    },
+    {
+      "type": "request",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "operation": "install",
+        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": {
+          "kind": "device-self-service",
+          "deviceId": "33333333-3333-4333-8333-333333333333",
+          "localUser": { "kind": "local-macos-user", "uid": 0, "auditSessionId": 1 }
+        },
+        "createdAt": 1
+      }
+    },
+    {
+      "type": "request",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "operation": "install",
+        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": {
+          "kind": "device-self-service",
+          "deviceId": "33333333-3333-4333-8333-333333333333",
+          "localUser": { "kind": "local-macos-user", "uid": 501, "auditSessionId": 2147483648 }
+        },
+        "createdAt": 1
+      }
+    },
+    {
+      "type": "request",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "operation": "install",
+        "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": {
+          "kind": "device-self-service",
+          "deviceId": "33333333-3333-4333-8333-333333333333"
+        },
+        "createdAt": 1
       }
     }
   ]

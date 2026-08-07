@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
+import { catalogueLimitsV1, type CatalogueRequestCreatorV1 } from "./catalogue-generated.js";
 import {
   commandLimitsV1,
   operationOutputLimitsV1,
@@ -50,9 +51,10 @@ export type OperationRequestV1 = Base &
     operation: HomebrewPolicyOperationV1;
     target: HomebrewPackageReferenceV1;
     targetSnapshotDigest: string;
-    creatorUserId: string;
+    creator: OperationRequestCreatorV1;
     createdAt: number;
   }>;
+export type OperationRequestCreatorV1 = CatalogueRequestCreatorV1;
 export type OperationOfferV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-offer"];
@@ -454,7 +456,7 @@ function validateOperationV1(
       "operation",
       "target",
       "targetSnapshotDigest",
-      "creatorUserId",
+      "creator",
       "createdAt",
     ],
     [operationSchemaIdsV1["operation-offer"]]: [
@@ -600,13 +602,7 @@ function validateOperationV1(
     ],
   };
   exact(object, fields[schemaId]!);
-  for (const key of [
-    "operationId",
-    "deliveryAttemptId",
-    "creatorUserId",
-    "endpointId",
-    "deviceKeyId",
-  ])
+  for (const key of ["operationId", "deliveryAttemptId", "endpointId", "deviceKeyId"])
     if (key in object) uuidValue(object[key]);
   for (const key of [
     "targetSnapshotDigest",
@@ -626,6 +622,7 @@ function validateOperationV1(
   ])
     if (key in object && object[key] !== null) digest(object[key]);
   if ("operation" in object && !operations.has(string(object.operation))) fail();
+  if ("creator" in object) operationRequestCreator(object.creator);
   if ("target" in object) packageReference(object.target);
   if ("targetBinding" in object) binding(object.targetBinding);
   if ("policyIdentity" in object) policy(object.policyIdentity);
@@ -921,6 +918,29 @@ function packageReference(value: unknown): void {
     (object.kind !== "formula" && object.kind !== "cask") ||
     !identity.test(string(object.identity)) ||
     encoder.encode(string(object.identity)).byteLength > commandLimitsV1.packageIdentityUtf8Bytes
+  )
+    fail();
+}
+function operationRequestCreator(value: unknown): void {
+  const creator = record(value);
+  if (creator.kind === "console-user") {
+    exact(creator, ["kind", "userId"]);
+    uuidValue(creator.userId);
+    return;
+  }
+  if (creator.kind !== "device-self-service") fail();
+  exact(creator, ["kind", "deviceId", "localUser"]);
+  uuidValue(creator.deviceId);
+  const localUser = record(creator.localUser);
+  exact(localUser, ["kind", "uid", "auditSessionId"]);
+  if (localUser.kind !== "local-macos-user") fail();
+  const uid = integer(localUser.uid);
+  const auditSessionId = integer(localUser.auditSessionId);
+  if (
+    uid < catalogueLimitsV1.localUserUIDMinimum ||
+    uid > catalogueLimitsV1.localUserUIDMaximum ||
+    auditSessionId < catalogueLimitsV1.localUserAuditSessionIDMinimum ||
+    auditSessionId > catalogueLimitsV1.localUserAuditSessionIDMaximum
   )
     fail();
 }

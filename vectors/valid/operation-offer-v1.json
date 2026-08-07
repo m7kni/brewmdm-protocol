@@ -46,7 +46,10 @@
       "identity": "homebrew/cask/firefox"
     },
     "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-    "creatorUserId": "22222222-2222-4222-8222-222222222222",
+    "creator": {
+      "kind": "console-user",
+      "userId": "22222222-2222-4222-8222-222222222222"
+    },
     "createdAt": 0
   },
   "offer": {

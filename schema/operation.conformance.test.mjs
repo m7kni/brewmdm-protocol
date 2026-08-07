@@ -85,6 +85,31 @@ test("operation offer and standalone manifest vectors are closed schema members"
   assert.equal(validate(vector.caskUninstallRequest), true, JSON.stringify(validate.errors));
 });
 
+test("operation request creator is the closed authority union", () => {
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+  const deviceRequest = canonical.cases.find((item) => item.type === "request").value;
+  assert.equal(validate(deviceRequest), true, JSON.stringify(validate.errors));
+  assert.equal(
+    validate({
+      ...deviceRequest,
+      creator: undefined,
+      creatorUserId: vector.caskUninstallRequest.creator.userId,
+    }),
+    false,
+  );
+  assert.equal(
+    validate({
+      ...vector.caskUninstallRequest,
+      creator: {
+        ...vector.caskUninstallRequest.creator,
+        deviceId: "33333333-3333-4333-8333-333333333333",
+      },
+    }),
+    false,
+  );
+  assert.equal(schema.$defs.operationRequest.properties.creator.$ref, "#/$defs/creator");
+});
+
 test("operation journal terminal matrix is schema-enforced", () => {
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
   for (const item of canonical.cases.filter((item) => item.type === "journal")) {

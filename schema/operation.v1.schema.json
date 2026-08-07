@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:brewmdm:protocol:operation:v1",
   "title": "BrewMDM operation protocol v1",
+  "$comment": "Device-self-service creator UID and audit-session bounds are normatively defined in catalogue-limits.v1.json.",
   "oneOf": [
     {
       "$ref": "#/$defs/operationRequest"
@@ -77,6 +78,39 @@
           "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
         }
       }
+    },
+    "localUser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uid", "auditSessionId"],
+      "properties": {
+        "kind": { "const": "local-macos-user" },
+        "uid": { "type": "integer" },
+        "auditSessionId": { "type": "integer" }
+      }
+    },
+    "creator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "userId"],
+          "properties": {
+            "kind": { "const": "console-user" },
+            "userId": { "$ref": "#/$defs/uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "deviceId", "localUser"],
+          "properties": {
+            "kind": { "const": "device-self-service" },
+            "deviceId": { "$ref": "#/$defs/uuid" },
+            "localUser": { "$ref": "#/$defs/localUser" }
+          }
+        }
+      ]
     },
     "policyIdentity": {
       "type": "object",
@@ -269,7 +303,7 @@
         "operation",
         "target",
         "targetSnapshotDigest",
-        "creatorUserId",
+        "creator",
         "createdAt"
       ],
       "properties": {
@@ -291,8 +325,8 @@
         "targetSnapshotDigest": {
           "$ref": "#/$defs/digest"
         },
-        "creatorUserId": {
-          "$ref": "#/$defs/uuid"
+        "creator": {
+          "$ref": "#/$defs/creator"
         },
         "createdAt": {
           "$ref": "#/$defs/safeInteger"
