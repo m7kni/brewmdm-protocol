@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "pageSizeMaximum": 100,
+  "displayNameUtf8BytesMaximum": 1024,
+  "descriptionUtf8BytesMaximum": 8192,
+  "homepageUtf8BytesMaximum": 2048,
+  "availableVersionUtf8BytesMaximum": 1024,
+  "selfInstallUnavailableReasonUtf8BytesMaximum": 1024,
+  "justificationUtf8BytesMaximum": 4096,
+  "rejectionReasonUtf8BytesMaximum": 4096,
+  "requestUserMaximum": 10,
+  "requestUserWindowSeconds": 86400,
+  "inFlightSelfInstallMaximumPerDevice": 1,
+  "localUserUIDMinimum": 1,
+  "localUserUIDMaximum": 4294967295,
+  "localUserAuditSessionIDMinimum": 0,
+  "localUserAuditSessionIDMaximum": 2147483647
+}

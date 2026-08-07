@@ -1,24 +1,24 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
 import {
   decodeCanonicalBase64urlV1,
-  validateP1363SignatureV1,
   validateP256PublicKeyV1,
+  validateP1363SignatureV1,
 } from "./device-authentication.js";
 import {
+  type EndpointUpdateManifestV1,
   endpointUpdateLimitsV1,
   endpointUpdateTrustRootsV1,
-  type EndpointUpdateManifestV1,
   type RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
 
-export { endpointUpdateLimitsV1, endpointUpdateTrustRootsV1 } from "./endpoint-update-generated.js";
 export type {
-  EndpointUpdateCompatibilityV1,
   EndpointUpdateChannelV1,
+  EndpointUpdateCompatibilityV1,
   EndpointUpdateManifestV1,
   EndpointUpdateRolloutRingV1,
   RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
+export { endpointUpdateLimitsV1, endpointUpdateTrustRootsV1 } from "./endpoint-update-generated.js";
 
 export const endpointUpdateManifestDomainV1 = "brewmdm.endpoint-update-manifest";
 export const rollbackDirectiveDomainV1 = "brewmdm.rollback-directive";
@@ -133,21 +133,23 @@ export function endpointUpdateManifestDigestV1(manifest: EndpointUpdateManifestV
 
 export function verifyEndpointUpdateManifestV1(manifest: EndpointUpdateManifestV1): boolean {
   if (!validManifest(manifest)) fail("invalid-envelope");
-  if (!endpointUpdateTrustRootsProductionEligible) return false;
+  const root = projectReleaseRoot(manifest.projectTrustRootId, "production");
+  if (root === undefined || !endpointUpdateTrustRootsProductionEligible) return false;
   return verifySigned(
     buildEndpointUpdateManifestSignedBytesV1(manifest),
     manifest.signature,
-    endpointUpdateTrustRootsV1.official.projectRelease.publicKey,
+    root.publicKey,
   );
 }
 
 export function verifyRollbackDirectiveV1(directive: RollbackDirectiveV1): boolean {
   if (!validRollback(directive)) fail("invalid-envelope");
-  if (!endpointUpdateTrustRootsProductionEligible) return false;
+  const root = rollbackRoot(directive.rollbackTrustRootId, "production");
+  if (root === undefined || !endpointUpdateTrustRootsProductionEligible) return false;
   return verifySigned(
     buildRollbackDirectiveSignedBytesV1(directive),
     directive.signature,
-    endpointUpdateTrustRootsV1.official.rollback.publicKey,
+    root.publicKey,
   );
 }
 
@@ -158,21 +160,41 @@ export function verifyEndpointUpdateManifestTestVectorV1(
   manifest: EndpointUpdateManifestV1,
 ): boolean {
   if (!validManifest(manifest)) fail("invalid-envelope");
-  if (endpointUpdateTrustRootsProductionEligible) return false;
+  const root = projectReleaseRoot(manifest.projectTrustRootId, "test-only");
+  if (root === undefined || endpointUpdateTrustRootsProductionEligible) return false;
   return verifySigned(
     buildEndpointUpdateManifestSignedBytesV1(manifest),
     manifest.signature,
-    endpointUpdateTrustRootsV1.official.projectRelease.publicKey,
+    root.publicKey,
   );
 }
 
 export function verifyRollbackDirectiveTestVectorV1(directive: RollbackDirectiveV1): boolean {
   if (!validRollback(directive)) fail("invalid-envelope");
-  if (endpointUpdateTrustRootsProductionEligible) return false;
+  const root = rollbackRoot(directive.rollbackTrustRootId, "test-only");
+  if (root === undefined || endpointUpdateTrustRootsProductionEligible) return false;
   return verifySigned(
     buildRollbackDirectiveSignedBytesV1(directive),
     directive.signature,
-    endpointUpdateTrustRootsV1.official.rollback.publicKey,
+    root.publicKey,
+  );
+}
+
+function projectReleaseRoot(id: unknown, eligibility?: "production" | "test-only") {
+  return [
+    endpointUpdateTrustRootsV1.official.projectRelease.active,
+    ...endpointUpdateTrustRootsV1.official.projectRelease.overlap,
+  ].find(
+    (root) => root.id === id && (eligibility === undefined || root.eligibility === eligibility),
+  );
+}
+
+function rollbackRoot(id: unknown, eligibility?: "production" | "test-only") {
+  return [
+    endpointUpdateTrustRootsV1.official.rollback.active,
+    ...endpointUpdateTrustRootsV1.official.rollback.overlap,
+  ].find(
+    (root) => root.id === id && (eligibility === undefined || root.eligibility === eligibility),
   );
 }
 
@@ -327,7 +349,7 @@ function validManifest(value: unknown, requireSignature = true): value is Endpoi
     m.schemaId === "urn:brewmdm:protocol:endpoint-update-manifest:v1" &&
     m.protocolVersion === endpointUpdateLimitsV1.protocolVersion &&
     string(m.manifestId, uuid, endpointUpdateLimitsV1.uuidTextBytes) &&
-    m.projectTrustRootId === endpointUpdateTrustRootsV1.official.projectRelease.id &&
+    projectReleaseRoot(m.projectTrustRootId) !== undefined &&
     string(
       m.packageIdentifier,
       packageIdentifier,
@@ -372,7 +394,7 @@ function validRollback(value: unknown, requireSignature = true): value is Rollba
     d.schemaId === "urn:brewmdm:protocol:rollback-directive:v1" &&
     d.protocolVersion === endpointUpdateLimitsV1.protocolVersion &&
     string(d.directiveId, uuid, endpointUpdateLimitsV1.uuidTextBytes) &&
-    d.rollbackTrustRootId === endpointUpdateTrustRootsV1.official.rollback.id &&
+    rollbackRoot(d.rollbackTrustRootId) !== undefined &&
     base64(d.fromManifestDigest, endpointUpdateLimitsV1.digestBytes) &&
     base64(d.toManifestDigest, endpointUpdateLimitsV1.digestBytes) &&
     d.fromManifestDigest !== d.toManifestDigest &&

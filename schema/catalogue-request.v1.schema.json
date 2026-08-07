@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:catalogue-request:v1",
+  "title": "BrewMDM catalogue request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "requestId",
+    "kind",
+    "identity",
+    "creator",
+    "justification",
+    "state",
+    "createdAt",
+    "stateChangedAt",
+    "stateChangedByUserId",
+    "rejectionReason",
+    "proposedPolicyRevisionId"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:catalogue-request:v1" },
+    "protocolVersion": { "const": 1 },
+    "requestId": { "$ref": "#/$defs/uuid" },
+    "kind": { "enum": ["formula", "cask"] },
+    "identity": { "$ref": "#/$defs/packageIdentity" },
+    "creator": { "$ref": "#/$defs/creator" },
+    "justification": { "type": "string" },
+    "state": { "enum": ["pending", "approved", "rejected", "withdrawn"] },
+    "createdAt": { "type": "integer" },
+    "stateChangedAt": { "type": "integer" },
+    "stateChangedByUserId": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+    "rejectionReason": { "type": ["string", "null"] },
+    "proposedPolicyRevisionId": { "oneOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "state": { "const": "pending" } }, "required": ["state"] },
+      "then": {
+        "properties": {
+          "stateChangedByUserId": { "type": "null" },
+          "rejectionReason": { "type": "null" },
+          "proposedPolicyRevisionId": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "state": { "const": "withdrawn" } }, "required": ["state"] },
+      "then": {
+        "properties": {
+          "stateChangedByUserId": { "type": "null" },
+          "rejectionReason": { "type": "null" },
+          "proposedPolicyRevisionId": { "type": "null" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "state": { "const": "approved" } }, "required": ["state"] },
+      "then": {
+        "properties": {
+          "stateChangedByUserId": { "$ref": "#/$defs/uuid" },
+          "rejectionReason": { "type": "null" },
+          "proposedPolicyRevisionId": { "$ref": "#/$defs/uuid" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "state": { "const": "rejected" } }, "required": ["state"] },
+      "then": {
+        "properties": {
+          "stateChangedByUserId": { "$ref": "#/$defs/uuid" },
+          "rejectionReason": { "type": "string" },
+          "proposedPolicyRevisionId": { "type": "null" }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "packageIdentity": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+    },
+    "localUser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "uid", "auditSessionId"],
+      "properties": {
+        "kind": { "const": "local-macos-user" },
+        "uid": { "type": "integer" },
+        "auditSessionId": { "type": "integer" }
+      }
+    },
+    "creator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "userId"],
+          "properties": {
+            "kind": { "const": "console-user" },
+            "userId": { "$ref": "#/$defs/uuid" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "deviceId", "localUser"],
+          "properties": {
+            "kind": { "const": "device-self-service" },
+            "deviceId": { "$ref": "#/$defs/uuid" },
+            "localUser": { "$ref": "#/$defs/localUser" }
+          }
+        }
+      ]
+    }
+  },
+  "$comment": "UTF-8 byte and integer bounds are normatively defined in catalogue-limits.v1.json and existing command-limits.v1.json. Timestamps are Unix seconds."
+}

@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+
 const {
   renderPolicyGoSource,
   renderPolicyLimitBindings,
@@ -107,6 +108,19 @@ describe("deterministic TypeScript generation", () => {
     const rollback = readSchema("rollback-directive.v1.schema.json");
     const roots = readSchema("endpoint-update-trust-roots.v1.json");
     const baseline = renderEndpointUpdateBindings(limits, manifest, rollback, roots);
+    expect(baseline.typescript).toContain('"active"');
+    expect(baseline.typescript).toContain('"overlap"');
+    expect(baseline.swift).toContain("projectReleaseRoots");
+    expect(baseline.swift).toContain("rollbackRoots");
+    expect(baseline.go).toContain("ProjectReleaseTrustRootsV1");
+    expect(baseline.go).toContain("RollbackTrustRootsV1");
+    const mismatchedEligibility = structuredClone(roots) as {
+      official: { projectRelease: { active: { eligibility: string } } };
+    };
+    mismatchedEligibility.official.projectRelease.active.eligibility = "production";
+    expect(() =>
+      renderEndpointUpdateBindings(limits, manifest, rollback, mismatchedEligibility),
+    ).toThrow("active root eligibility must match artifact mode");
     for (const [name, value] of Object.entries(limits)) {
       const changed = structuredClone(limits);
       changed[name] = name === "maximumSafeInteger" ? value - 1 : value + 1;
@@ -133,6 +147,21 @@ describe("deterministic TypeScript generation", () => {
       expect(rendered.swift).not.toBe(baseline.swift);
       expect(rendered.go).not.toBe(baseline.go);
     }
+    const changedRoots = structuredClone(roots) as {
+      official: {
+        projectRelease: { overlap: { id: string; publicKey: string }[] };
+      };
+    };
+    const changedOverlapRoot = changedRoots.official.projectRelease.overlap[0];
+    expect(changedOverlapRoot).toBeDefined();
+    if (changedOverlapRoot === undefined) {
+      throw new Error("expected a project release overlap root");
+    }
+    changedOverlapRoot.id = "changed-overlap-root";
+    const renderedRoots = renderEndpointUpdateBindings(limits, manifest, rollback, changedRoots);
+    expect(renderedRoots.typescript).not.toBe(baseline.typescript);
+    expect(renderedRoots.swift).not.toBe(baseline.swift);
+    expect(renderedRoots.go).not.toBe(baseline.go);
   });
 
   it("changes every browser-auth and device-authentication v2 generated binding for every source limit", () => {

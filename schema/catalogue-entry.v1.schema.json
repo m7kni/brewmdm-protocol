@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:catalogue-entry:v1",
+  "title": "BrewMDM catalogue entry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "identity",
+    "kind",
+    "displayName",
+    "description",
+    "homepage",
+    "availableVersion",
+    "required",
+    "selfInstallable",
+    "selfInstallUnavailableReason"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:catalogue-entry:v1" },
+    "protocolVersion": { "const": 1 },
+    "identity": { "$ref": "#/$defs/packageIdentity" },
+    "kind": { "enum": ["formula", "cask"] },
+    "displayName": { "type": "string" },
+    "description": { "type": ["string", "null"] },
+    "homepage": { "type": ["string", "null"] },
+    "availableVersion": { "type": ["string", "null"] },
+    "required": { "type": "boolean" },
+    "selfInstallable": { "type": "boolean" },
+    "selfInstallUnavailableReason": { "type": ["string", "null"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "cask" } }, "required": ["kind"] },
+      "then": {
+        "properties": {
+          "selfInstallable": { "const": false },
+          "selfInstallUnavailableReason": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "selfInstallable": { "const": true } },
+        "required": ["selfInstallable"]
+      },
+      "then": { "properties": { "selfInstallUnavailableReason": { "type": "null" } } }
+    },
+    {
+      "if": {
+        "properties": { "selfInstallable": { "const": false } },
+        "required": ["selfInstallable"]
+      },
+      "then": { "properties": { "selfInstallUnavailableReason": { "type": "string" } } }
+    }
+  ],
+  "$defs": {
+    "packageIdentity": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+    }
+  },
+  "$comment": "UTF-8 byte bounds are normatively defined in catalogue-limits.v1.json and the existing command-limits.v1.json package identity bound."
+}

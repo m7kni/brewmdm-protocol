@@ -42,7 +42,9 @@ private struct CanonicalJSONWriter {
     }
 
     mutating func write(_ content: HomebrewInventoryContentV2) throws {
-        try append(#"{"hashRevision":"#)
+        try append(#"{"catalogueMetadata":"#)
+        try write(content.catalogueMetadata)
+        try append(#","hashRevision":"#)
         try write(content.hashRevision)
         try append(",\"installed\":")
         try write(content.installed)
@@ -53,6 +55,27 @@ private struct CanonicalJSONWriter {
         try append(",\"sourceFormat\":")
         try write(content.outdated.sourceFormat)
         try append("}}")
+    }
+
+    private mutating func write(_ records: [HomebrewInventoryCatalogueMetadataEntryV2]) throws {
+        try append("[")
+        for (index, record) in records.enumerated() {
+            if index > 0 { try append(",") }
+            try append(#"{"availableVersion":"#)
+            try write(record.availableVersion)
+            try append(#","description":"#)
+            try write(record.description)
+            try append(#","displayName":"#)
+            try write(record.displayName)
+            try append(#","homepage":"#)
+            try write(record.homepage)
+            try append(#","identity":"#)
+            try write(record.identity)
+            try append(#","kind":"#)
+            try write(record.kind.rawValue)
+            try append("}")
+        }
+        try append("]")
     }
 
     private mutating func write(_ records: [HomebrewInventoryOutdatedRecordV2]) throws {

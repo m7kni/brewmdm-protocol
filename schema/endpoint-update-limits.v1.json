@@ -21,6 +21,8 @@
   "trustRootIdAsciiBytes": 96,
   "minimumPackageSizeBytes": 1,
   "maximumPackageSizeBytes": 536870912,
+  "manifestValiditySeconds": 604800,
+  "rootRotationOverlapSeconds": 7776000,
   "endpointUpdateManifestSignedFrames": 18,
   "rollbackDirectiveSignedFrames": 9
 }

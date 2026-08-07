@@ -16,7 +16,7 @@
     {
       "id": "directive-target-equals-source",
       "kind": "directive",
-      "patch": { "toManifestDigest": "cMAf6xkXavfIYvFWJ7D3pO2MOM7SfQrF1TaPWz4PESU" }
+      "patch": { "toManifestDigest": "57C423mu1CJ7yJAOFBDOOnEFMQRH_LyS9qwPq4JwVtM" }
     },
     {
       "id": "directive-signature",

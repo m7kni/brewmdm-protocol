@@ -138,10 +138,20 @@ type HomebrewInventoryOutdatedProjectionV2 struct {
 	Casks []HomebrewInventoryOutdatedRecordV2 \`json:"casks"\`
 }
 
+type HomebrewInventoryCatalogueMetadataEntryV2 struct {
+	Kind HomebrewInventoryPackageKindV1 \`json:"kind"\`
+	Identity string \`json:"identity"\`
+	DisplayName string \`json:"displayName"\`
+	Description *string \`json:"description"\`
+	Homepage *string \`json:"homepage"\`
+	AvailableVersion *string \`json:"availableVersion"\`
+}
+
 type HomebrewInventoryContentV2 struct {
 	HashRevision string \`json:"hashRevision"\`
 	Installed HomebrewInventoryContentV1 \`json:"installed"\`
 	Outdated HomebrewInventoryOutdatedProjectionV2 \`json:"outdated"\`
+	CatalogueMetadata []HomebrewInventoryCatalogueMetadataEntryV2 \`json:"catalogueMetadata"\`
 }
 
 type HomebrewInventorySnapshotV2 struct {

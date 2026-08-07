@@ -13,6 +13,7 @@ enum HomebrewInventoryValidator {
         try validate(content.installed)
         try validateOutdated(content.outdated.formulae, expectedKind: .formula, path: ["outdated", "formulae"])
         try validateOutdated(content.outdated.casks, expectedKind: .cask, path: ["outdated", "casks"])
+        try validateCatalogueMetadata(content.catalogueMetadata)
 
         for (index, formula) in content.installed.formulae.enumerated() {
             let record = content.outdated.formulae.first(where: {
@@ -220,6 +221,26 @@ enum HomebrewInventoryValidator {
             guard record.pinned == (record.pinnedVersion != nil) else {
                 throw invalid(path: path + [String(index), "pinnedVersion"])
             }
+        }
+    }
+
+    private static func validateCatalogueMetadata(
+        _ records: [HomebrewInventoryCatalogueMetadataEntryV2]
+    ) throws {
+        guard records.count <= HomebrewInventoryLimits.maximumPackageRecords else { throw limit() }
+        var previous = ""
+        for (index, record) in records.enumerated() {
+            guard record.identity.utf8.count <= 229,
+                  record.identity.range(of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$", options: .regularExpression) != nil,
+                  !record.displayName.isEmpty,
+                  record.displayName.utf8.count <= CatalogueLimitsV1.displayNameUtf8BytesMaximum,
+                  record.description.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.descriptionUtf8BytesMaximum }) ?? true,
+                  record.homepage.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.homepageUtf8BytesMaximum }) ?? true,
+                  record.availableVersion.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.availableVersionUtf8BytesMaximum }) ?? true
+            else { throw invalid(path: ["catalogueMetadata", String(index)]) }
+            let order = record.kind.rawValue + "\u{0}" + record.identity
+            guard order > previous else { throw invalid(path: ["catalogueMetadata", String(index)]) }
+            previous = order
         }
     }
 

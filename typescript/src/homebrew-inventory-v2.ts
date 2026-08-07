@@ -1,10 +1,12 @@
 import type {
   HomebrewInventoryContentV2,
+  HomebrewInventoryCatalogueMetadataEntryV2,
   HomebrewInventoryIdentityV1,
   HomebrewInventoryMetadataV1,
   HomebrewInventoryOutdatedRecordV2,
   HomebrewInventorySnapshotV2,
 } from "./generated.js";
+import { catalogueLimitsV1 } from "./catalogue-generated.js";
 import {
   homebrewInventoryHashRevisionV2,
   homebrewInventoryOutdatedSourceFormatV2,
@@ -139,6 +141,61 @@ function parseRecords(
   return records;
 }
 
+function parseCatalogueMetadata(
+  input: unknown,
+): readonly HomebrewInventoryCatalogueMetadataEntryV2[] {
+  if (!Array.isArray(input) || input.length > homebrewInventoryProtocolLimits.packageRecords)
+    fail(["catalogueMetadata"]);
+  let previous = "";
+  return input.map((value, index) => {
+    if (
+      !object(value) ||
+      !exactKeys(value, [
+        "kind",
+        "identity",
+        "displayName",
+        "description",
+        "homepage",
+        "availableVersion",
+      ])
+    )
+      fail(["catalogueMetadata", index]);
+    if (
+      (value.kind !== "formula" && value.kind !== "cask") ||
+      typeof value.identity !== "string" ||
+      !/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}\/[a-z0-9][a-z0-9+@._-]{0,127}$/.test(
+        value.identity,
+      ) ||
+      new TextEncoder().encode(value.identity).length > 229 ||
+      typeof value.displayName !== "string" ||
+      value.displayName.length === 0 ||
+      new TextEncoder().encode(value.displayName).length >
+        catalogueLimitsV1.displayNameUtf8BytesMaximum
+    )
+      fail(["catalogueMetadata", index]);
+    for (const [name, maximum] of [
+      ["description", catalogueLimitsV1.descriptionUtf8BytesMaximum],
+      ["homepage", catalogueLimitsV1.homepageUtf8BytesMaximum],
+      ["availableVersion", catalogueLimitsV1.availableVersionUtf8BytesMaximum],
+    ] as const) {
+      const text = value[name];
+      if (
+        !(
+          text === null ||
+          (typeof text === "string" &&
+            text.length > 0 &&
+            new TextEncoder().encode(text).length <= maximum)
+        )
+      )
+        fail(["catalogueMetadata", index, name]);
+    }
+    const order = `${value.kind}\u0000${value.identity}`;
+    if (order <= previous) fail(["catalogueMetadata", index]);
+    previous = order;
+    return value as HomebrewInventoryCatalogueMetadataEntryV2;
+  });
+}
+
 function reconcile(content: HomebrewInventoryContentV2): void {
   const formulaRecord = (identity: HomebrewInventoryIdentityV1) =>
     content.outdated.formulae.find((record) => sameIdentity(record.identity, identity));
@@ -175,7 +232,11 @@ function reconcile(content: HomebrewInventoryContentV2): void {
 }
 
 export function parseHomebrewInventoryContentV2(input: unknown): HomebrewInventoryContentV2 {
-  if (!object(input) || !exactKeys(input, ["hashRevision", "installed", "outdated"])) fail();
+  if (
+    !object(input) ||
+    !exactKeys(input, ["hashRevision", "installed", "outdated", "catalogueMetadata"])
+  )
+    fail();
   if (input.hashRevision !== homebrewInventoryHashRevisionV2) fail(["hashRevision"]);
   const installed = parseHomebrewInventoryContentV1(input.installed);
   if (
@@ -194,6 +255,7 @@ export function parseHomebrewInventoryContentV2(input: unknown): HomebrewInvento
       formulae: parseRecords(input.outdated.formulae, "formula", ["outdated", "formulae"]),
       casks: parseRecords(input.outdated.casks, "cask", ["outdated", "casks"]),
     },
+    catalogueMetadata: parseCatalogueMetadata(input.catalogueMetadata),
   };
   reconcile(content);
   return content;
@@ -207,9 +269,13 @@ function canonicalRecord(record: HomebrewInventoryOutdatedRecordV2): string {
   return `{"currentVersion":${JSON.stringify(record.currentVersion)},"identity":${canonicalIdentity(record.identity)},"installedVersions":[${record.installedVersions.map((value) => JSON.stringify(value)).join(",")}],"pinned":${record.pinned ? "true" : "false"},"pinnedVersion":${record.pinnedVersion === null ? "null" : JSON.stringify(record.pinnedVersion)}}`;
 }
 
+function canonicalCatalogueMetadata(record: HomebrewInventoryCatalogueMetadataEntryV2): string {
+  return `{"availableVersion":${record.availableVersion === null ? "null" : JSON.stringify(record.availableVersion)},"description":${record.description === null ? "null" : JSON.stringify(record.description)},"displayName":${JSON.stringify(record.displayName)},"homepage":${record.homepage === null ? "null" : JSON.stringify(record.homepage)},"identity":${JSON.stringify(record.identity)},"kind":${JSON.stringify(record.kind)}}`;
+}
+
 export function canonicalizeHomebrewInventoryContentV2(input: unknown): string {
   const content = parseHomebrewInventoryContentV2(input);
-  const canonical = `{"hashRevision":${JSON.stringify(content.hashRevision)},"installed":${canonicalizeHomebrewInventoryContentV1(content.installed)},"outdated":{"casks":[${content.outdated.casks.map(canonicalRecord).join(",")}],"formulae":[${content.outdated.formulae.map(canonicalRecord).join(",")}],"sourceFormat":${JSON.stringify(content.outdated.sourceFormat)}}}`;
+  const canonical = `{"catalogueMetadata":[${content.catalogueMetadata.map(canonicalCatalogueMetadata).join(",")}],"hashRevision":${JSON.stringify(content.hashRevision)},"installed":${canonicalizeHomebrewInventoryContentV1(content.installed)},"outdated":{"casks":[${content.outdated.casks.map(canonicalRecord).join(",")}],"formulae":[${content.outdated.formulae.map(canonicalRecord).join(",")}],"sourceFormat":${JSON.stringify(content.outdated.sourceFormat)}}}`;
   if (
     new TextEncoder().encode(canonical).length >
     homebrewInventoryProtocolLimits.canonicalContentBytes

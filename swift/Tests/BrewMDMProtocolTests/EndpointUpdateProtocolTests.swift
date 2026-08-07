@@ -12,8 +12,19 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertEqual(try EndpointUpdateProtocolV1.rollbackDirectiveSignedBytes(vector.rollbackDirective).map { String(format: "%02x", $0) }.joined(), vector.rollbackDirectiveSignedBytesHex)
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
     XCTAssertTrue(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
+    var releaseSignedRollback = vector.rollbackDirective
+    releaseSignedRollback.signature = try XCTUnwrap(vector.rollbackDirectiveProjectReleaseSignature)
+    XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(releaseSignedRollback))
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeManifest(JSONEncoder().encode(vector.manifest)), vector.manifest)
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONEncoder().encode(vector.rollbackDirective)), vector.rollbackDirective)
+  }
+
+  func testRotationOverlapRootsRemainValidWhileProductionStaysClosed() throws {
+    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-overlap-v1.json")))
+    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyManifestTestVector(vector.manifest))
+    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
+    XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
+    XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
   }
 
   func testTransportDecodeRejectsDuplicateKeysAndUnknownFields() throws {
@@ -59,6 +70,7 @@ private struct Vector: Decodable {
   let manifestDigest: String
   let rollbackDirective: RollbackDirectiveV1
   let rollbackDirectiveSignedBytesHex: String
+  let rollbackDirectiveProjectReleaseSignature: String?
 }
 
 private struct PackageSizeBoundaries: Decodable {

@@ -4,7 +4,7 @@
   "title": "BrewMDM Homebrew inventory content v2",
   "description": "Immutable installed facts composed with native Homebrew outdated evidence.",
   "type": "object",
-  "required": ["hashRevision", "installed", "outdated"],
+  "required": ["hashRevision", "installed", "outdated", "catalogueMetadata"],
   "properties": {
     "hashRevision": {
       "const": "brewmdm.homebrew-inventory-content/v2"
@@ -14,6 +14,12 @@
     },
     "outdated": {
       "$ref": "#/$defs/outdatedProjection"
+    },
+    "catalogueMetadata": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/catalogueMetadataEntry"
+      }
     }
   },
   "additionalProperties": false,
@@ -108,6 +114,29 @@
             "$ref": "#/$defs/outdatedRecord"
           }
         }
+      },
+      "additionalProperties": false
+    },
+    "catalogueMetadataEntry": {
+      "type": "object",
+      "required": [
+        "kind",
+        "identity",
+        "displayName",
+        "description",
+        "homepage",
+        "availableVersion"
+      ],
+      "properties": {
+        "kind": { "oneOf": [{ "const": "formula" }, { "const": "cask" }] },
+        "identity": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+        },
+        "displayName": { "type": "string" },
+        "description": { "type": ["string", "null"] },
+        "homepage": { "type": ["string", "null"] },
+        "availableVersion": { "type": ["string", "null"] }
       },
       "additionalProperties": false
     }

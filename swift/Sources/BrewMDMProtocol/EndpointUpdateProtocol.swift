@@ -50,33 +50,53 @@ public enum EndpointUpdateProtocolV1 {
 
   public static func verifyManifest(_ value: EndpointUpdateManifestV1) throws -> Bool {
     guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard EndpointUpdateTrustRootsV1.mode == "production" else { return false }
-    return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.projectReleasePublicKey)
+    guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "production"),
+          EndpointUpdateTrustRootsV1.mode == "production"
+    else { return false }
+    return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: root.publicKey)
   }
 
   public static func verifyRollbackDirective(_ value: RollbackDirectiveV1) throws -> Bool {
     guard validRollback(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard EndpointUpdateTrustRootsV1.mode == "production" else { return false }
-    return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.rollbackPublicKey)
+    guard let root = rollbackRoot(value.rollbackTrustRootId, eligibility: "production"),
+          EndpointUpdateTrustRootsV1.mode == "production"
+    else { return false }
+    return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: root.publicKey)
   }
 
   public static func verifyManifestTestVector(_ value: EndpointUpdateManifestV1) throws -> Bool {
     guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard EndpointUpdateTrustRootsV1.mode != "production" else { return false }
-    return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.projectReleasePublicKey)
+    guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "test-only"),
+          EndpointUpdateTrustRootsV1.mode != "production"
+    else { return false }
+    return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: root.publicKey)
   }
 
   public static func verifyRollbackDirectiveTestVector(_ value: RollbackDirectiveV1) throws -> Bool {
     guard validRollback(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard EndpointUpdateTrustRootsV1.mode != "production" else { return false }
-    return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: EndpointUpdateTrustRootsV1.rollbackPublicKey)
+    guard let root = rollbackRoot(value.rollbackTrustRootId, eligibility: "test-only"),
+          EndpointUpdateTrustRootsV1.mode != "production"
+    else { return false }
+    return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: root.publicKey)
+  }
+
+  private static func projectReleaseRoot(_ id: String, eligibility: String? = nil) -> EndpointUpdateTrustRootV1? {
+    EndpointUpdateTrustRootsV1.projectReleaseRoots.first {
+      $0.id == id && (eligibility == nil || $0.eligibility == eligibility)
+    }
+  }
+
+  private static func rollbackRoot(_ id: String, eligibility: String? = nil) -> EndpointUpdateTrustRootV1? {
+    EndpointUpdateTrustRootsV1.rollbackRoots.first {
+      $0.id == id && (eligibility == nil || $0.eligibility == eligibility)
+    }
   }
 
   private static func validManifest(_ value: EndpointUpdateManifestV1, signature: Bool) -> Bool {
     value.schemaId == "urn:brewmdm:protocol:endpoint-update-manifest:v1"
       && value.protocolVersion == EndpointUpdateLimitsV1.protocolVersion
       && validUUID(value.manifestId)
-      && value.projectTrustRootId == EndpointUpdateTrustRootsV1.projectReleaseID
+      && projectReleaseRoot(value.projectTrustRootId) != nil
       && valid(value.packageIdentifier, pattern: "^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$", maximum: EndpointUpdateLimitsV1.packageIdentifierUtf8Bytes)
       && valid(value.developerTeamIdentifier, pattern: "^[A-Z0-9]{10}$", maximum: EndpointUpdateLimitsV1.developerTeamIdentifierAsciiBytes)
       && validVersion(value.releaseVersion, maximum: EndpointUpdateLimitsV1.releaseVersionUtf8Bytes)
@@ -97,7 +117,7 @@ public enum EndpointUpdateProtocolV1 {
   private static func validRollback(_ value: RollbackDirectiveV1, signature: Bool) -> Bool {
     value.schemaId == "urn:brewmdm:protocol:rollback-directive:v1"
       && value.protocolVersion == EndpointUpdateLimitsV1.protocolVersion
-      && validUUID(value.directiveId) && value.rollbackTrustRootId == EndpointUpdateTrustRootsV1.rollbackID && validDigest(value.fromManifestDigest) && validDigest(value.toManifestDigest)
+      && validUUID(value.directiveId) && rollbackRoot(value.rollbackTrustRootId) != nil && validDigest(value.fromManifestDigest) && validDigest(value.toManifestDigest)
       && value.fromManifestDigest != value.toManifestDigest && value.expiresAt > value.issuedAt
       && value.expiresAt <= EndpointUpdateLimitsV1.maximumSafeInteger && value.rollbackFloor <= EndpointUpdateLimitsV1.maximumSafeInteger && (!signature || validSignature(value.signature))
   }

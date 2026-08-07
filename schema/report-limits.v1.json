@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "maximumWindowDays": 365,
+  "defaultWindowSeconds": 2592000,
+  "maximumRowsPerReport": 100000,
+  "maximumExportBytes": 10485760,
+  "scheduleCadenceMinimumSeconds": 3600,
+  "defaultScheduleCadenceSeconds": 86400,
+  "maximumRecipientsPerSchedule": 50
+}

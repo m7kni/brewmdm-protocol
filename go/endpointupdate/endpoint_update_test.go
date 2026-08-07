@@ -14,12 +14,13 @@ func TestSharedVectors(t *testing.T) {
 		t.Fatal(err)
 	}
 	var vector struct {
-		PinnedPublicKey                 string              `json:"pinnedPublicKey"`
-		Manifest                        ManifestV1          `json:"manifest"`
-		ManifestSignedBytesHex          string              `json:"manifestSignedBytesHex"`
-		ManifestDigest                  string              `json:"manifestDigest"`
-		RollbackDirective               RollbackDirectiveV1 `json:"rollbackDirective"`
-		RollbackDirectiveSignedBytesHex string              `json:"rollbackDirectiveSignedBytesHex"`
+		PinnedPublicKey                          string              `json:"pinnedPublicKey"`
+		Manifest                                 ManifestV1          `json:"manifest"`
+		ManifestSignedBytesHex                   string              `json:"manifestSignedBytesHex"`
+		ManifestDigest                           string              `json:"manifestDigest"`
+		RollbackDirective                        RollbackDirectiveV1 `json:"rollbackDirective"`
+		RollbackDirectiveSignedBytesHex          string              `json:"rollbackDirectiveSignedBytesHex"`
+		RollbackDirectiveProjectReleaseSignature string              `json:"rollbackDirectiveProjectReleaseSignature"`
 	}
 	if err := json.Unmarshal(raw, &vector); err != nil {
 		t.Fatal(err)
@@ -52,6 +53,37 @@ func TestSharedVectors(t *testing.T) {
 	}
 	if ok, err := VerifyRollbackDirectiveTestVectorV1(vector.RollbackDirective); err != nil || !ok {
 		t.Fatalf("test-vector rollback verification=%t err=%v", ok, err)
+	}
+	releaseSignedRollback := vector.RollbackDirective
+	releaseSignedRollback.Signature = vector.RollbackDirectiveProjectReleaseSignature
+	if ok, err := VerifyRollbackDirectiveTestVectorV1(releaseSignedRollback); err != nil || ok {
+		t.Fatalf("release-root rollback verification=%t err=%v", ok, err)
+	}
+}
+
+func TestRotationOverlapRootsRemainValidWhileProductionStaysClosed(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-overlap-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          ManifestV1          `json:"manifest"`
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := VerifyManifestTestVectorV1(vector.Manifest); err != nil || !ok {
+		t.Fatalf("overlap manifest verification=%t err=%v", ok, err)
+	}
+	if ok, err := VerifyRollbackDirectiveTestVectorV1(vector.RollbackDirective); err != nil || !ok {
+		t.Fatalf("overlap rollback verification=%t err=%v", ok, err)
+	}
+	if ok, err := VerifyManifestV1(vector.Manifest); err != nil || ok {
+		t.Fatalf("production overlap manifest verification=%t err=%v", ok, err)
+	}
+	if ok, err := VerifyRollbackDirectiveV1(vector.RollbackDirective); err != nil || ok {
+		t.Fatalf("production overlap rollback verification=%t err=%v", ok, err)
 	}
 }
 

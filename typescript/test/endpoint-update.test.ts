@@ -5,15 +5,15 @@ import {
   buildRollbackDirectiveSignedBytesV1,
   decodeEndpointUpdateManifestV1,
   decodeRollbackDirectiveV1,
-  endpointUpdateTrustRootsV1,
+  type EndpointUpdateManifestV1,
   endpointUpdateLimitsV1,
   endpointUpdateManifestDigestV1,
+  endpointUpdateTrustRootsV1,
+  type RollbackDirectiveV1,
   verifyEndpointUpdateManifestTestVectorV1,
   verifyEndpointUpdateManifestV1,
   verifyRollbackDirectiveTestVectorV1,
   verifyRollbackDirectiveV1,
-  type EndpointUpdateManifestV1,
-  type RollbackDirectiveV1,
 } from "../src/index.js";
 
 const valid = JSON.parse(
@@ -25,7 +25,14 @@ const valid = JSON.parse(
   manifestDigest: string;
   rollbackDirective: RollbackDirectiveV1;
   rollbackDirectiveSignedBytesHex: string;
+  rollbackDirectiveProjectReleaseSignature: string;
 };
+const overlap = JSON.parse(
+  readFileSync(
+    new URL("../../vectors/valid/endpoint-update-overlap-v1.json", import.meta.url),
+    "utf8",
+  ),
+) as typeof valid;
 const invalid = JSON.parse(
   readFileSync(new URL("../../vectors/invalid/endpoint-update-v1.json", import.meta.url), "utf8"),
 ) as { cases: { id: string; kind: "manifest" | "directive"; patch: Record<string, string> }[] };
@@ -40,20 +47,38 @@ const packageSizeBoundaries = JSON.parse(
 };
 
 describe("endpoint update v1", () => {
-  it("keeps embedded test roots deeply immutable and verifies only test vectors", () => {
+  it("keeps active and overlapping staging roots immutable and production-fail-closed", () => {
     expect(Object.isFrozen(endpointUpdateTrustRootsV1)).toBe(true);
     expect(Object.isFrozen(endpointUpdateTrustRootsV1.official)).toBe(true);
     expect(Object.isFrozen(endpointUpdateTrustRootsV1.official.projectRelease)).toBe(true);
+    expect(Object.isFrozen(endpointUpdateTrustRootsV1.official.projectRelease.overlap)).toBe(true);
     expect(() => {
-      (endpointUpdateTrustRootsV1.official.projectRelease as { publicKey: string }).publicKey =
+      (
+        endpointUpdateTrustRootsV1.official.projectRelease.active as { publicKey: string }
+      ).publicKey =
         "BXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
     }).toThrow(TypeError);
     expect(verifyEndpointUpdateManifestTestVectorV1(valid.manifest)).toBe(true);
+    expect(verifyEndpointUpdateManifestTestVectorV1(overlap.manifest)).toBe(true);
     expect(verifyRollbackDirectiveTestVectorV1(valid.rollbackDirective)).toBe(true);
+    expect(verifyRollbackDirectiveTestVectorV1(overlap.rollbackDirective)).toBe(true);
+    expect(verifyEndpointUpdateManifestV1(valid.manifest)).toBe(false);
+    expect(verifyEndpointUpdateManifestV1(overlap.manifest)).toBe(false);
+    expect(verifyRollbackDirectiveV1(valid.rollbackDirective)).toBe(false);
+    expect(verifyRollbackDirectiveV1(overlap.rollbackDirective)).toBe(false);
     expect(
       verifyEndpointUpdateManifestTestVectorV1({
         ...valid.manifest,
         packageSha256: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      }),
+    ).toBe(false);
+  });
+
+  it("never accepts the release root as rollback authority", () => {
+    expect(
+      verifyRollbackDirectiveTestVectorV1({
+        ...valid.rollbackDirective,
+        signature: valid.rollbackDirectiveProjectReleaseSignature,
       }),
     ).toBe(false);
   });

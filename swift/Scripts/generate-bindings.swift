@@ -81,10 +81,19 @@ let models = [
         .init("formulae", "[HomebrewInventoryOutdatedRecordV2]"),
         .init("casks", "[HomebrewInventoryOutdatedRecordV2]"),
     ]),
+    Model(name: "HomebrewInventoryCatalogueMetadataEntryV2", properties: [
+        .init("kind", "HomebrewInventoryPackageKindV1"),
+        .init("identity", "String"),
+        .init("displayName", "String"),
+        .init("description", "String?", decodedType: "String", nullable: true),
+        .init("homepage", "String?", decodedType: "String", nullable: true),
+        .init("availableVersion", "String?", decodedType: "String", nullable: true),
+    ]),
     Model(name: "HomebrewInventoryContentV2", properties: [
         .init("hashRevision", "String"),
         .init("installed", "HomebrewInventoryContentV1"),
         .init("outdated", "HomebrewInventoryOutdatedProjectionV2"),
+        .init("catalogueMetadata", "[HomebrewInventoryCatalogueMetadataEntryV2]"),
     ]),
     Model(name: "HomebrewInventorySnapshotV2", properties: [
         .init("collectedAt", "String"),
@@ -186,7 +195,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         ["hashRevision", "sourceFormat", "formulae", "casks"],
         ["collectedAt", "agentVersion", "sourceVersions"],
         ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
-        ["hashRevision", "installed", "outdated"],
+        ["hashRevision", "installed", "outdated", "catalogueMetadata"],
         ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
     ]
     for (schema, expected) in zip(schemas, expectedRootProperties) {

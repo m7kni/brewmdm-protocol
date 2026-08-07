@@ -53,6 +53,22 @@ export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runti
 export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
 export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
 export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
+export {
+  catalogueEntrySchemaIdV1,
+  catalogueLimitsV1,
+  catalogueRequestSchemaIdV1,
+  validateCatalogueEntryV1,
+  validateCatalogueRequestV1,
+} from "./catalogue-generated.js";
+export type {
+  CatalogueEntryV1,
+  CatalogueLocalMacOSUserV1,
+  CataloguePackageKindV1,
+  CatalogueRequestCreatorV1,
+  CatalogueRequestStateV1,
+  CatalogueRequestV1,
+} from "./catalogue-generated.js";
+export { reportLimitsV1 } from "./report-limits-v1-generated.js";
 export * from "./endpoint-update.js";
 export {
   buildDeviceLifecycleSignedBytesV1,
