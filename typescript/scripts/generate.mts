@@ -75,6 +75,11 @@ const sourcePaths = {
   reportLimits: resolve(repositoryRoot, "schema/report-limits.v1.json"),
   endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
   endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
+  endpointUpdateRolloutLimits: resolve(
+    repositoryRoot,
+    "schema/endpoint-update-rollout-limits.v1.json",
+  ),
+  endpointUpdateRollout: resolve(repositoryRoot, "schema/endpoint-update-rollout.v1.schema.json"),
   rollbackDirective: resolve(repositoryRoot, "schema/rollback-directive.v1.schema.json"),
   endpointUpdateTrustRoots: resolve(repositoryRoot, "schema/endpoint-update-trust-roots.v1.json"),
   deviceAdmissionLimits: resolve(repositoryRoot, "schema/device-admission-limits.v1.json"),
@@ -2075,6 +2080,8 @@ const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateManifest).json,
   readSource(sourcePaths.rollbackDirective).json,
   readSource(sourcePaths.endpointUpdateTrustRoots).json,
+  readSource(sourcePaths.endpointUpdateRolloutLimits).json,
+  readSource(sourcePaths.endpointUpdateRollout).json,
 );
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
   readSource(sourcePaths.deviceAdmissionLimits).json,

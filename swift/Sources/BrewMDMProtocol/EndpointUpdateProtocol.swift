@@ -48,6 +48,32 @@ public enum EndpointUpdateProtocolV1 {
     } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
   }
 
+  public static func decodeRollout(_ data: Data) throws -> EndpointUpdateRolloutV1 {
+    do {
+      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int.max, maximumNodes: Int.max)
+      guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], exactKeys(object, ["schemaId", "protocolVersion", "releaseId", "releaseVersion", "manifests", "rings", "promotionHistory"]), let manifests = object["manifests"] as? [String: Any], exactKeys(manifests, ["canary", "early", "broad"]), let rings = object["rings"] as? [String: Any], exactKeys(rings, ["canary", "early", "broad"]), let history = object["promotionHistory"] as? [Any] else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      func manifest(_ ring: String) throws -> EndpointUpdateRolloutManifestV1 {
+        guard let reference = manifests[ring] as? [String: Any], exactKeys(reference, ["manifestId", "manifestDigest"]) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        return EndpointUpdateRolloutManifestV1(manifestId: text(reference["manifestId"]), manifestDigest: text(reference["manifestDigest"]))
+      }
+      func state(_ ring: String) throws -> EndpointUpdateRolloutStateV1 {
+        guard let value = EndpointUpdateRolloutStateV1(rawValue: text(rings[ring])) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        return value
+      }
+      let entries = try history.map { raw -> EndpointUpdateRolloutPromotionHistoryEntryV1 in
+        guard let entry = raw as? [String: Any], exactKeys(entry, ["ring", "fromState", "toState", "reason", "actorUserId", "occurredAt"]), let ring = EndpointUpdateRolloutRingV1(rawValue: text(entry["ring"])), let fromState = EndpointUpdateRolloutStateV1(rawValue: text(entry["fromState"])), let toState = EndpointUpdateRolloutStateV1(rawValue: text(entry["toState"])), let reason = EndpointUpdateRolloutPromotionReasonV1(rawValue: text(entry["reason"])) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        let actorUserId: String?
+        if entry["actorUserId"] is NSNull { actorUserId = nil }
+        else if let actor = entry["actorUserId"] as? String { actorUserId = actor }
+        else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        return EndpointUpdateRolloutPromotionHistoryEntryV1(ring: ring, fromState: fromState, toState: toState, reason: reason, actorUserId: actorUserId, occurredAt: text(entry["occurredAt"]))
+      }
+      let value = EndpointUpdateRolloutV1(schemaId: text(object["schemaId"]), protocolVersion: integer(object["protocolVersion"]), releaseId: text(object["releaseId"]), releaseVersion: text(object["releaseVersion"]), manifests: EndpointUpdateRolloutManifestsV1(canary: try manifest("canary"), early: try manifest("early"), broad: try manifest("broad")), rings: EndpointUpdateRolloutRingsV1(canary: try state("canary"), early: try state("early"), broad: try state("broad")), promotionHistory: entries)
+      guard validRollout(value) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      return value
+    } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
+  }
+
   public static func verifyManifest(_ value: EndpointUpdateManifestV1) throws -> Bool {
     guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
     guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "production"),
@@ -110,7 +136,7 @@ public enum EndpointUpdateProtocolV1 {
       && (value.channel == .stable || value.channel == .beta)
       && value.expiresAt > value.issuedAt && value.expiresAt <= EndpointUpdateLimitsV1.maximumSafeInteger
       && value.rollbackFloor <= EndpointUpdateLimitsV1.maximumSafeInteger
-      && (value.rolloutRing == .canary || value.rolloutRing == .general)
+      && validRolloutRing(value.rolloutRing)
       && (!signature || validSignature(value.signature))
   }
 
@@ -120,6 +146,47 @@ public enum EndpointUpdateProtocolV1 {
       && validUUID(value.directiveId) && rollbackRoot(value.rollbackTrustRootId) != nil && validDigest(value.fromManifestDigest) && validDigest(value.toManifestDigest)
       && value.fromManifestDigest != value.toManifestDigest && value.expiresAt > value.issuedAt
       && value.expiresAt <= EndpointUpdateLimitsV1.maximumSafeInteger && value.rollbackFloor <= EndpointUpdateLimitsV1.maximumSafeInteger && (!signature || validSignature(value.signature))
+  }
+
+  private static func validRollout(_ value: EndpointUpdateRolloutV1) -> Bool {
+    value.schemaId == "urn:brewmdm:protocol:endpoint-update-rollout:v1"
+      && value.protocolVersion == EndpointUpdateLimitsV1.protocolVersion
+      && validUUID(value.releaseId)
+      && validVersion(value.releaseVersion, maximum: EndpointUpdateLimitsV1.releaseVersionUtf8Bytes)
+      && validRolloutManifest(value.manifests.canary)
+      && validRolloutManifest(value.manifests.early)
+      && validRolloutManifest(value.manifests.broad)
+      && validRolloutState(value.rings.canary)
+      && validRolloutState(value.rings.early)
+      && validRolloutState(value.rings.broad)
+      && value.promotionHistory.count <= EndpointUpdateRolloutLimitsV1.promotionHistoryEntriesMaximum
+      && value.promotionHistory.allSatisfy(validPromotionHistoryEntry)
+  }
+
+  private static func validRolloutManifest(_ value: EndpointUpdateRolloutManifestV1) -> Bool {
+    validUUID(value.manifestId) && validDigest(value.manifestDigest)
+  }
+
+  private static func validPromotionHistoryEntry(_ value: EndpointUpdateRolloutPromotionHistoryEntryV1) -> Bool {
+    validRolloutRing(value.ring)
+      && validRolloutState(value.fromState)
+      && validRolloutState(value.toState)
+      && (value.reason == .manualPromotion || value.reason == .manualHalt || value.reason == .automaticFailureThreshold)
+      && (value.actorUserId == nil || validUUID(value.actorUserId!))
+      && validRFC3339(value.occurredAt)
+  }
+
+  private static func validRolloutRing(_ value: EndpointUpdateRolloutRingV1) -> Bool {
+    value == .canary || value == .early || value == .broad
+  }
+
+  private static func validRolloutState(_ value: EndpointUpdateRolloutStateV1) -> Bool {
+    value == .pending || value == .active || value == .halted || value == .complete
+  }
+
+  private static func validRFC3339(_ value: String) -> Bool {
+    guard valid(value, pattern: "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})", maximum: Int.max) else { return false }
+    return ISO8601DateFormatter().date(from: value) != nil
   }
 
   private static func validUUID(_ value: String) -> Bool {

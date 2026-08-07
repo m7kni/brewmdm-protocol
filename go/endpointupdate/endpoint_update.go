@@ -13,6 +13,7 @@ import (
 	"io"
 	"math/big"
 	"regexp"
+	"time"
 	"unicode/utf8"
 )
 
@@ -21,6 +22,7 @@ const (
 	RollbackDomainV1 = "brewmdm.rollback-directive"
 	manifestSchemaV1 = "urn:brewmdm:protocol:endpoint-update-manifest:v1"
 	rollbackSchemaV1 = "urn:brewmdm:protocol:rollback-directive:v1"
+	rolloutSchemaV1  = "urn:brewmdm:protocol:endpoint-update-rollout:v1"
 )
 
 var (
@@ -61,6 +63,23 @@ func DecodeRollbackDirectiveV1(raw []byte) (RollbackDirectiveV1, error) {
 	var extra any
 	if err := decoder.Decode(&extra); err == nil {
 		return RollbackDirectiveV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+func DecodeRolloutV1(raw []byte) (RolloutV1, error) {
+	if uint64(len(raw)) > EndpointUpdateV1OuterIngressBytes || !utf8.Valid(raw) || hasDuplicateJSONKeys(raw) || !validRolloutTransport(raw) {
+		return RolloutV1{}, ErrInvalidProtocol
+	}
+	var value RolloutV1
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&value); err != nil || !validRollout(value) {
+		return RolloutV1{}, ErrInvalidProtocol
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err == nil {
+		return RolloutV1{}, ErrInvalidProtocol
 	}
 	return value, nil
 }
@@ -118,6 +137,48 @@ func walkJSONValue(decoder *json.Decoder) error {
 	default:
 		return ErrInvalidProtocol
 	}
+}
+
+func validRolloutTransport(raw []byte) bool {
+	root, ok := rawObject(raw, []string{"schemaId", "protocolVersion", "releaseId", "releaseVersion", "manifests", "rings", "promotionHistory"})
+	if !ok {
+		return false
+	}
+	manifests, ok := rawObject(root["manifests"], []string{"canary", "early", "broad"})
+	if !ok {
+		return false
+	}
+	for _, ring := range []string{"canary", "early", "broad"} {
+		if _, ok := rawObject(manifests[ring], []string{"manifestId", "manifestDigest"}); !ok {
+			return false
+		}
+	}
+	if _, ok := rawObject(root["rings"], []string{"canary", "early", "broad"}); !ok {
+		return false
+	}
+	var history []json.RawMessage
+	if err := json.Unmarshal(root["promotionHistory"], &history); err != nil {
+		return false
+	}
+	for _, entry := range history {
+		if _, ok := rawObject(entry, []string{"ring", "fromState", "toState", "reason", "actorUserId", "occurredAt"}); !ok {
+			return false
+		}
+	}
+	return true
+}
+
+func rawObject(raw []byte, fields []string) (map[string]json.RawMessage, bool) {
+	var value map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &value); err != nil || len(value) != len(fields) {
+		return nil, false
+	}
+	for _, field := range fields {
+		if _, ok := value[field]; !ok {
+			return nil, false
+		}
+	}
+	return value, true
 }
 
 func BuildManifestSignedBytesV1(value ManifestV1) ([]byte, error) {
@@ -221,7 +282,55 @@ func trustRoot(roots []TrustRootV1, id, eligibility string) (TrustRootV1, bool) 
 
 func validManifest(value ManifestV1, signature bool) bool {
 	_, knownRoot := trustRoot(ProjectReleaseTrustRootsV1, value.ProjectTrustRootID, "")
-	return value.SchemaID == manifestSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.ManifestID) && knownRoot && validText(value.PackageIdentifier, packagePattern, EndpointUpdateV1PackageIdentifierUTF8Bytes) && validText(value.DeveloperTeamIdentifier, teamPattern, EndpointUpdateV1DeveloperTeamIdentifierAsciiBytes) && validText(value.ReleaseVersion, versionPattern, EndpointUpdateV1ReleaseVersionUTF8Bytes) && value.PackageSizeBytes >= EndpointUpdateV1MinimumPackageSizeBytes && value.PackageSizeBytes <= EndpointUpdateV1MaximumPackageSizeBytes && validDigest(value.PackageSHA256) && validText(value.Compatibility.MinimumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MinimumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && (value.Channel == ChannelV1Stable || value.Channel == ChannelV1Beta) && (value.RolloutRing == RolloutRingV1Canary || value.RolloutRing == RolloutRingV1General) && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
+	return value.SchemaID == manifestSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.ManifestID) && knownRoot && validText(value.PackageIdentifier, packagePattern, EndpointUpdateV1PackageIdentifierUTF8Bytes) && validText(value.DeveloperTeamIdentifier, teamPattern, EndpointUpdateV1DeveloperTeamIdentifierAsciiBytes) && validText(value.ReleaseVersion, versionPattern, EndpointUpdateV1ReleaseVersionUTF8Bytes) && value.PackageSizeBytes >= EndpointUpdateV1MinimumPackageSizeBytes && value.PackageSizeBytes <= EndpointUpdateV1MaximumPackageSizeBytes && validDigest(value.PackageSHA256) && validText(value.Compatibility.MinimumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MinimumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && (value.Channel == ChannelV1Stable || value.Channel == ChannelV1Beta) && validRolloutRing(value.RolloutRing) && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
+}
+
+func validRollout(value RolloutV1) bool {
+	return value.SchemaID == rolloutSchemaV1 &&
+		value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) &&
+		validUUID(value.ReleaseID) &&
+		validText(value.ReleaseVersion, versionPattern, EndpointUpdateV1ReleaseVersionUTF8Bytes) &&
+		validRolloutManifest(value.Manifests.Canary) &&
+		validRolloutManifest(value.Manifests.Early) &&
+		validRolloutManifest(value.Manifests.Broad) &&
+		validRolloutState(value.Rings.Canary) &&
+		validRolloutState(value.Rings.Early) &&
+		validRolloutState(value.Rings.Broad) &&
+		uint64(len(value.PromotionHistory)) <= EndpointUpdateRolloutV1PromotionHistoryEntriesMaximum &&
+		allPromotionHistoryEntriesValid(value.PromotionHistory)
+}
+
+func validRolloutManifest(value RolloutManifestV1) bool {
+	return validUUID(value.ManifestID) && validDigest(value.ManifestDigest)
+}
+
+func allPromotionHistoryEntriesValid(entries []RolloutPromotionHistoryEntryV1) bool {
+	for _, entry := range entries {
+		if !validPromotionHistoryEntry(entry) {
+			return false
+		}
+	}
+	return true
+}
+
+func validPromotionHistoryEntry(value RolloutPromotionHistoryEntryV1) bool {
+	if value.ActorUserID != nil && !validUUID(*value.ActorUserID) {
+		return false
+	}
+	_, occurredAtError := time.Parse(time.RFC3339, value.OccurredAt)
+	return validRolloutRing(value.Ring) &&
+		validRolloutState(value.FromState) &&
+		validRolloutState(value.ToState) &&
+		(value.Reason == RolloutPromotionReasonV1ManualPromotion || value.Reason == RolloutPromotionReasonV1ManualHalt || value.Reason == RolloutPromotionReasonV1AutomaticFailureThreshold) &&
+		occurredAtError == nil
+}
+
+func validRolloutRing(value RolloutRingV1) bool {
+	return value == RolloutRingV1Canary || value == RolloutRingV1Early || value == RolloutRingV1Broad
+}
+
+func validRolloutState(value RolloutStateV1) bool {
+	return value == RolloutStateV1Pending || value == RolloutStateV1Active || value == RolloutStateV1Halted || value == RolloutStateV1Complete
 }
 
 func validRollback(value RollbackDirectiveV1, signature bool) bool {

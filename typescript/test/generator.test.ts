@@ -107,7 +107,16 @@ describe("deterministic TypeScript generation", () => {
     const manifest = readSchema("endpoint-update-manifest.v1.schema.json");
     const rollback = readSchema("rollback-directive.v1.schema.json");
     const roots = readSchema("endpoint-update-trust-roots.v1.json");
-    const baseline = renderEndpointUpdateBindings(limits, manifest, rollback, roots);
+    const rolloutLimits = readSchema("endpoint-update-rollout-limits.v1.json");
+    const rollout = readSchema("endpoint-update-rollout.v1.schema.json");
+    const baseline = renderEndpointUpdateBindings(
+      limits,
+      manifest,
+      rollback,
+      roots,
+      rolloutLimits,
+      rollout,
+    );
     expect(baseline.typescript).toContain('"active"');
     expect(baseline.typescript).toContain('"overlap"');
     expect(baseline.swift).toContain("projectReleaseRoots");
@@ -119,12 +128,26 @@ describe("deterministic TypeScript generation", () => {
     };
     mismatchedEligibility.official.projectRelease.active.eligibility = "production";
     expect(() =>
-      renderEndpointUpdateBindings(limits, manifest, rollback, mismatchedEligibility),
+      renderEndpointUpdateBindings(
+        limits,
+        manifest,
+        rollback,
+        mismatchedEligibility,
+        rolloutLimits,
+        rollout,
+      ),
     ).toThrow("active root eligibility must match artifact mode");
     for (const [name, value] of Object.entries(limits)) {
       const changed = structuredClone(limits);
       changed[name] = name === "maximumSafeInteger" ? value - 1 : value + 1;
-      const rendered = renderEndpointUpdateBindings(changed, manifest, rollback, roots);
+      const rendered = renderEndpointUpdateBindings(
+        changed,
+        manifest,
+        rollback,
+        roots,
+        rolloutLimits,
+        rollout,
+      );
       expect(rendered.typescript).not.toBe(baseline.typescript);
       expect(rendered.swift).not.toBe(baseline.swift);
       expect(rendered.go).not.toBe(baseline.go);
@@ -140,8 +163,22 @@ describe("deterministic TypeScript generation", () => {
     if (rollbackUUID === undefined) throw new Error("rollback directive UUID definition missing");
     rollbackUUID.pattern = "^changed$";
     for (const rendered of [
-      renderEndpointUpdateBindings(limits, changedManifest, rollback, roots),
-      renderEndpointUpdateBindings(limits, manifest, changedRollback, roots),
+      renderEndpointUpdateBindings(
+        limits,
+        changedManifest,
+        rollback,
+        roots,
+        rolloutLimits,
+        rollout,
+      ),
+      renderEndpointUpdateBindings(
+        limits,
+        manifest,
+        changedRollback,
+        roots,
+        rolloutLimits,
+        rollout,
+      ),
     ]) {
       expect(rendered.typescript).not.toBe(baseline.typescript);
       expect(rendered.swift).not.toBe(baseline.swift);
@@ -158,10 +195,49 @@ describe("deterministic TypeScript generation", () => {
       throw new Error("expected a project release overlap root");
     }
     changedOverlapRoot.id = "changed-overlap-root";
-    const renderedRoots = renderEndpointUpdateBindings(limits, manifest, rollback, changedRoots);
+    const renderedRoots = renderEndpointUpdateBindings(
+      limits,
+      manifest,
+      rollback,
+      changedRoots,
+      rolloutLimits,
+      rollout,
+    );
     expect(renderedRoots.typescript).not.toBe(baseline.typescript);
     expect(renderedRoots.swift).not.toBe(baseline.swift);
     expect(renderedRoots.go).not.toBe(baseline.go);
+    for (const [name, value] of Object.entries(rolloutLimits)) {
+      if (typeof value !== "number") throw new Error(`rollout limit ${name} is not numeric`);
+      const changed = structuredClone(rolloutLimits);
+      changed[name] = value + 1;
+      const rendered = renderEndpointUpdateBindings(
+        limits,
+        manifest,
+        rollback,
+        roots,
+        changed,
+        rollout,
+      );
+      expect(rendered.typescript).not.toBe(baseline.typescript);
+      expect(rendered.swift).not.toBe(baseline.swift);
+      expect(rendered.go).not.toBe(baseline.go);
+    }
+    const changedRollout = structuredClone(rollout);
+    const state = (changedRollout.$defs as Record<string, Record<string, unknown>>).state;
+    const vocabulary = state?.enum;
+    if (!Array.isArray(vocabulary) || vocabulary[0] === undefined)
+      throw new Error("rollout state vocabulary missing");
+    vocabulary[0] = "changed";
+    expect(() =>
+      renderEndpointUpdateBindings(
+        limits,
+        manifest,
+        rollback,
+        roots,
+        rolloutLimits,
+        changedRollout,
+      ),
+    ).toThrow("ring or state vocabulary");
   });
 
   it("changes every browser-auth and device-authentication v2 generated binding for every source limit", () => {

@@ -17,6 +17,8 @@ const endpointUpdateLimits = read("schema/endpoint-update-limits.v1.json");
 const endpointUpdateManifest = read("schema/endpoint-update-manifest.v1.schema.json");
 const rollbackDirective = read("schema/rollback-directive.v1.schema.json");
 const endpointUpdateVector = read("vectors/valid/endpoint-update-v1.json");
+const endpointUpdateRolloutLimits = read("schema/endpoint-update-rollout-limits.v1.json");
+const endpointUpdateRollout = read("schema/endpoint-update-rollout.v1.schema.json");
 
 const canonicalBase64URLPattern = (bytes) => `^[A-Za-z0-9_-]{${Math.ceil((bytes * 8) / 6)}}$`;
 
@@ -130,4 +132,78 @@ test("endpoint update vectors conform to both closed schemas", () => {
     false,
   );
   assert.equal(directive({ ...endpointUpdateVector.rollbackDirective, unknown: true }), false);
+});
+
+test("endpoint update rollout source fixes the three-ring closed contract", () => {
+  assert.deepEqual(endpointUpdateRolloutLimits, {
+    formatVersion: 1,
+    ringCount: 3,
+    maximumConcurrentStagingPerRing: 1,
+    assignmentPollIntervalFloorSeconds: 300,
+    automaticHaltFailureRatioBasisPoints: 1000,
+    failureRatioBasisPointsDenominator: 10000,
+    maximumReleasesRetained: 25,
+    promotionHistoryEntriesMaximum: 100,
+  });
+  assert.deepEqual(endpointUpdateManifest.properties.rolloutRing.enum, [
+    "canary",
+    "early",
+    "broad",
+  ]);
+  const validate = new Ajv2020({ allErrors: true, strict: true })
+    .addFormat("date-time", true)
+    .compile(endpointUpdateRollout);
+  const rollout = {
+    schemaId: "urn:brewmdm:protocol:endpoint-update-rollout:v1",
+    protocolVersion: 1,
+    releaseId: "11111111-1111-4111-8111-111111111111",
+    releaseVersion: "0.2.0",
+    manifests: Object.fromEntries(
+      ["canary", "early", "broad"].map((ring, index) => [
+        ring,
+        {
+          manifestId: `00000000-0000-4000-8000-00000000000${index + 1}`,
+          manifestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        },
+      ]),
+    ),
+    rings: { canary: "active", early: "pending", broad: "pending" },
+    promotionHistory: [
+      {
+        ring: "canary",
+        fromState: "pending",
+        toState: "active",
+        reason: "manual-promotion",
+        actorUserId: "22222222-2222-4222-8222-222222222222",
+        occurredAt: "2026-08-07T12:00:00Z",
+      },
+    ],
+  };
+  assert.equal(validate(rollout), true, JSON.stringify(validate.errors));
+  assert.equal(validate({ ...rollout, unknown: true }), false);
+  assert.equal(
+    validate({
+      ...rollout,
+      manifests: { ...rollout.manifests, general: rollout.manifests.canary },
+    }),
+    false,
+  );
+  assert.equal(
+    validate({ ...rollout, rings: { canary: "general", early: "pending", broad: "pending" } }),
+    false,
+  );
+  assert.equal(
+    validate({
+      ...rollout,
+      promotionHistory: [{ ...rollout.promotionHistory[0], reason: "automatic" }],
+    }),
+    false,
+  );
+  assert.equal(
+    validate({
+      ...rollout,
+      promotionHistory: [{ ...rollout.promotionHistory[0], actorUserId: "not-a-uuid" }],
+    }),
+    false,
+  );
 });

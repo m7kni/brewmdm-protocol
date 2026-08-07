@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -31,6 +32,18 @@ func TestSharedVectors(t *testing.T) {
 	}
 	if hex.EncodeToString(manifestBytes) != vector.ManifestSignedBytesHex {
 		t.Fatal("manifest signed bytes differ")
+	}
+	for _, ring := range []RolloutRingV1{RolloutRingV1Canary, RolloutRingV1Early, RolloutRingV1Broad} {
+		manifest := vector.Manifest
+		manifest.RolloutRing = ring
+		if _, err := BuildManifestSignedBytesV1(manifest); err != nil {
+			t.Fatalf("manifest rejected rollout ring %q: %v", ring, err)
+		}
+	}
+	manifestWithGeneralRing := vector.Manifest
+	manifestWithGeneralRing.RolloutRing = "general"
+	if _, err := BuildManifestSignedBytesV1(manifestWithGeneralRing); err == nil {
+		t.Fatal("manifest accepted retired general rollout ring")
 	}
 	if digest, err := ManifestDigestV1(vector.Manifest); err != nil || digest != vector.ManifestDigest {
 		t.Fatalf("manifest digest=%q err=%v", digest, err)
@@ -217,5 +230,65 @@ func TestDecodersRejectDuplicateKeysAndUnknownFields(t *testing.T) {
 	unknown := append(encoded[:len(encoded)-1], []byte(`,"unknown":true}`)...)
 	if _, err := DecodeManifestV1(unknown); err == nil {
 		t.Fatal("unknown field was accepted")
+	}
+}
+
+func TestRolloutDecoderEnforcesThreeClosedRingsAndHistory(t *testing.T) {
+	rollout := validRolloutV1()
+	raw, err := json.Marshal(rollout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decoded, err := DecodeRolloutV1(raw); err != nil || !reflect.DeepEqual(decoded, rollout) {
+		t.Fatalf("rollout decode=%#v err=%v", decoded, err)
+	}
+	var object map[string]any
+	if err := json.Unmarshal(raw, &object); err != nil {
+		t.Fatal(err)
+	}
+	object["manifests"].(map[string]any)["general"] = object["manifests"].(map[string]any)["canary"]
+	unknownManifest, err := json.Marshal(object)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeRolloutV1(unknownManifest); err == nil {
+		t.Fatal("rollout accepted an unknown manifest ring")
+	}
+	rollout.PromotionHistory[0].Reason = "automatic"
+	raw, err = json.Marshal(rollout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeRolloutV1(raw); err == nil {
+		t.Fatal("rollout accepted an unknown promotion reason")
+	}
+	rollout = validRolloutV1()
+	rollout.PromotionHistory = make([]RolloutPromotionHistoryEntryV1, EndpointUpdateRolloutV1PromotionHistoryEntriesMaximum+1)
+	for i := range rollout.PromotionHistory {
+		rollout.PromotionHistory[i] = validRolloutV1().PromotionHistory[0]
+	}
+	raw, err = json.Marshal(rollout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeRolloutV1(raw); err == nil {
+		t.Fatal("rollout accepted an oversized promotion history")
+	}
+}
+
+func validRolloutV1() RolloutV1 {
+	actor := "22222222-2222-4222-8222-222222222222"
+	return RolloutV1{
+		SchemaID:        "urn:brewmdm:protocol:endpoint-update-rollout:v1",
+		ProtocolVersion: 1,
+		ReleaseID:       "11111111-1111-4111-8111-111111111111",
+		ReleaseVersion:  "0.2.0",
+		Manifests: RolloutManifestsV1{
+			Canary: RolloutManifestV1{ManifestID: "00000000-0000-4000-8000-000000000001", ManifestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+			Early:  RolloutManifestV1{ManifestID: "00000000-0000-4000-8000-000000000002", ManifestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+			Broad:  RolloutManifestV1{ManifestID: "00000000-0000-4000-8000-000000000003", ManifestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+		},
+		Rings:            RolloutRingsV1{Canary: RolloutStateV1Active, Early: RolloutStateV1Pending, Broad: RolloutStateV1Pending},
+		PromotionHistory: []RolloutPromotionHistoryEntryV1{{Ring: RolloutRingV1Canary, FromState: RolloutStateV1Pending, ToState: RolloutStateV1Active, Reason: RolloutPromotionReasonV1ManualPromotion, ActorUserID: &actor, OccurredAt: "2026-08-07T12:00:00Z"}},
 	}
 }

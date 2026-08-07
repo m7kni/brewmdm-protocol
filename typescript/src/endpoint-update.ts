@@ -6,7 +6,9 @@ import {
 } from "./device-authentication.js";
 import {
   type EndpointUpdateManifestV1,
+  type EndpointUpdateRolloutV1,
   endpointUpdateLimitsV1,
+  endpointUpdateRolloutLimitsV1,
   endpointUpdateTrustRootsV1,
   type RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
@@ -15,10 +17,21 @@ export type {
   EndpointUpdateChannelV1,
   EndpointUpdateCompatibilityV1,
   EndpointUpdateManifestV1,
+  EndpointUpdateRolloutManifestV1,
+  EndpointUpdateRolloutManifestsV1,
+  EndpointUpdateRolloutPromotionHistoryEntryV1,
+  EndpointUpdateRolloutPromotionReasonV1,
+  EndpointUpdateRolloutRingsV1,
   EndpointUpdateRolloutRingV1,
+  EndpointUpdateRolloutStateV1,
+  EndpointUpdateRolloutV1,
   RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
-export { endpointUpdateLimitsV1, endpointUpdateTrustRootsV1 } from "./endpoint-update-generated.js";
+export {
+  endpointUpdateLimitsV1,
+  endpointUpdateRolloutLimitsV1,
+  endpointUpdateTrustRootsV1,
+} from "./endpoint-update-generated.js";
 
 export const endpointUpdateManifestDomainV1 = "brewmdm.endpoint-update-manifest";
 export const rollbackDirectiveDomainV1 = "brewmdm.rollback-directive";
@@ -82,6 +95,22 @@ export function decodeRollbackDirectiveV1(bytes: Uint8Array): RollbackDirectiveV
     ],
     validRollback,
   ) as RollbackDirectiveV1;
+}
+
+export function decodeEndpointUpdateRolloutV1(bytes: Uint8Array): EndpointUpdateRolloutV1 {
+  return decode(
+    bytes,
+    [
+      "schemaId",
+      "protocolVersion",
+      "releaseId",
+      "releaseVersion",
+      "manifests",
+      "rings",
+      "promotionHistory",
+    ],
+    validRollout,
+  ) as EndpointUpdateRolloutV1;
 }
 
 export function buildEndpointUpdateManifestSignedBytesV1(
@@ -378,13 +407,100 @@ function validManifest(value: unknown, requireSignature = true): value is Endpoi
       string(c[key], version, endpointUpdateLimitsV1.compatibilityVersionUtf8Bytes),
     ) &&
     (m.channel === "stable" || m.channel === "beta") &&
-    (m.rolloutRing === "canary" || m.rolloutRing === "general") &&
+    (m.rolloutRing === "canary" || m.rolloutRing === "early" || m.rolloutRing === "broad") &&
     integer(m.rollbackFloor) &&
     integer(m.issuedAt) &&
     integer(m.expiresAt) &&
     Number(m.expiresAt) > Number(m.issuedAt) &&
     (!requireSignature || base64(m.signature, endpointUpdateLimitsV1.signatureBytes))
   );
+}
+
+function validRollout(value: unknown): value is EndpointUpdateRolloutV1 {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const rollout = value as Record<string, unknown>;
+  return (
+    rollout.schemaId === "urn:brewmdm:protocol:endpoint-update-rollout:v1" &&
+    rollout.protocolVersion === endpointUpdateLimitsV1.protocolVersion &&
+    string(rollout.releaseId, uuid, endpointUpdateLimitsV1.uuidTextBytes) &&
+    string(rollout.releaseVersion, version, endpointUpdateLimitsV1.releaseVersionUtf8Bytes) &&
+    validRolloutManifests(rollout.manifests) &&
+    validRolloutRings(rollout.rings) &&
+    Array.isArray(rollout.promotionHistory) &&
+    rollout.promotionHistory.length <=
+      endpointUpdateRolloutLimitsV1.promotionHistoryEntriesMaximum &&
+    rollout.promotionHistory.every(validPromotionHistoryEntry)
+  );
+}
+
+function validRolloutManifests(value: unknown): boolean {
+  if (!exactObject(value, ["canary", "early", "broad"])) return false;
+  return ["canary", "early", "broad"].every((ring) => {
+    const reference = (value as Record<string, unknown>)[ring];
+    return (
+      exactObject(reference, ["manifestId", "manifestDigest"]) &&
+      string(
+        (reference as Record<string, unknown>).manifestId,
+        uuid,
+        endpointUpdateLimitsV1.uuidTextBytes,
+      ) &&
+      base64(
+        (reference as Record<string, unknown>).manifestDigest,
+        endpointUpdateLimitsV1.digestBytes,
+      )
+    );
+  });
+}
+
+function validRolloutRings(value: unknown): boolean {
+  return (
+    exactObject(value, ["canary", "early", "broad"]) &&
+    ["canary", "early", "broad"].every((ring) =>
+      validRolloutState((value as Record<string, unknown>)[ring]),
+    )
+  );
+}
+
+function validPromotionHistoryEntry(value: unknown): boolean {
+  if (!exactObject(value, ["ring", "fromState", "toState", "reason", "actorUserId", "occurredAt"]))
+    return false;
+  const entry = value as Record<string, unknown>;
+  return (
+    (entry.ring === "canary" || entry.ring === "early" || entry.ring === "broad") &&
+    validRolloutState(entry.fromState) &&
+    validRolloutState(entry.toState) &&
+    (entry.reason === "manual-promotion" ||
+      entry.reason === "manual-halt" ||
+      entry.reason === "automatic-failure-threshold") &&
+    (entry.actorUserId === null ||
+      string(entry.actorUserId, uuid, endpointUpdateLimitsV1.uuidTextBytes)) &&
+    validRFC3339(entry.occurredAt)
+  );
+}
+
+function exactObject(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === fields.length &&
+    fields.every((field) => Object.hasOwn(value, field))
+  );
+}
+
+function validRolloutState(value: unknown): boolean {
+  return value === "pending" || value === "active" || value === "halted" || value === "complete";
+}
+
+function validRFC3339(value: unknown): boolean {
+  if (
+    typeof value !== "string" ||
+    !/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$/u.test(
+      value,
+    )
+  )
+    return false;
+  return Number.isFinite(Date.parse(value));
 }
 
 function validRollback(value: unknown, requireSignature = true): value is RollbackDirectiveV1 {

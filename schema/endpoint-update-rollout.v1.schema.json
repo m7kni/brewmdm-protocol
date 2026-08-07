@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:endpoint-update-rollout:v1",
+  "title": "BrewMDM endpoint update rollout v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "releaseId",
+    "releaseVersion",
+    "manifests",
+    "rings",
+    "promotionHistory"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:endpoint-update-rollout:v1" },
+    "protocolVersion": { "const": 1 },
+    "releaseId": { "$ref": "#/$defs/uuid" },
+    "releaseVersion": { "$ref": "#/$defs/endpointUpdateVersion" },
+    "manifests": { "$ref": "#/$defs/manifests" },
+    "rings": { "$ref": "#/$defs/rings" },
+    "promotionHistory": { "type": "array", "items": { "$ref": "#/$defs/promotionHistoryEntry" } }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "endpointUpdateVersion": { "type": "string", "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$" },
+    "ring": { "enum": ["canary", "early", "broad"] },
+    "state": { "enum": ["pending", "active", "halted", "complete"] },
+    "manifestReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifestId", "manifestDigest"],
+      "properties": {
+        "manifestId": { "$ref": "#/$defs/uuid" },
+        "manifestDigest": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "manifests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["canary", "early", "broad"],
+      "properties": {
+        "canary": { "$ref": "#/$defs/manifestReference" },
+        "early": { "$ref": "#/$defs/manifestReference" },
+        "broad": { "$ref": "#/$defs/manifestReference" }
+      }
+    },
+    "rings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["canary", "early", "broad"],
+      "properties": {
+        "canary": { "$ref": "#/$defs/state" },
+        "early": { "$ref": "#/$defs/state" },
+        "broad": { "$ref": "#/$defs/state" }
+      }
+    },
+    "promotionHistoryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ring", "fromState", "toState", "reason", "actorUserId", "occurredAt"],
+      "properties": {
+        "ring": { "$ref": "#/$defs/ring" },
+        "fromState": { "$ref": "#/$defs/state" },
+        "toState": { "$ref": "#/$defs/state" },
+        "reason": { "enum": ["manual-promotion", "manual-halt", "automatic-failure-threshold"] },
+        "actorUserId": { "anyOf": [{ "$ref": "#/$defs/uuid" }, { "type": "null" }] },
+        "occurredAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

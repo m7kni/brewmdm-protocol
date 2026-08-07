@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "ringCount": 3,
+  "maximumConcurrentStagingPerRing": 1,
+  "assignmentPollIntervalFloorSeconds": 300,
+  "automaticHaltFailureRatioBasisPoints": 1000,
+  "failureRatioBasisPointsDenominator": 10000,
+  "maximumReleasesRetained": 25,
+  "promotionHistoryEntriesMaximum": 100
+}

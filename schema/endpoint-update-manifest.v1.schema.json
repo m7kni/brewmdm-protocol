@@ -34,7 +34,7 @@
     "packageSha256": { "$ref": "#/$defs/digest" },
     "compatibility": { "$ref": "#/$defs/compatibility" },
     "channel": { "enum": ["stable", "beta"] },
-    "rolloutRing": { "enum": ["canary", "general"] },
+    "rolloutRing": { "enum": ["canary", "early", "broad"] },
     "rollbackFloor": { "$ref": "#/$defs/safeInteger" },
     "issuedAt": { "$ref": "#/$defs/safeInteger" },
     "expiresAt": { "$ref": "#/$defs/safeInteger" },

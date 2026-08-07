@@ -17,6 +17,15 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(releaseSignedRollback))
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeManifest(JSONEncoder().encode(vector.manifest)), vector.manifest)
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONEncoder().encode(vector.rollbackDirective)), vector.rollbackDirective)
+    for ring in [EndpointUpdateRolloutRingV1.canary, .early, .broad] {
+      var manifest = vector.manifest
+      manifest.rolloutRing = ring
+      XCTAssertNoThrow(try EndpointUpdateProtocolV1.manifestSignedBytes(manifest))
+    }
+    let general = try JSONSerialization.jsonObject(with: JSONEncoder().encode(vector.manifest)) as! [String: Any]
+    var generalManifest = general
+    generalManifest["rolloutRing"] = "general"
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeManifest(JSONSerialization.data(withJSONObject: generalManifest)))
   }
 
   func testRotationOverlapRootsRemainValidWhileProductionStaysClosed() throws {
@@ -51,6 +60,40 @@ final class EndpointUpdateProtocolTests: XCTestCase {
       if boundary.accepted { XCTAssertNoThrow(try EndpointUpdateProtocolV1.manifestSignedBytes(manifest), boundary.id) }
       else { XCTAssertThrowsError(try EndpointUpdateProtocolV1.manifestSignedBytes(manifest), boundary.id) }
     }
+  }
+
+  func testRolloutDecodeEnforcesThreeClosedRingsAndHistory() throws {
+    let rollout = rolloutDocument()
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollout(JSONEncoder().encode(rollout)), rollout)
+    var unknownRing = try JSONSerialization.jsonObject(with: JSONEncoder().encode(rollout)) as! [String: Any]
+    var manifests = unknownRing["manifests"] as! [String: Any]
+    manifests["general"] = manifests["canary"]
+    unknownRing["manifests"] = manifests
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRollout(JSONSerialization.data(withJSONObject: unknownRing)))
+    var invalidReason = rollout
+    invalidReason.promotionHistory[0].reason = .manualHalt
+    invalidReason.promotionHistory[0].actorUserId = "not-a-uuid"
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRollout(JSONEncoder().encode(invalidReason)))
+    var oversized = rollout
+    oversized.promotionHistory = Array(repeating: rollout.promotionHistory[0], count: Int(EndpointUpdateRolloutLimitsV1.promotionHistoryEntriesMaximum) + 1)
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRollout(JSONEncoder().encode(oversized)))
+  }
+
+  private func rolloutDocument() -> EndpointUpdateRolloutV1 {
+    let digest = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    return EndpointUpdateRolloutV1(
+      schemaId: "urn:brewmdm:protocol:endpoint-update-rollout:v1",
+      protocolVersion: 1,
+      releaseId: "11111111-1111-4111-8111-111111111111",
+      releaseVersion: "0.2.0",
+      manifests: EndpointUpdateRolloutManifestsV1(
+        canary: EndpointUpdateRolloutManifestV1(manifestId: "00000000-0000-4000-8000-000000000001", manifestDigest: digest),
+        early: EndpointUpdateRolloutManifestV1(manifestId: "00000000-0000-4000-8000-000000000002", manifestDigest: digest),
+        broad: EndpointUpdateRolloutManifestV1(manifestId: "00000000-0000-4000-8000-000000000003", manifestDigest: digest)
+      ),
+      rings: EndpointUpdateRolloutRingsV1(canary: .active, early: .pending, broad: .pending),
+      promotionHistory: [EndpointUpdateRolloutPromotionHistoryEntryV1(ring: .canary, fromState: .pending, toState: .active, reason: .manualPromotion, actorUserId: "22222222-2222-4222-8222-222222222222", occurredAt: "2026-08-07T12:00:00Z")]
+    )
   }
 
   private func root() -> URL {

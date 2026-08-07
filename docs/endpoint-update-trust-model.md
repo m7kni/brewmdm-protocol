@@ -40,6 +40,14 @@ frames are the signed bytes. Root provisioning does not change the algorithm or 
 The endpoint-update signature supplements Developer ID signing, notarisation, and stapling. It does
 not replace them.
 
+## Ordered rollout rings
+
+Endpoint update rollout documents use the ordered device-ring vocabulary `canary`, `early`, and
+`broad`. A release has one separately signed manifest for each ring; the rollout document records
+the identifier and digest of each pre-signed manifest and never signs one itself. Devices receive
+only the manifest selected for their assigned ring. Ring state and promotion history are served
+rollout metadata, not an authority to mint manifests or rollback directives.
+
 Apple's checks establish the developer identity and platform assessment of the package. The update
 manifest separately establishes that this exact package, digest, version, target, rollout state,
 and rollback floor is the artifact BrewMDM intended to release. The endpoint verifies both layers,

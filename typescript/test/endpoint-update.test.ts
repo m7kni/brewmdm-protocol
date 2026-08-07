@@ -4,9 +4,12 @@ import {
   buildEndpointUpdateManifestSignedBytesV1,
   buildRollbackDirectiveSignedBytesV1,
   decodeEndpointUpdateManifestV1,
+  decodeEndpointUpdateRolloutV1,
   decodeRollbackDirectiveV1,
   type EndpointUpdateManifestV1,
+  type EndpointUpdateRolloutV1,
   endpointUpdateLimitsV1,
+  endpointUpdateRolloutLimitsV1,
   endpointUpdateManifestDigestV1,
   endpointUpdateTrustRootsV1,
   type RollbackDirectiveV1,
@@ -47,6 +50,98 @@ const packageSizeBoundaries = JSON.parse(
 };
 
 describe("endpoint update v1", () => {
+  it("accepts exactly the three rollout rings and a closed rollout document", () => {
+    expect(endpointUpdateRolloutLimitsV1.promotionHistoryEntriesMaximum).toBe(100);
+    for (const rolloutRing of ["canary", "early", "broad"] as const) {
+      expect(() =>
+        buildEndpointUpdateManifestSignedBytesV1({ ...valid.manifest, rolloutRing }),
+      ).not.toThrow();
+    }
+    expect(() =>
+      buildEndpointUpdateManifestSignedBytesV1({
+        ...valid.manifest,
+        rolloutRing: "general" as never,
+      }),
+    ).toThrow("invalid-envelope");
+    const rollout = rolloutDocument();
+    expect(decodeEndpointUpdateRolloutV1(Buffer.from(JSON.stringify(rollout)))).toEqual(rollout);
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(
+          JSON.stringify({
+            ...rollout,
+            manifests: { ...rollout.manifests, general: rollout.manifests.canary },
+          }),
+        ),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(
+          JSON.stringify({
+            ...rollout,
+            manifests: { canary: rollout.manifests.canary, early: rollout.manifests.early },
+          }),
+        ),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(JSON.stringify({ ...rollout, rings: { ...rollout.rings, early: "general" } })),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(JSON.stringify({ ...rollout, rings: { canary: "active", early: "pending" } })),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(
+          JSON.stringify({
+            ...rollout,
+            promotionHistory: [{ ...rollout.promotionHistory[0], reason: "automatic" }],
+          }),
+        ),
+      ),
+    ).toThrow("invalid-transport");
+    expect(
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(
+          JSON.stringify({
+            ...rollout,
+            promotionHistory: [{ ...rollout.promotionHistory[0], actorUserId: null }],
+          }),
+        ),
+      ),
+    ).toEqual({
+      ...rollout,
+      promotionHistory: [{ ...rollout.promotionHistory[0], actorUserId: null }],
+    });
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(
+          JSON.stringify({
+            ...rollout,
+            promotionHistory: [{ ...rollout.promotionHistory[0], actorUserId: "not-a-uuid" }],
+          }),
+        ),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateRolloutV1(
+        Buffer.from(
+          JSON.stringify({
+            ...rollout,
+            promotionHistory: Array.from(
+              { length: endpointUpdateRolloutLimitsV1.promotionHistoryEntriesMaximum + 1 },
+              () => rollout.promotionHistory[0],
+            ),
+          }),
+        ),
+      ),
+    ).toThrow("invalid-transport");
+  });
   it("keeps active and overlapping staging roots immutable and production-fail-closed", () => {
     expect(Object.isFrozen(endpointUpdateTrustRootsV1)).toBe(true);
     expect(Object.isFrozen(endpointUpdateTrustRootsV1.official)).toBe(true);
@@ -168,3 +263,29 @@ describe("endpoint update v1", () => {
     ).toThrow("invalid-transport");
   });
 });
+
+function rolloutDocument(): EndpointUpdateRolloutV1 {
+  const manifestDigest = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+  return {
+    schemaId: "urn:brewmdm:protocol:endpoint-update-rollout:v1",
+    protocolVersion: 1,
+    releaseId: "11111111-1111-4111-8111-111111111111",
+    releaseVersion: "0.2.0",
+    manifests: {
+      canary: { manifestId: "00000000-0000-4000-8000-000000000001", manifestDigest },
+      early: { manifestId: "00000000-0000-4000-8000-000000000002", manifestDigest },
+      broad: { manifestId: "00000000-0000-4000-8000-000000000003", manifestDigest },
+    },
+    rings: { canary: "active", early: "pending", broad: "pending" },
+    promotionHistory: [
+      {
+        ring: "canary",
+        fromState: "pending",
+        toState: "active",
+        reason: "manual-promotion",
+        actorUserId: "22222222-2222-4222-8222-222222222222",
+        occurredAt: "2026-08-07T12:00:00Z",
+      },
+    ],
+  };
+}
