@@ -90,7 +90,8 @@ test("catalogue schemas are closed and enforce cask and request-state invariants
 test("catalogue and report defaults retain their source-of-truth relationships", () => {
   assert.equal(limits.formatVersion, 1);
   assert.equal(reportLimits.formatVersion, 1);
-  assert.ok(reportLimits.defaultWindowSeconds <= reportLimits.maximumWindowDays * 24 * 60 * 60);
+  assert.ok(reportLimits.maximumWindowSeconds > 0);
+  assert.ok(reportLimits.maximumWindowSeconds >= reportLimits.defaultWindowSeconds);
   assert.ok(
     reportLimits.defaultScheduleCadenceSeconds >= reportLimits.scheduleCadenceMinimumSeconds,
   );

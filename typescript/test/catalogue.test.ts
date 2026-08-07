@@ -112,8 +112,9 @@ describe("catalogue v1 generated validators", () => {
   });
 
   it("keeps report defaults within their published bounds", () => {
-    expect(reportLimitsV1.defaultWindowSeconds).toBeLessThanOrEqual(
-      reportLimitsV1.maximumWindowDays * 24 * 60 * 60,
+    expect(reportLimitsV1.maximumWindowSeconds).toBeGreaterThan(0);
+    expect(reportLimitsV1.maximumWindowSeconds).toBeGreaterThanOrEqual(
+      reportLimitsV1.defaultWindowSeconds,
     );
     expect(reportLimitsV1.defaultScheduleCadenceSeconds).toBeGreaterThanOrEqual(
       reportLimitsV1.scheduleCadenceMinimumSeconds,

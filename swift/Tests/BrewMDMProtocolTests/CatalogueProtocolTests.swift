@@ -91,9 +91,10 @@ final class CatalogueProtocolTests: XCTestCase {
     }
 
     func testReportDefaultsRespectPublishedBounds() {
-        XCTAssertLessThanOrEqual(
-            ReportLimitsV1.defaultWindowSeconds,
-            ReportLimitsV1.maximumWindowDays * 24 * 60 * 60
+        XCTAssertGreaterThan(ReportLimitsV1.maximumWindowSeconds, 0)
+        XCTAssertGreaterThanOrEqual(
+            ReportLimitsV1.maximumWindowSeconds,
+            ReportLimitsV1.defaultWindowSeconds
         )
         XCTAssertGreaterThanOrEqual(
             ReportLimitsV1.defaultScheduleCadenceSeconds,

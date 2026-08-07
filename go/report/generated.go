@@ -4,7 +4,7 @@ package report
 
 const (
 	ReportV1FormatVersion                 uint64 = 1
-	ReportV1MaximumWindowDays             uint64 = 365
+	ReportV1MaximumWindowSeconds          uint64 = 31536000
 	ReportV1DefaultWindowSeconds          uint64 = 2592000
 	ReportV1MaximumRowsPerReport          uint64 = 100000
 	ReportV1MaximumExportBytes            uint64 = 10485760

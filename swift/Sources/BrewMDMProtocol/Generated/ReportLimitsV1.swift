@@ -3,7 +3,7 @@ import Foundation
 
 public enum ReportLimitsV1 {
   public static let formatVersion = 1
-  public static let maximumWindowDays = 365
+  public static let maximumWindowSeconds = 31_536_000
   public static let defaultWindowSeconds = 2_592_000
   public static let maximumRowsPerReport = 100_000
   public static let maximumExportBytes = 10_485_760

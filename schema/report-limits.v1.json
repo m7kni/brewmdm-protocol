@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "maximumWindowDays": 365,
+  "maximumWindowSeconds": 31536000,
   "defaultWindowSeconds": 2592000,
   "maximumRowsPerReport": 100000,
   "maximumExportBytes": 10485760,
