@@ -14,6 +14,13 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 ]
             ),
             (
+                "companion-app-runtime-limits.v1.json",
+                [
+                    "formatVersion": CompanionAppRuntimeLimitsV1.formatVersion,
+                    "statusRefreshIntervalSeconds": CompanionAppRuntimeLimitsV1.statusRefreshIntervalSeconds,
+                ]
+            ),
+            (
                 "device-enrollment-runtime-limits.v1.json",
                 [
                     "formatVersion": DeviceEnrollmentRuntimeLimitsV1.formatVersion,
@@ -43,6 +50,13 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
             )
             XCTAssertEqual(generatedData, sourceData, test.filename)
         }
+    }
+
+    func testCompanionStatusRefreshUsesScheduledReconciliationCadence() {
+        XCTAssertEqual(
+            CompanionAppRuntimeLimitsV1.statusRefreshIntervalSeconds,
+            HomebrewContainmentRuntimeLimitsV1.scheduledReconciliationCadenceSeconds
+        )
     }
 
     private func repositoryRootURL() -> URL {

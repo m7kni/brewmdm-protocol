@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  companionAppRuntimeLimitsV1,
   deviceEnrollmentRuntimeLimitsV1,
   homebrewContainmentRuntimeLimitsV1,
   outboxRuntimeLimitsV1,
@@ -9,6 +10,7 @@ import {
 describe("Homebrew containment runtime generated limits", () => {
   for (const [sourceFilename, generated] of [
     ["homebrew-containment-runtime-limits.v1.json", homebrewContainmentRuntimeLimitsV1],
+    ["companion-app-runtime-limits.v1.json", companionAppRuntimeLimitsV1],
     ["device-enrollment-runtime-limits.v1.json", deviceEnrollmentRuntimeLimitsV1],
     ["outbox-runtime-limits.v1.json", outboxRuntimeLimitsV1],
   ] as const) {
@@ -19,4 +21,10 @@ describe("Homebrew containment runtime generated limits", () => {
       expect(generated).toEqual(source);
     });
   }
+
+  it("uses the scheduled reconciliation cadence for companion status refreshes", () => {
+    expect(companionAppRuntimeLimitsV1.statusRefreshIntervalSeconds).toBe(
+      homebrewContainmentRuntimeLimitsV1.scheduledReconciliationCadenceSeconds,
+    );
+  });
 });

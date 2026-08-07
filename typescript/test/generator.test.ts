@@ -230,6 +230,15 @@ describe("deterministic TypeScript generation", () => {
         },
       ],
       [
+        "companion-app-runtime-limits.v1.json",
+        {
+          typescript: "companionAppRuntimeLimitsV1",
+          swift: "CompanionAppRuntimeLimitsV1",
+          go: "CompanionAppRuntimeV1",
+          goPackage: "protocol",
+        },
+      ],
+      [
         "device-enrollment-runtime-limits.v1.json",
         {
           typescript: "deviceEnrollmentRuntimeLimitsV1",

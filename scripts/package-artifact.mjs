@@ -10,6 +10,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/errors.js",
     "package/dist/browser-auth-generated.d.ts",
     "package/dist/browser-auth-generated.js",
+    "package/dist/companion-app-runtime-limits-v1-generated.d.ts",
+    "package/dist/companion-app-runtime-limits-v1-generated.js",
     "package/dist/device-authentication.d.ts",
     "package/dist/device-authentication.js",
     "package/dist/device-authentication-v2-generated.d.ts",

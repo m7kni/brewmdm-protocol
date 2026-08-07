@@ -22,6 +22,14 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			},
 		},
 		{
+			name:   "companion app runtime",
+			source: "companion-app-runtime-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":                CompanionAppRuntimeV1FormatVersion,
+				"statusRefreshIntervalSeconds": CompanionAppRuntimeV1StatusRefreshIntervalSeconds,
+			},
+		},
+		{
 			name:   "device enrollment runtime",
 			source: "device-enrollment-runtime-limits.v1.json",
 			generated: map[string]any{
@@ -63,5 +71,15 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 				t.Fatalf("generated binding differs\n got: %s\nwant: %s", got, want)
 			}
 		})
+	}
+}
+
+func TestCompanionAppRuntimeV1StatusRefreshMatchesScheduledReconciliationCadence(t *testing.T) {
+	if CompanionAppRuntimeV1StatusRefreshIntervalSeconds != HomebrewContainmentRuntimeV1ScheduledReconciliationCadenceSeconds {
+		t.Fatalf(
+			"companion status refresh interval = %d, want scheduled reconciliation cadence %d",
+			CompanionAppRuntimeV1StatusRefreshIntervalSeconds,
+			HomebrewContainmentRuntimeV1ScheduledReconciliationCadenceSeconds,
+		)
 	}
 }
