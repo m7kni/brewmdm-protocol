@@ -36,6 +36,15 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                     "pollIntervalSeconds": OutboxRuntimeLimitsV1.pollIntervalSeconds,
                 ]
             ),
+            (
+                "daemon-runtime-limits.v1.json",
+                [
+                    "formatVersion": DaemonRuntimeLimitsV1.formatVersion,
+                    "policyRefreshMaximumAttempts": DaemonRuntimeLimitsV1.policyRefreshMaximumAttempts,
+                    "policyRefreshRetryBaseSeconds": DaemonRuntimeLimitsV1.policyRefreshRetryBaseSeconds,
+                    "policyRefreshRetryMaximumSeconds": DaemonRuntimeLimitsV1.policyRefreshRetryMaximumSeconds,
+                ]
+            ),
         ]
 
         for test in tests {

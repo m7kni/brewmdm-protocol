@@ -47,6 +47,16 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 				"pollIntervalSeconds": OutboxRuntimeV1PollIntervalSeconds,
 			},
 		},
+		{
+			name:   "daemon runtime",
+			source: "daemon-runtime-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":                     DaemonRuntimeV1FormatVersion,
+				"policyRefreshMaximumAttempts":       DaemonRuntimeV1PolicyRefreshMaximumAttempts,
+				"policyRefreshRetryBaseSeconds":      DaemonRuntimeV1PolicyRefreshRetryBaseSeconds,
+				"policyRefreshRetryMaximumSeconds":   DaemonRuntimeV1PolicyRefreshRetryMaximumSeconds,
+			},
+		},
 	}
 
 	for _, test := range tests {

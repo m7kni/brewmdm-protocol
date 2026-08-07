@@ -53,6 +53,7 @@ export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runti
 export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
 export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
 export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
+export { daemonRuntimeLimitsV1 } from "./daemon-runtime-limits-v1-generated.js";
 export {
   catalogueEntrySchemaIdV1,
   catalogueLimitsV1,

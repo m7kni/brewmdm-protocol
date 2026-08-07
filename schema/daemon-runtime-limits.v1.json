@@ -1,0 +1,6 @@
+{
+  "formatVersion": 1,
+  "policyRefreshMaximumAttempts": 3,
+  "policyRefreshRetryBaseSeconds": 5,
+  "policyRefreshRetryMaximumSeconds": 10
+}

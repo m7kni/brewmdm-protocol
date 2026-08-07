@@ -361,6 +361,15 @@ describe("deterministic TypeScript generation", () => {
           goPackage: "protocol",
         },
       ],
+      [
+        "daemon-runtime-limits.v1.json",
+        {
+          typescript: "daemonRuntimeLimitsV1",
+          swift: "DaemonRuntimeLimitsV1",
+          go: "DaemonRuntimeV1",
+          goPackage: "protocol",
+        },
+      ],
     ] as const) {
       const limits = JSON.parse(
         readFileSync(new URL(`../../schema/${file}`, import.meta.url), "utf8"),

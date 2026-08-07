@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   companionAppRuntimeLimitsV1,
+  daemonRuntimeLimitsV1,
   deviceEnrollmentRuntimeLimitsV1,
   homebrewContainmentRuntimeLimitsV1,
   outboxRuntimeLimitsV1,
@@ -13,6 +14,7 @@ describe("Homebrew containment runtime generated limits", () => {
     ["companion-app-runtime-limits.v1.json", companionAppRuntimeLimitsV1],
     ["device-enrollment-runtime-limits.v1.json", deviceEnrollmentRuntimeLimitsV1],
     ["outbox-runtime-limits.v1.json", outboxRuntimeLimitsV1],
+    ["daemon-runtime-limits.v1.json", daemonRuntimeLimitsV1],
   ] as const) {
     it(`matches the authoritative ${sourceFilename}`, () => {
       const source = JSON.parse(
