@@ -58,18 +58,47 @@ before staging.
 
 ### Project release root
 
-The release private key is online only inside the existing protected package workflow. Its repository
-secret is `BREWMDM_ENDPOINT_UPDATE_RELEASE_PRIVATE_KEY_BASE64`.
+The release private key lives in **OpenBao**, not in a repository secret. As of 2026-08-08 there is
+no `BREWMDM_ENDPOINT_UPDATE_RELEASE_PRIVATE_KEY_BASE64` repository secret and one must not be
+recreated: an earlier revision of this document instructed exactly that, and following it would
+reintroduce a durable credential in the place this design removed it from.
+
+The protected package workflow reads the key at run time from the KV v2 path
+`secret/brewmdm/macos-agent`, key `brewmdm_endpoint_update_release_private_key_base64`. Access is a
+GitHub OIDC exchange against a JWT role whose bound claims pin the repository, the numeric owner, the
+`refs/heads/main` ref, and a self-hosted runner environment; a job anywhere else is rejected at login
+rather than merely scoped down afterwards. The issued token is valid for minutes, not for the
+lifetime of a secret. The workflow's only write permission is `id-token`, which confers no repository
+write.
 
 The workflow remains manually dispatched, restricted to `main` and the known release actor. It
 decodes the key into the same mode-restricted temporary signing directory used by the Apple signing
 material, passes only its path to the manifest signer, and deletes the entire directory in the
 unconditional cleanup step. The signer verifies that the private key matches the active public root,
-normalizes the signature to low-S form, verifies its own output, and refuses `test-only` roots in the
-protected workflow. Key content does not appear in source, arguments, logs, artifacts, or release
-evidence.
+normalizes the signature to low-S form, verifies its own output, and refuses `test-only` roots unless
+the build is explicitly declared a test build. Key content does not appear in source, arguments,
+logs, artifacts, or release evidence.
+
+The Apple signing certificates, their passphrase, the provisioning profile, and the three notary
+credentials moved to the same OpenBao path in the same change. The repository holds one secret for
+this workflow: the protocol deploy key, which `actions/checkout` needs before any step could fetch
+anything.
 
 Pull-request and ordinary CI workflows have no release-root credential.
+
+The vault is reachable only over the tailnet, so the release path now depends on that host being up
+and unsealed. A failure reading the secret is infrastructure, not a bad commit.
+
+### Declared test and production builds
+
+The protected workflow takes a required `trust_mode` input, `test` or `production`, and refuses to
+proceed unless it matches the checked-in artifact's `mode`. A test build receives the explicit
+test-only escape hatch; a production build never does. The produced artifact's name carries the mode,
+so a test-signed package cannot be mistaken for a production one after download.
+
+This is a declaration, not a relaxation. A test manifest is signed by a root whose `eligibility` is
+`test-only`, and the production verification APIs reject those independently of the artifact mode, so
+a test build can never be applied by a production endpoint.
 
 ### Rollback root
 
@@ -91,8 +120,10 @@ Promotion is one reviewed change, not a partial rollout:
 2. Put only the two public keys and new unique root IDs in the trust-root artifact. Mark them
    `production`. Test roots may remain present only with `test-only` eligibility; production
    verification will reject them.
-3. Provision only the release private key as the protected repository secret. Keep the rollback
-   private key offline.
+3. Write only the release private key to `secret/brewmdm/macos-agent` in OpenBao, replacing the
+   staging value under the same key name so the workflow needs no edit. Keep the rollback private key
+   offline; it must never enter the vault, a repository secret, a workflow environment, a CI file, or
+   a release artifact.
 4. Change `mode` to `production`. The generator requires each active root's eligibility to match the
    artifact mode.
 5. Run every protocol conformance test, the macOS endpoint-update tests, the protected-workflow
@@ -101,7 +132,39 @@ Promotion is one reviewed change, not a partial rollout:
 6. Release the signed, notarised, stapled package and its signed endpoint-update manifest together.
 
 A missing key, a key/public-root mismatch, a loose private-key file mode, a test-only artifact, or a
-missing secret fails closed.
+missing vault value fails closed.
+
+### Promotion is not only a keypair ceremony
+
+Verified against the code 2026-08-08, because the six steps above read as though it were.
+
+`EndpointUpdateTrustRootsV1.mode` is a **compile-time constant** generated into the protocol Swift
+package, so every endpoint build embeds exactly one mode. The test verification APIs are guarded on
+`mode != "production"` and fail closed the instant the artifact flips, and the agent's
+`EndpointUpdateTestRootVerifierTests` asserts `mode == "test-only"` directly while requiring the test
+verifier to succeed. There are fourteen references to that verifier across the agent's sources and
+tests, and the signed vectors those tests use are themselves signed by staging roots.
+
+Promotion therefore also requires adapting the agent's endpoint-update test suite and deciding what
+happens to the staging-signed vectors. Plan it as a ceremony **plus** a code change, or it stalls
+half-done with a red suite.
+
+### One mode per build, deliberately
+
+A single endpoint build cannot trust both production and test roots. `mode` is embedded at compile
+time from the pinned protocol commit, and both consumers pin that commit in lockstep, so "a test app
+and a production app at the same time" means two protocol artifacts and two agent builds — not a
+runtime switch.
+
+That is the intended property, not a gap. An endpoint that could accept a test-signed manifest is an
+endpoint that could be handed a manifest signed by a key held to weaker custody. The per-root
+`eligibility` field keeps retired and staging roots present-but-rejected rather than making the
+artifact ambiguous about which key may authorize an update.
+
+The practical consequence: while the fleet is pre-v1 and `mode` is `test-only`, test builds are the
+release path and production builds are impossible. After promotion the reverse holds. Supporting both
+concurrently is an unbuilt capability requiring a per-variant protocol artifact, and it should be
+weighed against the safety property above rather than assumed desirable.
 
 ## Rotation without a flag day
 
