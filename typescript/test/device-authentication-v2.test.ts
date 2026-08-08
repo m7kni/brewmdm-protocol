@@ -11,9 +11,40 @@ import {
   parseDeviceAuthenticationSignedBytesV2,
   verifyDeviceAuthenticationSignatureV2,
 } from "../src/device-authentication-v2.js";
-import { deviceAuthenticationLimitsV2 } from "../src/device-authentication-v2-generated.js";
+import {
+  deviceAuthenticationLimitsV2,
+  endpointUpdateVariantsV1,
+} from "../src/device-authentication-v2-generated.js";
 
 describe("device authentication v2", () => {
+  it("requires the closed endpoint update variant on claim initiation only", () => {
+    const initiation = {
+      messageType: "interactive-claim-initiation",
+      protocolVersion: deviceAuthenticationLimitsV2.protocolVersion,
+      endpointUpdateVariant: "test",
+      proposedDeviceName: "Camden Mac mini",
+      proposedPlacement: null,
+      publicKey:
+        "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW" +
+        "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+    } as const;
+    expect(endpointUpdateVariantsV1).toEqual(["test", "production"]);
+    expect(decodeDeviceEnrollmentTransportV2(Buffer.from(JSON.stringify(initiation)))).toEqual(
+      initiation,
+    );
+    expect(
+      decodeDeviceEnrollmentTransportV2(
+        Buffer.from(JSON.stringify({ ...initiation, endpointUpdateVariant: "production" })),
+      ),
+    ).toEqual({ ...initiation, endpointUpdateVariant: "production" });
+    const { endpointUpdateVariant: _variant, ...missing } = initiation;
+    for (const candidate of [missing, { ...initiation, endpointUpdateVariant: "development" }]) {
+      expect(() =>
+        decodeDeviceEnrollmentTransportV2(Buffer.from(JSON.stringify(candidate))),
+      ).toThrow(expect.objectContaining({ code: "invalid-transport" }));
+    }
+  });
+
   it("uses the checked-in limits source for every generated v2 numeric bound", async () => {
     const source = JSON.parse(
       await readFile(
@@ -171,6 +202,7 @@ describe("device authentication v2 transport", () => {
           JSON.stringify({
             messageType: "interactive-claim-initiation",
             protocolVersion,
+            endpointUpdateVariant: "test",
             proposedDeviceName: "Camden Mac mini",
             proposedPlacement: null,
             publicKey,
@@ -267,6 +299,7 @@ describe("device authentication v2 transport", () => {
               JSON.stringify({
                 messageType: "interactive-claim-initiation",
                 protocolVersion,
+                endpointUpdateVariant: "test",
                 proposedDeviceName: "Mac",
                 proposedPlacement: null,
                 publicKey: vector.value,

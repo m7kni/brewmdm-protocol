@@ -2,14 +2,19 @@
 
 ## Current status
 
-The checked-in trust-root artifact is deliberately `test-only`. It contains freshly generated
-staging roots and cannot authorize a production update. The production verification APIs reject
-every root whose `eligibility` is `test-only`, independently of the artifact mode, and the separate
-test verification APIs become unavailable when the artifact mode is `production`.
+The checked-in trust-root artifact contains freshly generated staging roots marked `test-only`.
+They cannot authorize a production update: production verification accepts only a root whose
+individual `eligibility` is `production`. There is no artifact-wide trust mode.
+
+The Swift core product exposes only production verification. Test-root verification is in the
+separate optional `BrewMDMProtocolTestTrust` product, which a production endpoint target does not
+link. TypeScript and Go retain explicitly named test-vector verification functions; each accepts
+only a root marked `test-only`.
 
 Production promotion is a human release operation. It requires distinct production keypairs for
 both roles, external custody of both private keys, and provisioning of the release private key into
-the protected release workflow. Until all of those steps are complete, `mode` stays `test-only`.
+the protected release workflow. Until all of those steps are complete, no root is eligible for
+production verification.
 
 ## Two roots, two authorities
 
@@ -91,14 +96,14 @@ and unsealed. A failure reading the secret is infrastructure, not a bad commit.
 
 ### Declared test and production builds
 
-The protected workflow takes a required `trust_mode` input, `test` or `production`, and refuses to
-proceed unless it matches the checked-in artifact's `mode`. A test build receives the explicit
-test-only escape hatch; a production build never does. The produced artifact's name carries the mode,
-so a test-signed package cannot be mistaken for a production one after download.
+The protected workflow takes a required `trust_mode` input, `test` or `production`. A test build
+may link the explicit `BrewMDMProtocolTestTrust` product; a production build must not. The produced
+artifact's name carries the declared variant, so a test-signed package cannot be mistaken for a
+production one after download.
 
 This is a declaration, not a relaxation. A test manifest is signed by a root whose `eligibility` is
-`test-only`, and the production verification APIs reject those independently of the artifact mode, so
-a test build can never be applied by a production endpoint.
+`test-only`, and the production verification APIs reject those roots, so a test build can never be
+applied by a production endpoint.
 
 ### Rollback root
 
@@ -124,47 +129,29 @@ Promotion is one reviewed change, not a partial rollout:
    staging value under the same key name so the workflow needs no edit. Keep the rollback private key
    offline; it must never enter the vault, a repository secret, a workflow environment, a CI file, or
    a release artifact.
-4. Change `mode` to `production`. The generator requires each active root's eligibility to match the
-   artifact mode.
+4. Make the new active roots eligible for `production`; retain any staging roots only as
+   `test-only` overlap roots where they remain needed for test vectors.
 5. Run every protocol conformance test, the macOS endpoint-update tests, the protected-workflow
    policy tests, and both complete repository gates. Independently inspect the workflow for rollback
    signing or rollback private-key references; there must be none.
 6. Release the signed, notarised, stapled package and its signed endpoint-update manifest together.
 
-A missing key, a key/public-root mismatch, a loose private-key file mode, a test-only artifact, or a
-missing vault value fails closed.
+A missing key, a key/public-root mismatch, a loose private-key file mode, a test-only root on the
+production path, or a missing vault value fails closed.
 
 ### Promotion is not only a keypair ceremony
 
 Verified against the code 2026-08-08, because the six steps above read as though it were.
 
-`EndpointUpdateTrustRootsV1.mode` is a **compile-time constant** generated into the protocol Swift
-package, so every endpoint build embeds exactly one mode. The test verification APIs are guarded on
-`mode != "production"` and fail closed the instant the artifact flips, and the agent's
-`EndpointUpdateTestRootVerifierTests` asserts `mode == "test-only"` directly while requiring the test
-verifier to succeed. There are fourteen references to that verifier across the agent's sources and
-tests, and the signed vectors those tests use are themselves signed by staging roots.
+`BrewMDMProtocol` contains the production verifier only. The optional
+`BrewMDMProtocolTestTrust` Swift product owns the test-root verifier entry points; an agent test
+target must declare that dependency explicitly, while a production target omits it from the link
+graph. Test verification selects only roots marked `test-only`; production verification selects only
+roots marked `production`. The two decisions are per root, not a mutable or artifact-wide switch.
 
-Promotion therefore also requires adapting the agent's endpoint-update test suite and deciding what
-happens to the staging-signed vectors. Plan it as a ceremony **plus** a code change, or it stalls
-half-done with a red suite.
-
-### One mode per build, deliberately
-
-A single endpoint build cannot trust both production and test roots. `mode` is embedded at compile
-time from the pinned protocol commit, and both consumers pin that commit in lockstep, so "a test app
-and a production app at the same time" means two protocol artifacts and two agent builds — not a
-runtime switch.
-
-That is the intended property, not a gap. An endpoint that could accept a test-signed manifest is an
-endpoint that could be handed a manifest signed by a key held to weaker custody. The per-root
-`eligibility` field keeps retired and staging roots present-but-rejected rather than making the
-artifact ambiguous about which key may authorize an update.
-
-The practical consequence: while the fleet is pre-v1 and `mode` is `test-only`, test builds are the
-release path and production builds are impossible. After promotion the reverse holds. Supporting both
-concurrently is an unbuilt capability requiring a per-variant protocol artifact, and it should be
-weighed against the safety property above rather than assumed desirable.
+Promotion therefore requires adapting any agent endpoint-update tests that still link the optional
+test-trust product and deciding what happens to staging-signed vectors. Plan it as a ceremony **plus**
+a code change, or it stalls half-done with a red suite.
 
 ## Rotation without a flag day
 

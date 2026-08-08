@@ -76,32 +76,14 @@ public enum EndpointUpdateProtocolV1 {
 
   public static func verifyManifest(_ value: EndpointUpdateManifestV1) throws -> Bool {
     guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "production"),
-          EndpointUpdateTrustRootsV1.mode == "production"
+    guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "production")
     else { return false }
     return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: root.publicKey)
   }
 
   public static func verifyRollbackDirective(_ value: RollbackDirectiveV1) throws -> Bool {
     guard validRollback(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard let root = rollbackRoot(value.rollbackTrustRootId, eligibility: "production"),
-          EndpointUpdateTrustRootsV1.mode == "production"
-    else { return false }
-    return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: root.publicKey)
-  }
-
-  public static func verifyManifestTestVector(_ value: EndpointUpdateManifestV1) throws -> Bool {
-    guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "test-only"),
-          EndpointUpdateTrustRootsV1.mode != "production"
-    else { return false }
-    return try verify(signature: value.signature, signedBytes: manifestSignedBytes(value), publicKey: root.publicKey)
-  }
-
-  public static func verifyRollbackDirectiveTestVector(_ value: RollbackDirectiveV1) throws -> Bool {
-    guard validRollback(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-    guard let root = rollbackRoot(value.rollbackTrustRootId, eligibility: "test-only"),
-          EndpointUpdateTrustRootsV1.mode != "production"
+    guard let root = rollbackRoot(value.rollbackTrustRootId, eligibility: "production")
     else { return false }
     return try verify(signature: value.signature, signedBytes: rollbackDirectiveSignedBytes(value), publicKey: root.publicKey)
   }

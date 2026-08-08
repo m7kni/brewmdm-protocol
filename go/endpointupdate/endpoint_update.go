@@ -212,8 +212,8 @@ func VerifyManifestV1(value ManifestV1) (bool, error) {
 	if !validManifest(value, true) {
 		return false, ErrInvalidProtocol
 	}
-	root, ok := trustRoot(ProjectReleaseTrustRootsV1, value.ProjectTrustRootID, "production")
-	if !ok || EndpointUpdateTrustRootsModeV1 != "production" {
+	root, ok := trustRoot(projectReleaseTrustRootsV1, value.ProjectTrustRootID, "production")
+	if !ok {
 		return false, nil
 	}
 	bytes, err := BuildManifestSignedBytesV1(value)
@@ -227,8 +227,8 @@ func VerifyRollbackDirectiveV1(value RollbackDirectiveV1) (bool, error) {
 	if !validRollback(value, true) {
 		return false, ErrInvalidProtocol
 	}
-	root, ok := trustRoot(RollbackTrustRootsV1, value.RollbackTrustRootID, "production")
-	if !ok || EndpointUpdateTrustRootsModeV1 != "production" {
+	root, ok := trustRoot(rollbackTrustRootsV1, value.RollbackTrustRootID, "production")
+	if !ok {
 		return false, nil
 	}
 	bytes, err := BuildRollbackDirectiveSignedBytesV1(value)
@@ -238,15 +238,13 @@ func VerifyRollbackDirectiveV1(value RollbackDirectiveV1) (bool, error) {
 	return verify(root.PublicKey, value.Signature, bytes)
 }
 
-// VerifyManifestTestVectorV1 verifies only the generated test-vector root. It is
-// intentionally unavailable once a production root artifact is generated, so it cannot
-// become a production staging path.
+// VerifyManifestTestVectorV1 verifies only roots explicitly marked test-only.
 func VerifyManifestTestVectorV1(value ManifestV1) (bool, error) {
 	if !validManifest(value, true) {
 		return false, ErrInvalidProtocol
 	}
-	root, ok := trustRoot(ProjectReleaseTrustRootsV1, value.ProjectTrustRootID, "test-only")
-	if !ok || EndpointUpdateTrustRootsModeV1 == "production" {
+	root, ok := trustRoot(projectReleaseTrustRootsV1, value.ProjectTrustRootID, "test-only")
+	if !ok {
 		return false, nil
 	}
 	bytes, err := BuildManifestSignedBytesV1(value)
@@ -260,8 +258,8 @@ func VerifyRollbackDirectiveTestVectorV1(value RollbackDirectiveV1) (bool, error
 	if !validRollback(value, true) {
 		return false, ErrInvalidProtocol
 	}
-	root, ok := trustRoot(RollbackTrustRootsV1, value.RollbackTrustRootID, "test-only")
-	if !ok || EndpointUpdateTrustRootsModeV1 == "production" {
+	root, ok := trustRoot(rollbackTrustRootsV1, value.RollbackTrustRootID, "test-only")
+	if !ok {
 		return false, nil
 	}
 	bytes, err := BuildRollbackDirectiveSignedBytesV1(value)
@@ -281,7 +279,7 @@ func trustRoot(roots []TrustRootV1, id, eligibility string) (TrustRootV1, bool) 
 }
 
 func validManifest(value ManifestV1, signature bool) bool {
-	_, knownRoot := trustRoot(ProjectReleaseTrustRootsV1, value.ProjectTrustRootID, "")
+	_, knownRoot := trustRoot(projectReleaseTrustRootsV1, value.ProjectTrustRootID, "")
 	return value.SchemaID == manifestSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.ManifestID) && knownRoot && validText(value.PackageIdentifier, packagePattern, EndpointUpdateV1PackageIdentifierUTF8Bytes) && validText(value.DeveloperTeamIdentifier, teamPattern, EndpointUpdateV1DeveloperTeamIdentifierAsciiBytes) && validText(value.ReleaseVersion, versionPattern, EndpointUpdateV1ReleaseVersionUTF8Bytes) && value.PackageSizeBytes >= EndpointUpdateV1MinimumPackageSizeBytes && value.PackageSizeBytes <= EndpointUpdateV1MaximumPackageSizeBytes && validDigest(value.PackageSHA256) && validText(value.Compatibility.MinimumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumAgentVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MinimumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && validText(value.Compatibility.MaximumMacOSVersion, versionPattern, EndpointUpdateV1CompatibilityVersionUTF8Bytes) && (value.Channel == ChannelV1Stable || value.Channel == ChannelV1Beta) && validRolloutRing(value.RolloutRing) && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
 }
 
@@ -334,7 +332,7 @@ func validRolloutState(value RolloutStateV1) bool {
 }
 
 func validRollback(value RollbackDirectiveV1, signature bool) bool {
-	_, knownRoot := trustRoot(RollbackTrustRootsV1, value.RollbackTrustRootID, "")
+	_, knownRoot := trustRoot(rollbackTrustRootsV1, value.RollbackTrustRootID, "")
 	return value.SchemaID == rollbackSchemaV1 && value.ProtocolVersion == uint8(EndpointUpdateV1ProtocolVersion) && validUUID(value.DirectiveID) && knownRoot && validDigest(value.FromManifestDigest) && validDigest(value.ToManifestDigest) && value.FromManifestDigest != value.ToManifestDigest && value.RollbackFloor <= EndpointUpdateV1MaximumSafeInteger && validTimes(value.IssuedAt, value.ExpiresAt) && (!signature || validSignature(value.Signature))
 }
 

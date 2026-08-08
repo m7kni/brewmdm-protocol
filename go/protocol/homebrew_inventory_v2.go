@@ -35,7 +35,7 @@ func DecodeHomebrewInventorySnapshotV2(raw []byte) (HomebrewInventorySnapshotV2,
 }
 
 func VerifyHomebrewInventorySnapshotV2(value HomebrewInventorySnapshotV2) error {
-	if !validInventoryMetadata(value.CollectedAt, value.AgentVersion, value.SourceVersions) || !validDigest(value.ContentHash) {
+	if !validInventoryMetadata(value.CollectedAt, value.AgentVersion, value.SourceVersions) || !validEndpointUpdateVariant(value.EndpointUpdateVariant) || !validDigest(value.ContentHash) {
 		return ErrInvalidProtocol
 	}
 	hash, err := HashHomebrewInventoryContentV2(value.Content)
@@ -43,6 +43,9 @@ func VerifyHomebrewInventorySnapshotV2(value HomebrewInventorySnapshotV2) error 
 		return ErrInvalidProtocol
 	}
 	return nil
+}
+func validEndpointUpdateVariant(value EndpointUpdateVariantV1) bool {
+	return value == EndpointUpdateVariantV1Test || value == EndpointUpdateVariantV1Production
 }
 func HashHomebrewInventoryContentV2(value HomebrewInventoryContentV2) (string, error) {
 	raw, err := CanonicalizeHomebrewInventoryContentV2(value)
@@ -260,7 +263,7 @@ func containsString(a []string, s string) bool {
 func validDigest(s string) bool { _, e := decodeBase64URL32(s); return e == nil }
 func requireHomebrewSnapshotV2Shape(raw []byte) error {
 	var o map[string]json.RawMessage
-	if json.Unmarshal(raw, &o) != nil || !exactRawKeys(o, "collectedAt", "agentVersion", "sourceVersions", "content", "contentHash") {
+	if json.Unmarshal(raw, &o) != nil || !exactRawKeys(o, "collectedAt", "agentVersion", "endpointUpdateVariant", "sourceVersions", "content", "contentHash") {
 		return ErrInvalidProtocol
 	}
 	if err := requireExactObject(o["sourceVersions"], "homebrewVersion", "workbrewVersion"); err != nil {

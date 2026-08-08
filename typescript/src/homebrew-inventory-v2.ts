@@ -311,10 +311,27 @@ export async function createHomebrewInventorySnapshotV2(
   metadataInput: unknown,
   contentInput: unknown,
 ): Promise<HomebrewInventorySnapshotV2> {
-  const metadata = parseHomebrewInventoryMetadataV1(metadataInput);
+  if (
+    !object(metadataInput) ||
+    !exactKeys(metadataInput, [
+      "collectedAt",
+      "agentVersion",
+      "endpointUpdateVariant",
+      "sourceVersions",
+    ]) ||
+    (metadataInput.endpointUpdateVariant !== "test" &&
+      metadataInput.endpointUpdateVariant !== "production")
+  )
+    fail();
+  const metadata = parseHomebrewInventoryMetadataV1({
+    collectedAt: metadataInput.collectedAt,
+    agentVersion: metadataInput.agentVersion,
+    sourceVersions: metadataInput.sourceVersions,
+  });
   const content = parseHomebrewInventoryContentV2(contentInput);
   return freeze({
     ...metadata,
+    endpointUpdateVariant: metadataInput.endpointUpdateVariant,
     content,
     contentHash: await hashHomebrewInventoryContentV2(content),
   });
@@ -325,7 +342,14 @@ export async function verifyHomebrewInventorySnapshotV2(
 ): Promise<HomebrewInventorySnapshotV2> {
   if (
     !object(input) ||
-    !exactKeys(input, ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"])
+    !exactKeys(input, [
+      "collectedAt",
+      "agentVersion",
+      "endpointUpdateVariant",
+      "sourceVersions",
+      "content",
+      "contentHash",
+    ])
   )
     fail();
   const metadata: HomebrewInventoryMetadataV1 = parseHomebrewInventoryMetadataV1({
@@ -333,6 +357,9 @@ export async function verifyHomebrewInventorySnapshotV2(
     agentVersion: input.agentVersion,
     sourceVersions: input.sourceVersions,
   });
+  if (input.endpointUpdateVariant !== "test" && input.endpointUpdateVariant !== "production") {
+    fail(["endpointUpdateVariant"]);
+  }
   const content = parseHomebrewInventoryContentV2(input.content);
   if (
     typeof input.contentHash !== "string" ||
@@ -342,5 +369,10 @@ export async function verifyHomebrewInventorySnapshotV2(
   if ((await hashHomebrewInventoryContentV2(content)) !== input.contentHash) {
     throw new HomebrewInventoryProtocolError("digest-mismatch", { path: ["contentHash"] });
   }
-  return freeze({ ...metadata, content, contentHash: input.contentHash });
+  return freeze({
+    ...metadata,
+    endpointUpdateVariant: input.endpointUpdateVariant,
+    content,
+    contentHash: input.contentHash,
+  });
 }

@@ -191,10 +191,10 @@ export function renderEndpointUpdateBindings(
   const official = trustRoots.official as Json | undefined;
   if (
     trustRoots.formatVersion !== 1 ||
-    !["production", "test-only"].includes(String(trustRoots.mode)) ||
     !Array.isArray(trustRoots.forks) ||
     official === undefined ||
-    Object.keys(official).length !== 2
+    Object.keys(official).length !== 2 ||
+    Object.keys(trustRoots).length !== 3
   )
     throw new Error("unsupported endpoint update trust roots");
   const maximumTrustRootIDBytes = requireNumber(limits, "trustRootIdAsciiBytes");
@@ -214,11 +214,6 @@ export function renderEndpointUpdateBindings(
     throw new Error("endpoint update release and rollback root ids must be distinct");
   if (new Set(allRoots.map((root) => root.publicKey)).size !== allRoots.length)
     throw new Error("endpoint update release and rollback public keys must be distinct");
-  if (
-    projectRelease.active.eligibility !== trustRoots.mode ||
-    rollbackRoot.active.eligibility !== trustRoots.mode
-  )
-    throw new Error("endpoint update active root eligibility must match artifact mode");
   const entries = Object.keys(limits).map((name) => [name, requireNumber(limits, name)] as const);
   const rolloutEntries = Object.keys(rolloutLimits).map(
     (name) => [name, requireNumber(rolloutLimits, name)] as const,
@@ -308,8 +303,10 @@ const (
 \tRollbackTrustRootPublicKeyV1 = ${JSON.stringify(rollbackRoot.active.publicKey)}
 )
 type TrustRootV1 struct { ID string; Eligibility string; PublicKey string }
-var ProjectReleaseTrustRootsV1 = []TrustRootV1{${projectReleaseRoots.map(goTrustRoot).join(", ")}}
-var RollbackTrustRootsV1 = []TrustRootV1{${rollbackRoots.map(goTrustRoot).join(", ")}}
+var projectReleaseTrustRootsV1 = []TrustRootV1{${projectReleaseRoots.map(goTrustRoot).join(", ")}}
+var rollbackTrustRootsV1 = []TrustRootV1{${rollbackRoots.map(goTrustRoot).join(", ")}}
+func ProjectReleaseTrustRootsV1() []TrustRootV1 { return append([]TrustRootV1(nil), projectReleaseTrustRootsV1...) }
+func RollbackTrustRootsV1() []TrustRootV1 { return append([]TrustRootV1(nil), rollbackTrustRootsV1...) }
 type RolloutRingV1 string
 const ( RolloutRingV1Canary RolloutRingV1 = "canary"; RolloutRingV1Early RolloutRingV1 = "early"; RolloutRingV1Broad RolloutRingV1 = "broad" )
 type RolloutStateV1 string
@@ -327,13 +324,5 @@ type RolloutRingsV1 struct { Canary RolloutStateV1 \`json:"canary"\`; Early Roll
 type RolloutPromotionHistoryEntryV1 struct { Ring RolloutRingV1 \`json:"ring"\`; FromState RolloutStateV1 \`json:"fromState"\`; ToState RolloutStateV1 \`json:"toState"\`; Reason RolloutPromotionReasonV1 \`json:"reason"\`; ActorUserID *string \`json:"actorUserId"\`; OccurredAt string \`json:"occurredAt"\` }
 type RolloutV1 struct { SchemaID string \`json:"schemaId"\`; ProtocolVersion uint8 \`json:"protocolVersion"\`; ReleaseID string \`json:"releaseId"\`; ReleaseVersion string \`json:"releaseVersion"\`; Manifests RolloutManifestsV1 \`json:"manifests"\`; Rings RolloutRingsV1 \`json:"rings"\`; PromotionHistory []RolloutPromotionHistoryEntryV1 \`json:"promotionHistory"\` }
 `;
-  const swiftWithRootMode = swift.replace(
-    "public static let projectReleaseID",
-    `public static let mode = ${JSON.stringify(trustRoots.mode)}; public static let projectReleaseID`,
-  );
-  const goWithRootMode = go.replace(
-    "\tProjectReleaseTrustRootIDV1",
-    `\tEndpointUpdateTrustRootsModeV1 = ${JSON.stringify(trustRoots.mode)}\n\tProjectReleaseTrustRootIDV1`,
-  );
-  return { typescript, swift: swiftWithRootMode, go: goWithRootMode };
+  return { typescript, swift, go };
 }

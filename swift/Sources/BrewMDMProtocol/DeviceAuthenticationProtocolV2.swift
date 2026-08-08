@@ -307,7 +307,13 @@ public enum DeviceAuthenticationProtocolV2 {
     }
     switch type {
     case "interactive-claim-initiation":
-      try exactKeys(value, ["messageType", "protocolVersion", "proposedDeviceName", "proposedPlacement", "publicKey"])
+      try exactKeys(value, [
+        "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName",
+        "proposedPlacement", "publicKey",
+      ])
+      guard ["test", "production"].contains(
+        try text(value, "endpointUpdateVariant", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes))
+      else { throw DeviceAuthenticationProtocolError.invalidTransport }
       _ = try text(value, "proposedDeviceName", maximumBytes: DeviceAuthenticationV2Limits.deviceNameUtf8Bytes)
       try nullableText(value, "proposedPlacement", maximumBytes: DeviceAuthenticationV2Limits.placementUtf8Bytes)
       _ = try validateP256PublicKey(

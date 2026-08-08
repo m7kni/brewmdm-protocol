@@ -62,6 +62,24 @@ func TestDecodeHomebrewInventorySnapshotV2RejectsNestedRequiredMemberAbsence(t *
 	}
 }
 
+func TestHomebrewInventoryV2EndpointUpdateVariantIsClosedMetadata(t *testing.T) {
+	snapshot := goldenHomebrewInventoryV2(t)
+	originalHash := snapshot.ContentHash
+	for _, variant := range []EndpointUpdateVariantV1{EndpointUpdateVariantV1Test, EndpointUpdateVariantV1Production} {
+		snapshot.EndpointUpdateVariant = variant
+		if err := VerifyHomebrewInventorySnapshotV2(snapshot); err != nil {
+			t.Fatalf("verify %s snapshot: %v", variant, err)
+		}
+		if snapshot.ContentHash != originalHash {
+			t.Fatalf("metadata variant changed content hash")
+		}
+	}
+	snapshot.EndpointUpdateVariant = "development"
+	if err := VerifyHomebrewInventorySnapshotV2(snapshot); !errors.Is(err, ErrInvalidProtocol) {
+		t.Fatalf("accepted unknown endpoint update variant: %v", err)
+	}
+}
+
 func TestHomebrewInventoryV2RejectsInvalidPinnedVersions(t *testing.T) {
 	snapshot := goldenHomebrewInventoryV2(t)
 	bad := "\x00"

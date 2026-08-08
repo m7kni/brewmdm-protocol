@@ -48,11 +48,6 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 const packageIdentifier = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/u;
 const teamIdentifier = /^[A-Z0-9]{10}$/u;
 const version = /^[0-9A-Za-z][0-9A-Za-z.+_-]*$/u;
-// The generated artifact deliberately retains its literal mode; normalize at this
-// eligibility boundary so a test-only artifact is representable and fails closed.
-const endpointUpdateTrustRootsProductionEligible =
-  String(endpointUpdateTrustRootsV1.mode) === "production";
-
 export function decodeEndpointUpdateManifestV1(bytes: Uint8Array): EndpointUpdateManifestV1 {
   return decode(
     bytes,
@@ -163,7 +158,7 @@ export function endpointUpdateManifestDigestV1(manifest: EndpointUpdateManifestV
 export function verifyEndpointUpdateManifestV1(manifest: EndpointUpdateManifestV1): boolean {
   if (!validManifest(manifest)) fail("invalid-envelope");
   const root = projectReleaseRoot(manifest.projectTrustRootId, "production");
-  if (root === undefined || !endpointUpdateTrustRootsProductionEligible) return false;
+  if (root === undefined) return false;
   return verifySigned(
     buildEndpointUpdateManifestSignedBytesV1(manifest),
     manifest.signature,
@@ -174,7 +169,7 @@ export function verifyEndpointUpdateManifestV1(manifest: EndpointUpdateManifestV
 export function verifyRollbackDirectiveV1(directive: RollbackDirectiveV1): boolean {
   if (!validRollback(directive)) fail("invalid-envelope");
   const root = rollbackRoot(directive.rollbackTrustRootId, "production");
-  if (root === undefined || !endpointUpdateTrustRootsProductionEligible) return false;
+  if (root === undefined) return false;
   return verifySigned(
     buildRollbackDirectiveSignedBytesV1(directive),
     directive.signature,
@@ -182,15 +177,14 @@ export function verifyRollbackDirectiveV1(directive: RollbackDirectiveV1): boole
   );
 }
 
-// verifyEndpointUpdateManifestTestVectorV1 verifies only the checked-in test vector
-// root. Production callers must use verifyEndpointUpdateManifestV1, which fails closed
-// until the generated roots explicitly enter production mode.
+// verifyEndpointUpdateManifestTestVectorV1 verifies only roots explicitly marked
+// test-only. Production callers must use verifyEndpointUpdateManifestV1.
 export function verifyEndpointUpdateManifestTestVectorV1(
   manifest: EndpointUpdateManifestV1,
 ): boolean {
   if (!validManifest(manifest)) fail("invalid-envelope");
   const root = projectReleaseRoot(manifest.projectTrustRootId, "test-only");
-  if (root === undefined || endpointUpdateTrustRootsProductionEligible) return false;
+  if (root === undefined) return false;
   return verifySigned(
     buildEndpointUpdateManifestSignedBytesV1(manifest),
     manifest.signature,
@@ -201,7 +195,7 @@ export function verifyEndpointUpdateManifestTestVectorV1(
 export function verifyRollbackDirectiveTestVectorV1(directive: RollbackDirectiveV1): boolean {
   if (!validRollback(directive)) fail("invalid-envelope");
   const root = rollbackRoot(directive.rollbackTrustRootId, "test-only");
-  if (root === undefined || endpointUpdateTrustRootsProductionEligible) return false;
+  if (root === undefined) return false;
   return verifySigned(
     buildRollbackDirectiveSignedBytesV1(directive),
     directive.signature,

@@ -34,6 +34,13 @@ function expectedEnrollmentV2() {
   expected.$id = "urn:brewmdm:protocol:device-enrollment:v2";
   expected.title = "BrewMDM interactive device enrollment v2 messages";
   expected.$defs.protocolVersion.const = limits.protocolVersion;
+  expected.$defs.endpointUpdateVariant = {
+    type: "string",
+    enum: ["test", "production"],
+  };
+  const initiation = expected.$defs.interactiveClaimInitiation;
+  initiation.required.splice(2, 0, "endpointUpdateVariant");
+  initiation.properties.endpointUpdateVariant = { $ref: "#/$defs/endpointUpdateVariant" };
   for (const name of ["interactiveClaimCreated", "claimConsumptionChallenge"]) {
     const proof = expected.$defs[name];
     proof.required.splice(2, 0, "instanceId");
@@ -152,6 +159,14 @@ test("v2 schemas retain exact UUID, canonical encoding, and numeric boundary con
     challengeExpiresAt: 2,
     bodyDigest: digest,
   };
+  const claimInitiation = {
+    messageType: "interactive-claim-initiation",
+    protocolVersion: limits.protocolVersion,
+    endpointUpdateVariant: "test",
+    proposedDeviceName: "Mac",
+    proposedPlacement: null,
+    publicKey,
+  };
 
   assert.equal(validateAuth(authChallenge), true, JSON.stringify(validateAuth.errors));
   assert.equal(
@@ -173,6 +188,21 @@ test("v2 schemas retain exact UUID, canonical encoding, and numeric boundary con
     true,
     JSON.stringify(validateEnrollment.errors),
   );
+  assert.equal(
+    validateEnrollment(claimInitiation),
+    true,
+    JSON.stringify(validateEnrollment.errors),
+  );
+  assert.equal(
+    validateEnrollment({ ...claimInitiation, endpointUpdateVariant: "production" }),
+    true,
+    JSON.stringify(validateEnrollment.errors),
+  );
+  for (const endpointUpdateVariant of [undefined, "development", null]) {
+    const candidate = { ...claimInitiation, endpointUpdateVariant };
+    if (endpointUpdateVariant === undefined) delete candidate.endpointUpdateVariant;
+    assert.equal(validateEnrollment(candidate), false, JSON.stringify(candidate));
+  }
   for (const value of [
     { ...authChallenge, instanceId: "00112233-4455-6677-8899-aabbccddeef" },
     { ...authChallenge, challenge: challenge.slice(1) },
@@ -193,6 +223,7 @@ test("v2 schemas retain exact UUID, canonical encoding, and numeric boundary con
     validateEnrollment({
       messageType: "interactive-claim-initiation",
       protocolVersion: limits.protocolVersion,
+      endpointUpdateVariant: "test",
       proposedDeviceName: "a".repeat(limits.deviceNameUtf8Bytes + 1),
       proposedPlacement: "a".repeat(limits.placementUtf8Bytes + 1),
       publicKey,

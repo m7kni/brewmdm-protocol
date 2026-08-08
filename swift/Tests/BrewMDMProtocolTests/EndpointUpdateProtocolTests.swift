@@ -1,6 +1,7 @@
 import Foundation
 import XCTest
 @testable import BrewMDMProtocol
+@testable import BrewMDMProtocolTestTrust
 
 final class EndpointUpdateProtocolTests: XCTestCase {
   func testSharedSignedByteDigestAndSignatureVectors() throws {
@@ -8,13 +9,16 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertEqual(try EndpointUpdateProtocolV1.manifestSignedBytes(vector.manifest).map { String(format: "%02x", $0) }.joined(), vector.manifestSignedBytesHex)
     XCTAssertEqual(try EndpointUpdateProtocolV1.manifestDigest(vector.manifest), vector.manifestDigest)
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
-    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyManifestTestVector(vector.manifest))
+    XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyManifestTestVector(vector.manifest))
     XCTAssertEqual(try EndpointUpdateProtocolV1.rollbackDirectiveSignedBytes(vector.rollbackDirective).map { String(format: "%02x", $0) }.joined(), vector.rollbackDirectiveSignedBytesHex)
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
-    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
+    XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
     var releaseSignedRollback = vector.rollbackDirective
     releaseSignedRollback.signature = try XCTUnwrap(vector.rollbackDirectiveProjectReleaseSignature)
-    XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(releaseSignedRollback))
+    XCTAssertFalse(try EndpointUpdateTestTrustV1.verifyRollbackDirectiveTestVector(releaseSignedRollback))
+    var unknownRoot = vector.manifest
+    unknownRoot.projectTrustRootId = "unknown-root"
+    XCTAssertThrowsError(try EndpointUpdateTestTrustV1.verifyManifestTestVector(unknownRoot))
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeManifest(JSONEncoder().encode(vector.manifest)), vector.manifest)
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONEncoder().encode(vector.rollbackDirective)), vector.rollbackDirective)
     for ring in [EndpointUpdateRolloutRingV1.canary, .early, .broad] {
@@ -30,8 +34,8 @@ final class EndpointUpdateProtocolTests: XCTestCase {
 
   func testRotationOverlapRootsRemainValidWhileProductionStaysClosed() throws {
     let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-overlap-v1.json")))
-    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyManifestTestVector(vector.manifest))
-    XCTAssertTrue(try EndpointUpdateProtocolV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
+    XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyManifestTestVector(vector.manifest))
+    XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
   }

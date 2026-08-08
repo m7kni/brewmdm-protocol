@@ -98,6 +98,7 @@ let models = [
     Model(name: "HomebrewInventorySnapshotV2", properties: [
         .init("collectedAt", "String"),
         .init("agentVersion", "String"),
+        .init("endpointUpdateVariant", "EndpointUpdateVariantV1"),
         .init("sourceVersions", "HomebrewInventorySourceVersionsV1"),
         .init("content", "HomebrewInventoryContentV2"),
         .init("contentHash", "String"),
@@ -196,7 +197,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         ["collectedAt", "agentVersion", "sourceVersions"],
         ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
         ["hashRevision", "installed", "outdated", "catalogueMetadata"],
-        ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
+        ["collectedAt", "agentVersion", "endpointUpdateVariant", "sourceVersions", "content", "contentHash"],
     ]
     for (schema, expected) in zip(schemas, expectedRootProperties) {
         guard let properties = schema["properties"] as? [String: Any],
@@ -206,6 +207,14 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         else {
             fatalError("unsupported root schema shape")
         }
+    }
+
+    guard let snapshotV2Definitions = schemas[4]["$defs"] as? [String: Any],
+          let endpointUpdateVariant = snapshotV2Definitions["endpointUpdateVariant"] as? [String: Any],
+          endpointUpdateVariant["type"] as? String == "string",
+          endpointUpdateVariant["enum"] as? [String] == ["test", "production"]
+    else {
+        fatalError("unsupported endpoint update variant vocabulary")
     }
 
     guard let contentProperties = schemas[0]["properties"] as? [String: Any],

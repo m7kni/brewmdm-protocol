@@ -123,20 +123,33 @@ describe("deterministic TypeScript generation", () => {
     expect(baseline.swift).toContain("rollbackRoots");
     expect(baseline.go).toContain("ProjectReleaseTrustRootsV1");
     expect(baseline.go).toContain("RollbackTrustRootsV1");
-    const mismatchedEligibility = structuredClone(roots) as {
+    expect(baseline.typescript).not.toContain('"mode"');
+    expect(baseline.swift).not.toContain(" mode ");
+    expect(baseline.go).not.toContain("TrustRootsMode");
+    const productionEligible = structuredClone(roots) as {
       official: { projectRelease: { active: { eligibility: string } } };
     };
-    mismatchedEligibility.official.projectRelease.active.eligibility = "production";
+    productionEligible.official.projectRelease.active.eligibility = "production";
+    expect(
+      renderEndpointUpdateBindings(
+        limits,
+        manifest,
+        rollback,
+        productionEligible,
+        rolloutLimits,
+        rollout,
+      ).typescript,
+    ).toContain('"eligibility": "production"');
     expect(() =>
       renderEndpointUpdateBindings(
         limits,
         manifest,
         rollback,
-        mismatchedEligibility,
+        { ...roots, mode: "test-only" },
         rolloutLimits,
         rollout,
       ),
-    ).toThrow("active root eligibility must match artifact mode");
+    ).toThrow("unsupported endpoint update trust roots");
     for (const [name, value] of Object.entries(limits)) {
       const changed = structuredClone(limits);
       changed[name] = name === "maximumSafeInteger" ? value - 1 : value + 1;
@@ -437,6 +450,13 @@ describe("deterministic TypeScript generation", () => {
       ),
     ) as Record<string, unknown>;
     const baseline = renderDeviceAuthenticationV2Bindings(limits, authentication, enrollment);
+    expect(baseline.typescript).toContain("export const endpointUpdateVariantsV1");
+    expect(baseline.typescript).toContain('"test"');
+    expect(baseline.typescript).toContain('"production"');
+    expect(baseline.swift).toContain(
+      "public enum EndpointUpdateVariantV1: String, Codable, Sendable",
+    );
+    expect(baseline.go).toContain("type EndpointUpdateVariantV1 string");
     const changedAuthentication = structuredClone(authentication);
     const authenticationDefinitions = changedAuthentication.$defs as Record<string, unknown>;
     const challenge = authenticationDefinitions.proofChallenge as Record<string, unknown>;
@@ -453,6 +473,17 @@ describe("deterministic TypeScript generation", () => {
       expect(changed.swift).not.toBe(baseline.swift);
       expect(changed.go).not.toBe(baseline.go);
     }
+
+    const changedVocabulary = structuredClone(enrollment);
+    const changedDefinitions = changedVocabulary.$defs as Record<string, Record<string, unknown>>;
+    const changedEndpointUpdateVariant = changedDefinitions.endpointUpdateVariant;
+    expect(changedEndpointUpdateVariant).toBeDefined();
+    if (changedEndpointUpdateVariant === undefined)
+      throw new Error("missing endpoint update variant");
+    changedEndpointUpdateVariant.enum = ["test", "development"];
+    expect(() =>
+      renderDeviceAuthenticationV2Bindings(limits, authentication, changedVocabulary),
+    ).toThrow("Unsupported v2 endpoint update variant vocabulary");
   });
 
   it("keeps policy runtime bounds attached to their generated limit bindings", () => {

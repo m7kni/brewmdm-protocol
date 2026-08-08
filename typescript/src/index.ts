@@ -33,7 +33,11 @@ export type {
   DeviceAuthenticationTransportV2,
   DeviceEnrollmentTransportV2,
 } from "./device-authentication-v2.js";
-export { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+export {
+  deviceAuthenticationLimitsV2,
+  endpointUpdateVariantsV1,
+} from "./device-authentication-v2-generated.js";
+export type { EndpointUpdateVariantV1 } from "./device-authentication-v2-generated.js";
 export {
   deviceEnrollmentRecordSchemaIdV1,
   deviceIdentityCustodyV1,

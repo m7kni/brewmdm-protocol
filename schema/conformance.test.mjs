@@ -241,6 +241,12 @@ test("inventory v2 freezes the additive content, outdated, and generated limit s
     golden.sha256Base64url,
   );
   assert.equal(golden.snapshot.contentHash, golden.sha256Base64url);
+  assert.deepEqual(snapshot.$defs.endpointUpdateVariant.enum, ["test", "production"]);
+  assert.equal(golden.snapshot.endpointUpdateVariant, "test");
+  assert.equal(
+    canonicalJson({ ...golden.snapshot, endpointUpdateVariant: "production" }.content),
+    golden.canonicalContent,
+  );
 });
 
 test("the v1 device enrollment and authentication schemas freeze bounded closed messages", () => {

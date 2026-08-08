@@ -100,6 +100,30 @@ func TestRotationOverlapRootsRemainValidWhileProductionStaysClosed(t *testing.T)
 	}
 }
 
+func TestExportedTrustRootSnapshotsCannotEnableProductionVerification(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          ManifestV1          `json:"manifest"`
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	manifestRoots := ProjectReleaseTrustRootsV1()
+	rollbackRoots := RollbackTrustRootsV1()
+	manifestRoots[0].Eligibility = "production"
+	rollbackRoots[0].Eligibility = "production"
+	if ok, err := VerifyManifestV1(vector.Manifest); err != nil || ok {
+		t.Fatalf("production manifest verification changed through exported snapshot: ok=%t err=%v", ok, err)
+	}
+	if ok, err := VerifyRollbackDirectiveV1(vector.RollbackDirective); err != nil || ok {
+		t.Fatalf("production rollback verification changed through exported snapshot: ok=%t err=%v", ok, err)
+	}
+}
+
 func TestInvalidVectorsCannotVerifyWithTestRoot(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
 	if err != nil {

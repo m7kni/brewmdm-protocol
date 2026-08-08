@@ -63,6 +63,7 @@
   "snapshot": {
     "collectedAt": "2026-08-04T20:00:00.000Z",
     "agentVersion": "1.0.0",
+    "endpointUpdateVariant": "test",
     "sourceVersions": { "homebrewVersion": "6.0.14", "workbrewVersion": null },
     "content": {
       "hashRevision": "brewmdm.homebrew-inventory-content/v2",

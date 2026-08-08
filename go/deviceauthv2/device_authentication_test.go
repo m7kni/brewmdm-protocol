@@ -283,6 +283,30 @@ func TestV2TransportDecodersRejectsNonCanonicalIngress(t *testing.T) {
 	}
 }
 
+func TestV2ClaimInitiationRequiresClosedEndpointUpdateVariant(t *testing.T) {
+	initiation := map[string]any{
+		"messageType": "interactive-claim-initiation", "protocolVersion": DeviceAuthenticationV2ProtocolVersion,
+		"endpointUpdateVariant": string(EndpointUpdateVariantV1Test), "proposedDeviceName": "mac",
+		"proposedPlacement": nil, "publicKey": sharedV2PublicKey(t),
+	}
+	for _, variant := range []EndpointUpdateVariantV1{EndpointUpdateVariantV1Test, EndpointUpdateVariantV1Production} {
+		initiation["endpointUpdateVariant"] = string(variant)
+		if _, err := DecodeDeviceEnrollmentTransportV2(mustTransportJSON(t, initiation)); err != nil {
+			t.Fatalf("decode %s claim initiation: %v", variant, err)
+		}
+	}
+	for _, variant := range []any{nil, "development"} {
+		if variant == nil {
+			delete(initiation, "endpointUpdateVariant")
+		} else {
+			initiation["endpointUpdateVariant"] = variant
+		}
+		if _, err := DecodeDeviceEnrollmentTransportV2(mustTransportJSON(t, initiation)); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("accepted endpoint update variant %v: %v", variant, err)
+		}
+	}
+}
+
 func TestV2OwnerProjectionUsesInstanceIdentity(t *testing.T) {
 	envelope := sharedV2Envelope(t)
 	projection := map[string]any{
@@ -340,6 +364,21 @@ func sharedV2Envelope(t *testing.T) SignedEnvelope {
 		t.Fatal("shared v2 vector has no envelopes")
 	}
 	return vector.Envelopes[0].Envelope
+}
+
+func sharedV2PublicKey(t *testing.T) string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "device-authentication-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		PublicKey string `json:"publicKey"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	return vector.PublicKey
 }
 
 func mustTransportJSON(t *testing.T, value any) []byte {

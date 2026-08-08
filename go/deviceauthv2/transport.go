@@ -65,7 +65,8 @@ func validEnrollmentTransportV2(value map[string]any) bool {
 	}
 	switch messageType {
 	case "interactive-claim-initiation":
-		return exactKeysV2(value, "messageType", "protocolVersion", "proposedDeviceName", "proposedPlacement", "publicKey") &&
+		return exactKeysV2(value, "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName", "proposedPlacement", "publicKey") &&
+			validEndpointUpdateVariantV2(value["endpointUpdateVariant"]) &&
 			validTextKeyV2(value, "proposedDeviceName", DeviceAuthenticationV2DeviceNameUTF8Bytes) &&
 			validNullableTextKeyV2(value, "proposedPlacement", DeviceAuthenticationV2PlacementUTF8Bytes) &&
 			validPublicKeyFieldV2(value, "publicKey")
@@ -94,6 +95,10 @@ func validEnrollmentTransportV2(value map[string]any) bool {
 	default:
 		return false
 	}
+}
+
+func validEndpointUpdateVariantV2(value any) bool {
+	return value == string(EndpointUpdateVariantV1Test) || value == string(EndpointUpdateVariantV1Production)
 }
 
 func validAuthenticationTransportV2(value map[string]any) bool {

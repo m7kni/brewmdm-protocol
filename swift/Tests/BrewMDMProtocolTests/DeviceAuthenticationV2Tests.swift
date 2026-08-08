@@ -214,6 +214,32 @@ func deviceEnrollmentV2EmbeddedProofRequiresInstanceIdentity() throws {
   }
 }
 
+@Test("device enrollment v2 claim initiation requires a closed endpoint update variant")
+func deviceEnrollmentV2ClaimInitiationRequiresEndpointUpdateVariant() throws {
+  let vector = try validDeviceAuthenticationV2Vector()
+  var initiation: [String: Any] = [
+    "messageType": "interactive-claim-initiation",
+    "protocolVersion": DeviceAuthenticationV2Limits.protocolVersion,
+    "endpointUpdateVariant": EndpointUpdateVariantV1.test.rawValue,
+    "proposedDeviceName": "Mac",
+    "proposedPlacement": NSNull(),
+    "publicKey": vector["publicKey"] as! String,
+  ]
+  for variant in [EndpointUpdateVariantV1.test, .production] {
+    initiation["endpointUpdateVariant"] = variant.rawValue
+    #expect(try DeviceAuthenticationProtocolV2.decodeEnrollmentTransport(
+      JSONSerialization.data(withJSONObject: initiation))["endpointUpdateVariant"] as? String
+      == variant.rawValue)
+  }
+  for variant: Any? in [nil, "development"] {
+    initiation["endpointUpdateVariant"] = variant
+    #expect(throws: DeviceAuthenticationProtocolError.invalidTransport) {
+      try DeviceAuthenticationProtocolV2.decodeEnrollmentTransport(
+        JSONSerialization.data(withJSONObject: initiation))
+    }
+  }
+}
+
 @Test("device authentication v2 strict transport rejects duplicate and unknown keys")
 func deviceAuthenticationV2TransportRejectsDuplicateAndUnknownKeys() throws {
   let duplicate = Data(

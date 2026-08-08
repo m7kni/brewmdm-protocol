@@ -4,13 +4,29 @@
   "title": "BrewMDM Homebrew inventory snapshot v2",
   "description": "Inventory metadata bound to complete installed and outdated content.",
   "type": "object",
-  "required": ["collectedAt", "agentVersion", "sourceVersions", "content", "contentHash"],
+  "$defs": {
+    "endpointUpdateVariant": {
+      "type": "string",
+      "enum": ["test", "production"]
+    }
+  },
+  "required": [
+    "collectedAt",
+    "agentVersion",
+    "endpointUpdateVariant",
+    "sourceVersions",
+    "content",
+    "contentHash"
+  ],
   "properties": {
     "collectedAt": {
       "$ref": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/properties/collectedAt"
     },
     "agentVersion": {
       "$ref": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/properties/agentVersion"
+    },
+    "endpointUpdateVariant": {
+      "$ref": "#/$defs/endpointUpdateVariant"
     },
     "sourceVersions": {
       "$ref": "urn:brewmdm:protocol:homebrew-inventory-metadata:v1#/$defs/sourceVersions"

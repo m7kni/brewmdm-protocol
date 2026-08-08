@@ -29,6 +29,10 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9_-]{87}$"
     },
+    "endpointUpdateVariant": {
+      "type": "string",
+      "enum": ["test", "production"]
+    },
     "deviceName": {
       "type": "string",
       "minLength": 1,
@@ -47,6 +51,7 @@
       "required": [
         "messageType",
         "protocolVersion",
+        "endpointUpdateVariant",
         "proposedDeviceName",
         "proposedPlacement",
         "publicKey"
@@ -54,6 +59,7 @@
       "properties": {
         "messageType": { "const": "interactive-claim-initiation" },
         "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "endpointUpdateVariant": { "$ref": "#/$defs/endpointUpdateVariant" },
         "proposedDeviceName": { "$ref": "#/$defs/deviceName" },
         "proposedPlacement": { "$ref": "#/$defs/placement" },
         "publicKey": { "$ref": "#/$defs/canonicalBase64url65" }

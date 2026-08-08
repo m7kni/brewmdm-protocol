@@ -25,6 +25,10 @@ final class HomebrewInventoryV2Tests: XCTestCase {
             try HomebrewInventoryConformance.decodeSnapshotV2(from: snapshotData).contentHash,
             digest
         )
+        XCTAssertEqual(
+            try HomebrewInventoryConformance.decodeSnapshotV2(from: snapshotData).endpointUpdateVariant,
+            .test
+        )
     }
 
     func testRejectsOutdatedMismatchAndUnknownMember() throws {
@@ -50,6 +54,31 @@ final class HomebrewInventoryV2Tests: XCTestCase {
             with: "\"unexpected\":true,\"contentHash\":"
         )
         XCTAssertThrowsError(try HomebrewInventoryConformance.decodeSnapshotV2(from: Data(unknown.utf8)))
+    }
+
+    func testEndpointUpdateVariantIsClosedMetadataExcludedFromContentDigest() throws {
+        let vector = try repositoryVector()
+        var snapshot = try XCTUnwrap(vector["snapshot"] as? [String: Any])
+        let digest = try XCTUnwrap(snapshot["contentHash"] as? String)
+        snapshot["endpointUpdateVariant"] = "production"
+        let production = try HomebrewInventoryConformance.decodeSnapshotV2(
+            from: JSONSerialization.data(withJSONObject: snapshot)
+        )
+        XCTAssertEqual(production.endpointUpdateVariant, .production)
+        XCTAssertEqual(production.contentHash, digest)
+
+        snapshot["endpointUpdateVariant"] = "development"
+        XCTAssertThrowsError(
+            try HomebrewInventoryConformance.decodeSnapshotV2(
+                from: JSONSerialization.data(withJSONObject: snapshot)
+            )
+        )
+        snapshot.removeValue(forKey: "endpointUpdateVariant")
+        XCTAssertThrowsError(
+            try HomebrewInventoryConformance.decodeSnapshotV2(
+                from: JSONSerialization.data(withJSONObject: snapshot)
+            )
+        )
     }
 }
 

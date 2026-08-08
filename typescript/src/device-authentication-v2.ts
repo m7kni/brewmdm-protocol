@@ -519,10 +519,14 @@ function validateEnrollmentTransportV2(value: Record<string, unknown>): void {
     exactKeysV2(value, [
       "messageType",
       "protocolVersion",
+      "endpointUpdateVariant",
       "proposedDeviceName",
       "proposedPlacement",
       "publicKey",
     ]);
+    if (value.endpointUpdateVariant !== "test" && value.endpointUpdateVariant !== "production") {
+      fail("invalid-transport");
+    }
     textFieldV2(value, "proposedDeviceName", deviceAuthenticationLimitsV2.deviceNameUtf8Bytes);
     nullableTextFieldV2(
       value,

@@ -9,15 +9,21 @@ let package = Package(
     ],
     products: [
         .library(name: "BrewMDMProtocol", targets: ["BrewMDMProtocol"]),
+        .library(name: "BrewMDMProtocolTestTrust", targets: ["BrewMDMProtocolTestTrust"]),
     ],
     targets: [
         .target(
             name: "BrewMDMProtocol",
             path: "swift/Sources/BrewMDMProtocol"
         ),
+        .target(
+            name: "BrewMDMProtocolTestTrust",
+            dependencies: ["BrewMDMProtocol"],
+            path: "swift/Sources/BrewMDMProtocolTestTrust"
+        ),
         .testTarget(
             name: "BrewMDMProtocolTests",
-            dependencies: ["BrewMDMProtocol"],
+            dependencies: ["BrewMDMProtocol", "BrewMDMProtocolTestTrust"],
             path: "swift/Tests/BrewMDMProtocolTests"
         ),
     ]

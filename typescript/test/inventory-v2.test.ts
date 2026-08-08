@@ -45,11 +45,29 @@ describe("Homebrew inventory v2", () => {
         {
           collectedAt: snapshot.collectedAt,
           agentVersion: snapshot.agentVersion,
+          endpointUpdateVariant: snapshot.endpointUpdateVariant,
           sourceVersions: snapshot.sourceVersions,
         },
         content,
       ),
     ).resolves.toEqual(vector.snapshot);
+
+    const production = await createHomebrewInventorySnapshotV2(
+      {
+        collectedAt: snapshot.collectedAt,
+        agentVersion: snapshot.agentVersion,
+        endpointUpdateVariant: "production",
+        sourceVersions: snapshot.sourceVersions,
+      },
+      content,
+    );
+    expect(production.endpointUpdateVariant).toBe("production");
+    expect(production.contentHash).toBe(snapshot.contentHash);
+    for (const endpointUpdateVariant of [undefined, "development"]) {
+      await expect(
+        verifyHomebrewInventorySnapshotV2({ ...snapshot, endpointUpdateVariant }),
+      ).rejects.toMatchObject({ code: "invalid-content" });
+    }
   });
 
   it("rejects incomplete, mismatched, unsorted, and contradictory outdated projections", async () => {
