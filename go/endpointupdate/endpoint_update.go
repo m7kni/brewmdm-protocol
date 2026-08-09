@@ -26,15 +26,16 @@ const (
 )
 
 var (
-	ErrInvalidProtocol = errors.New("invalid endpoint update protocol")
-	uuidPattern        = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
-	packagePattern     = regexp.MustCompile(`^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$`)
-	teamPattern        = regexp.MustCompile(`^[A-Z0-9]{10}$`)
-	versionPattern     = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+_-]*$`)
+	ErrInvalidProtocol     = errors.New("invalid endpoint update protocol")
+	uuidPattern            = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	packagePattern         = regexp.MustCompile(`^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$`)
+	teamPattern            = regexp.MustCompile(`^[A-Z0-9]{10}$`)
+	versionPattern         = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+_-]*$`)
+	unsignedIntegerPattern = regexp.MustCompile(`^(?:0|[1-9][0-9]*)$`)
 )
 
 func DecodeManifestV1(raw []byte) (ManifestV1, error) {
-	if uint64(len(raw)) > EndpointUpdateV1OuterIngressBytes || !utf8.Valid(raw) || hasDuplicateJSONKeys(raw) {
+	if !validEndpointUpdateTransport(raw) {
 		return ManifestV1{}, ErrInvalidProtocol
 	}
 	var value ManifestV1
@@ -51,7 +52,7 @@ func DecodeManifestV1(raw []byte) (ManifestV1, error) {
 }
 
 func DecodeRollbackDirectiveV1(raw []byte) (RollbackDirectiveV1, error) {
-	if uint64(len(raw)) > EndpointUpdateV1OuterIngressBytes || !utf8.Valid(raw) || hasDuplicateJSONKeys(raw) {
+	if !validEndpointUpdateTransport(raw) {
 		return RollbackDirectiveV1{}, ErrInvalidProtocol
 	}
 	var value RollbackDirectiveV1
@@ -68,7 +69,7 @@ func DecodeRollbackDirectiveV1(raw []byte) (RollbackDirectiveV1, error) {
 }
 
 func DecodeRolloutV1(raw []byte) (RolloutV1, error) {
-	if uint64(len(raw)) > EndpointUpdateV1OuterIngressBytes || !utf8.Valid(raw) || hasDuplicateJSONKeys(raw) || !validRolloutTransport(raw) {
+	if !validEndpointUpdateTransport(raw) || !validRolloutTransport(raw) {
 		return RolloutV1{}, ErrInvalidProtocol
 	}
 	var value RolloutV1
@@ -93,7 +94,8 @@ func DecodeResolveResponseV1(raw []byte) (ResolveResponseV1, error) {
 		return ResolveResponseV1{}, ErrInvalidProtocol
 	}
 	var pollAfterSeconds uint64
-	if err := json.Unmarshal(root["pollAfterSeconds"], &pollAfterSeconds); err != nil || pollAfterSeconds != EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds {
+	pollAfterSecondsRaw := bytes.TrimSpace(root["pollAfterSeconds"])
+	if !unsignedIntegerPattern.Match(pollAfterSecondsRaw) || json.Unmarshal(pollAfterSecondsRaw, &pollAfterSeconds) != nil || pollAfterSeconds != EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds {
 		return ResolveResponseV1{}, ErrInvalidProtocol
 	}
 	value := ResolveResponseV1{PollAfterSeconds: pollAfterSeconds}
@@ -156,18 +158,25 @@ func DecodeTerminalOutcomeRequestV1(raw []byte) (TerminalOutcomeRequestV1, error
 	return value, nil
 }
 
-// hasDuplicateJSONKeys walks the encoded tree first: encoding/json otherwise keeps only
-// the last duplicate object member, which is not a stable signed transport interpretation.
-func hasDuplicateJSONKeys(raw []byte) bool {
+// validEndpointUpdateJSONStructure walks the encoded tree before typed decoding:
+// encoding/json otherwise keeps only the last duplicate object member, and its
+// ordinary decoder does not impose the endpoint-update depth or node ceilings.
+func validEndpointUpdateJSONStructure(raw []byte) bool {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
-	if err := walkJSONValue(decoder); err != nil {
-		return true
+	decoder.UseNumber()
+	nodes := uint64(0)
+	if err := walkEndpointUpdateJSONValue(decoder, 0, &nodes); err != nil {
+		return false
 	}
 	_, err := decoder.Token()
-	return err != io.EOF
+	return err == io.EOF
 }
 
-func walkJSONValue(decoder *json.Decoder) error {
+func walkEndpointUpdateJSONValue(decoder *json.Decoder, parentDepth uint64, nodes *uint64) error {
+	(*nodes)++
+	if *nodes > EndpointUpdateV1AggregateJsonNodes {
+		return ErrInvalidProtocol
+	}
 	token, err := decoder.Token()
 	if err != nil {
 		return err
@@ -175,6 +184,10 @@ func walkJSONValue(decoder *json.Decoder) error {
 	delimiter, ok := token.(json.Delim)
 	if !ok {
 		return nil
+	}
+	depth := parentDepth + 1
+	if depth > EndpointUpdateV1NestingDepth {
+		return ErrInvalidProtocol
 	}
 	switch delimiter {
 	case '{':
@@ -192,7 +205,7 @@ func walkJSONValue(decoder *json.Decoder) error {
 				return ErrInvalidProtocol
 			}
 			keys[name] = struct{}{}
-			if err := walkJSONValue(decoder); err != nil {
+			if err := walkEndpointUpdateJSONValue(decoder, depth, nodes); err != nil {
 				return err
 			}
 		}
@@ -200,7 +213,7 @@ func walkJSONValue(decoder *json.Decoder) error {
 		return err
 	case '[':
 		for decoder.More() {
-			if err := walkJSONValue(decoder); err != nil {
+			if err := walkEndpointUpdateJSONValue(decoder, depth, nodes); err != nil {
 				return err
 			}
 		}
@@ -254,7 +267,11 @@ func rawObject(raw []byte, fields []string) (map[string]json.RawMessage, bool) {
 }
 
 func validDeliveryTransport(raw []byte) bool {
-	return uint64(len(raw)) <= EndpointUpdateV1OuterIngressBytes && utf8.Valid(raw) && !hasDuplicateJSONKeys(raw)
+	return validEndpointUpdateTransport(raw)
+}
+
+func validEndpointUpdateTransport(raw []byte) bool {
+	return uint64(len(raw)) <= EndpointUpdateV1OuterIngressBytes && utf8.Valid(raw) && validEndpointUpdateJSONStructure(raw)
 }
 
 func BuildManifestSignedBytesV1(value ManifestV1) ([]byte, error) {

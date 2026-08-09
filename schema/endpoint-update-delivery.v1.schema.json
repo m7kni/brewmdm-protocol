@@ -40,7 +40,10 @@
         "rollbackAssignment": {
           "oneOf": [{ "$ref": "#/$defs/rollbackAssignment" }, { "type": "null" }]
         },
-        "pollAfterSeconds": { "type": "integer" }
+        "pollAfterSeconds": {
+          "type": "integer",
+          "$comment": "Raw JSON transport decoders require canonical unsigned decimal integer spelling: 0 or a non-zero digit followed by decimal digits. Fractional, exponent, signed, and negative-zero spellings are invalid."
+        }
       },
       "oneOf": [
         {

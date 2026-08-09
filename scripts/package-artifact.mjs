@@ -44,6 +44,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/email-magic-link-v2-limits-v1-generated.js",
     "package/dist/endpoint-update-generated.d.ts",
     "package/dist/endpoint-update-generated.js",
+    "package/dist/endpoint-update-json-preflight.d.ts",
+    "package/dist/endpoint-update-json-preflight.js",
     "package/dist/endpoint-update.d.ts",
     "package/dist/endpoint-update.js",
     "package/dist/generated.d.ts",

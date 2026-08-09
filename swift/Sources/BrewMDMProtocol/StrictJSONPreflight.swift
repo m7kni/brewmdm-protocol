@@ -5,7 +5,8 @@ enum StrictJSONPreflight {
         _ data: Data,
         maximumBytes: Int,
         maximumNestingDepth: Int = HomebrewInventoryLimits.maximumJSONNestingDepth,
-        maximumNodes: Int = HomebrewInventoryLimits.maximumJSONNodes
+        maximumNodes: Int = HomebrewInventoryLimits.maximumJSONNodes,
+        canonicalUnsignedIntegerMemberNames: Set<Data> = []
     ) throws {
         guard data.count <= maximumBytes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
@@ -16,7 +17,8 @@ enum StrictJSONPreflight {
 
         var parser = JSONPreflightParser(
             bytes: Array(data), maximumNestingDepth: maximumNestingDepth,
-            maximumNodes: maximumNodes
+            maximumNodes: maximumNodes,
+            canonicalUnsignedIntegerMemberNames: canonicalUnsignedIntegerMemberNames
         )
         try parser.parseDocument()
     }
@@ -28,11 +30,16 @@ private struct JSONPreflightParser {
     private var nodeCount = 0
     private let maximumNestingDepth: Int
     private let maximumNodes: Int
+    private let canonicalUnsignedIntegerMemberNames: Set<Data>
 
-    init(bytes: [UInt8], maximumNestingDepth: Int, maximumNodes: Int) {
+    init(
+        bytes: [UInt8], maximumNestingDepth: Int, maximumNodes: Int,
+        canonicalUnsignedIntegerMemberNames: Set<Data>
+    ) {
         self.bytes = bytes
         self.maximumNestingDepth = maximumNestingDepth
         self.maximumNodes = maximumNodes
+        self.canonicalUnsignedIntegerMemberNames = canonicalUnsignedIntegerMemberNames
     }
 
     mutating func parseDocument() throws {
@@ -42,10 +49,16 @@ private struct JSONPreflightParser {
         guard position == bytes.count else { throw invalidJSON() }
     }
 
-    private mutating func parseValue(containerDepth: Int) throws {
+    private mutating func parseValue(
+        containerDepth: Int, canonicalUnsignedInteger: Bool = false
+    ) throws {
         nodeCount += 1
         guard nodeCount <= maximumNodes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
+        }
+        if canonicalUnsignedInteger {
+            try parseCanonicalUnsignedInteger()
+            return
         }
         guard let byte = currentByte else { throw invalidJSON() }
 
@@ -88,7 +101,10 @@ private struct JSONPreflightParser {
             skipWhitespace()
             guard consume(0x3A) else { throw invalidJSON() }
             skipWhitespace()
-            try parseValue(containerDepth: depth)
+            try parseValue(
+                containerDepth: depth,
+                canonicalUnsignedInteger: canonicalUnsignedIntegerMemberNames.contains(memberName)
+            )
             skipWhitespace()
             if consume(0x7D) { return }
             guard consume(0x2C) else { throw invalidJSON() }
@@ -234,6 +250,18 @@ private struct JSONPreflightParser {
             }
             while let byte = currentByte, (0x30 ... 0x39).contains(byte) { position += 1 }
         }
+    }
+
+    private mutating func parseCanonicalUnsignedInteger() throws {
+        if consume(0x30) {
+            if let byte = currentByte, (0x30 ... 0x39).contains(byte) { throw invalidJSON() }
+            return
+        }
+        guard let byte = currentByte, (0x31 ... 0x39).contains(byte) else {
+            throw invalidJSON()
+        }
+        position += 1
+        while let byte = currentByte, (0x30 ... 0x39).contains(byte) { position += 1 }
     }
 
     private mutating func consumeLiteral(_ literal: [UInt8]) throws {

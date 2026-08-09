@@ -139,6 +139,13 @@ Promotion is one reviewed change, not a partial rollout:
 A missing key, a key/public-root mismatch, a loose private-key file mode, a test-only root on the
 production path, or a missing vault value fails closed.
 
+All endpoint-update JSON decoders enforce `outerIngressBytes`, `nestingDepth`, and
+`aggregateJsonNodes` from `schema/endpoint-update-limits.v1.json` before materialising a typed
+message. Delivery response `pollAfterSeconds` is additionally a transport-lexical contract: the
+JSON token must use canonical unsigned decimal integer spelling. Fractional, exponent, signed, and
+negative-zero spellings fail closed even when a generic JSON data model would treat them as the same
+mathematical integer.
+
 ### Promotion is not only a keypair ceremony
 
 Verified against the code 2026-08-08, because the six steps above read as though it were.

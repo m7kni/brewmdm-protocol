@@ -3,9 +3,11 @@ package endpointupdate
 import (
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -331,6 +333,112 @@ func TestDeliveryDecodersAcceptOnlyClosedVariants(t *testing.T) {
 	}
 	if _, err := DecodeTerminalOutcomeRequestV1([]byte(`{"manifestId":"00000000-0000-4000-8000-000000000001","outcome":"pending"}`)); err == nil {
 		t.Fatal("invalid terminal outcome was accepted")
+	}
+}
+
+func TestPollAfterSecondsLexicalTransportCases(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "invalid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var source struct {
+		TransportCases []struct {
+			ID       string `json:"id"`
+			Recipe   string `json:"recipe"`
+			Spelling string `json:"spelling"`
+			Accepted bool   `json:"accepted"`
+		} `json:"transportCases"`
+	}
+	if err := json.Unmarshal(raw, &source); err != nil {
+		t.Fatal(err)
+	}
+	for _, candidate := range source.TransportCases {
+		if candidate.Recipe != "poll-after-seconds" {
+			continue
+		}
+		spelling := pollAfterSpelling(t, candidate.Spelling)
+		transport := []byte(`{"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":` + spelling + `}`)
+		value, err := DecodeResolveResponseV1(transport)
+		if candidate.Accepted {
+			if err != nil || value.PollAfterSeconds != EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds {
+				t.Fatalf("%s: accepted spelling failed: value=%+v err=%v", candidate.ID, value, err)
+			}
+		} else if err == nil {
+			t.Fatalf("%s: invalid spelling was accepted", candidate.ID)
+		}
+	}
+}
+
+func TestEndpointUpdateStructuralPreflightCases(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "invalid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var source struct {
+		TransportCases []struct {
+			ID       string `json:"id"`
+			Recipe   string `json:"recipe"`
+			Accepted bool   `json:"accepted"`
+		} `json:"transportCases"`
+	}
+	if err := json.Unmarshal(raw, &source); err != nil {
+		t.Fatal(err)
+	}
+	for _, candidate := range source.TransportCases {
+		if candidate.Recipe == "poll-after-seconds" {
+			continue
+		}
+		transport := structuralTransport(t, candidate.Recipe)
+		if accepted := validEndpointUpdateJSONStructure(transport); accepted != candidate.Accepted {
+			t.Fatalf("%s: preflight accepted=%v, want %v", candidate.ID, accepted, candidate.Accepted)
+		}
+		if _, err := DecodeStageRequestV1(transport); err == nil {
+			t.Fatalf("%s: structural corpus bypassed the closed decoder", candidate.ID)
+		}
+	}
+}
+
+func structuralTransport(t *testing.T, recipe string) []byte {
+	t.Helper()
+	switch recipe {
+	case "nested-array-at-limit", "nested-array-above-limit":
+		depth := int(EndpointUpdateV1NestingDepth)
+		if recipe == "nested-array-above-limit" {
+			depth++
+		}
+		return []byte(strings.Repeat("[", depth) + "null" + strings.Repeat("]", depth))
+	case "flat-array-at-limit", "flat-array-above-limit":
+		nodes := int(EndpointUpdateV1AggregateJsonNodes)
+		if recipe == "flat-array-above-limit" {
+			nodes++
+		}
+		items := nodes - 1
+		return []byte("[" + strings.Repeat("null,", items-1) + "null]")
+	default:
+		t.Fatalf("unknown structural recipe %q", recipe)
+		return nil
+	}
+}
+
+func pollAfterSpelling(t *testing.T, spelling string) string {
+	t.Helper()
+	canonical := fmt.Sprint(EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds)
+	switch spelling {
+	case "canonical":
+		return canonical
+	case "fractional-zero":
+		return canonical + ".0"
+	case "exponent":
+		trimmed := strings.TrimRight(canonical, "0")
+		if len(trimmed) == len(canonical) {
+			t.Fatal("configured poll interval has no exponent spelling")
+		}
+		return trimmed + "e" + fmt.Sprint(len(canonical)-len(trimmed))
+	case "negative-zero":
+		return "-0"
+	default:
+		t.Fatalf("unknown poll-after-seconds spelling %q", spelling)
+		return ""
 	}
 }
 

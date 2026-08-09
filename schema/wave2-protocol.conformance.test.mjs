@@ -66,6 +66,10 @@ test("the shared containment vector conforms to the closed schema", () => {
 });
 
 test("endpoint update schemas derive numeric constraints from their dedicated limits", () => {
+  for (const name of ["nestingDepth", "aggregateJsonNodes"]) {
+    assert.equal(typeof endpointUpdateLimits[name], "number");
+    assert.equal(Number.isSafeInteger(endpointUpdateLimits[name]), true);
+  }
   assert.equal(
     endpointUpdateManifest.properties.protocolVersion.const,
     endpointUpdateLimits.protocolVersion,
@@ -216,6 +220,10 @@ test("endpoint update delivery schema fixes closed response and request envelope
   assert.equal(
     endpointUpdateDelivery.$defs.resolveResponse.properties.pollAfterSeconds.type,
     "integer",
+  );
+  assert.match(
+    endpointUpdateDelivery.$defs.resolveResponse.properties.pollAfterSeconds.$comment,
+    /canonical unsigned decimal integer/u,
   );
   assert.equal(
     Object.hasOwn(

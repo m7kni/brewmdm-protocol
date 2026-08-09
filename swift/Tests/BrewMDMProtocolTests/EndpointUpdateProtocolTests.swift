@@ -89,6 +89,44 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(Data("{\"manifestId\":\"00000000-0000-4000-8000-000000000001\",\"outcome\":\"pending\"}".utf8)))
   }
 
+  func testPollAfterSecondsLexicalTransportCases() throws {
+    let source = try JSONDecoder().decode(
+      EndpointUpdateInvalidTransportVectors.self,
+      from: Data(contentsOf: root().appendingPathComponent("vectors/invalid/endpoint-update-v1.json"))
+    )
+    for candidate in source.transportCases where candidate.recipe == "poll-after-seconds" {
+      let spelling = try pollAfterSpelling(candidate.spelling)
+      let raw = Data("{\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":\(spelling)}".utf8)
+      if candidate.accepted {
+        let decoded = try EndpointUpdateProtocolV1.decodeResolveResponse(raw)
+        XCTAssertEqual(decoded.pollAfterSeconds, UInt64(EndpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds), candidate.id)
+      } else {
+        XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(raw), candidate.id)
+      }
+    }
+  }
+
+  func testEndpointUpdateStructuralPreflightCases() throws {
+    let source = try JSONDecoder().decode(
+      EndpointUpdateInvalidTransportVectors.self,
+      from: Data(contentsOf: root().appendingPathComponent("vectors/invalid/endpoint-update-v1.json"))
+    )
+    for candidate in source.transportCases where candidate.recipe != "poll-after-seconds" {
+      let raw = try structuralTransport(candidate.recipe)
+      let preflight = {
+        try StrictJSONPreflight.validate(
+          raw,
+          maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes),
+          maximumNestingDepth: Int(EndpointUpdateLimitsV1.nestingDepth),
+          maximumNodes: Int(EndpointUpdateLimitsV1.aggregateJsonNodes)
+        )
+      }
+      if candidate.accepted { XCTAssertNoThrow(try preflight(), candidate.id) }
+      else { XCTAssertThrowsError(try preflight(), candidate.id) }
+      XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeStageRequest(raw), "\(candidate.id) must not bypass the closed decoder")
+    }
+  }
+
   func testManifestEnforcesSharedPackageSizeBoundaryVectors() throws {
     let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
     let boundaries = try JSONDecoder().decode(PackageSizeBoundaries.self, from: Data(contentsOf: root().appendingPathComponent("vectors/endpoint-update-package-size-boundaries.v1.json")))
@@ -148,6 +186,34 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     }
     preconditionFailure("repository root not found")
   }
+
+  private func pollAfterSpelling(_ spelling: String?) throws -> String {
+    let canonical = String(EndpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds)
+    switch spelling {
+    case "canonical": return canonical
+    case "fractional-zero": return canonical + ".0"
+    case "exponent":
+      let trailingZeros = canonical.reversed().prefix { $0 == "0" }.count
+      guard trailingZeros > 0 else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      return String(canonical.dropLast(trailingZeros)) + "e" + String(trailingZeros)
+    case "negative-zero": return "-0"
+    default: throw EndpointUpdateProtocolError.invalidEnvelope
+    }
+  }
+
+  private func structuralTransport(_ recipe: String) throws -> Data {
+    switch recipe {
+    case "nested-array-at-limit", "nested-array-above-limit":
+      let depth = Int(EndpointUpdateLimitsV1.nestingDepth) + (recipe == "nested-array-above-limit" ? 1 : 0)
+      return Data((String(repeating: "[", count: depth) + "null" + String(repeating: "]", count: depth)).utf8)
+    case "flat-array-at-limit", "flat-array-above-limit":
+      let nodes = Int(EndpointUpdateLimitsV1.aggregateJsonNodes) + (recipe == "flat-array-above-limit" ? 1 : 0)
+      let items = nodes - 1
+      return Data(("[" + String(repeating: "null,", count: items - 1) + "null]").utf8)
+    default:
+      throw EndpointUpdateProtocolError.invalidEnvelope
+    }
+  }
 }
 
 private struct OverlapVector: Decodable {
@@ -162,6 +228,17 @@ private struct PackageSizeBoundaries: Decodable {
   struct Case: Decodable {
     let id: String
     let selector: String
+    let accepted: Bool
+  }
+}
+
+private struct EndpointUpdateInvalidTransportVectors: Decodable {
+  let transportCases: [TransportCase]
+
+  struct TransportCase: Decodable {
+    let id: String
+    let recipe: String
+    let spelling: String?
     let accepted: Bool
   }
 }

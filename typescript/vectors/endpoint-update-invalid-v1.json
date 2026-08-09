@@ -25,5 +25,51 @@
         "signature": "VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVQ"
       }
     }
+  ],
+  "transportCases": [
+    {
+      "id": "nesting-depth-at-limit",
+      "recipe": "nested-array-at-limit",
+      "accepted": true
+    },
+    {
+      "id": "nesting-depth-above-limit",
+      "recipe": "nested-array-above-limit",
+      "accepted": false
+    },
+    {
+      "id": "aggregate-json-nodes-at-limit",
+      "recipe": "flat-array-at-limit",
+      "accepted": true
+    },
+    {
+      "id": "aggregate-json-nodes-above-limit",
+      "recipe": "flat-array-above-limit",
+      "accepted": false
+    },
+    {
+      "id": "poll-after-seconds-canonical-integer",
+      "recipe": "poll-after-seconds",
+      "spelling": "canonical",
+      "accepted": true
+    },
+    {
+      "id": "poll-after-seconds-fractional-zero",
+      "recipe": "poll-after-seconds",
+      "spelling": "fractional-zero",
+      "accepted": false
+    },
+    {
+      "id": "poll-after-seconds-exponent",
+      "recipe": "poll-after-seconds",
+      "spelling": "exponent",
+      "accepted": false
+    },
+    {
+      "id": "poll-after-seconds-negative-zero",
+      "recipe": "poll-after-seconds",
+      "spelling": "negative-zero",
+      "accepted": false
+    }
   ]
 }

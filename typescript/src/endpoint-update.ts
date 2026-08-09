@@ -15,6 +15,7 @@ import {
   endpointUpdateTrustRootsV1,
   type RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
+import { preflightEndpointUpdateJSONV1 } from "./endpoint-update-json-preflight.js";
 
 export type {
   EndpointUpdateChannelV1,
@@ -124,6 +125,7 @@ export function decodeEndpointUpdateResolveResponseV1(
     bytes,
     ["assignment", "rollbackAssignment", "pollAfterSeconds"],
     validResolveResponse,
+    new Set(["pollAfterSeconds"]),
   ) as EndpointUpdateResolveResponseV1;
 }
 
@@ -260,12 +262,13 @@ function decode(
   bytes: Uint8Array,
   fields: readonly string[],
   validate: (value: unknown) => boolean,
+  canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
 ): unknown {
   if (bytes.byteLength > endpointUpdateLimitsV1.outerIngressBytes) fail("invalid-transport");
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    new EndpointUpdateJSONPreflight(text).run();
+    preflightEndpointUpdateJSONV1(text, canonicalUnsignedIntegerFields);
   } catch {
     fail("invalid-transport");
   }
@@ -285,118 +288,6 @@ function decode(
   )
     fail("invalid-transport");
   return value;
-}
-
-/** Reject duplicate decoded member names before JSON.parse can overwrite one. */
-class EndpointUpdateJSONPreflight {
-  private index = 0;
-  constructor(private readonly text: string) {}
-
-  run(): void {
-    this.space();
-    this.value();
-    this.space();
-    if (this.index !== this.text.length) throw new Error("invalid json");
-  }
-
-  private value(): void {
-    const current = this.text[this.index];
-    if (current === "{") {
-      this.object();
-      return;
-    }
-    if (current === "[") {
-      this.array();
-      return;
-    }
-    if (current === '"') {
-      this.string();
-      return;
-    }
-    for (const literal of ["true", "false", "null"]) {
-      if (this.text.startsWith(literal, this.index)) {
-        this.index += literal.length;
-        return;
-      }
-    }
-    const number = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(
-      this.text.slice(this.index),
-    )?.[0];
-    if (number === undefined) throw new Error("invalid json");
-    this.index += number.length;
-  }
-
-  private object(): void {
-    this.index += 1;
-    this.space();
-    if (this.take("}")) return;
-    const names = new Set<string>();
-    for (;;) {
-      const name = this.string();
-      if (names.has(name)) throw new Error("duplicate key");
-      names.add(name);
-      this.space();
-      if (!this.take(":")) throw new Error("invalid json");
-      this.space();
-      this.value();
-      this.space();
-      if (this.take("}")) return;
-      if (!this.take(",")) throw new Error("invalid json");
-      this.space();
-    }
-  }
-
-  private array(): void {
-    this.index += 1;
-    this.space();
-    if (this.take("]")) return;
-    for (;;) {
-      this.value();
-      this.space();
-      if (this.take("]")) return;
-      if (!this.take(",")) throw new Error("invalid json");
-      this.space();
-    }
-  }
-
-  private string(): string {
-    if (!this.take('"')) throw new Error("invalid json");
-    const start = this.index - 1;
-    while (this.index < this.text.length) {
-      const code = this.text.charCodeAt(this.index);
-      if (code === 0x22) {
-        this.index += 1;
-        const decoded = JSON.parse(this.text.slice(start, this.index));
-        if (typeof decoded !== "string") throw new Error("invalid json");
-        return decoded;
-      }
-      if (code <= 0x1f) throw new Error("invalid json");
-      if (code === 0x5c) {
-        this.index += 1;
-        const escaped = this.text[this.index];
-        if (escaped === "u") {
-          if (!/^[0-9a-fA-F]{4}$/.test(this.text.slice(this.index + 1, this.index + 5)))
-            throw new Error("invalid json");
-          this.index += 5;
-          continue;
-        }
-        if (escaped === undefined || !'"\\\\/bfnrt'.includes(escaped))
-          throw new Error("invalid json");
-      }
-      this.index += 1;
-    }
-    throw new Error("invalid json");
-  }
-
-  private take(value: string): boolean {
-    if (this.text[this.index] !== value) return false;
-    this.index += 1;
-    return true;
-  }
-
-  private space(): void {
-    while (" \n\r\t".includes(this.text[this.index] ?? "x")) this.index += 1;
-  }
 }
 
 function validManifest(value: unknown, requireSignature = true): value is EndpointUpdateManifestV1 {

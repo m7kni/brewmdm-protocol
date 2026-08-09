@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { preflightEndpointUpdateJSONV1 } from "../src/endpoint-update-json-preflight.js";
 import {
   buildEndpointUpdateManifestSignedBytesV1,
   buildRollbackDirectiveSignedBytesV1,
@@ -42,7 +43,20 @@ const overlap = JSON.parse(
 ) as typeof valid;
 const invalid = JSON.parse(
   readFileSync(new URL("../../vectors/invalid/endpoint-update-v1.json", import.meta.url), "utf8"),
-) as { cases: { id: string; kind: "manifest" | "directive"; patch: Record<string, string> }[] };
+) as {
+  cases: { id: string; kind: "manifest" | "directive"; patch: Record<string, string> }[];
+  transportCases: {
+    id: string;
+    recipe:
+      | "nested-array-at-limit"
+      | "nested-array-above-limit"
+      | "flat-array-at-limit"
+      | "flat-array-above-limit"
+      | "poll-after-seconds";
+    spelling?: "canonical" | "fractional-zero" | "exponent" | "negative-zero";
+    accepted: boolean;
+  }[];
+};
 const packageSizeBoundaries = JSON.parse(
   readFileSync(
     new URL("../../vectors/endpoint-update-package-size-boundaries.v1.json", import.meta.url),
@@ -343,7 +357,80 @@ describe("endpoint update v1", () => {
       ),
     ).toThrow("invalid-transport");
   });
+
+  it("enforces the shared poll-after-seconds lexical transport cases", () => {
+    for (const candidate of invalid.transportCases.filter(
+      ({ recipe }) => recipe === "poll-after-seconds",
+    )) {
+      const raw = Buffer.from(
+        `{"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":${pollAfterSpelling(candidate.spelling)}}`,
+      );
+      const decode = () => decodeEndpointUpdateResolveResponseV1(raw);
+      if (candidate.accepted) {
+        expect(decode(), candidate.id).toEqual(delivery.resolve.idle);
+      } else {
+        expect(decode, candidate.id).toThrow("invalid-transport");
+      }
+    }
+  });
+
+  it("enforces the shared endpoint update structural preflight cases", () => {
+    for (const candidate of invalid.transportCases.filter(
+      ({ recipe }) => recipe !== "poll-after-seconds",
+    )) {
+      const raw = structuralTransport(candidate.recipe);
+      const preflight = () => preflightEndpointUpdateJSONV1(raw);
+      if (candidate.accepted) expect(preflight, candidate.id).not.toThrow();
+      else expect(preflight, candidate.id).toThrow();
+      expect(
+        () => decodeEndpointUpdateStageRequestV1(Buffer.from(raw)),
+        `${candidate.id} must not bypass the closed decoder`,
+      ).toThrow("invalid-transport");
+    }
+  });
 });
+
+function structuralTransport(
+  recipe:
+    | "nested-array-at-limit"
+    | "nested-array-above-limit"
+    | "flat-array-at-limit"
+    | "flat-array-above-limit"
+    | "poll-after-seconds",
+): string {
+  if (recipe === "nested-array-at-limit" || recipe === "nested-array-above-limit") {
+    const depth =
+      endpointUpdateLimitsV1.nestingDepth + (recipe === "nested-array-above-limit" ? 1 : 0);
+    return `${"[".repeat(depth)}null${"]".repeat(depth)}`;
+  }
+  if (recipe === "flat-array-at-limit" || recipe === "flat-array-above-limit") {
+    const nodes =
+      endpointUpdateLimitsV1.aggregateJsonNodes + (recipe === "flat-array-above-limit" ? 1 : 0);
+    return `[${Array.from({ length: nodes - 1 }, () => "null").join(",")}]`;
+  }
+  throw new Error("poll-after-seconds is not a structural recipe");
+}
+
+function pollAfterSpelling(
+  spelling: "canonical" | "fractional-zero" | "exponent" | "negative-zero" | undefined,
+): string {
+  const canonical = String(endpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds);
+  switch (spelling) {
+    case "canonical":
+      return canonical;
+    case "fractional-zero":
+      return `${canonical}.0`;
+    case "exponent": {
+      const trailingZeros = canonical.match(/0+$/u)?.[0].length ?? 0;
+      if (trailingZeros === 0) throw new Error("configured poll interval has no exponent spelling");
+      return `${canonical.slice(0, -trailingZeros)}e${trailingZeros}`;
+    }
+    case "negative-zero":
+      return "-0";
+    default:
+      throw new Error("unknown poll-after-seconds spelling");
+  }
+}
 
 function rolloutDocument(): EndpointUpdateRolloutV1 {
   const manifestDigest = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";

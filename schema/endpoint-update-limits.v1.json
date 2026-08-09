@@ -2,6 +2,8 @@
   "formatVersion": 1,
   "protocolVersion": 1,
   "outerIngressBytes": 65536,
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 4096,
   "uuidBytes": 16,
   "uuidTextBytes": 36,
   "unsignedIntegerFrameBytes": 8,

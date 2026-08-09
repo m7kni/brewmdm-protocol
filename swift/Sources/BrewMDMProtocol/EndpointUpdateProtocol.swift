@@ -30,7 +30,7 @@ public enum EndpointUpdateProtocolV1 {
 
   public static func decodeManifest(_ data: Data) throws -> EndpointUpdateManifestV1 {
     do {
-      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int.max, maximumNodes: Int.max)
+      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int(EndpointUpdateLimitsV1.nestingDepth), maximumNodes: Int(EndpointUpdateLimitsV1.aggregateJsonNodes))
       guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], exactKeys(object, ["schemaId", "protocolVersion", "manifestId", "projectTrustRootId", "packageIdentifier", "developerTeamIdentifier", "releaseVersion", "packageSizeBytes", "packageSha256", "compatibility", "channel", "rolloutRing", "rollbackFloor", "issuedAt", "expiresAt", "signature"]), let compatibility = object["compatibility"] as? [String: Any], exactKeys(compatibility, ["minimumAgentVersion", "maximumAgentVersion", "minimumMacOSVersion", "maximumMacOSVersion"]), let channel = EndpointUpdateChannelV1(rawValue: text(object["channel"])), let rolloutRing = EndpointUpdateRolloutRingV1(rawValue: text(object["rolloutRing"])) else { throw EndpointUpdateProtocolError.invalidEnvelope }
       let value = EndpointUpdateManifestV1(schemaId: text(object["schemaId"]), protocolVersion: integer(object["protocolVersion"]), manifestId: text(object["manifestId"]), projectTrustRootId: text(object["projectTrustRootId"]), packageIdentifier: text(object["packageIdentifier"]), developerTeamIdentifier: text(object["developerTeamIdentifier"]), releaseVersion: text(object["releaseVersion"]), packageSizeBytes: integer(object["packageSizeBytes"]), packageSha256: text(object["packageSha256"]), compatibility: EndpointUpdateCompatibilityV1(minimumAgentVersion: text(compatibility["minimumAgentVersion"]), maximumAgentVersion: text(compatibility["maximumAgentVersion"]), minimumMacOSVersion: text(compatibility["minimumMacOSVersion"]), maximumMacOSVersion: text(compatibility["maximumMacOSVersion"])), channel: channel, rolloutRing: rolloutRing, rollbackFloor: integer(object["rollbackFloor"]), issuedAt: integer(object["issuedAt"]), expiresAt: integer(object["expiresAt"]), signature: text(object["signature"]))
       guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
@@ -40,7 +40,7 @@ public enum EndpointUpdateProtocolV1 {
 
   public static func decodeRollbackDirective(_ data: Data) throws -> RollbackDirectiveV1 {
     do {
-      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int.max, maximumNodes: Int.max)
+      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int(EndpointUpdateLimitsV1.nestingDepth), maximumNodes: Int(EndpointUpdateLimitsV1.aggregateJsonNodes))
       guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], exactKeys(object, ["schemaId", "protocolVersion", "directiveId", "rollbackTrustRootId", "fromManifestDigest", "toManifestDigest", "rollbackFloor", "issuedAt", "expiresAt", "signature"]) else { throw EndpointUpdateProtocolError.invalidEnvelope }
       let value = RollbackDirectiveV1(schemaId: text(object["schemaId"]), protocolVersion: integer(object["protocolVersion"]), directiveId: text(object["directiveId"]), rollbackTrustRootId: text(object["rollbackTrustRootId"]), fromManifestDigest: text(object["fromManifestDigest"]), toManifestDigest: text(object["toManifestDigest"]), rollbackFloor: integer(object["rollbackFloor"]), issuedAt: integer(object["issuedAt"]), expiresAt: integer(object["expiresAt"]), signature: text(object["signature"]))
       guard validRollback(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
@@ -50,7 +50,7 @@ public enum EndpointUpdateProtocolV1 {
 
   public static func decodeRollout(_ data: Data) throws -> EndpointUpdateRolloutV1 {
     do {
-      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int.max, maximumNodes: Int.max)
+      try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int(EndpointUpdateLimitsV1.nestingDepth), maximumNodes: Int(EndpointUpdateLimitsV1.aggregateJsonNodes))
       guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], exactKeys(object, ["schemaId", "protocolVersion", "releaseId", "releaseVersion", "manifests", "rings", "promotionHistory"]), let manifests = object["manifests"] as? [String: Any], exactKeys(manifests, ["canary", "early", "broad"]), let rings = object["rings"] as? [String: Any], exactKeys(rings, ["canary", "early", "broad"]), let history = object["promotionHistory"] as? [Any] else { throw EndpointUpdateProtocolError.invalidEnvelope }
       func manifest(_ ring: String) throws -> EndpointUpdateRolloutManifestV1 {
         guard let reference = manifests[ring] as? [String: Any], exactKeys(reference, ["manifestId", "manifestDigest"]) else { throw EndpointUpdateProtocolError.invalidEnvelope }
@@ -141,7 +141,7 @@ public enum EndpointUpdateProtocolV1 {
   }
 
   private static func deliveryObject(_ data: Data, keys: [String]) throws -> [String: Any] {
-    try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int.max, maximumNodes: Int.max)
+    try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int(EndpointUpdateLimitsV1.nestingDepth), maximumNodes: Int(EndpointUpdateLimitsV1.aggregateJsonNodes), canonicalUnsignedIntegerMemberNames: [Data("pollAfterSeconds".utf8)])
     guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], exactKeys(object, keys) else { throw EndpointUpdateProtocolError.invalidEnvelope }
     return object
   }
