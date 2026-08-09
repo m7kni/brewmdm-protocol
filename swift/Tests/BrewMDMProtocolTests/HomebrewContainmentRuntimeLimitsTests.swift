@@ -40,6 +40,7 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 "daemon-runtime-limits.v1.json",
                 [
                     "formatVersion": DaemonRuntimeLimitsV1.formatVersion,
+                    "inventoryChangeScanIntervalSeconds": DaemonRuntimeLimitsV1.inventoryChangeScanIntervalSeconds,
                     "policyRefreshMaximumAttempts": DaemonRuntimeLimitsV1.policyRefreshMaximumAttempts,
                     "policyRefreshRetryBaseSeconds": DaemonRuntimeLimitsV1.policyRefreshRetryBaseSeconds,
                     "policyRefreshRetryMaximumSeconds": DaemonRuntimeLimitsV1.policyRefreshRetryMaximumSeconds,

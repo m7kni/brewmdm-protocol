@@ -3,8 +3,9 @@
 package protocol
 
 const (
-	DaemonRuntimeV1FormatVersion                    uint64 = 1
-	DaemonRuntimeV1PolicyRefreshMaximumAttempts     uint64 = 3
-	DaemonRuntimeV1PolicyRefreshRetryBaseSeconds    uint64 = 5
-	DaemonRuntimeV1PolicyRefreshRetryMaximumSeconds uint64 = 10
+	DaemonRuntimeV1FormatVersion                      uint64 = 1
+	DaemonRuntimeV1InventoryChangeScanIntervalSeconds uint64 = 60
+	DaemonRuntimeV1PolicyRefreshMaximumAttempts       uint64 = 3
+	DaemonRuntimeV1PolicyRefreshRetryBaseSeconds      uint64 = 5
+	DaemonRuntimeV1PolicyRefreshRetryMaximumSeconds   uint64 = 10
 )

@@ -1,5 +1,6 @@
 {
   "formatVersion": 1,
+  "inventoryChangeScanIntervalSeconds": 60,
   "policyRefreshMaximumAttempts": 3,
   "policyRefreshRetryBaseSeconds": 5,
   "policyRefreshRetryMaximumSeconds": 10

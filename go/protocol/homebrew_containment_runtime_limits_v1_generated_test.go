@@ -51,7 +51,8 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			name:   "daemon runtime",
 			source: "daemon-runtime-limits.v1.json",
 			generated: map[string]any{
-				"formatVersion":                     DaemonRuntimeV1FormatVersion,
+				"formatVersion":                       DaemonRuntimeV1FormatVersion,
+				"inventoryChangeScanIntervalSeconds": DaemonRuntimeV1InventoryChangeScanIntervalSeconds,
 				"policyRefreshMaximumAttempts":       DaemonRuntimeV1PolicyRefreshMaximumAttempts,
 				"policyRefreshRetryBaseSeconds":      DaemonRuntimeV1PolicyRefreshRetryBaseSeconds,
 				"policyRefreshRetryMaximumSeconds":   DaemonRuntimeV1PolicyRefreshRetryMaximumSeconds,

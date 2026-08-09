@@ -3,6 +3,7 @@ import Foundation
 
 public enum DaemonRuntimeLimitsV1 {
   public static let formatVersion = 1
+  public static let inventoryChangeScanIntervalSeconds = 60
   public static let policyRefreshMaximumAttempts = 3
   public static let policyRefreshRetryBaseSeconds = 5
   public static let policyRefreshRetryMaximumSeconds = 10
