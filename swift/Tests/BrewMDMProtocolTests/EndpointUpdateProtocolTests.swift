@@ -5,7 +5,13 @@ import XCTest
 
 final class EndpointUpdateProtocolTests: XCTestCase {
   func testSharedSignedByteDigestAndSignatureVectors() throws {
-    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json")))
+    let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
+    let source = try Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json"))
+    XCTAssertEqual(EndpointUpdatePublishedTestVectorsV1.sourceJSON, source)
+    XCTAssertEqual(
+      SHA256.hash(EndpointUpdatePublishedTestVectorsV1.sourceJSON).map { String(format: "%02x", $0) }.joined(),
+      EndpointUpdatePublishedTestVectorsV1.sourceSHA256,
+    )
     XCTAssertEqual(try EndpointUpdateProtocolV1.manifestSignedBytes(vector.manifest).map { String(format: "%02x", $0) }.joined(), vector.manifestSignedBytesHex)
     XCTAssertEqual(try EndpointUpdateProtocolV1.manifestDigest(vector.manifest), vector.manifestDigest)
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
@@ -14,7 +20,7 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyRollbackDirective(vector.rollbackDirective))
     XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
     var releaseSignedRollback = vector.rollbackDirective
-    releaseSignedRollback.signature = try XCTUnwrap(vector.rollbackDirectiveProjectReleaseSignature)
+    releaseSignedRollback.signature = vector.rollbackDirectiveProjectReleaseSignature
     XCTAssertFalse(try EndpointUpdateTestTrustV1.verifyRollbackDirectiveTestVector(releaseSignedRollback))
     var unknownRoot = vector.manifest
     unknownRoot.projectTrustRootId = "unknown-root"
@@ -33,7 +39,7 @@ final class EndpointUpdateProtocolTests: XCTestCase {
   }
 
   func testRotationOverlapRootsRemainValidWhileProductionStaysClosed() throws {
-    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-overlap-v1.json")))
+    let vector = try JSONDecoder().decode(OverlapVector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-overlap-v1.json")))
     XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyManifestTestVector(vector.manifest))
     XCTAssertTrue(try EndpointUpdateTestTrustV1.verifyRollbackDirectiveTestVector(vector.rollbackDirective))
     XCTAssertFalse(try EndpointUpdateProtocolV1.verifyManifest(vector.manifest))
@@ -41,7 +47,7 @@ final class EndpointUpdateProtocolTests: XCTestCase {
   }
 
   func testTransportDecodeRejectsDuplicateKeysAndUnknownFields() throws {
-    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json")))
+    let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
     let duplicate = Data("{\"schemaId\":\"urn:brewmdm:protocol:endpoint-update-manifest:v1\",\"schemaId\":\"urn:brewmdm:protocol:endpoint-update-manifest:v1\",\"protocolVersion\":1,\"manifestId\":\"\(vector.manifest.manifestId)\",\"packageIdentifier\":\"\(vector.manifest.packageIdentifier)\",\"developerTeamIdentifier\":\"\(vector.manifest.developerTeamIdentifier)\",\"releaseVersion\":\"\(vector.manifest.releaseVersion)\",\"packageSha256\":\"\(vector.manifest.packageSha256)\",\"compatibility\":{\"minimumAgentVersion\":\"\(vector.manifest.compatibility.minimumAgentVersion)\",\"maximumAgentVersion\":\"\(vector.manifest.compatibility.maximumAgentVersion)\",\"minimumMacOSVersion\":\"\(vector.manifest.compatibility.minimumMacOSVersion)\",\"maximumMacOSVersion\":\"\(vector.manifest.compatibility.maximumMacOSVersion)\"},\"rolloutRing\":\"\(vector.manifest.rolloutRing.rawValue)\",\"issuedAt\":\(vector.manifest.issuedAt),\"expiresAt\":\(vector.manifest.expiresAt),\"signature\":\"\(vector.manifest.signature)\"}".utf8)
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeManifest(duplicate))
     var unknown = try JSONSerialization.jsonObject(with: JSONEncoder().encode(vector.rollbackDirective)) as! [String: Any]
@@ -50,7 +56,7 @@ final class EndpointUpdateProtocolTests: XCTestCase {
   }
 
   func testManifestEnforcesSharedPackageSizeBoundaryVectors() throws {
-    let vector = try JSONDecoder().decode(Vector.self, from: Data(contentsOf: root().appendingPathComponent("vectors/valid/endpoint-update-v1.json")))
+    let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
     let boundaries = try JSONDecoder().decode(PackageSizeBoundaries.self, from: Data(contentsOf: root().appendingPathComponent("vectors/endpoint-update-package-size-boundaries.v1.json")))
     XCTAssertEqual(boundaries.schemaId, "urn:brewmdm:protocol:endpoint-update-package-size-boundaries:v1")
     for boundary in boundaries.cases {
@@ -110,14 +116,9 @@ final class EndpointUpdateProtocolTests: XCTestCase {
   }
 }
 
-private struct Vector: Decodable {
-  let pinnedPublicKey: String
+private struct OverlapVector: Decodable {
   let manifest: EndpointUpdateManifestV1
-  let manifestSignedBytesHex: String
-  let manifestDigest: String
   let rollbackDirective: RollbackDirectiveV1
-  let rollbackDirectiveSignedBytesHex: String
-  let rollbackDirectiveProjectReleaseSignature: String?
 }
 
 private struct PackageSizeBoundaries: Decodable {

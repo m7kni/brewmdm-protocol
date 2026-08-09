@@ -8,7 +8,10 @@ import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-depend
 import { renderEnrollmentCommitmentBindings } from "./generate-enrollment-commitment.mjs";
 import { renderHomebrewContainmentReportBindings } from "./generate-homebrew-containment-report.mjs";
 import { renderOperationBindings } from "./generate-operation.mjs";
-import { renderEndpointUpdateBindings } from "./generate-endpoint-update.mjs";
+import {
+  renderEndpointUpdateBindings,
+  renderEndpointUpdatePublishedTestVectorsSwift,
+} from "./generate-endpoint-update.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -253,6 +256,10 @@ const endpointUpdateOutputs = {
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/EndpointUpdateV1.swift"),
   go: resolve(repositoryRoot, "go/endpointupdate/generated.go"),
 } as const;
+const endpointUpdatePublishedTestVectorsSwiftOutput = resolve(
+  repositoryRoot,
+  "swift/Sources/BrewMDMProtocolTestTrust/Generated/EndpointUpdatePublishedTestVectorsV1.swift",
+);
 const deviceAdmissionOutputs = {
   go: resolve(repositoryRoot, "go/deviceadmission/generated.go"),
 } as const;
@@ -2130,6 +2137,8 @@ const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateRolloutLimits).json,
   readSource(sourcePaths.endpointUpdateRollout).json,
 );
+const generatedEndpointUpdatePublishedTestVectorsSwift =
+  renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
   readSource(sourcePaths.deviceAdmissionLimits).json,
 );
@@ -2292,6 +2301,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated endpoint update source is stale at ${path}; run pnpm generate`);
     }
   }
+  if (
+    readFileSync(endpointUpdatePublishedTestVectorsSwiftOutput, "utf8") !==
+    generatedEndpointUpdatePublishedTestVectorsSwift
+  ) {
+    throw new Error(
+      `Generated endpoint update published test vectors are stale at ${endpointUpdatePublishedTestVectorsSwiftOutput}; run pnpm generate`,
+    );
+  }
   for (const [, path] of Object.entries(deviceAdmissionOutputs)) {
     const expected = execFileSync("gofmt", [], { input: generatedDeviceAdmission.go }).toString(
       "utf8",
@@ -2408,6 +2425,11 @@ if (invokedAsScript && process.argv.includes("--check")) {
     writeFileSync(path, generatedEndpointUpdate[language as keyof typeof generatedEndpointUpdate]);
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
+  mkdirSync(dirname(endpointUpdatePublishedTestVectorsSwiftOutput), { recursive: true });
+  writeFileSync(
+    endpointUpdatePublishedTestVectorsSwiftOutput,
+    generatedEndpointUpdatePublishedTestVectorsSwift,
+  );
   for (const [, path] of Object.entries(deviceAdmissionOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedDeviceAdmission.go);
