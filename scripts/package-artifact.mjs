@@ -74,6 +74,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/outbox-runtime-limits-v1-generated.js",
     "package/dist/operation-generated.d.ts",
     "package/dist/operation-generated.js",
+    "package/dist/operation-campaign-limits-v1-generated.d.ts",
+    "package/dist/operation-campaign-limits-v1-generated.js",
     "package/dist/operation.d.ts",
     "package/dist/operation.js",
     "package/dist/retention-maintenance-limits-v1-generated.d.ts",

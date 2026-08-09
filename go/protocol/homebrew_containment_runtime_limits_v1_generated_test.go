@@ -58,6 +58,18 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 				"policyRefreshRetryMaximumSeconds":   DaemonRuntimeV1PolicyRefreshRetryMaximumSeconds,
 			},
 		},
+		{
+			name:   "operation campaign",
+			source: "operation-campaign-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":                           OperationCampaignV1FormatVersion,
+				"maximumCampaignTargets":                  OperationCampaignV1MaximumCampaignTargets,
+				"maximumStages":                           OperationCampaignV1MaximumStages,
+				"globalActiveTargetSlots":                 OperationCampaignV1GlobalActiveTargetSlots,
+				"stagedRatioBasisPointsDenominator":       OperationCampaignV1StagedRatioBasisPointsDenominator,
+				"automaticHaltFailureRatioBasisPoints": OperationCampaignV1AutomaticHaltFailureRatioBasisPoints,
+			},
+		},
 	}
 
 	for _, test := range tests {

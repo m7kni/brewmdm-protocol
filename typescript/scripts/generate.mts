@@ -46,6 +46,7 @@ const sourcePaths = {
   commandLimits: resolve(repositoryRoot, "schema/command-limits.v1.json"),
   operationOutputLimits: resolve(repositoryRoot, "schema/operation-output-limits.v1.json"),
   operationTransportLimits: resolve(repositoryRoot, "schema/operation-transport-limits.v1.json"),
+  operationCampaignLimits: resolve(repositoryRoot, "schema/operation-campaign-limits.v1.json"),
   operationSchema: resolve(repositoryRoot, "schema/operation.v1.schema.json"),
   operationOutputSummarySchema: resolve(
     repositoryRoot,
@@ -250,6 +251,14 @@ const wave4AuthOutputs = {
       "swift/Sources/BrewMDMProtocol/Generated/DaemonRuntimeLimitsV1.swift",
     ),
     go: resolve(repositoryRoot, "go/protocol/daemon_runtime_limits_v1_generated.go"),
+  },
+  operationCampaign: {
+    typescript: resolve(typescriptRoot, "src/operation-campaign-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/OperationCampaignLimitsV1.swift",
+    ),
+    go: resolve(repositoryRoot, "go/protocol/operation_campaign_limits_v1_generated.go"),
   },
 } as const;
 const endpointUpdateOutputs = {
@@ -2129,6 +2138,15 @@ const generatedWave4Auth = {
     go: "DaemonRuntimeV1",
     goPackage: "protocol",
   }),
+  operationCampaign: renderWave4AuthLimitBindings(
+    readSource(sourcePaths.operationCampaignLimits).json,
+    {
+      typescript: "operationCampaignLimitsV1",
+      swift: "OperationCampaignLimitsV1",
+      go: "OperationCampaignV1",
+      goPackage: "protocol",
+    },
+  ),
 };
 const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateLimits).json,

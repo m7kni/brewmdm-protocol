@@ -5,6 +5,7 @@ import {
   daemonRuntimeLimitsV1,
   deviceEnrollmentRuntimeLimitsV1,
   homebrewContainmentRuntimeLimitsV1,
+  operationCampaignLimitsV1,
   outboxRuntimeLimitsV1,
 } from "../src/index.js";
 
@@ -15,6 +16,7 @@ describe("Homebrew containment runtime generated limits", () => {
     ["device-enrollment-runtime-limits.v1.json", deviceEnrollmentRuntimeLimitsV1],
     ["outbox-runtime-limits.v1.json", outboxRuntimeLimitsV1],
     ["daemon-runtime-limits.v1.json", daemonRuntimeLimitsV1],
+    ["operation-campaign-limits.v1.json", operationCampaignLimitsV1],
   ] as const) {
     it(`matches the authoritative ${sourceFilename}`, () => {
       const source = JSON.parse(

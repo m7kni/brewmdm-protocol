@@ -41,6 +41,9 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
     ),
   );
   assert.ok(expectedPackageEntries.includes("package/dist/operation-generated.d.ts"));
+  assert.ok(
+    expectedPackageEntries.includes("package/dist/operation-campaign-limits-v1-generated.d.ts"),
+  );
   assert.ok(expectedPackageEntries.includes("package/dist/operation.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/vectors/operation-offer-v1.json"));
   assert.ok(
