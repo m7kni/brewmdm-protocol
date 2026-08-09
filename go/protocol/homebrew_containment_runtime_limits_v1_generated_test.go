@@ -59,6 +59,15 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			},
 		},
 		{
+			name:   "endpoint update apply",
+			source: "endpoint-update-apply-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":                   EndpointUpdateApplyLimitsV1FormatVersion,
+				"applyIntervalSeconds":            EndpointUpdateApplyLimitsV1ApplyIntervalSeconds,
+				"maximumApplyAttemptsPerManifest": EndpointUpdateApplyLimitsV1MaximumApplyAttemptsPerManifest,
+			},
+		},
+		{
 			name:   "operation campaign",
 			source: "operation-campaign-limits.v1.json",
 			generated: map[string]any{

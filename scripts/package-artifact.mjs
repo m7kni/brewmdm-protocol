@@ -16,6 +16,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/companion-app-runtime-limits-v1-generated.js",
     "package/dist/daemon-runtime-limits-v1-generated.d.ts",
     "package/dist/daemon-runtime-limits-v1-generated.js",
+    "package/dist/endpoint-update-apply-limits-v1-generated.d.ts",
+    "package/dist/endpoint-update-apply-limits-v1-generated.js",
     "package/dist/device-authentication.d.ts",
     "package/dist/device-authentication.js",
     "package/dist/device-authentication-v2-generated.d.ts",

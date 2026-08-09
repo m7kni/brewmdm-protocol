@@ -36,6 +36,9 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
     expectedPackageEntries.includes("package/dist/daemon-runtime-limits-v1-generated.d.ts"),
   );
   assert.ok(
+    expectedPackageEntries.includes("package/dist/endpoint-update-apply-limits-v1-generated.d.ts"),
+  );
+  assert.ok(
     expectedPackageEntries.includes(
       "package/dist/device-enrollment-runtime-limits-v1-generated.d.ts",
     ),

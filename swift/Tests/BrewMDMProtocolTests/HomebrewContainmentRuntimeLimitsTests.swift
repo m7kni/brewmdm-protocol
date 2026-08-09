@@ -47,6 +47,14 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 ]
             ),
             (
+                "endpoint-update-apply-limits.v1.json",
+                [
+                    "formatVersion": EndpointUpdateApplyLimitsV1.formatVersion,
+                    "applyIntervalSeconds": EndpointUpdateApplyLimitsV1.applyIntervalSeconds,
+                    "maximumApplyAttemptsPerManifest": EndpointUpdateApplyLimitsV1.maximumApplyAttemptsPerManifest,
+                ]
+            ),
+            (
                 "operation-campaign-limits.v1.json",
                 [
                     "formatVersion": OperationCampaignLimitsV1.formatVersion,

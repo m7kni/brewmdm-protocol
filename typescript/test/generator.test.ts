@@ -393,6 +393,15 @@ describe("deterministic TypeScript generation", () => {
           goPackage: "protocol",
         },
       ],
+      [
+        "endpoint-update-apply-limits.v1.json",
+        {
+          typescript: "endpointUpdateApplyLimitsV1",
+          swift: "EndpointUpdateApplyLimitsV1",
+          go: "EndpointUpdateApplyLimitsV1",
+          goPackage: "protocol",
+        },
+      ],
     ] as const) {
       const limits = JSON.parse(
         readFileSync(new URL(`../../schema/${file}`, import.meta.url), "utf8"),

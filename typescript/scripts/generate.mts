@@ -74,6 +74,7 @@ const sourcePaths = {
   ),
   outboxRuntimeLimits: resolve(repositoryRoot, "schema/outbox-runtime-limits.v1.json"),
   daemonRuntimeLimits: resolve(repositoryRoot, "schema/daemon-runtime-limits.v1.json"),
+  endpointUpdateApplyLimits: resolve(repositoryRoot, "schema/endpoint-update-apply-limits.v1.json"),
   catalogueLimits: resolve(repositoryRoot, "schema/catalogue-limits.v1.json"),
   catalogueEntrySchema: resolve(repositoryRoot, "schema/catalogue-entry.v1.schema.json"),
   catalogueRequestSchema: resolve(repositoryRoot, "schema/catalogue-request.v1.schema.json"),
@@ -251,6 +252,14 @@ const wave4AuthOutputs = {
       "swift/Sources/BrewMDMProtocol/Generated/DaemonRuntimeLimitsV1.swift",
     ),
     go: resolve(repositoryRoot, "go/protocol/daemon_runtime_limits_v1_generated.go"),
+  },
+  endpointUpdateApply: {
+    typescript: resolve(typescriptRoot, "src/endpoint-update-apply-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/EndpointUpdateApplyLimitsV1.swift",
+    ),
+    go: resolve(repositoryRoot, "go/protocol/endpoint_update_apply_limits_v1_generated.go"),
   },
   operationCampaign: {
     typescript: resolve(typescriptRoot, "src/operation-campaign-limits-v1-generated.ts"),
@@ -2138,6 +2147,15 @@ const generatedWave4Auth = {
     go: "DaemonRuntimeV1",
     goPackage: "protocol",
   }),
+  endpointUpdateApply: renderWave4AuthLimitBindings(
+    readSource(sourcePaths.endpointUpdateApplyLimits).json,
+    {
+      typescript: "endpointUpdateApplyLimitsV1",
+      swift: "EndpointUpdateApplyLimitsV1",
+      go: "EndpointUpdateApplyLimitsV1",
+      goPackage: "protocol",
+    },
+  ),
   operationCampaign: renderWave4AuthLimitBindings(
     readSource(sourcePaths.operationCampaignLimits).json,
     {

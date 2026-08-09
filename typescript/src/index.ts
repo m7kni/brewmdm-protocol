@@ -58,6 +58,7 @@ export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-g
 export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
 export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
 export { daemonRuntimeLimitsV1 } from "./daemon-runtime-limits-v1-generated.js";
+export { endpointUpdateApplyLimitsV1 } from "./endpoint-update-apply-limits-v1-generated.js";
 export { operationCampaignLimitsV1 } from "./operation-campaign-limits-v1-generated.js";
 export {
   catalogueEntrySchemaIdV1,
