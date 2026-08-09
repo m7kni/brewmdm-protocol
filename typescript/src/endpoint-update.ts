@@ -6,7 +6,10 @@ import {
 } from "./device-authentication.js";
 import {
   type EndpointUpdateManifestV1,
+  type EndpointUpdateResolveResponseV1,
   type EndpointUpdateRolloutV1,
+  type EndpointUpdateStageRequestV1,
+  type EndpointUpdateTerminalOutcomeRequestV1,
   endpointUpdateLimitsV1,
   endpointUpdateRolloutLimitsV1,
   endpointUpdateTrustRootsV1,
@@ -17,6 +20,9 @@ export type {
   EndpointUpdateChannelV1,
   EndpointUpdateCompatibilityV1,
   EndpointUpdateManifestV1,
+  EndpointUpdateAssignmentV1,
+  EndpointUpdateResolveResponseV1,
+  EndpointUpdateRollbackAssignmentV1,
   EndpointUpdateRolloutManifestV1,
   EndpointUpdateRolloutManifestsV1,
   EndpointUpdateRolloutPromotionHistoryEntryV1,
@@ -25,6 +31,9 @@ export type {
   EndpointUpdateRolloutRingV1,
   EndpointUpdateRolloutStateV1,
   EndpointUpdateRolloutV1,
+  EndpointUpdateStageRequestV1,
+  EndpointUpdateTerminalOutcomeRequestV1,
+  EndpointUpdateTerminalOutcomeV1,
   RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
 export {
@@ -106,6 +115,32 @@ export function decodeEndpointUpdateRolloutV1(bytes: Uint8Array): EndpointUpdate
     ],
     validRollout,
   ) as EndpointUpdateRolloutV1;
+}
+
+export function decodeEndpointUpdateResolveResponseV1(
+  bytes: Uint8Array,
+): EndpointUpdateResolveResponseV1 {
+  return decode(
+    bytes,
+    ["assignment", "rollbackAssignment", "pollAfterSeconds"],
+    validResolveResponse,
+  ) as EndpointUpdateResolveResponseV1;
+}
+
+export function decodeEndpointUpdateStageRequestV1(
+  bytes: Uint8Array,
+): EndpointUpdateStageRequestV1 {
+  return decode(bytes, ["manifestId"], validStageRequest) as EndpointUpdateStageRequestV1;
+}
+
+export function decodeEndpointUpdateTerminalOutcomeRequestV1(
+  bytes: Uint8Array,
+): EndpointUpdateTerminalOutcomeRequestV1 {
+  return decode(
+    bytes,
+    ["manifestId", "outcome"],
+    validTerminalOutcomeRequest,
+  ) as EndpointUpdateTerminalOutcomeRequestV1;
 }
 
 export function buildEndpointUpdateManifestSignedBytesV1(
@@ -407,6 +442,68 @@ function validManifest(value: unknown, requireSignature = true): value is Endpoi
     integer(m.expiresAt) &&
     Number(m.expiresAt) > Number(m.issuedAt) &&
     (!requireSignature || base64(m.signature, endpointUpdateLimitsV1.signatureBytes))
+  );
+}
+
+function validResolveResponse(value: unknown): value is EndpointUpdateResolveResponseV1 {
+  if (!object(value, ["assignment", "rollbackAssignment", "pollAfterSeconds"])) return false;
+  const response = value as Record<string, unknown>;
+  if (
+    response.pollAfterSeconds !== endpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds
+  )
+    return false;
+  const assignment = response.assignment;
+  const rollbackAssignment = response.rollbackAssignment;
+  return (
+    (assignment === null && rollbackAssignment === null) ||
+    (validAssignment(assignment) && rollbackAssignment === null) ||
+    (assignment === null && validRollbackAssignment(rollbackAssignment))
+  );
+}
+
+function validAssignment(value: unknown): boolean {
+  return object(value, ["manifest"]) && validManifest((value as Record<string, unknown>).manifest);
+}
+
+function validRollbackAssignment(value: unknown): boolean {
+  if (!object(value, ["directive", "destinationManifest"])) return false;
+  const assignment = value as Record<string, unknown>;
+  return validRollback(assignment.directive) && validManifest(assignment.destinationManifest);
+}
+
+function validStageRequest(value: unknown): value is EndpointUpdateStageRequestV1 {
+  return (
+    object(value, ["manifestId"]) &&
+    string(
+      (value as Record<string, unknown>).manifestId,
+      uuid,
+      endpointUpdateLimitsV1.uuidTextBytes,
+    )
+  );
+}
+
+function validTerminalOutcomeRequest(
+  value: unknown,
+): value is EndpointUpdateTerminalOutcomeRequestV1 {
+  return (
+    object(value, ["manifestId", "outcome"]) &&
+    string(
+      (value as Record<string, unknown>).manifestId,
+      uuid,
+      endpointUpdateLimitsV1.uuidTextBytes,
+    ) &&
+    ((value as Record<string, unknown>).outcome === "applied" ||
+      (value as Record<string, unknown>).outcome === "failed")
+  );
+}
+
+function object(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === fields.length &&
+    fields.every((field) => Object.hasOwn(value, field))
   );
 }
 

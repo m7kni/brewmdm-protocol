@@ -257,6 +257,83 @@ func TestDecodersRejectDuplicateKeysAndUnknownFields(t *testing.T) {
 	}
 }
 
+func TestDeliveryDecodersAcceptOnlyClosedVariants(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          ManifestV1          `json:"manifest"`
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	idle := []byte(`{"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":300}`)
+	if value, err := DecodeResolveResponseV1(idle); err != nil || value.Assignment != nil || value.RollbackAssignment != nil {
+		t.Fatalf("idle resolve=%#v err=%v", value, err)
+	}
+	assigned := ResolveResponseV1{Assignment: &AssignmentV1{Manifest: vector.Manifest}, PollAfterSeconds: EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds}
+	assignedRaw, err := json.Marshal(assigned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, err := DecodeResolveResponseV1(assignedRaw); err != nil || !reflect.DeepEqual(value, assigned) {
+		t.Fatalf("assignment resolve=%#v err=%v", value, err)
+	}
+	rollbackManifest := vector.Manifest
+	rollback := ResolveResponseV1{RollbackAssignment: &RollbackAssignmentV1{Directive: vector.RollbackDirective, DestinationManifest: rollbackManifest}, PollAfterSeconds: EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds}
+	rollbackRaw, err := json.Marshal(rollback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, err := DecodeResolveResponseV1(rollbackRaw); err != nil || !reflect.DeepEqual(value, rollback) {
+		t.Fatalf("rollback resolve=%#v err=%v", value, err)
+	}
+	both := assigned
+	both.RollbackAssignment = rollback.RollbackAssignment
+	bothRaw, err := json.Marshal(both)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeResolveResponseV1(bothRaw); err == nil {
+		t.Fatal("resolve accepted both assignment variants")
+	}
+	stage := StageRequestV1{ManifestID: vector.Manifest.ManifestID}
+	stageRaw, err := json.Marshal(stage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, err := DecodeStageRequestV1(stageRaw); err != nil || value != stage {
+		t.Fatalf("stage=%#v err=%v", value, err)
+	}
+	for _, outcome := range []TerminalOutcomeV1{TerminalOutcomeV1Applied, TerminalOutcomeV1Failed} {
+		expected := TerminalOutcomeRequestV1{ManifestID: vector.Manifest.ManifestID, Outcome: outcome}
+		outcomeRaw, err := json.Marshal(expected)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if value, err := DecodeTerminalOutcomeRequestV1(outcomeRaw); err != nil || value != expected {
+			t.Fatalf("outcome=%#v err=%v", value, err)
+		}
+	}
+	for _, invalid := range [][]byte{
+		[]byte(`{"assignment":null,"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":300}`),
+		[]byte(`{"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":1}`),
+		[]byte(`{"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":300,"unknown":true}`),
+	} {
+		if _, err := DecodeResolveResponseV1(invalid); err == nil {
+			t.Fatalf("invalid resolve was accepted: %s", invalid)
+		}
+	}
+	if _, err := DecodeStageRequestV1([]byte(`{"manifestId":"invalid"}`)); err == nil {
+		t.Fatal("invalid stage request was accepted")
+	}
+	if _, err := DecodeTerminalOutcomeRequestV1([]byte(`{"manifestId":"00000000-0000-4000-8000-000000000001","outcome":"pending"}`)); err == nil {
+		t.Fatal("invalid terminal outcome was accepted")
+	}
+}
+
 func TestRolloutDecoderEnforcesThreeClosedRingsAndHistory(t *testing.T) {
 	rollout := validRolloutV1()
 	raw, err := json.Marshal(rollout)

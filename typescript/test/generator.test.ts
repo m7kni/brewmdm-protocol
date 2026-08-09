@@ -109,6 +109,7 @@ describe("deterministic TypeScript generation", () => {
     const roots = readSchema("endpoint-update-trust-roots.v1.json");
     const rolloutLimits = readSchema("endpoint-update-rollout-limits.v1.json");
     const rollout = readSchema("endpoint-update-rollout.v1.schema.json");
+    const delivery = readSchema("endpoint-update-delivery.v1.schema.json");
     const baseline = renderEndpointUpdateBindings(
       limits,
       manifest,
@@ -116,6 +117,7 @@ describe("deterministic TypeScript generation", () => {
       roots,
       rolloutLimits,
       rollout,
+      delivery,
     );
     expect(baseline.typescript).toContain('"active"');
     expect(baseline.typescript).toContain('"overlap"');
@@ -138,6 +140,7 @@ describe("deterministic TypeScript generation", () => {
         productionEligible,
         rolloutLimits,
         rollout,
+        delivery,
       ).typescript,
     ).toContain('"eligibility": "production"');
     expect(() =>
@@ -148,6 +151,7 @@ describe("deterministic TypeScript generation", () => {
         { ...roots, mode: "test-only" },
         rolloutLimits,
         rollout,
+        delivery,
       ),
     ).toThrow("unsupported endpoint update trust roots");
     for (const [name, value] of Object.entries(limits)) {
@@ -160,6 +164,7 @@ describe("deterministic TypeScript generation", () => {
         roots,
         rolloutLimits,
         rollout,
+        delivery,
       );
       expect(rendered.typescript).not.toBe(baseline.typescript);
       expect(rendered.swift).not.toBe(baseline.swift);
@@ -183,6 +188,7 @@ describe("deterministic TypeScript generation", () => {
         roots,
         rolloutLimits,
         rollout,
+        delivery,
       ),
       renderEndpointUpdateBindings(
         limits,
@@ -191,6 +197,7 @@ describe("deterministic TypeScript generation", () => {
         roots,
         rolloutLimits,
         rollout,
+        delivery,
       ),
     ]) {
       expect(rendered.typescript).not.toBe(baseline.typescript);
@@ -215,6 +222,7 @@ describe("deterministic TypeScript generation", () => {
       changedRoots,
       rolloutLimits,
       rollout,
+      delivery,
     );
     expect(renderedRoots.typescript).not.toBe(baseline.typescript);
     expect(renderedRoots.swift).not.toBe(baseline.swift);
@@ -230,6 +238,7 @@ describe("deterministic TypeScript generation", () => {
         roots,
         changed,
         rollout,
+        delivery,
       );
       expect(rendered.typescript).not.toBe(baseline.typescript);
       expect(rendered.swift).not.toBe(baseline.swift);
@@ -249,6 +258,7 @@ describe("deterministic TypeScript generation", () => {
         roots,
         rolloutLimits,
         changedRollout,
+        delivery,
       ),
     ).toThrow("ring or state vocabulary");
   });

@@ -74,6 +74,46 @@ public enum EndpointUpdateProtocolV1 {
     } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
   }
 
+  public static func decodeResolveResponse(_ data: Data) throws -> EndpointUpdateResolveResponseV1 {
+    do {
+      let object = try deliveryObject(data, keys: ["assignment", "rollbackAssignment", "pollAfterSeconds"])
+      let assignment: EndpointUpdateAssignmentV1?
+      if object["assignment"] is NSNull { assignment = nil }
+      else {
+        guard let raw = object["assignment"] as? [String: Any], exactKeys(raw, ["manifest"]), let manifest = raw["manifest"] as? [String: Any] else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        assignment = EndpointUpdateAssignmentV1(manifest: try decodeManifest(JSONSerialization.data(withJSONObject: manifest)))
+      }
+      let rollbackAssignment: EndpointUpdateRollbackAssignmentV1?
+      if object["rollbackAssignment"] is NSNull { rollbackAssignment = nil }
+      else {
+        guard let raw = object["rollbackAssignment"] as? [String: Any], exactKeys(raw, ["directive", "destinationManifest"]), let directive = raw["directive"] as? [String: Any], let destination = raw["destinationManifest"] as? [String: Any] else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        rollbackAssignment = EndpointUpdateRollbackAssignmentV1(directive: try decodeRollbackDirective(JSONSerialization.data(withJSONObject: directive)), destinationManifest: try decodeManifest(JSONSerialization.data(withJSONObject: destination)))
+      }
+      let pollAfterSeconds = integer(object["pollAfterSeconds"])
+      guard pollAfterSeconds == EndpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds, (assignment == nil && rollbackAssignment == nil) || (assignment != nil && rollbackAssignment == nil) || (assignment == nil && rollbackAssignment != nil) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      return EndpointUpdateResolveResponseV1(assignment: assignment, rollbackAssignment: rollbackAssignment, pollAfterSeconds: pollAfterSeconds)
+    } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
+  }
+
+  public static func decodeStageRequest(_ data: Data) throws -> EndpointUpdateStageRequestV1 {
+    do {
+      let object = try deliveryObject(data, keys: ["manifestId"])
+      let value = EndpointUpdateStageRequestV1(manifestId: text(object["manifestId"]))
+      guard validUUID(value.manifestId) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      return value
+    } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
+  }
+
+  public static func decodeTerminalOutcomeRequest(_ data: Data) throws -> EndpointUpdateTerminalOutcomeRequestV1 {
+    do {
+      let object = try deliveryObject(data, keys: ["manifestId", "outcome"])
+      guard let outcome = EndpointUpdateTerminalOutcomeV1(rawValue: text(object["outcome"])) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      let value = EndpointUpdateTerminalOutcomeRequestV1(manifestId: text(object["manifestId"]), outcome: outcome)
+      guard validUUID(value.manifestId) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      return value
+    } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
+  }
+
   public static func verifyManifest(_ value: EndpointUpdateManifestV1) throws -> Bool {
     guard validManifest(value, signature: true) else { throw EndpointUpdateProtocolError.invalidEnvelope }
     guard let root = projectReleaseRoot(value.projectTrustRootId, eligibility: "production")
@@ -98,6 +138,12 @@ public enum EndpointUpdateProtocolV1 {
     EndpointUpdateTrustRootsV1.rollbackRoots.first {
       $0.id == id && (eligibility == nil || $0.eligibility == eligibility)
     }
+  }
+
+  private static func deliveryObject(_ data: Data, keys: [String]) throws -> [String: Any] {
+    try StrictJSONPreflight.validate(data, maximumBytes: Int(EndpointUpdateLimitsV1.outerIngressBytes), maximumNestingDepth: Int.max, maximumNodes: Int.max)
+    guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], exactKeys(object, keys) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+    return object
   }
 
   private static func validManifest(_ value: EndpointUpdateManifestV1, signature: Bool) -> Bool {

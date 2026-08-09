@@ -84,6 +84,78 @@ func DecodeRolloutV1(raw []byte) (RolloutV1, error) {
 	return value, nil
 }
 
+func DecodeResolveResponseV1(raw []byte) (ResolveResponseV1, error) {
+	if !validDeliveryTransport(raw) {
+		return ResolveResponseV1{}, ErrInvalidProtocol
+	}
+	root, ok := rawObject(raw, []string{"assignment", "rollbackAssignment", "pollAfterSeconds"})
+	if !ok {
+		return ResolveResponseV1{}, ErrInvalidProtocol
+	}
+	var pollAfterSeconds uint64
+	if err := json.Unmarshal(root["pollAfterSeconds"], &pollAfterSeconds); err != nil || pollAfterSeconds != EndpointUpdateRolloutV1AssignmentPollIntervalFloorSeconds {
+		return ResolveResponseV1{}, ErrInvalidProtocol
+	}
+	value := ResolveResponseV1{PollAfterSeconds: pollAfterSeconds}
+	if string(root["assignment"]) != "null" {
+		assignment, ok := rawObject(root["assignment"], []string{"manifest"})
+		if !ok {
+			return ResolveResponseV1{}, ErrInvalidProtocol
+		}
+		manifest, err := DecodeManifestV1(assignment["manifest"])
+		if err != nil {
+			return ResolveResponseV1{}, ErrInvalidProtocol
+		}
+		value.Assignment = &AssignmentV1{Manifest: manifest}
+	}
+	if string(root["rollbackAssignment"]) != "null" {
+		assignment, ok := rawObject(root["rollbackAssignment"], []string{"directive", "destinationManifest"})
+		if !ok {
+			return ResolveResponseV1{}, ErrInvalidProtocol
+		}
+		directive, directiveErr := DecodeRollbackDirectiveV1(assignment["directive"])
+		manifest, manifestErr := DecodeManifestV1(assignment["destinationManifest"])
+		if directiveErr != nil || manifestErr != nil {
+			return ResolveResponseV1{}, ErrInvalidProtocol
+		}
+		value.RollbackAssignment = &RollbackAssignmentV1{Directive: directive, DestinationManifest: manifest}
+	}
+	if value.Assignment != nil && value.RollbackAssignment != nil {
+		return ResolveResponseV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+func DecodeStageRequestV1(raw []byte) (StageRequestV1, error) {
+	if !validDeliveryTransport(raw) {
+		return StageRequestV1{}, ErrInvalidProtocol
+	}
+	_, ok := rawObject(raw, []string{"manifestId"})
+	if !ok {
+		return StageRequestV1{}, ErrInvalidProtocol
+	}
+	var value StageRequestV1
+	if err := json.Unmarshal(raw, &value); err != nil || !validUUID(value.ManifestID) {
+		return StageRequestV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+func DecodeTerminalOutcomeRequestV1(raw []byte) (TerminalOutcomeRequestV1, error) {
+	if !validDeliveryTransport(raw) {
+		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+	}
+	_, ok := rawObject(raw, []string{"manifestId", "outcome"})
+	if !ok {
+		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+	}
+	var value TerminalOutcomeRequestV1
+	if err := json.Unmarshal(raw, &value); err != nil || !validUUID(value.ManifestID) || (value.Outcome != TerminalOutcomeV1Applied && value.Outcome != TerminalOutcomeV1Failed) {
+		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
 // hasDuplicateJSONKeys walks the encoded tree first: encoding/json otherwise keeps only
 // the last duplicate object member, which is not a stable signed transport interpretation.
 func hasDuplicateJSONKeys(raw []byte) bool {
@@ -179,6 +251,10 @@ func rawObject(raw []byte, fields []string) (map[string]json.RawMessage, bool) {
 		}
 	}
 	return value, true
+}
+
+func validDeliveryTransport(raw []byte) bool {
+	return uint64(len(raw)) <= EndpointUpdateV1OuterIngressBytes && utf8.Valid(raw) && !hasDuplicateJSONKeys(raw)
 }
 
 func BuildManifestSignedBytesV1(value ManifestV1) ([]byte, error) {

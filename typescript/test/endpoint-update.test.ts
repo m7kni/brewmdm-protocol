@@ -4,7 +4,10 @@ import {
   buildEndpointUpdateManifestSignedBytesV1,
   buildRollbackDirectiveSignedBytesV1,
   decodeEndpointUpdateManifestV1,
+  decodeEndpointUpdateResolveResponseV1,
   decodeEndpointUpdateRolloutV1,
+  decodeEndpointUpdateStageRequestV1,
+  decodeEndpointUpdateTerminalOutcomeRequestV1,
   decodeRollbackDirectiveV1,
   type EndpointUpdateManifestV1,
   type EndpointUpdateRolloutV1,
@@ -27,6 +30,7 @@ const valid = JSON.parse(
   manifestSignedBytesHex: string;
   manifestDigest: string;
   rollbackDirective: RollbackDirectiveV1;
+  rollbackManifest: EndpointUpdateManifestV1;
   rollbackDirectiveSignedBytesHex: string;
   rollbackDirectiveProjectReleaseSignature: string;
 };
@@ -47,6 +51,18 @@ const packageSizeBoundaries = JSON.parse(
 ) as {
   schemaId: string;
   cases: { id: string; selector: "minimum" | "maximum" | "above-maximum"; accepted: boolean }[];
+};
+const delivery = JSON.parse(
+  readFileSync(
+    new URL("../../vectors/valid/endpoint-update-delivery-v1.json", import.meta.url),
+    "utf8",
+  ),
+) as {
+  resolve: {
+    idle: { assignment: null; rollbackAssignment: null; pollAfterSeconds: number };
+  };
+  stage: { manifestId: string };
+  terminalOutcomes: { manifestId: string; outcome: "applied" | "failed" }[];
 };
 
 describe("endpoint update v1", () => {
@@ -259,6 +275,71 @@ describe("endpoint update v1", () => {
     expect(() =>
       decodeRollbackDirectiveV1(
         Buffer.from(JSON.stringify({ ...valid.rollbackDirective, unexpected: true })),
+      ),
+    ).toThrow("invalid-transport");
+  });
+
+  it("decodes only the closed endpoint update delivery envelopes", () => {
+    const assigned = {
+      assignment: { manifest: valid.manifest },
+      rollbackAssignment: null,
+      pollAfterSeconds: endpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds,
+    } as const;
+    const rollback = {
+      assignment: null,
+      rollbackAssignment: {
+        directive: valid.rollbackDirective,
+        destinationManifest: valid.rollbackManifest,
+      },
+      pollAfterSeconds: endpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds,
+    } as const;
+    expect(
+      decodeEndpointUpdateResolveResponseV1(Buffer.from(JSON.stringify(delivery.resolve.idle))),
+    ).toEqual(delivery.resolve.idle);
+    expect(decodeEndpointUpdateResolveResponseV1(Buffer.from(JSON.stringify(assigned)))).toEqual(
+      assigned,
+    );
+    expect(decodeEndpointUpdateResolveResponseV1(Buffer.from(JSON.stringify(rollback)))).toEqual(
+      rollback,
+    );
+    expect(decodeEndpointUpdateStageRequestV1(Buffer.from(JSON.stringify(delivery.stage)))).toEqual(
+      delivery.stage,
+    );
+    for (const outcome of delivery.terminalOutcomes) {
+      expect(
+        decodeEndpointUpdateTerminalOutcomeRequestV1(Buffer.from(JSON.stringify(outcome))),
+      ).toEqual(outcome);
+    }
+    expect(() =>
+      decodeEndpointUpdateResolveResponseV1(
+        Buffer.from(
+          `{"assignment":null,"assignment":null,"rollbackAssignment":null,"pollAfterSeconds":300}`,
+        ),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateResolveResponseV1(
+        Buffer.from(JSON.stringify({ ...delivery.resolve.idle, unknown: true })),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateResolveResponseV1(
+        Buffer.from(
+          JSON.stringify({ ...assigned, rollbackAssignment: rollback.rollbackAssignment }),
+        ),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateResolveResponseV1(
+        Buffer.from(JSON.stringify({ ...delivery.resolve.idle, pollAfterSeconds: 1 })),
+      ),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateStageRequestV1(Buffer.from('{"manifestId":"invalid"}')),
+    ).toThrow("invalid-transport");
+    expect(() =>
+      decodeEndpointUpdateTerminalOutcomeRequestV1(
+        Buffer.from('{"manifestId":"00000000-0000-4000-8000-000000000001","outcome":"pending"}'),
       ),
     ).toThrow("invalid-transport");
   });

@@ -79,6 +79,7 @@ const sourcePaths = {
   reportLimits: resolve(repositoryRoot, "schema/report-limits.v1.json"),
   endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
   endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
+  endpointUpdateDelivery: resolve(repositoryRoot, "schema/endpoint-update-delivery.v1.schema.json"),
   endpointUpdateRolloutLimits: resolve(
     repositoryRoot,
     "schema/endpoint-update-rollout-limits.v1.json",
@@ -2136,6 +2137,7 @@ const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateTrustRoots).json,
   readSource(sourcePaths.endpointUpdateRolloutLimits).json,
   readSource(sourcePaths.endpointUpdateRollout).json,
+  readSource(sourcePaths.endpointUpdateDelivery).json,
 );
 const generatedEndpointUpdatePublishedTestVectorsSwift =
   renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));

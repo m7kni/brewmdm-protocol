@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:endpoint-update-delivery:v1",
+  "title": "BrewMDM endpoint update delivery v1",
+  "oneOf": [
+    { "$ref": "#/$defs/resolveResponse" },
+    { "$ref": "#/$defs/stageRequest" },
+    { "$ref": "#/$defs/terminalOutcomeRequest" }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifest"],
+      "properties": {
+        "manifest": { "$ref": "urn:brewmdm:protocol:endpoint-update-manifest:v1" }
+      }
+    },
+    "rollbackAssignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["directive", "destinationManifest"],
+      "properties": {
+        "directive": { "$ref": "urn:brewmdm:protocol:rollback-directive:v1" },
+        "destinationManifest": { "$ref": "urn:brewmdm:protocol:endpoint-update-manifest:v1" }
+      }
+    },
+    "resolveResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assignment", "rollbackAssignment", "pollAfterSeconds"],
+      "properties": {
+        "assignment": {
+          "oneOf": [{ "$ref": "#/$defs/assignment" }, { "type": "null" }]
+        },
+        "rollbackAssignment": {
+          "oneOf": [{ "$ref": "#/$defs/rollbackAssignment" }, { "type": "null" }]
+        },
+        "pollAfterSeconds": { "type": "integer" }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "assignment": { "type": "null" },
+            "rollbackAssignment": { "type": "null" }
+          }
+        },
+        {
+          "properties": {
+            "assignment": { "$ref": "#/$defs/assignment" },
+            "rollbackAssignment": { "type": "null" }
+          }
+        },
+        {
+          "properties": {
+            "assignment": { "type": "null" },
+            "rollbackAssignment": { "$ref": "#/$defs/rollbackAssignment" }
+          }
+        }
+      ]
+    },
+    "stageRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifestId"],
+      "properties": {
+        "manifestId": { "$ref": "#/$defs/uuid" }
+      }
+    },
+    "terminalOutcomeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifestId", "outcome"],
+      "properties": {
+        "manifestId": { "$ref": "#/$defs/uuid" },
+        "outcome": { "enum": ["applied", "failed"] }
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,9 @@ const rollbackDirective = read("schema/rollback-directive.v1.schema.json");
 const endpointUpdateVector = read("vectors/valid/endpoint-update-v1.json");
 const endpointUpdateRolloutLimits = read("schema/endpoint-update-rollout-limits.v1.json");
 const endpointUpdateRollout = read("schema/endpoint-update-rollout.v1.schema.json");
+const endpointUpdateDeliveryPath = resolve(root, "schema/endpoint-update-delivery.v1.schema.json");
+const endpointUpdateDelivery = read("schema/endpoint-update-delivery.v1.schema.json");
+const endpointUpdateDeliveryVector = read("vectors/valid/endpoint-update-delivery-v1.json");
 
 const canonicalBase64URLPattern = (bytes) => `^[A-Za-z0-9_-]{${Math.ceil((bytes * 8) / 6)}}$`;
 
@@ -203,6 +206,55 @@ test("endpoint update rollout source fixes the three-ring closed contract", () =
     validate({
       ...rollout,
       promotionHistory: [{ ...rollout.promotionHistory[0], actorUserId: "not-a-uuid" }],
+    }),
+    false,
+  );
+});
+
+test("endpoint update delivery schema fixes closed response and request envelopes", () => {
+  assert.equal(existsSync(endpointUpdateDeliveryPath), true);
+  assert.equal(
+    endpointUpdateDelivery.$defs.resolveResponse.properties.pollAfterSeconds.type,
+    "integer",
+  );
+  assert.equal(
+    Object.hasOwn(
+      endpointUpdateDelivery.$defs.resolveResponse.properties.pollAfterSeconds,
+      "const",
+    ),
+    false,
+  );
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  ajv.addSchema(endpointUpdateManifest);
+  ajv.addSchema(rollbackDirective);
+  const validate = ajv.compile(endpointUpdateDelivery);
+  const idle = endpointUpdateDeliveryVector.resolve.idle;
+  const assignment = structuredClone(endpointUpdateDeliveryVector.resolve.assignment);
+  assignment.assignment.manifest = endpointUpdateVector.manifest;
+  const rollback = structuredClone(endpointUpdateDeliveryVector.resolve.rollback);
+  rollback.rollbackAssignment.directive = endpointUpdateVector.rollbackDirective;
+  rollback.rollbackAssignment.destinationManifest = endpointUpdateVector.rollbackManifest;
+  for (const value of [
+    idle,
+    assignment,
+    rollback,
+    endpointUpdateDeliveryVector.stage,
+    ...endpointUpdateDeliveryVector.terminalOutcomes,
+  ]) {
+    assert.equal(validate(value), true, JSON.stringify(validate.errors));
+  }
+  assert.equal(validate({ ...idle, unknown: true }), false);
+  assert.equal(validate({ ...assignment, rollbackAssignment: rollback.rollbackAssignment }), false);
+  assert.equal(validate({ ...idle, pollAfterSeconds: idle.pollAfterSeconds + 1 }), true);
+  assert.equal(validate({ manifestId: "not-a-uuid" }), false);
+  assert.equal(
+    validate({ ...endpointUpdateDeliveryVector.terminalOutcomes[0], outcome: "pending" }),
+    false,
+  );
+  assert.equal(
+    validate({
+      ...endpointUpdateDeliveryVector.terminalOutcomes[0],
+      releaseId: "11111111-1111-4111-8111-111111111111",
     }),
     false,
   );

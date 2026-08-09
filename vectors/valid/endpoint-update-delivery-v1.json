@@ -1,0 +1,24 @@
+{
+  "resolve": {
+    "idle": {
+      "assignment": null,
+      "rollbackAssignment": null,
+      "pollAfterSeconds": 300
+    },
+    "assignment": {
+      "assignment": { "manifest": null },
+      "rollbackAssignment": null,
+      "pollAfterSeconds": 300
+    },
+    "rollback": {
+      "assignment": null,
+      "rollbackAssignment": { "directive": null, "destinationManifest": null },
+      "pollAfterSeconds": 300
+    }
+  },
+  "stage": { "manifestId": "00000000-0000-4000-8000-000000000001" },
+  "terminalOutcomes": [
+    { "manifestId": "00000000-0000-4000-8000-000000000001", "outcome": "applied" },
+    { "manifestId": "00000000-0000-4000-8000-000000000001", "outcome": "failed" }
+  ]
+}

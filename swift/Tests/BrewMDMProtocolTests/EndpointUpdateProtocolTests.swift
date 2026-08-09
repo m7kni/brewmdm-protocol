@@ -55,6 +55,40 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONSerialization.data(withJSONObject: unknown)))
   }
 
+  func testDeliveryDecodersAcceptOnlyClosedVariants() throws {
+    let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
+    let idle = Data("{\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":300}".utf8)
+    let decodedIdle = try EndpointUpdateProtocolV1.decodeResolveResponse(idle)
+    XCTAssertNil(decodedIdle.assignment)
+    XCTAssertNil(decodedIdle.rollbackAssignment)
+    let assigned = EndpointUpdateResolveResponseV1(
+      assignment: EndpointUpdateAssignmentV1(manifest: vector.manifest),
+      rollbackAssignment: nil,
+      pollAfterSeconds: UInt64(EndpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds)
+    )
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeResolveResponse(JSONEncoder().encode(assigned)), assigned)
+    let rollback = EndpointUpdateResolveResponseV1(
+      assignment: nil,
+      rollbackAssignment: EndpointUpdateRollbackAssignmentV1(directive: vector.rollbackDirective, destinationManifest: vector.rollbackManifest),
+      pollAfterSeconds: UInt64(EndpointUpdateRolloutLimitsV1.assignmentPollIntervalFloorSeconds)
+    )
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeResolveResponse(JSONEncoder().encode(rollback)), rollback)
+    let stage = EndpointUpdateStageRequestV1(manifestId: vector.manifest.manifestId)
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeStageRequest(JSONEncoder().encode(stage)), stage)
+    for outcome in [EndpointUpdateTerminalOutcomeV1.applied, .failed] {
+      let expected = EndpointUpdateTerminalOutcomeRequestV1(manifestId: vector.manifest.manifestId, outcome: outcome)
+      XCTAssertEqual(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(JSONEncoder().encode(expected)), expected)
+    }
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(Data("{\"assignment\":null,\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":300}".utf8)))
+    var both = assigned
+    both.rollbackAssignment = rollback.rollbackAssignment
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(JSONEncoder().encode(both)))
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(Data("{\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":300,\"unknown\":true}".utf8)))
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(Data("{\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":1}".utf8)))
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeStageRequest(Data("{\"manifestId\":\"invalid\"}".utf8)))
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(Data("{\"manifestId\":\"00000000-0000-4000-8000-000000000001\",\"outcome\":\"pending\"}".utf8)))
+  }
+
   func testManifestEnforcesSharedPackageSizeBoundaryVectors() throws {
     let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
     let boundaries = try JSONDecoder().decode(PackageSizeBoundaries.self, from: Data(contentsOf: root().appendingPathComponent("vectors/endpoint-update-package-size-boundaries.v1.json")))
