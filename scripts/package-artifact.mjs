@@ -155,10 +155,18 @@ const expectedExports = {
 };
 
 export function validatePackageEntries(entries) {
+  const counts = new Map();
+  for (const entry of entries) {
+    counts.set(entry, (counts.get(entry) ?? 0) + 1);
+  }
   const actual = [...new Set(entries)].sort();
+  const duplicates = actual.filter((entry) => counts.get(entry) > 1);
   const missing = expectedPackageEntries.filter((entry) => !actual.includes(entry));
   const unexpected = actual.filter((entry) => !expectedPackageEntries.includes(entry));
   const findings = [];
+  if (duplicates.length > 0) {
+    findings.push(`package artifact contains duplicate entries: ${duplicates.join(", ")}`);
+  }
   if (missing.length > 0) {
     findings.push(`package artifact is missing entries: ${missing.join(", ")}`);
   }

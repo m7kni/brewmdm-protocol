@@ -58,6 +58,14 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
   ]);
 });
 
+test("rejects duplicate package members", () => {
+  const duplicate = expectedPackageEntries[0];
+
+  assert.deepEqual(validatePackageEntries([...expectedPackageEntries, duplicate]), [
+    `package artifact contains duplicate entries: ${duplicate}`,
+  ]);
+});
+
 test("requires the Apache NOTICE in the published package", () => {
   assert.deepEqual(
     validatePackageEntries(expectedPackageEntries.filter((entry) => entry !== "package/NOTICE")),
