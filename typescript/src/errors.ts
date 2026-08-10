@@ -10,6 +10,7 @@ export type HomebrewInventoryProtocolLimit =
   | "nestingDepth"
   | "aggregateJsonNodes"
   | "stringUtf8Bytes"
+  | "licenseExpressionUtf8Bytes"
   | "packageRecords"
   | "installedVersionsPerFormula"
   | "installedVersionRecords"

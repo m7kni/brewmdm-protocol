@@ -23,13 +23,13 @@ function expectError(
 }
 
 const minimalContentText =
-  '{"hashRevision":"brewmdm.homebrew-inventory-content/v1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]}';
+  '{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]}';
 
 describe("byte-oriented ingress", () => {
   it("accepts insignificant whitespace and arbitrary object-member order", () => {
     const decoded = decodeHomebrewInventoryContentV1(
       encoder.encode(
-        ' { "casks" : [ ], "formulae" : [], "sourceFormat" : "homebrew-info-json-v2", "hashRevision" : "brewmdm.homebrew-inventory-content/v1" }\n',
+        ' { "casks" : [ ], "formulae" : [], "sourceFormat" : "homebrew-info-json-v2", "hashRevision" : "brewmdm.homebrew-inventory-content/v1.1" }\n',
       ),
     );
     expect(decoded).toEqual(JSON.parse(minimalContentText));

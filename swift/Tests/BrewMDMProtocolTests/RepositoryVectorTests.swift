@@ -22,15 +22,15 @@ final class RepositoryVectorTests: XCTestCase {
 
         let canonical = try HomebrewInventoryConformance.canonicalBytes(for: content)
         XCTAssertEqual(canonical, Data(expectedCanonical.utf8))
-        XCTAssertEqual(canonical.count, 1_170)
-        XCTAssertEqual(try requiredInteger(golden, "canonicalContentUtf8Bytes"), 1_170)
+        XCTAssertEqual(canonical.count, 1_218)
+        XCTAssertEqual(try requiredInteger(golden, "canonicalContentUtf8Bytes"), 1_218)
         XCTAssertEqual(
             try HomebrewInventoryConformance.contentHash(for: content),
-            "T7GXRl-kEUrxZxyPTFrYnbHe2T4MOKhPkpVbD77go5M"
+            "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M"
         )
         XCTAssertEqual(
             try requiredString(golden, "sha256Base64url"),
-            "T7GXRl-kEUrxZxyPTFrYnbHe2T4MOKhPkpVbD77go5M"
+            "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M"
         )
         XCTAssertEqual(metadata.collectedAt, "2026-08-01T18:42:36.086Z")
         XCTAssertEqual(

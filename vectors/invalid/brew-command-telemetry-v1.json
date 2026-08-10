@@ -1,0 +1,14 @@
+{
+  "cases": [
+    { "name": "ended-not-after-started", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T10:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": false, "counters": [] } },
+    { "name": "window-shorter-than-minimum", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T09:04:59Z", "truncated": false, "counters": [] } },
+    { "name": "window-longer-than-maximum", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-09T09:00:00Z", "windowEndedAt": "2026-08-10T09:00:01Z", "truncated": false, "counters": [] } },
+    { "name": "zero-invocation-count", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": false, "counters": [{ "subcommand": "install", "argumentShape": "none", "invocationCount": 0, "lastRunAt": "2026-08-10T09:30:00Z" }] } },
+    { "name": "too-many-counter-records", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": true, "counters": [] } },
+    { "name": "unknown-subcommand", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": false, "counters": [{ "subcommand": "private-command", "argumentShape": "none", "invocationCount": 1, "lastRunAt": "2026-08-10T09:30:00Z" }] } },
+    { "name": "unknown-argument-shape", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": false, "counters": [{ "subcommand": "install", "argumentShape": "package-count-1", "invocationCount": 1, "lastRunAt": "2026-08-10T09:30:00Z" }] } },
+    { "name": "missing-truncated", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "counters": [] } },
+    { "name": "unexpected-property", "value": { "hashRevision": "brewmdm.brew-command-telemetry/v1", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": false, "counters": [], "observedSubcommand": "secret" } },
+    { "name": "wrong-hash-revision", "value": { "hashRevision": "other", "windowStartedAt": "2026-08-10T09:00:00Z", "windowEndedAt": "2026-08-10T10:00:00Z", "truncated": false, "counters": [] } }
+  ]
+}

@@ -118,6 +118,8 @@ private struct CanonicalJSONWriter {
             try write(formula.installed)
             try append(",\"kegOnly\":")
             try write(formula.kegOnly)
+            try append(",\"license\":")
+            try write(formula.license)
             try append(",\"linkedVersion\":")
             try write(formula.linkedVersion)
             try append(",\"outdated\":")

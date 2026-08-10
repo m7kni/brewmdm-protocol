@@ -117,6 +117,9 @@ enum HomebrewInventoryValidator {
                     throw invalid(path: ["formulae", String(index), "linkedVersion"])
                 }
             }
+            if let license = formula.license {
+                try validateLicense(license, path: ["formulae", String(index), "license"])
+            }
         }
 
         for index in content.casks.indices {
@@ -285,6 +288,17 @@ enum HomebrewInventoryValidator {
     private static func validateNonemptyText(_ value: String, path: [String]) throws {
         guard !value.isEmpty else { throw invalid(path: path) }
         guard value.utf8.count <= HomebrewInventoryLimits.maximumStringUTF8Bytes else {
+            throw limit(path: path)
+        }
+        guard !value.unicodeScalars.contains(where: { scalar in
+            (0x00 ... 0x1F).contains(scalar.value) || (0x7F ... 0x9F).contains(scalar.value)
+        }) else {
+            throw invalid(path: path)
+        }
+    }
+
+    private static func validateLicense(_ value: String, path: [String]) throws {
+        guard value.utf8.count <= HomebrewInventoryLimits.maximumLicenseExpressionUTF8Bytes else {
             throw limit(path: path)
         }
         guard !value.unicodeScalars.contains(where: { scalar in

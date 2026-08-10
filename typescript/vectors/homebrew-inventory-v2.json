@@ -1,8 +1,8 @@
 {
   "content": {
-    "hashRevision": "brewmdm.homebrew-inventory-content/v2",
+    "hashRevision": "brewmdm.homebrew-inventory-content/v2.1",
     "installed": {
-      "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+      "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
       "sourceFormat": "homebrew-info-json-v2",
       "formulae": [
         {
@@ -11,7 +11,8 @@
           "linkedVersion": "5.5.0",
           "kegOnly": false,
           "pinned": false,
-          "outdated": true
+          "outdated": true,
+          "license": null
         }
       ],
       "casks": [
@@ -57,18 +58,18 @@
       }
     ]
   },
-  "canonicalContent": "{\"catalogueMetadata\":[{\"availableVersion\":\"1.0\",\"description\":\"A terminal\",\"displayName\":\"Terminal\",\"homepage\":null,\"identity\":\"homebrew/cask/terminal\",\"kind\":\"cask\"},{\"availableVersion\":\"5.5.1\",\"description\":\"Powerful lightweight programming language\",\"displayName\":\"Lua\",\"homepage\":\"https://www.lua.org/\",\"identity\":\"homebrew/core/lua\",\"kind\":\"formula\"}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v2\",\"installed\":{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"terminal\"},\"installedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"5.5.0\"}],\"kegOnly\":false,\"linkedVersion\":\"5.5.0\",\"outdated\":true,\"pinned\":false}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1\",\"sourceFormat\":\"homebrew-info-json-v2\"},\"outdated\":{\"casks\":[],\"formulae\":[{\"currentVersion\":\"5.5.1\",\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installedVersions\":[\"5.5.0\"],\"pinned\":false,\"pinnedVersion\":null}],\"sourceFormat\":\"homebrew-outdated-json-v2\"}}",
-  "canonicalContentUtf8Bytes": 1137,
-  "sha256Base64url": "y5scfaadiM8EiG1dASnGCDA9dLN3VT6Cah2I2A2c4uw",
+  "canonicalContent": "{\"catalogueMetadata\":[{\"availableVersion\":\"1.0\",\"description\":\"A terminal\",\"displayName\":\"Terminal\",\"homepage\":null,\"identity\":\"homebrew/cask/terminal\",\"kind\":\"cask\"},{\"availableVersion\":\"5.5.1\",\"description\":\"Powerful lightweight programming language\",\"displayName\":\"Lua\",\"homepage\":\"https://www.lua.org/\",\"identity\":\"homebrew/core/lua\",\"kind\":\"formula\"}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v2.1\",\"installed\":{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"terminal\"},\"installedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"5.5.0\"}],\"kegOnly\":false,\"license\":null,\"linkedVersion\":\"5.5.0\",\"outdated\":true,\"pinned\":false}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1.1\",\"sourceFormat\":\"homebrew-info-json-v2\"},\"outdated\":{\"casks\":[],\"formulae\":[{\"currentVersion\":\"5.5.1\",\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installedVersions\":[\"5.5.0\"],\"pinned\":false,\"pinnedVersion\":null}],\"sourceFormat\":\"homebrew-outdated-json-v2\"}}",
+  "canonicalContentUtf8Bytes": 1156,
+  "sha256Base64url": "x2astUiNRjLOEOwIMuOcACWPhOa0bdVzWZsfCA_ZBz4",
   "snapshot": {
     "collectedAt": "2026-08-04T20:00:00.000Z",
     "agentVersion": "1.0.0",
     "endpointUpdateVariant": "test",
     "sourceVersions": { "homebrewVersion": "6.0.14", "workbrewVersion": null },
     "content": {
-      "hashRevision": "brewmdm.homebrew-inventory-content/v2",
+      "hashRevision": "brewmdm.homebrew-inventory-content/v2.1",
       "installed": {
-        "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+        "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
         "sourceFormat": "homebrew-info-json-v2",
         "formulae": [
           {
@@ -77,7 +78,8 @@
             "linkedVersion": "5.5.0",
             "kegOnly": false,
             "pinned": false,
-            "outdated": true
+            "outdated": true,
+            "license": null
           }
         ],
         "casks": [
@@ -123,6 +125,6 @@
         }
       ]
     },
-    "contentHash": "y5scfaadiM8EiG1dASnGCDA9dLN3VT6Cah2I2A2c4uw"
+    "contentHash": "x2astUiNRjLOEOwIMuOcACWPhOa0bdVzWZsfCA_ZBz4"
   }
 }

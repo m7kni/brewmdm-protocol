@@ -457,7 +457,7 @@ private func repositoryRoot() -> URL {
 }
 
 private func minimalContent(
-    hashRevision: String = "brewmdm.homebrew-inventory-content/v1",
+    hashRevision: String = "brewmdm.homebrew-inventory-content/v1.1",
     sourceFormat: String = "homebrew-info-json-v2",
     formulaToken: String = "formula"
 ) -> HomebrewInventoryContentV1 {
@@ -470,7 +470,7 @@ private func minimalContent(
 }
 
 private func content(
-    hashRevision: String = "brewmdm.homebrew-inventory-content/v1",
+    hashRevision: String = "brewmdm.homebrew-inventory-content/v1.1",
     sourceFormat: String = "homebrew-info-json-v2",
     formulae: [HomebrewInventoryFormulaV1],
     casks: [HomebrewInventoryCaskV1] = []

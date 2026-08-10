@@ -7,12 +7,14 @@ struct Property {
     let type: String
     let decodedType: String
     let isNullable: Bool
+    let defaultValue: String?
 
-    init(_ name: String, _ type: String, decodedType: String? = nil, nullable: Bool = false) {
+    init(_ name: String, _ type: String, decodedType: String? = nil, nullable: Bool = false, defaultValue: String? = nil) {
         self.name = name
         self.type = type
         self.decodedType = decodedType ?? type
         isNullable = nullable
+        self.defaultValue = defaultValue
     }
 }
 
@@ -38,6 +40,7 @@ let models = [
         .init("kegOnly", "Bool"),
         .init("pinned", "Bool"),
         .init("outdated", "Bool"),
+        .init("license", "String?", decodedType: "String", nullable: true, defaultValue: "nil"),
     ]),
     Model(name: "HomebrewInventoryCaskV1", properties: [
         .init("identity", "HomebrewInventoryIdentityV1"),
@@ -219,7 +222,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
 
     guard let contentProperties = schemas[0]["properties"] as? [String: Any],
           let hashRevision = contentProperties["hashRevision"] as? [String: Any],
-          hashRevision["const"] as? String == "brewmdm.homebrew-inventory-content/v1",
+          hashRevision["const"] as? String == "brewmdm.homebrew-inventory-content/v1.1",
           let sourceFormat = contentProperties["sourceFormat"] as? [String: Any],
           sourceFormat["const"] as? String == "homebrew-info-json-v2"
     else {
@@ -233,7 +236,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         "formulaIdentity": ["kind", "tap", "token"],
         "caskIdentity": ["kind", "tap", "token"],
         "installedVersion": ["version", "installedOnRequest"],
-        "formula": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated"],
+        "formula": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license"],
         "cask": ["identity", "installedVersion", "pinned", "pinnedVersion", "autoUpdates", "outdated"],
     ]
     for (name, expected) in expectedDefinitions {
@@ -316,7 +319,8 @@ func render(_ model: Model) -> String {
     output += "\n    public init(\n"
     for (index, property) in model.properties.enumerated() {
         let comma = index == model.properties.indices.last ? "" : ","
-        output += "        \(property.name): \(property.type)\(comma)\n"
+        let defaultValue = property.defaultValue.map { " = \($0)" } ?? ""
+        output += "        \(property.name): \(property.type)\(defaultValue)\(comma)\n"
     }
     output += "    ) {\n"
     for property in model.properties {
@@ -351,6 +355,7 @@ func renderConstants(
     limits: [String: Any]
 ) throws -> String {
     guard let stringBytes = limits["stringUtf8Bytes"] as? Int,
+          let licenseExpressionBytes = limits["licenseExpressionUtf8Bytes"] as? Int,
           let packages = limits["packageRecords"] as? Int,
           let perFormula = limits["installedVersionsPerFormula"] as? Int,
           let installed = limits["installedVersionRecords"] as? Int,
@@ -416,6 +421,7 @@ func renderConstants(
         public static let maximumJSONNestingDepth = \(depth)
         public static let maximumJSONNodes = \(nodes)
         public static let maximumStringUTF8Bytes = \(stringBytes)
+        public static let maximumLicenseExpressionUTF8Bytes = \(licenseExpressionBytes)
         public static let maximumPackageRecords = \(packages)
         public static let maximumInstalledVersionsPerFormula = \(perFormula)
         public static let maximumInstalledVersionRecords = \(installed)

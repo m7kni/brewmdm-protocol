@@ -1,0 +1,8 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 4096,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 128,
+  "maximumSettingRecords": 13
+}

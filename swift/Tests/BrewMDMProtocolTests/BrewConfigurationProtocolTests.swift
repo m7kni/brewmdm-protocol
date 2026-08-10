@@ -1,0 +1,4 @@
+import Foundation
+import XCTest
+@testable import BrewMDMProtocol
+final class BrewConfigurationProtocolTests: XCTestCase { private func read(_ path: String) -> Data { try! Data(contentsOf: URL(fileURLWithPath: "../../../vectors/" + path, relativeTo: URL(fileURLWithPath: #filePath).deletingLastPathComponent())) }; func testVectors() throws { for path in ["valid/brew-configuration-v1.json", "valid/brew-configuration-empty-v1.json"] { XCTAssertNoThrow(try BrewConfigurationProtocolV1.decode(read(path))) }; for path in ["invalid/brew-configuration-duplicate-name-v1.json", "invalid/brew-configuration-bool-for-integer-v1.json", "invalid/brew-configuration-out-of-bound-v1.json", "invalid/brew-configuration-unknown-name-v1.json", "invalid/brew-configuration-too-many-v1.json"] { XCTAssertThrowsError(try BrewConfigurationProtocolV1.decode(read(path))) } } }

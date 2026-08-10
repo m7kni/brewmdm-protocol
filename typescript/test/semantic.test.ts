@@ -7,7 +7,7 @@ import {
 
 function content() {
   return {
-    hashRevision: "brewmdm.homebrew-inventory-content/v1",
+    hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
     sourceFormat: "homebrew-info-json-v2",
     formulae: [
       {
@@ -18,6 +18,7 @@ function content() {
         ],
         linkedVersion: "2",
         kegOnly: false,
+        license: "MIT",
         pinned: false,
         outdated: false,
       },
@@ -26,6 +27,7 @@ function content() {
         installed: [{ version: "1", installedOnRequest: true }],
         linkedVersion: null,
         kegOnly: false,
+        license: null,
         pinned: true,
         outdated: true,
       },

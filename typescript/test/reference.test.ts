@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 const minimalContent = {
-  hashRevision: "brewmdm.homebrew-inventory-content/v1",
+  hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
   sourceFormat: "homebrew-info-json-v2",
   formulae: [
     {
@@ -10,6 +10,7 @@ const minimalContent = {
       installed: [{ version: "1.0", installedOnRequest: true }],
       linkedVersion: "1.0",
       kegOnly: false,
+      license: "MIT",
       pinned: false,
       outdated: false,
     },
@@ -23,7 +24,7 @@ describe("TypeScript protocol reference", () => {
     const parsed = protocol.parseHomebrewInventoryContentV1(minimalContent);
     const canonical = protocol.canonicalizeHomebrewInventoryContentV1(parsed);
     const expected =
-      '{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"brewmdm"},"installed":[{"installedOnRequest":true,"version":"1.0"}],"kegOnly":false,"linkedVersion":"1.0","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1","sourceFormat":"homebrew-info-json-v2"}';
+      '{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"brewmdm"},"installed":[{"installedOnRequest":true,"version":"1.0"}],"kegOnly":false,"license":"MIT","linkedVersion":"1.0","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2"}';
 
     expect(canonical).toBe(expected);
     expect(await protocol.hashHomebrewInventoryContentV1(parsed)).toBe(

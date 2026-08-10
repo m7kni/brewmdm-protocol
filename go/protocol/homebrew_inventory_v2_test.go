@@ -37,6 +37,62 @@ func TestHomebrewInventoryV2GoldenVector(t *testing.T) {
 	}
 }
 
+func TestHomebrewInventoryLicenseVectorsV1(t *testing.T) {
+	fixtureRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "homebrew-inventory-license.v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Valid   map[string]*string `json:"valid"`
+		Invalid map[string]string  `json:"invalid"`
+	}
+	if err := json.Unmarshal(fixtureRaw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, name := range []string{"simple", "compound", "null"} {
+		snapshot := goldenHomebrewInventoryV2(t)
+		snapshot.Content.Installed.Formulae[0].License = fixture.Valid[name]
+		if !validContentV1(snapshot.Content.Installed) {
+			t.Fatalf("valid licence vector %q was refused", name)
+		}
+	}
+
+	goldenRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-inventory-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, mutate := range []func(map[string]any){
+		func(snapshot map[string]any) {
+			content := snapshot["content"].(map[string]any)
+			installed := content["installed"].(map[string]any)
+			formula := installed["formulae"].([]any)[0].(map[string]any)
+			formula["license"] = fixture.Invalid["overBound"]
+		},
+		func(snapshot map[string]any) {
+			content := snapshot["content"].(map[string]any)
+			installed := content["installed"].(map[string]any)
+			cask := installed["casks"].([]any)[0].(map[string]any)
+			cask["license"] = fixture.Invalid["caskLicense"]
+		},
+	} {
+		var vector struct {
+			Snapshot map[string]any `json:"snapshot"`
+		}
+		if err := json.Unmarshal(goldenRaw, &vector); err != nil {
+			t.Fatal(err)
+		}
+		mutate(vector.Snapshot)
+		broken, err := json.Marshal(vector.Snapshot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := DecodeHomebrewInventorySnapshotV2(broken); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("invalid licence vector was accepted: %v", err)
+		}
+	}
+}
+
 func TestDecodeHomebrewInventorySnapshotV2RejectsNestedRequiredMemberAbsence(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-inventory-v2.json"))
 	if err != nil {

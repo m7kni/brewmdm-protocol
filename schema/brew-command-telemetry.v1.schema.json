@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:brew-command-telemetry:v1",
+  "title": "BrewMDM brew command telemetry v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hashRevision", "windowStartedAt", "windowEndedAt", "truncated", "counters"],
+  "properties": {
+    "hashRevision": { "const": "brewmdm.brew-command-telemetry/v1" },
+    "windowStartedAt": { "type": "string", "format": "date-time" },
+    "windowEndedAt": { "type": "string", "format": "date-time" },
+    "truncated": { "type": "boolean" },
+    "counters": { "type": "array", "maxItems": 128, "items": { "$ref": "#/$defs/counter" } }
+  },
+  "$defs": {
+    "subcommand": { "enum": ["analytics", "autoremove", "cleanup", "commands", "config", "deps", "desc", "doctor", "fetch", "gist-logs", "home", "info", "install", "leaves", "link", "list", "log", "migrate", "missing", "outdated", "pin", "postinstall", "reinstall", "search", "services", "tap", "tap-info", "uninstall", "unlink", "unpin", "untap", "update", "upgrade", "uses", "other"] },
+    "argumentShape": { "enum": ["none", "single-package", "multiple-packages", "flags-only", "mixed"] },
+    "counter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["subcommand", "argumentShape", "invocationCount", "lastRunAt"],
+      "properties": {
+        "subcommand": { "$ref": "#/$defs/subcommand" },
+        "argumentShape": { "$ref": "#/$defs/argumentShape" },
+        "invocationCount": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "lastRunAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

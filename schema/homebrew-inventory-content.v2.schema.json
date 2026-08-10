@@ -7,7 +7,7 @@
   "required": ["hashRevision", "installed", "outdated", "catalogueMetadata"],
   "properties": {
     "hashRevision": {
-      "const": "brewmdm.homebrew-inventory-content/v2"
+      "const": "brewmdm.homebrew-inventory-content/v2.1"
     },
     "installed": {
       "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v1"

@@ -76,6 +76,7 @@ const (
 	HomebrewInventoryFutureSkewSeconds uint64 = ${integer(limits.futureSkewSeconds, "futureSkewSeconds")}
 	HomebrewInventorySnapshotV2IngressBytes uint64 = ${integer(ingress.snapshotV2, "ingressBytes.snapshotV2")}
 	homebrewInventoryStringUTF8Bytes uint64 = ${integer(limits.stringUtf8Bytes, "stringUtf8Bytes")}
+	homebrewInventoryLicenseExpressionUTF8Bytes uint64 = ${integer(limits.licenseExpressionUtf8Bytes, "licenseExpressionUtf8Bytes")}
 	homebrewInventoryPackageRecords uint64 = ${integer(limits.packageRecords, "packageRecords")}
 	homebrewInventoryInstalledVersionsPerFormula uint64 = ${integer(limits.installedVersionsPerFormula, "installedVersionsPerFormula")}
 	homebrewInventoryInstalledVersionRecords uint64 = ${integer(limits.installedVersionRecords, "installedVersionRecords")}
@@ -123,6 +124,7 @@ type HomebrewInventoryFormulaV1 struct {
 	KegOnly bool \`json:"kegOnly"\`
 	Pinned bool \`json:"pinned"\`
 	Outdated bool \`json:"outdated"\`
+	License *string \`json:"license"\`
 }
 
 type HomebrewInventoryCaskV1 struct {

@@ -7,7 +7,7 @@
   "required": ["hashRevision", "sourceFormat", "formulae", "casks"],
   "properties": {
     "hashRevision": {
-      "const": "brewmdm.homebrew-inventory-content/v1"
+      "const": "brewmdm.homebrew-inventory-content/v1.1"
     },
     "sourceFormat": {
       "const": "homebrew-info-json-v2"
@@ -128,7 +128,7 @@
     },
     "formula": {
       "type": "object",
-      "required": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated"],
+      "required": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license"],
       "properties": {
         "identity": {
           "$ref": "#/$defs/formulaIdentity"
@@ -159,6 +159,12 @@
         },
         "outdated": {
           "type": "boolean"
+        },
+        "license": {
+          "oneOf": [
+            { "$ref": "#/$defs/scalarText" },
+            { "type": "null" }
+          ]
         }
       },
       "additionalProperties": false

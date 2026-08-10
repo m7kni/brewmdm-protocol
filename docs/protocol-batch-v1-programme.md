@@ -149,23 +149,83 @@ The split is **carried explicitly on the wire as a required `mutating` boolean**
 
 `install`, `upgrade`, `uninstall`, `reinstall`, `tap`, `untap`, `autoremove`, `services`, `fetch`, `migrate`, `postinstall` are **excluded**. The first three already have their own typed operation. The rest change trust, package or service state in ways that deserve their own contract and their own hearing, not inclusion by convenience.
 
-### Payload
+### CORRECTION 2026-08-10 — the first version of this section was wrong
 
-```json
-{
-  "subcommand": "outdated",
-  "mutating": false,
-  "packageArguments": [],
-  "flags": []
-}
-```
+The wave-13 P-3 lane parked here and was **right to**. What this section originally froze was a
+free-floating four-field object, which left the transport entirely undefined. Two specific errors:
 
-All required, `additionalProperties: false`.
+- It said `packageArguments` uses "the existing identity definitions", meaning `formulaIdentity` /
+  `caskIdentity`. **Those live in the inventory content schema, not in `operation.v1`.** This schema's
+  package representation is `$defs.reference` — a `kind` enum plus one path-shaped `identity` string.
+- It ignored that **the operation chain is single-target throughout.** `target` is a required
+  `reference`, not an array, and an array of up to 32 arguments fits nowhere in it.
 
-- `packageArguments` — array of package identity, using the **existing** `formulaIdentity` / `caskIdentity` definitions. Bounded by `maximumCommandPackageArguments: 32`. Never a free string.
-- `flags` — **the v1 flag vocabulary is empty.** The field exists so that adding flags later is a vocabulary widening rather than a shape change, but no value validates in this revision, and both sides must reject a non-empty array.
+Corrected below. **The corrected freeze is what implementation follows; the paragraphs above about
+the vocabulary and the read-only/mutating split still stand unchanged.**
 
-Freezing `flags` as empty is deliberate. A per-subcommand flag matrix is a large surface to get right, several Homebrew flags are trust-affecting (`--force`, `--no-quarantine`, `--greedy` all change what gets installed or how it is verified), and none of it is needed for the troubleshooting case the runner exists to serve. Widen it later against evidence of what is actually wanted.
+### The transport — a parallel record family, sharing the whole downstream chain
+
+Verified by reading the schema: **only two of the nine records carry `operation` and `target`** —
+`operationRequest` and `operationOffer`. Everything after them (`operationAcknowledgementRequest` and
+its receipt, `operationStartRequest` and its receipt, `operationOutputChunk` and its receipt,
+`operationResult` and its receipt, `operationFailureRequest` and its receipt, `operationJournalRecord`)
+is keyed purely by `operationId`, `deliveryAttemptId` and `offerDigest`, and carries neither.
+
+**So this seam adds exactly two records and reuses the entire downstream chain unchanged.**
+
+Add `$defs.commandRequest` and `$defs.commandOffer`, mirroring their operation counterparts field for
+field, with these differences and no others:
+
+| | `operationRequest` / `operationOffer` | `commandRequest` / `commandOffer` |
+|---|---|---|
+| `schemaId` | `…:operation-request:v1` / `…:operation-offer:v1` | `…:command-request:v1` / `…:command-offer:v1` |
+| `operation` | enum `install \| upgrade \| uninstall` | replaced by `subcommand` + `mutating` |
+| `target` | required `reference` | required `reference \| null` |
+| `flags` | — | required, empty array only |
+
+Everything else — `protocolVersion`, `operationId`, `targetSnapshotDigest`, `creator`, `createdAt` on
+the request; `deliveryAttemptId`, `requestDigest`, `targetBinding`, `policyIdentity`, `offeredAt`,
+`leaseExpiresAt`, `offerDigest` on the offer — is **identical in name, type and requiredness**. Do not
+improve on them.
+
+Rules that follow, all of which need a vector:
+
+- **`target` is required and explicitly null**, never omitted, matching the house pattern already used
+  for `failure` and `pinnedVersion`. Zero-or-one argument: `config`, `doctor`, `list`, `outdated`,
+  `leaves`, `update`, `cleanup`, `link`, `unlink`, `pin`, `unpin`, `search`, `tap-info` carry null or a
+  value as makes sense; `info`, `deps`, `uses` carry a value. There is no array in v1.
+- **One shared `operationId` space.** A command and a package operation must never be able to claim the
+  same id, because every downstream record is keyed by `operationId` alone and would otherwise be
+  ambiguous. UUIDs give this for free — the requirement is that the control plane allocates command ids
+  from the same space, not a second one.
+- **`requestDigest` on a command offer is the digest of the `commandRequest`**, computed the same way.
+
+### Reusing the downstream chain: the state-digest question, answered
+
+`operationStartRequest` requires `preStateDigest`, and `operationResult` requires `postStateDigest` and
+`containmentReportDigest`. Those are package-state concepts, and a read-only command changes no state.
+
+**Frozen: the endpoint supplies the same state digests for a command as for a package operation.** It
+already collects exactly this — `HomebrewInventoryAuthoritativeStateCollector` exists and is used by
+the containment executor. Nothing new is needed.
+
+This is better than the alternative, not merely cheaper. For a read-only subcommand it means
+`preStateDigest == postStateDigest`, which is **positive evidence that the command changed nothing** —
+and the control plane may assert that equality for the ten read-only subcommands and reject a result
+that violates it. Making these fields nullable for commands was considered and rejected: it would
+weaken a required field across records that three repositories strictly decode, in order to discard a
+property worth having.
+
+### `flags`
+
+**The v1 flag vocabulary is empty.** The field exists so that adding flags later is a vocabulary
+widening rather than a shape change, but no value validates in this revision, and both sides must
+reject a non-empty array.
+
+This is deliberate. A per-subcommand flag matrix is a large surface to get right, several Homebrew
+flags are trust-affecting (`--force`, `--no-quarantine`, `--greedy` all change what gets installed or
+how it is verified), and none of it is needed for the troubleshooting case the runner exists to serve.
+Widen it later against evidence of what is actually wanted.
 
 ---
 

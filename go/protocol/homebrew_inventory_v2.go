@@ -78,7 +78,7 @@ func CanonicalizeHomebrewInventoryContentV2(value HomebrewInventoryContentV2) ([
 	return raw, nil
 }
 func ValidateHomebrewInventoryContentV2(v HomebrewInventoryContentV2) error {
-	if v.HashRevision != "brewmdm.homebrew-inventory-content/v2" || v.Outdated.SourceFormat != "homebrew-outdated-json-v2" || !validContentV1(v.Installed) || !validCatalogueMetadata(v.CatalogueMetadata) {
+	if v.HashRevision != homebrewInventoryHashRevisionV2 || v.Outdated.SourceFormat != "homebrew-outdated-json-v2" || !validContentV1(v.Installed) || !validCatalogueMetadata(v.CatalogueMetadata) {
 		return ErrInvalidProtocol
 	}
 	if len(v.Installed.Formulae)+len(v.Installed.Casks) > int(homebrewInventoryPackageRecords) {
@@ -86,19 +86,32 @@ func ValidateHomebrewInventoryContentV2(v HomebrewInventoryContentV2) error {
 	}
 	return reconcileOutdated(v)
 }
+
 var catalogueIdentityV2 = regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$")
+
 func validCatalogueMetadata(records []HomebrewInventoryCatalogueMetadataEntryV2) bool {
-	if len(records) > int(homebrewInventoryPackageRecords) { return false }
+	if len(records) > int(homebrewInventoryPackageRecords) {
+		return false
+	}
 	previous := ""
 	for _, record := range records {
-		if (record.Kind != HomebrewInventoryPackageKindV1Formula && record.Kind != HomebrewInventoryPackageKindV1Cask) || !catalogueIdentityV2.MatchString(record.Identity) || uint64(len(record.Identity)) > 229 || !catalogueTextV2(record.DisplayName, catalogue.CatalogueV1DisplayNameUTF8BytesMaximum) || !catalogueOptionalTextV2(record.Description, catalogue.CatalogueV1DescriptionUTF8BytesMaximum) || !catalogueOptionalTextV2(record.Homepage, catalogue.CatalogueV1HomepageUTF8BytesMaximum) || !catalogueOptionalTextV2(record.AvailableVersion, catalogue.CatalogueV1AvailableVersionUTF8BytesMaximum) { return false }
+		if (record.Kind != HomebrewInventoryPackageKindV1Formula && record.Kind != HomebrewInventoryPackageKindV1Cask) || !catalogueIdentityV2.MatchString(record.Identity) || uint64(len(record.Identity)) > 229 || !catalogueTextV2(record.DisplayName, catalogue.CatalogueV1DisplayNameUTF8BytesMaximum) || !catalogueOptionalTextV2(record.Description, catalogue.CatalogueV1DescriptionUTF8BytesMaximum) || !catalogueOptionalTextV2(record.Homepage, catalogue.CatalogueV1HomepageUTF8BytesMaximum) || !catalogueOptionalTextV2(record.AvailableVersion, catalogue.CatalogueV1AvailableVersionUTF8BytesMaximum) {
+			return false
+		}
 		order := string(record.Kind) + "\x00" + record.Identity
-		if order <= previous { return false }; previous = order
+		if order <= previous {
+			return false
+		}
+		previous = order
 	}
 	return true
 }
-func catalogueTextV2(value string, maximum uint64) bool { return value != "" && utf8.ValidString(value) && uint64(len(value)) <= maximum }
-func catalogueOptionalTextV2(value *string, maximum uint64) bool { return value == nil || catalogueTextV2(*value, maximum) }
+func catalogueTextV2(value string, maximum uint64) bool {
+	return value != "" && utf8.ValidString(value) && uint64(len(value)) <= maximum
+}
+func catalogueOptionalTextV2(value *string, maximum uint64) bool {
+	return value == nil || catalogueTextV2(*value, maximum)
+}
 func reconcileOutdated(v HomebrewInventoryContentV2) error {
 	formulae, casks := v.Installed.Formulae, v.Installed.Casks
 	if !validOutdatedList(v.Outdated.Formulae, "formula") || !validOutdatedList(v.Outdated.Casks, "cask") {
@@ -147,7 +160,7 @@ func reconcileOutdated(v HomebrewInventoryContentV2) error {
 	return nil
 }
 func validContentV1(v HomebrewInventoryContentV1) bool {
-	if v.HashRevision != "brewmdm.homebrew-inventory-content/v1" || v.SourceFormat != "homebrew-info-json-v2" {
+	if v.HashRevision != homebrewInventoryHashRevisionV1 || v.SourceFormat != "homebrew-info-json-v2" {
 		return false
 	}
 	total := 0
@@ -160,6 +173,9 @@ func validContentV1(v HomebrewInventoryContentV1) bool {
 			if !validText(x.Version) || (j > 0 && compareText(f.Installed[j-1].Version, x.Version) >= 0) {
 				return false
 			}
+		}
+		if f.License != nil && (!validScalarText(*f.License) || uint64(len(*f.License)) > homebrewInventoryLicenseExpressionUTF8Bytes) {
+			return false
 		}
 		if f.LinkedVersion != nil && !containsString(versions(f.Installed), *f.LinkedVersion) {
 			return false
@@ -197,6 +213,17 @@ func validInventoryIdentity(i HomebrewInventoryIdentityV1, k string) bool {
 }
 func validText(s string) bool {
 	if s == "" || uint64(len(s)) > homebrewInventoryStringUTF8Bytes {
+		return false
+	}
+	for _, r := range s {
+		if unicode.IsControl(r) || (r >= 0x7f && r <= 0x9f) {
+			return false
+		}
+	}
+	return utf8.ValidString(s)
+}
+func validScalarText(s string) bool {
+	if uint64(len(s)) > homebrewInventoryStringUTF8Bytes {
 		return false
 	}
 	for _, r := range s {
@@ -312,7 +339,7 @@ func requireHomebrewContentV1Shape(raw json.RawMessage) error {
 }
 func requireFormulaShape(raw json.RawMessage) error {
 	var object map[string]json.RawMessage
-	if json.Unmarshal(raw, &object) != nil || !exactRawKeys(object, "identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated") {
+	if json.Unmarshal(raw, &object) != nil || !exactRawKeys(object, "identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license") {
 		return ErrInvalidProtocol
 	}
 	if err := requireIdentityShape(object["identity"]); err != nil {

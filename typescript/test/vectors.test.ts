@@ -19,11 +19,15 @@ const readJson = (path: string) =>
   JSON.parse(readFileSync(resolve(repositoryRoot, path), "utf8")) as Record<string, unknown>;
 const golden = readJson("vectors/valid/homebrew-inventory-v1.json");
 const invalid = readJson("vectors/invalid/manifest.json");
+const licenseVectors = readJson("vectors/homebrew-inventory-license.v1.json") as {
+  valid: Record<string, string | null>;
+  invalid: Record<string, string>;
+};
 const encoder = new TextEncoder();
 
 const expectedCanonical =
-  '{"casks":[{"autoUpdates":null,"identity":{"kind":"cask","tap":null,"token":"shared"},"installedVersion":"1.0,build","outdated":true,"pinned":false,"pinnedVersion":null},{"autoUpdates":false,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"2.0","outdated":false,"pinned":true,"pinnedVersion":"2.0"},{"autoUpdates":true,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"3.0","outdated":true,"pinned":false,"pinnedVersion":null}],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"shared"},"installed":[{"installedOnRequest":true,"version":"1.0"}],"kegOnly":false,"linkedVersion":"1.0","outdated":false,"pinned":false},{"identity":{"kind":"formula","tap":"homebrew/core","token":"vector"},"installed":[{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":"quote\\"backslash\\\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"linkedVersion":"é","outdated":false,"pinned":true}],"hashRevision":"brewmdm.homebrew-inventory-content/v1","sourceFormat":"homebrew-info-json-v2"}';
-const expectedDigest = "T7GXRl-kEUrxZxyPTFrYnbHe2T4MOKhPkpVbD77go5M";
+  '{"casks":[{"autoUpdates":null,"identity":{"kind":"cask","tap":null,"token":"shared"},"installedVersion":"1.0,build","outdated":true,"pinned":false,"pinnedVersion":null},{"autoUpdates":false,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"2.0","outdated":false,"pinned":true,"pinnedVersion":"2.0"},{"autoUpdates":true,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"3.0","outdated":true,"pinned":false,"pinnedVersion":null}],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"shared"},"installed":[{"installedOnRequest":true,"version":"1.0"}],"kegOnly":false,"license":"MIT","linkedVersion":"1.0","outdated":false,"pinned":false},{"identity":{"kind":"formula","tap":"homebrew/core","token":"vector"},"installed":[{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":"quote\\"backslash\\\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":"Apache-2.0 OR MIT","linkedVersion":"é","outdated":false,"pinned":true}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2"}';
+const expectedDigest = "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M";
 
 const expectedErrors: Readonly<Record<string, readonly [string, string?]>> = {
   "invalid-utf8": ["invalid-json"],
@@ -214,9 +218,32 @@ async function runVector(vector: Record<string, unknown>): Promise<unknown> {
 }
 
 describe("language-neutral vectors", () => {
+  it("accepts every valid licence vector and refuses both invalid licence vectors", () => {
+    for (const name of ["simple", "compound", "null"] as const) {
+      const content = structuredClone(golden.content) as Record<string, unknown>;
+      const formulae = content.formulae as Record<string, unknown>[];
+      required(formulae[0]).license = licenseVectors.valid[name];
+      expect(parseHomebrewInventoryContentV1(content)).toEqual(content);
+    }
+
+    const overBound = structuredClone(golden.content) as Record<string, unknown>;
+    required(overBound.formulae as Record<string, unknown>[]).at(0)!.license =
+      licenseVectors.invalid.overBound;
+    expect(() => parseHomebrewInventoryContentV1(overBound)).toThrow(
+      HomebrewInventoryProtocolError,
+    );
+
+    const caskLicense = structuredClone(golden.content) as Record<string, unknown>;
+    required(caskLicense.casks as Record<string, unknown>[]).at(0)!.license =
+      licenseVectors.invalid.caskLicense;
+    expect(() => parseHomebrewInventoryContentV1(caskLicense)).toThrow(
+      HomebrewInventoryProtocolError,
+    );
+  });
+
   it("reproduces the independently fixed golden canonical bytes and digest", async () => {
     expect(golden.canonicalContent).toBe(expectedCanonical);
-    expect(golden.canonicalContentUtf8Bytes).toBe(1_170);
+    expect(golden.canonicalContentUtf8Bytes).toBe(1_218);
     expect(golden.sha256Base64url).toBe(expectedDigest);
     expect(canonicalizeHomebrewInventoryContentV1(golden.content)).toBe(expectedCanonical);
     expect(await hashHomebrewInventoryContentV1(golden.content)).toBe(expectedDigest);

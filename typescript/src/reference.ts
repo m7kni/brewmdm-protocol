@@ -7,7 +7,7 @@ import type {
   HomebrewInventoryMetadataV1,
   HomebrewInventorySnapshotV1,
 } from "./generated.js";
-import { homebrewInventoryProtocolLimits } from "./generated.js";
+import { homebrewInventoryHashRevision, homebrewInventoryProtocolLimits } from "./generated.js";
 
 type JsonValue = null | boolean | string | readonly JsonValue[] | JsonObject;
 type JsonObject = { readonly [key: string]: JsonValue };
@@ -103,7 +103,7 @@ function validateFormula(
 ): asserts value is HomebrewInventoryFormulaV1 {
   if (
     !isObject(value) ||
-    !hasKeys(value, ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated"])
+    !hasKeys(value, ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license"])
   ) {
     failSchema(path);
   }
@@ -126,6 +126,17 @@ function validateFormula(
   if (typeof value.kegOnly !== "boolean") failSchema([...path, "kegOnly"]);
   if (typeof value.pinned !== "boolean") failSchema([...path, "pinned"]);
   if (typeof value.outdated !== "boolean") failSchema([...path, "outdated"]);
+  if (value.license !== null) {
+    if (typeof value.license !== "string" || !isScalarText(value.license)) {
+      failSchema([...path, "license"]);
+    }
+    if (
+      textEncoder.encode(value.license).length >
+      homebrewInventoryProtocolLimits.licenseExpressionUtf8Bytes
+    ) {
+      failSchema([...path, "license"], "licenseExpressionUtf8Bytes");
+    }
+  }
 }
 
 function validateCask(
@@ -184,7 +195,7 @@ export function parseHomebrewInventoryContentV1(input: unknown): HomebrewInvento
   if (!isObject(input) || !hasKeys(input, ["hashRevision", "sourceFormat", "formulae", "casks"])) {
     failSchema([]);
   }
-  if (input.hashRevision !== "brewmdm.homebrew-inventory-content/v1") {
+  if (input.hashRevision !== homebrewInventoryHashRevision) {
     failSchema(["hashRevision"]);
   }
   if (input.sourceFormat !== "homebrew-info-json-v2") failSchema(["sourceFormat"]);

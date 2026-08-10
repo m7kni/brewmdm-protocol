@@ -8,7 +8,7 @@ import {
 
 function minimalContent() {
   return {
-    hashRevision: "brewmdm.homebrew-inventory-content/v1",
+    hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
     sourceFormat: "homebrew-info-json-v2",
     formulae: [],
     casks: [],
@@ -117,6 +117,7 @@ describe("language-neutral semantic and canonical limits", () => {
         }),
         linkedVersion: null,
         kegOnly: false,
+        license: null,
         pinned: false,
         outdated: false,
       })),

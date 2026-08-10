@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 16384,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 1024,
+  "maximumCounterRecords": 128,
+  "minimumWindowSeconds": 300,
+  "maximumWindowSeconds": 86400
+}

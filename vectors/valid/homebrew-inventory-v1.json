@@ -1,7 +1,7 @@
 {
   "description": "Cross-language v1 golden covering null taps, cross-kind identity equality, UTF-8 ordering, byte-distinct composed/decomposed text, private-use and supplementary scalars, and JSON quote/backslash/slash escaping.",
   "content": {
-    "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+    "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
     "sourceFormat": "homebrew-info-json-v2",
     "formulae": [
       {
@@ -19,7 +19,8 @@
         "linkedVersion": "1.0",
         "kegOnly": false,
         "pinned": false,
-        "outdated": false
+        "outdated": false,
+        "license": "MIT"
       },
       {
         "identity": {
@@ -52,7 +53,8 @@
         "linkedVersion": "é",
         "kegOnly": false,
         "pinned": true,
-        "outdated": false
+        "outdated": false,
+        "license": "Apache-2.0 OR MIT"
       }
     ],
     "casks": [
@@ -110,7 +112,7 @@
       "workbrewVersion": "1.10.4"
     },
     "content": {
-      "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+      "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
       "sourceFormat": "homebrew-info-json-v2",
       "formulae": [
         {
@@ -128,7 +130,8 @@
           "linkedVersion": "1.0",
           "kegOnly": false,
           "pinned": false,
-          "outdated": false
+          "outdated": false,
+          "license": "MIT"
         },
         {
           "identity": {
@@ -161,7 +164,8 @@
           "linkedVersion": "é",
           "kegOnly": false,
           "pinned": true,
-          "outdated": false
+          "outdated": false,
+          "license": "Apache-2.0 OR MIT"
         }
       ],
       "casks": [
@@ -203,9 +207,9 @@
         }
       ]
     },
-    "contentHash": "T7GXRl-kEUrxZxyPTFrYnbHe2T4MOKhPkpVbD77go5M"
+    "contentHash": "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M"
   },
-  "canonicalContent": "{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"shared\"},\"installedVersion\":\"1.0,build\",\"outdated\":true,\"pinned\":false,\"pinnedVersion\":null},{\"autoUpdates\":false,\"identity\":{\"kind\":\"cask\",\"tap\":\"z/tap\",\"token\":\"é\"},\"installedVersion\":\"2.0\",\"outdated\":false,\"pinned\":true,\"pinnedVersion\":\"2.0\"},{\"autoUpdates\":true,\"identity\":{\"kind\":\"cask\",\"tap\":\"z/tap\",\"token\":\"é\"},\"installedVersion\":\"3.0\",\"outdated\":true,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":null,\"token\":\"shared\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"1.0\"}],\"kegOnly\":false,\"linkedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false},{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"vector\"},\"installed\":[{\"installedOnRequest\":false,\"version\":\"é\"},{\"installedOnRequest\":true,\"version\":\"quote\\\"backslash\\\\slash/\"},{\"installedOnRequest\":false,\"version\":\"é\"},{\"installedOnRequest\":true,\"version\":\"\"},{\"installedOnRequest\":false,\"version\":\"𐀀\"}],\"kegOnly\":false,\"linkedVersion\":\"é\",\"outdated\":false,\"pinned\":true}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1\",\"sourceFormat\":\"homebrew-info-json-v2\"}",
-  "canonicalContentUtf8Bytes": 1170,
-  "sha256Base64url": "T7GXRl-kEUrxZxyPTFrYnbHe2T4MOKhPkpVbD77go5M"
+  "canonicalContent": "{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"shared\"},\"installedVersion\":\"1.0,build\",\"outdated\":true,\"pinned\":false,\"pinnedVersion\":null},{\"autoUpdates\":false,\"identity\":{\"kind\":\"cask\",\"tap\":\"z/tap\",\"token\":\"é\"},\"installedVersion\":\"2.0\",\"outdated\":false,\"pinned\":true,\"pinnedVersion\":\"2.0\"},{\"autoUpdates\":true,\"identity\":{\"kind\":\"cask\",\"tap\":\"z/tap\",\"token\":\"é\"},\"installedVersion\":\"3.0\",\"outdated\":true,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":null,\"token\":\"shared\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"1.0\"}],\"kegOnly\":false,\"license\":\"MIT\",\"linkedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false},{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"vector\"},\"installed\":[{\"installedOnRequest\":false,\"version\":\"é\"},{\"installedOnRequest\":true,\"version\":\"quote\\\"backslash\\\\slash/\"},{\"installedOnRequest\":false,\"version\":\"é\"},{\"installedOnRequest\":true,\"version\":\"\"},{\"installedOnRequest\":false,\"version\":\"𐀀\"}],\"kegOnly\":false,\"license\":\"Apache-2.0 OR MIT\",\"linkedVersion\":\"é\",\"outdated\":false,\"pinned\":true}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1.1\",\"sourceFormat\":\"homebrew-info-json-v2\"}",
+  "canonicalContentUtf8Bytes": 1218,
+  "sha256Base64url": "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M"
 }
