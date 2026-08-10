@@ -200,21 +200,64 @@ describe("deterministic TypeScript generation", () => {
     expect(baseline.typescript).not.toContain('"mode"');
     expect(baseline.swift).not.toContain(" mode ");
     expect(baseline.go).not.toContain("TrustRootsMode");
-    const productionEligible = structuredClone(roots) as {
-      official: { projectRelease: { active: { eligibility: string } } };
+    // Both lineages are emitted, and neither is exposed as a bare "the active
+    // root" - a constant that looks like one is how a build signs with the
+    // wrong key once test and production coexist.
+    expect(baseline.typescript).toContain('"eligibility": "production"');
+    expect(baseline.go).toContain("ProjectReleaseTestTrustRootIDV1");
+    expect(baseline.go).toContain("ProjectReleaseProductionTrustRootIDV1");
+    expect(baseline.go).toContain("RollbackTestTrustRootIDV1");
+    expect(baseline.go).toContain("RollbackProductionTrustRootIDV1");
+    expect(baseline.swift).toContain("projectReleaseProductionID");
+    expect(baseline.swift).toContain("rollbackProductionID");
+    expect(baseline.go).not.toContain("ProjectReleaseTrustRootIDV1 ");
+    expect(baseline.swift).not.toContain("projectReleaseID ");
+
+    type RootsShape = {
+      official: {
+        projectRelease: { active: { eligibility: string; id: string; publicKey: string }[] };
+      };
     };
-    productionEligible.official.projectRelease.active.eligibility = "production";
-    expect(
+    const render = (candidate: unknown) =>
       renderEndpointUpdateBindings(
         limits,
         manifest,
         rollback,
-        productionEligible,
+        candidate as typeof roots,
         rolloutLimits,
         rollout,
         delivery,
-      ).typescript,
-    ).toContain('"eligibility": "production"');
+      );
+
+    // At most one active root per eligibility. Two would make "the active root
+    // for this variant" ambiguous, and the release workflow selects on exactly
+    // that, so this is enforced rather than documented.
+    const duplicateEligibility = structuredClone(roots) as RootsShape;
+    const [firstActive] = duplicateEligibility.official.projectRelease.active;
+    duplicateEligibility.official.projectRelease.active.push({
+      ...(firstActive as { eligibility: string; id: string; publicKey: string }),
+      id: "brewmdm-project-release-duplicate-eligibility-v1",
+      publicKey:
+        "BPNWL8CkGDPBQrQAQzSmDjXqp0mHhBOkxSCvHrGvNMEfk4Sr2Vov0mLQtQyDrEeQEQzMOOTGdWKC6kkPFcQzHNA",
+    });
+    expect(() => render(duplicateEligibility)).toThrow(
+      "duplicate active endpoint update project release trust root eligibility",
+    );
+
+    // The pre-list shape must not silently pass. It carried exactly one root and
+    // the workflow read it positionally.
+    const objectActive = structuredClone(roots) as RootsShape;
+    (objectActive.official.projectRelease as unknown as { active: unknown }).active =
+      objectActive.official.projectRelease.active[0];
+    expect(() => render(objectActive)).toThrow(
+      "unsupported endpoint update project release trust roots",
+    );
+
+    const emptyActive = structuredClone(roots) as RootsShape;
+    emptyActive.official.projectRelease.active = [];
+    expect(() => render(emptyActive)).toThrow(
+      "unsupported endpoint update project release trust roots",
+    );
     expect(() =>
       renderEndpointUpdateBindings(
         limits,

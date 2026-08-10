@@ -242,7 +242,7 @@ export function verifyRollbackDirectiveTestVectorV1(directive: RollbackDirective
 
 function projectReleaseRoot(id: unknown, eligibility?: "production" | "test-only") {
   return [
-    endpointUpdateTrustRootsV1.official.projectRelease.active,
+    ...endpointUpdateTrustRootsV1.official.projectRelease.active,
     ...endpointUpdateTrustRootsV1.official.projectRelease.overlap,
   ].find(
     (root) => root.id === id && (eligibility === undefined || root.eligibility === eligibility),
@@ -251,7 +251,7 @@ function projectReleaseRoot(id: unknown, eligibility?: "production" | "test-only
 
 function rollbackRoot(id: unknown, eligibility?: "production" | "test-only") {
   return [
-    endpointUpdateTrustRootsV1.official.rollback.active,
+    ...endpointUpdateTrustRootsV1.official.rollback.active,
     ...endpointUpdateTrustRootsV1.official.rollback.overlap,
   ].find(
     (root) => root.id === id && (eligibility === undefined || root.eligibility === eligibility),

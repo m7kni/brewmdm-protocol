@@ -177,12 +177,16 @@ describe("endpoint update v1", () => {
     expect(Object.isFrozen(endpointUpdateTrustRootsV1.official)).toBe(true);
     expect(Object.isFrozen(endpointUpdateTrustRootsV1.official.projectRelease)).toBe(true);
     expect(Object.isFrozen(endpointUpdateTrustRootsV1.official.projectRelease.overlap)).toBe(true);
-    expect(() => {
-      (
-        endpointUpdateTrustRootsV1.official.projectRelease.active as { publicKey: string }
-      ).publicKey =
-        "BXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
-    }).toThrow(TypeError);
+    expect(Object.isFrozen(endpointUpdateTrustRootsV1.official.projectRelease.active)).toBe(true);
+    // active carries one root per eligibility, so both the list and each entry
+    // must be frozen - a mutable entry would let a caller swap a public key.
+    expect(endpointUpdateTrustRootsV1.official.projectRelease.active.length).toBe(2);
+    for (const root of endpointUpdateTrustRootsV1.official.projectRelease.active) {
+      expect(() => {
+        (root as unknown as { publicKey: string }).publicKey =
+          "BXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX";
+      }).toThrow(TypeError);
+    }
     expect(verifyEndpointUpdateManifestTestVectorV1(valid.manifest)).toBe(true);
     expect(verifyEndpointUpdateManifestTestVectorV1(overlap.manifest)).toBe(true);
     expect(verifyRollbackDirectiveTestVectorV1(valid.rollbackDirective)).toBe(true);
