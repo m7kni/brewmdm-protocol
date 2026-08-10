@@ -8,6 +8,7 @@ const {
   renderPolicyModels,
   renderPolicySchemaBindings,
   renderBrowserAuthLimitBindings,
+  renderCatalogueBindings,
   renderDeviceAdmissionLimitBindings,
   renderDeviceAuthenticationV2Bindings,
   renderDeviceLifecycleV1Bindings,
@@ -22,6 +23,44 @@ const { renderOperationBindings } = await import(
 );
 
 describe("deterministic TypeScript generation", () => {
+  it("binds the catalogue package-identity limit into all generated validators", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const catalogueLimits = readSchema("catalogue-limits.v1.json");
+    const catalogueEntry = readSchema("catalogue-entry.v1.schema.json");
+    const catalogueRequest = readSchema("catalogue-request.v1.schema.json");
+    const commandLimits = readSchema("command-limits.v1.json");
+    const baseline = renderCatalogueBindings(
+      catalogueLimits,
+      catalogueEntry,
+      catalogueRequest,
+      commandLimits,
+    );
+    const changed = structuredClone(commandLimits);
+    changed.packageIdentityUtf8Bytes = 230;
+    const rendered = renderCatalogueBindings(
+      catalogueLimits,
+      catalogueEntry,
+      catalogueRequest,
+      changed,
+    );
+    const withoutFingerprint = (source: string) =>
+      source.replace(/^\/\/ schema-fingerprint: [0-9a-f]+\n/m, "");
+
+    expect(withoutFingerprint(rendered.typescript)).not.toBe(
+      withoutFingerprint(baseline.typescript),
+    );
+    expect(withoutFingerprint(rendered.swift)).not.toBe(withoutFingerprint(baseline.swift));
+    expect(withoutFingerprint(rendered.go)).not.toBe(withoutFingerprint(baseline.go));
+    expect(rendered.typescript).toContain("catalogueTextV1(entry.identity, 230)");
+    expect(rendered.typescript).toContain("catalogueTextV1(request.identity, 230)");
+    expect(rendered.swift).toContain("value.utf8.count <= 230");
+    expect(rendered.go).toContain("catalogueTextV1(value, 230, false)");
+  });
+
   it("binds the output-summary schema identity and fingerprint into operation output", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
