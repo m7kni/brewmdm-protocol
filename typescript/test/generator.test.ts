@@ -90,6 +90,39 @@ describe("deterministic TypeScript generation", () => {
     ).not.toBe(baseline.typescript);
   });
 
+  it("binds every operation transport limit into all generated bindings", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const command = readSchema("command-limits.v1.json");
+    const output = readSchema("operation-output-limits.v1.json");
+    const transport = readSchema("operation-transport-limits.v1.json") as Record<string, number>;
+    const operation = readSchema("operation.v1.schema.json");
+    const summary = readSchema("operation-output-summary.v1.schema.json");
+    const baseline = renderOperationBindings(command, output, transport, operation, summary);
+    const withoutFingerprint = (source: string) =>
+      source.replace(/^\/\/ source-fingerprint: [0-9a-f]+\n/m, "");
+
+    for (const [name, value] of Object.entries(transport)) {
+      const changed = structuredClone(transport);
+      const changedValue = value + 1;
+      changed[name] = changedValue;
+      const rendered = renderOperationBindings(command, output, changed, operation, summary);
+      const goName = `${name[0]?.toUpperCase()}${name.slice(1)}`;
+
+      expect(withoutFingerprint(rendered.typescript)).not.toBe(
+        withoutFingerprint(baseline.typescript),
+      );
+      expect(withoutFingerprint(rendered.swift)).not.toBe(withoutFingerprint(baseline.swift));
+      expect(withoutFingerprint(rendered.go)).not.toBe(withoutFingerprint(baseline.go));
+      expect(rendered.typescript).toContain(`${name}: ${changedValue},`);
+      expect(rendered.swift).toContain(`public static let ${name}: UInt64 = ${changedValue}`);
+      expect(rendered.go).toContain(`OperationTransport${goName} uint64 = ${changedValue}`);
+    }
+  });
+
   it("keeps generated Go output-summary vocabularies package-private", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
