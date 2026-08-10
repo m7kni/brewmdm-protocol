@@ -5,12 +5,68 @@
   "oneOf": [
     { "$ref": "#/$defs/resolveResponse" },
     { "$ref": "#/$defs/stageRequest" },
+    { "$ref": "#/$defs/refusalRequest" },
     { "$ref": "#/$defs/terminalOutcomeRequest" }
   ],
   "$defs": {
     "uuid": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "failureStage": {
+      "$comment": "Where a refusal happened. Eleven of these are BrewMDMEndpointLogStage verbatim; `apply` is the twelfth and is added to that enum in the same change, so there is one stage vocabulary rather than two. `session` and `resolve` are deliberately absent: a refusal at either is one the endpoint cannot report, because it holds no authenticated session or no manifest to attribute the report to.",
+      "enum": [
+        "receipt-drain",
+        "terminal-reconcile",
+        "staging",
+        "staged-read",
+        "receipt-read",
+        "admission",
+        "download",
+        "assessment",
+        "stage-write",
+        "acknowledgement",
+        "rollback-authorization",
+        "apply"
+      ]
+    },
+    "failureCause": {
+      "$comment": "Why. Every value is a BrewMDMEndpointLogCause raw value; `apply-attempts-exhausted` and `installer-failed` are added to that enum in the same change and name the only two sites that write a terminal apply failure. `http-status` is deliberately not promoted: a 500-value vocabulary is not a closed one, and every status the update path sees comes from the server the report is sent to. `unclassified` is a deliberate catch-all so the mapping is total; a value of `unclassified` on the wire is itself a finding.",
+      "enum": [
+        "manifest-undecodable",
+        "trust-root-unknown",
+        "signature-mismatch",
+        "package-identifier-mismatch",
+        "developer-team-mismatch",
+        "agent-version-out-of-range",
+        "macos-version-out-of-range",
+        "manifest-expired",
+        "rollback-directive-mismatch",
+        "manifest-rejected",
+        "rollback-floor",
+        "rollback-source-absent",
+        "package-rejected",
+        "assessment-rejected",
+        "staged-package-conflict",
+        "receipt-conflict",
+        "invalid-manifest-identifier",
+        "persistence",
+        "transport-failure",
+        "invalid-response",
+        "invalid-request",
+        "apply-attempts-exhausted",
+        "installer-failed",
+        "unclassified"
+      ]
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "cause"],
+      "properties": {
+        "stage": { "$ref": "#/$defs/failureStage" },
+        "cause": { "$ref": "#/$defs/failureCause" }
+      }
     },
     "assignment": {
       "type": "object",
@@ -74,14 +130,43 @@
         "manifestId": { "$ref": "#/$defs/uuid" }
       }
     },
+    "refusalRequest": {
+      "$comment": "A refusal before the assignment reached a terminal state, so an assignment that is failing repeatedly is distinguishable from one that has not been attempted. One overwritable state per assignment, not a record stream: the server owns the count and both timestamps, and the endpoint holds no durable state for it. Widening this into a log-shipping channel is macos-agent#43 and is out of scope.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["manifestId", "stage", "cause"],
+      "properties": {
+        "manifestId": { "$ref": "#/$defs/uuid" },
+        "stage": { "$ref": "#/$defs/failureStage" },
+        "cause": { "$ref": "#/$defs/failureCause" }
+      }
+    },
     "terminalOutcomeRequest": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["manifestId", "outcome"],
+      "required": ["manifestId", "outcome", "failure"],
       "properties": {
         "manifestId": { "$ref": "#/$defs/uuid" },
-        "outcome": { "enum": ["applied", "failed"] }
-      }
+        "outcome": { "enum": ["applied", "failed"] },
+        "failure": {
+          "$comment": "Required and explicitly null on `applied`, never omitted, matching resolveResponse. A bare `failed` cannot tell a corrupt download from a Gatekeeper rejection, which is the single most important question when a canary ring goes red.",
+          "oneOf": [{ "$ref": "#/$defs/failure" }, { "type": "null" }]
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "outcome": { "const": "applied" },
+            "failure": { "type": "null" }
+          }
+        },
+        {
+          "properties": {
+            "outcome": { "const": "failed" },
+            "failure": { "$ref": "#/$defs/failure" }
+          }
+        }
+      ]
     }
   }
 }

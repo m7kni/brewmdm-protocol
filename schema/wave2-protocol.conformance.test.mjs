@@ -22,6 +22,12 @@ const endpointUpdateRollout = read("schema/endpoint-update-rollout.v1.schema.jso
 const endpointUpdateDeliveryPath = resolve(root, "schema/endpoint-update-delivery.v1.schema.json");
 const endpointUpdateDelivery = read("schema/endpoint-update-delivery.v1.schema.json");
 const endpointUpdateDeliveryVector = read("vectors/valid/endpoint-update-delivery-v1.json");
+const agentDiagnosticsConfigurationPath = resolve(
+  root,
+  "schema/agent-diagnostics-configuration.v1.schema.json",
+);
+const agentDiagnosticsConfiguration = read("schema/agent-diagnostics-configuration.v1.schema.json");
+const agentDiagnosticsLimits = read("schema/agent-diagnostics-limits.v1.json");
 
 const canonicalBase64URLPattern = (bytes) => `^[A-Za-z0-9_-]{${Math.ceil((bytes * 8) / 6)}}$`;
 
@@ -247,6 +253,7 @@ test("endpoint update delivery schema fixes closed response and request envelope
     assignment,
     rollback,
     endpointUpdateDeliveryVector.stage,
+    ...endpointUpdateDeliveryVector.refusals,
     ...endpointUpdateDeliveryVector.terminalOutcomes,
   ]) {
     assert.equal(validate(value), true, JSON.stringify(validate.errors));
@@ -266,4 +273,102 @@ test("endpoint update delivery schema fixes closed response and request envelope
     }),
     false,
   );
+});
+
+test("endpoint update failure vocabularies are closed, and pair with the outcome", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  ajv.addSchema(endpointUpdateManifest);
+  ajv.addSchema(rollbackDirective);
+  const validate = ajv.compile(endpointUpdateDelivery);
+  const [applied, failed] = endpointUpdateDeliveryVector.terminalOutcomes;
+  const [refusal] = endpointUpdateDeliveryVector.refusals;
+
+  // Eleven stages are BrewMDMEndpointLogStage verbatim and `apply` is the
+  // twelfth. `session` and `resolve` are absent on purpose: a refusal at either
+  // is one the endpoint cannot report, having no session or no manifest to
+  // attribute it to.
+  assert.deepEqual(endpointUpdateDelivery.$defs.failureStage.enum, [
+    "receipt-drain",
+    "terminal-reconcile",
+    "staging",
+    "staged-read",
+    "receipt-read",
+    "admission",
+    "download",
+    "assessment",
+    "stage-write",
+    "acknowledgement",
+    "rollback-authorization",
+    "apply",
+  ]);
+  assert.equal(endpointUpdateDelivery.$defs.failureCause.enum.length, 24);
+  assert.equal(
+    new Set(endpointUpdateDelivery.$defs.failureCause.enum).size,
+    endpointUpdateDelivery.$defs.failureCause.enum.length,
+  );
+  // A 500-value HTTP status space is not a closed vocabulary, and every status
+  // the update path sees comes from the server the report is sent to.
+  assert.equal(
+    endpointUpdateDelivery.$defs.failureCause.enum.some((value) => value.startsWith("http")),
+    false,
+  );
+  for (const absent of ["session", "resolve"])
+    assert.equal(endpointUpdateDelivery.$defs.failureStage.enum.includes(absent), false);
+  for (const absent of ["session-unavailable", "cancelled"])
+    assert.equal(endpointUpdateDelivery.$defs.failureCause.enum.includes(absent), false);
+
+  assert.equal(validate({ ...refusal, stage: "session" }), false);
+  assert.equal(validate({ ...refusal, cause: "http-401" }), false);
+  assert.equal(validate({ ...refusal, cause: "invented-cause" }), false);
+
+  // An `applied` carrying a failure, or a `failed` carrying none, reads as
+  // attributed when it is not -- worse than the boolean it replaces.
+  assert.equal(validate({ ...applied, failure: failed.failure }), false);
+  assert.equal(validate({ ...failed, failure: null }), false);
+  // `failure` is required and explicitly null, never omitted.
+  assert.equal(validate({ manifestId: applied.manifestId, outcome: "applied" }), false);
+  assert.equal(
+    validate({ ...failed, failure: { stage: "apply", cause: "installer-failed", extra: 1 } }),
+    false,
+  );
+  assert.equal(validate({ ...failed, failure: { stage: "apply" } }), false);
+});
+
+test("agent diagnostics configuration is a closed three-level document that always expires", () => {
+  assert.equal(existsSync(agentDiagnosticsConfigurationPath), true);
+  // Exactly BrewMDMEndpointLogLevel. There is no `warn`: a level no record can
+  // be emitted at would be a vocabulary value that lies about the system.
+  assert.deepEqual(agentDiagnosticsConfiguration.$defs.level.enum, ["error", "info", "debug"]);
+  assert.equal(agentDiagnosticsConfiguration.$defs.level.default, "info");
+  assert.deepEqual(agentDiagnosticsConfiguration.$defs.levels.required, [
+    "daemon",
+    "containment",
+    "rootHelper",
+  ]);
+  assert.equal(agentDiagnosticsConfiguration.$defs.levels.additionalProperties, false);
+  assert.equal(agentDiagnosticsConfiguration.additionalProperties, false);
+  assert.equal(agentDiagnosticsConfiguration.required.includes("expiresAt"), true);
+  assert.equal(agentDiagnosticsLimits.maximumRaisedLevelSeconds, 86400);
+
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  const validate = ajv.compile(agentDiagnosticsConfiguration);
+  const configuration = {
+    schemaId: "urn:brewmdm:protocol:agent-diagnostics-configuration:v1",
+    protocolVersion: 1,
+    levels: { daemon: "debug", containment: "info", rootHelper: "error" },
+    issuedAt: 1786365086,
+    expiresAt: 1786365086 + agentDiagnosticsLimits.maximumRaisedLevelSeconds,
+  };
+  assert.equal(validate(configuration), true, JSON.stringify(validate.errors));
+  assert.equal(
+    validate({ ...configuration, levels: { ...configuration.levels, daemon: "warn" } }),
+    false,
+  );
+  assert.equal(
+    validate({ ...configuration, levels: { daemon: "info", containment: "info" } }),
+    false,
+  );
+  assert.equal(validate({ ...configuration, administratorContact: "it@example.test" }), false);
+  const { expiresAt: _omitted, ...withoutExpiry } = configuration;
+  assert.equal(validate(withoutExpiry), false);
 });

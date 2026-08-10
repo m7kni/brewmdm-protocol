@@ -39,6 +39,22 @@ through generated Go, Swift, and TypeScript bindings. Invitation idempotency
 uses the existing Owner-mutation header contract: one visible ASCII key, with
 the source-owned minimum and maximum bounds in `invitation-limits.v1.json`.
 
+Endpoint-update delivery carries a closed failure vocabulary. A terminal outcome
+names the stage and cause that produced a `failed`, and a separate refusal
+request reports a pre-terminal refusal, so an assignment that is repeatedly
+declining is distinguishable from one the device has not attempted. Both
+vocabularies are the endpoint's own `BrewMDMEndpointLogCause` and
+`BrewMDMEndpointLogStage` terms rather than a second vocabulary for the same
+concepts, and neither carries free text, a path, an origin, or manifest material.
+
+Agent diagnostics configuration is an unsigned, always-expiring document naming
+the minimum severity each of the three endpoint components emits and persists.
+It grants no authority, which is the whole reason it need not be signed; anything
+that does grant authority belongs in the signed effective policy instead.
+
+Both are frozen in `docs/protocol-batch-2026-08-10.md`, which also records what
+was deliberately left out of them and why.
+
 Endpoint-update package allocation is bounded from the dedicated limits source.
 The ceiling is deliberately far above the current BrewMDM macOS-agent executable
 payload, while remaining small enough to prevent a signed manifest from becoming

@@ -104,11 +104,40 @@ public enum EndpointUpdateProtocolV1 {
     } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
   }
 
+  /// A pre-terminal refusal: an assignment the endpoint is repeatedly declining,
+  /// which without this report is indistinguishable from one it has not
+  /// attempted. See `docs/protocol-batch-2026-08-10.md`.
+  public static func decodeRefusalRequest(_ data: Data) throws -> EndpointUpdateRefusalRequestV1 {
+    do {
+      let object = try deliveryObject(data, keys: ["manifestId", "stage", "cause"])
+      guard let stage = EndpointUpdateFailureStageV1(rawValue: text(object["stage"])),
+            let cause = EndpointUpdateFailureCauseV1(rawValue: text(object["cause"]))
+      else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      let value = EndpointUpdateRefusalRequestV1(manifestId: text(object["manifestId"]), stage: stage, cause: cause)
+      guard validUUID(value.manifestId) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      return value
+    } catch { throw EndpointUpdateProtocolError.invalidEnvelope }
+  }
+
   public static func decodeTerminalOutcomeRequest(_ data: Data) throws -> EndpointUpdateTerminalOutcomeRequestV1 {
     do {
-      let object = try deliveryObject(data, keys: ["manifestId", "outcome"])
+      let object = try deliveryObject(data, keys: ["manifestId", "outcome", "failure"])
       guard let outcome = EndpointUpdateTerminalOutcomeV1(rawValue: text(object["outcome"])) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-      let value = EndpointUpdateTerminalOutcomeRequestV1(manifestId: text(object["manifestId"]), outcome: outcome)
+      // An `applied` carrying a failure, or a `failed` carrying none, reads as
+      // attributed when it is not -- worse than the boolean this replaces.
+      var failure: EndpointUpdateFailureV1?
+      if object["failure"] is NSNull {
+        guard outcome == .applied else { throw EndpointUpdateProtocolError.invalidEnvelope }
+      } else {
+        guard outcome == .failed,
+              let raw = object["failure"] as? [String: Any],
+              exactKeys(raw, ["stage", "cause"]),
+              let stage = EndpointUpdateFailureStageV1(rawValue: text(raw["stage"])),
+              let cause = EndpointUpdateFailureCauseV1(rawValue: text(raw["cause"]))
+        else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        failure = EndpointUpdateFailureV1(stage: stage, cause: cause)
+      }
+      let value = EndpointUpdateTerminalOutcomeRequestV1(manifestId: text(object["manifestId"]), outcome: outcome, failure: failure)
       guard validUUID(value.manifestId) else { throw EndpointUpdateProtocolError.invalidEnvelope }
       return value
     } catch { throw EndpointUpdateProtocolError.invalidEnvelope }

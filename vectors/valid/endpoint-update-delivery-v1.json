@@ -17,8 +17,38 @@
     }
   },
   "stage": { "manifestId": "00000000-0000-4000-8000-000000000001" },
+  "refusals": [
+    {
+      "manifestId": "00000000-0000-4000-8000-000000000001",
+      "stage": "admission",
+      "cause": "signature-mismatch"
+    },
+    {
+      "manifestId": "00000000-0000-4000-8000-000000000001",
+      "stage": "download",
+      "cause": "transport-failure"
+    },
+    {
+      "manifestId": "00000000-0000-4000-8000-000000000001",
+      "stage": "staging",
+      "cause": "unclassified"
+    }
+  ],
   "terminalOutcomes": [
-    { "manifestId": "00000000-0000-4000-8000-000000000001", "outcome": "applied" },
-    { "manifestId": "00000000-0000-4000-8000-000000000001", "outcome": "failed" }
+    {
+      "manifestId": "00000000-0000-4000-8000-000000000001",
+      "outcome": "applied",
+      "failure": null
+    },
+    {
+      "manifestId": "00000000-0000-4000-8000-000000000001",
+      "outcome": "failed",
+      "failure": { "stage": "apply", "cause": "installer-failed" }
+    },
+    {
+      "manifestId": "00000000-0000-4000-8000-000000000001",
+      "outcome": "failed",
+      "failure": { "stage": "apply", "cause": "apply-attempts-exhausted" }
+    }
   ]
 }

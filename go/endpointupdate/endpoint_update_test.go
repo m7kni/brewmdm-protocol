@@ -363,14 +363,23 @@ func TestDeliveryDecodersAcceptOnlyClosedVariants(t *testing.T) {
 	if value, err := DecodeStageRequestV1(stageRaw); err != nil || value != stage {
 		t.Fatalf("stage=%#v err=%v", value, err)
 	}
-	for _, outcome := range []TerminalOutcomeV1{TerminalOutcomeV1Applied, TerminalOutcomeV1Failed} {
-		expected := TerminalOutcomeRequestV1{ManifestID: vector.Manifest.ManifestID, Outcome: outcome}
+	for _, expected := range []TerminalOutcomeRequestV1{
+		{ManifestID: vector.Manifest.ManifestID, Outcome: TerminalOutcomeV1Applied, Failure: nil},
+		{ManifestID: vector.Manifest.ManifestID, Outcome: TerminalOutcomeV1Failed, Failure: &FailureV1{Stage: FailureStageV1Apply, Cause: FailureCauseV1InstallerFailed}},
+	} {
 		outcomeRaw, err := json.Marshal(expected)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if value, err := DecodeTerminalOutcomeRequestV1(outcomeRaw); err != nil || value != expected {
+		value, err := DecodeTerminalOutcomeRequestV1(outcomeRaw)
+		if err != nil || value.ManifestID != expected.ManifestID || value.Outcome != expected.Outcome {
 			t.Fatalf("outcome=%#v err=%v", value, err)
+		}
+		if (value.Failure == nil) != (expected.Failure == nil) {
+			t.Fatalf("failure presence=%#v expected=%#v", value.Failure, expected.Failure)
+		}
+		if value.Failure != nil && *value.Failure != *expected.Failure {
+			t.Fatalf("failure=%#v expected=%#v", *value.Failure, *expected.Failure)
 		}
 	}
 	for _, invalid := range [][]byte{
@@ -385,8 +394,77 @@ func TestDeliveryDecodersAcceptOnlyClosedVariants(t *testing.T) {
 	if _, err := DecodeStageRequestV1([]byte(`{"manifestId":"invalid"}`)); err == nil {
 		t.Fatal("invalid stage request was accepted")
 	}
-	if _, err := DecodeTerminalOutcomeRequestV1([]byte(`{"manifestId":"00000000-0000-4000-8000-000000000001","outcome":"pending"}`)); err == nil {
+	if _, err := DecodeTerminalOutcomeRequestV1([]byte(`{"manifestId":"00000000-0000-4000-8000-000000000001","outcome":"pending","failure":null}`)); err == nil {
 		t.Fatal("invalid terminal outcome was accepted")
+	}
+}
+
+// TestRefusalReportAndOutcomeFailurePairing covers control-plane#57: an
+// assignment refused before staging must be distinguishable from one the device
+// has not attempted, and a terminal outcome must not claim attribution it does
+// not have. macos-agent#47 is the case this exists for -- one device refusing a
+// manifest every 300 seconds for a day, indistinguishable from a quiet one.
+func TestRefusalReportAndOutcomeFailurePairing(t *testing.T) {
+	const manifestID = "00000000-0000-4000-8000-000000000001"
+	expected := RefusalRequestV1{
+		ManifestID: manifestID,
+		Stage:      FailureStageV1Admission,
+		Cause:      FailureCauseV1SignatureMismatch,
+	}
+	raw, err := json.Marshal(expected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if value, err := DecodeRefusalRequestV1(raw); err != nil || value != expected {
+		t.Fatalf("refusal=%#v err=%v", value, err)
+	}
+
+	// `session` and `resolve` are absent from the wire stages, and `http-*` and
+	// `session-unavailable` from the causes: a refusal the endpoint cannot
+	// report is not a wire value.
+	for _, invalid := range [][]byte{
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"session","cause":"signature-mismatch"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"resolve","cause":"signature-mismatch"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"admission","cause":"session-unavailable"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"admission","cause":"http-401"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"admission","cause":"cancelled"}`),
+		[]byte(`{"manifestId":"invalid","stage":"admission","cause":"signature-mismatch"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"admission"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","stage":"admission","cause":"signature-mismatch","extra":1}`),
+	} {
+		if _, err := DecodeRefusalRequestV1(invalid); err == nil {
+			t.Fatalf("invalid refusal was accepted: %s", invalid)
+		}
+	}
+
+	// An `applied` carrying a failure, or a `failed` carrying none, reads as
+	// attributed when it is not -- worse than the boolean it replaces.
+	for _, invalid := range [][]byte{
+		[]byte(`{"manifestId":"` + manifestID + `","outcome":"applied","failure":{"stage":"apply","cause":"installer-failed"}}`),
+		[]byte(`{"manifestId":"` + manifestID + `","outcome":"failed","failure":null}`),
+		[]byte(`{"manifestId":"` + manifestID + `","outcome":"applied"}`),
+		[]byte(`{"manifestId":"` + manifestID + `","outcome":"failed","failure":{"stage":"apply"}}`),
+		[]byte(`{"manifestId":"` + manifestID + `","outcome":"failed","failure":{"stage":"apply","cause":"installer-failed","extra":1}}`),
+		[]byte(`{"manifestId":"` + manifestID + `","outcome":"failed","failure":{"stage":"session","cause":"installer-failed"}}`),
+	} {
+		if _, err := DecodeTerminalOutcomeRequestV1(invalid); err == nil {
+			t.Fatalf("mis-paired terminal outcome was accepted: %s", invalid)
+		}
+	}
+
+	if got := len(FailureStagesV1()); got != 12 {
+		t.Fatalf("failure stages=%d", got)
+	}
+	if got := len(FailureCausesV1()); got != 24 {
+		t.Fatalf("failure causes=%d", got)
+	}
+	for _, cause := range FailureCausesV1() {
+		if strings.HasPrefix(string(cause), "http") {
+			t.Fatalf("http status leaked into the closed cause vocabulary: %s", cause)
+		}
+	}
+	if ValidFailureStageV1("session") || ValidFailureCauseV1("session-unavailable") {
+		t.Fatal("unreportable vocabulary member accepted")
 	}
 }
 

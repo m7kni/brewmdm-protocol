@@ -76,6 +76,7 @@ export type {
   CatalogueRequestV1,
 } from "./catalogue-generated.js";
 export { reportLimitsV1 } from "./report-limits-v1-generated.js";
+export * from "./agent-diagnostics.js";
 export * from "./endpoint-update.js";
 export {
   buildDeviceLifecycleSignedBytesV1,

@@ -13,6 +13,7 @@ import (
 	"io"
 	"math/big"
 	"regexp"
+	"slices"
 	"time"
 	"unicode/utf8"
 )
@@ -143,11 +144,31 @@ func DecodeStageRequestV1(raw []byte) (StageRequestV1, error) {
 	return value, nil
 }
 
+// DecodeRefusalRequestV1 reads a pre-terminal refusal: an assignment the
+// endpoint is repeatedly declining, which without this report is indistinguishable
+// from one the device has not attempted yet.
+func DecodeRefusalRequestV1(raw []byte) (RefusalRequestV1, error) {
+	if !validDeliveryTransport(raw) {
+		return RefusalRequestV1{}, ErrInvalidProtocol
+	}
+	if _, ok := rawObject(raw, []string{"manifestId", "stage", "cause"}); !ok {
+		return RefusalRequestV1{}, ErrInvalidProtocol
+	}
+	var value RefusalRequestV1
+	if err := json.Unmarshal(raw, &value); err != nil ||
+		!validUUID(value.ManifestID) ||
+		!ValidFailureStageV1(value.Stage) ||
+		!ValidFailureCauseV1(value.Cause) {
+		return RefusalRequestV1{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
 func DecodeTerminalOutcomeRequestV1(raw []byte) (TerminalOutcomeRequestV1, error) {
 	if !validDeliveryTransport(raw) {
 		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
 	}
-	_, ok := rawObject(raw, []string{"manifestId", "outcome"})
+	fields, ok := rawObject(raw, []string{"manifestId", "outcome", "failure"})
 	if !ok {
 		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
 	}
@@ -155,7 +176,42 @@ func DecodeTerminalOutcomeRequestV1(raw []byte) (TerminalOutcomeRequestV1, error
 	if err := json.Unmarshal(raw, &value); err != nil || !validUUID(value.ManifestID) || (value.Outcome != TerminalOutcomeV1Applied && value.Outcome != TerminalOutcomeV1Failed) {
 		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
 	}
+	// `failure` is required and explicitly null on `applied`, never omitted, so
+	// a decoder that only checked the typed value could not tell an absent key
+	// from a present null. rawObject already proved the key is there.
+	if !json.Valid(fields["failure"]) {
+		return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+	}
+	// An `applied` carrying a failure, or a `failed` carrying none, reads as
+	// attributed when it is not -- worse than the boolean this replaces.
+	switch value.Outcome {
+	case TerminalOutcomeV1Applied:
+		if value.Failure != nil {
+			return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+		}
+	case TerminalOutcomeV1Failed:
+		if value.Failure == nil ||
+			!ValidFailureStageV1(value.Failure.Stage) ||
+			!ValidFailureCauseV1(value.Failure.Cause) {
+			return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+		}
+		if _, ok := rawObject(fields["failure"], []string{"stage", "cause"}); !ok {
+			return TerminalOutcomeRequestV1{}, ErrInvalidProtocol
+		}
+	}
 	return value, nil
+}
+
+// ValidFailureStageV1 reports whether the value is a member of the frozen
+// stage vocabulary.
+func ValidFailureStageV1(value FailureStageV1) bool {
+	return slices.Contains(failureStagesV1, value)
+}
+
+// ValidFailureCauseV1 reports whether the value is a member of the frozen
+// cause vocabulary.
+func ValidFailureCauseV1(value FailureCauseV1) bool {
+	return slices.Contains(failureCausesV1, value)
 }
 
 // validEndpointUpdateJSONStructure walks the encoded tree before typed decoding:

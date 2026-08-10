@@ -75,8 +75,10 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeResolveResponse(JSONEncoder().encode(rollback)), rollback)
     let stage = EndpointUpdateStageRequestV1(manifestId: vector.manifest.manifestId)
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeStageRequest(JSONEncoder().encode(stage)), stage)
-    for outcome in [EndpointUpdateTerminalOutcomeV1.applied, .failed] {
-      let expected = EndpointUpdateTerminalOutcomeRequestV1(manifestId: vector.manifest.manifestId, outcome: outcome)
+    for expected in [
+      EndpointUpdateTerminalOutcomeRequestV1(manifestId: vector.manifest.manifestId, outcome: .applied, failure: nil),
+      EndpointUpdateTerminalOutcomeRequestV1(manifestId: vector.manifest.manifestId, outcome: .failed, failure: EndpointUpdateFailureV1(stage: .apply, cause: .installerFailed)),
+    ] {
       XCTAssertEqual(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(JSONEncoder().encode(expected)), expected)
     }
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(Data("{\"assignment\":null,\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":300}".utf8)))
@@ -86,7 +88,48 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(Data("{\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":300,\"unknown\":true}".utf8)))
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeResolveResponse(Data("{\"assignment\":null,\"rollbackAssignment\":null,\"pollAfterSeconds\":1}".utf8)))
     XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeStageRequest(Data("{\"manifestId\":\"invalid\"}".utf8)))
-    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(Data("{\"manifestId\":\"00000000-0000-4000-8000-000000000001\",\"outcome\":\"pending\"}".utf8)))
+    XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(Data("{\"manifestId\":\"00000000-0000-4000-8000-000000000001\",\"outcome\":\"pending\",\"failure\":null}".utf8)))
+  }
+
+  func testRefusalReportAndOutcomeFailurePairing() throws {
+    let manifestID = "00000000-0000-4000-8000-000000000001"
+    let refusal = EndpointUpdateRefusalRequestV1(manifestId: manifestID, stage: .admission, cause: .signatureMismatch)
+    XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRefusalRequest(JSONEncoder().encode(refusal)), refusal)
+
+    // `session` and `resolve` are absent from the wire stages, and `http-*` and
+    // `session-unavailable` from the causes: a refusal the endpoint cannot
+    // report is not a wire value. macos-agent#47 is the case this exists for.
+    for raw in [
+      "{\"manifestId\":\"\(manifestID)\",\"stage\":\"session\",\"cause\":\"signature-mismatch\"}",
+      "{\"manifestId\":\"\(manifestID)\",\"stage\":\"resolve\",\"cause\":\"signature-mismatch\"}",
+      "{\"manifestId\":\"\(manifestID)\",\"stage\":\"admission\",\"cause\":\"session-unavailable\"}",
+      "{\"manifestId\":\"\(manifestID)\",\"stage\":\"admission\",\"cause\":\"http-401\"}",
+      "{\"manifestId\":\"invalid\",\"stage\":\"admission\",\"cause\":\"signature-mismatch\"}",
+      "{\"manifestId\":\"\(manifestID)\",\"stage\":\"admission\"}",
+    ] {
+      XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeRefusalRequest(Data(raw.utf8)), raw)
+    }
+
+    // An `applied` carrying a failure, or a `failed` carrying none, reads as
+    // attributed when it is not -- worse than the boolean it replaces.
+    for raw in [
+      "{\"manifestId\":\"\(manifestID)\",\"outcome\":\"applied\",\"failure\":{\"stage\":\"apply\",\"cause\":\"installer-failed\"}}",
+      "{\"manifestId\":\"\(manifestID)\",\"outcome\":\"failed\",\"failure\":null}",
+      "{\"manifestId\":\"\(manifestID)\",\"outcome\":\"applied\"}",
+      "{\"manifestId\":\"\(manifestID)\",\"outcome\":\"failed\",\"failure\":{\"stage\":\"apply\"}}",
+      "{\"manifestId\":\"\(manifestID)\",\"outcome\":\"failed\",\"failure\":{\"stage\":\"apply\",\"cause\":\"installer-failed\",\"extra\":1}}",
+    ] {
+      XCTAssertThrowsError(try EndpointUpdateProtocolV1.decodeTerminalOutcomeRequest(Data(raw.utf8)), raw)
+    }
+
+    // The struct encodes `failure` as an explicit null rather than omitting it,
+    // which is what the schema requires and what encodeIfPresent would break.
+    let applied = EndpointUpdateTerminalOutcomeRequestV1(manifestId: manifestID, outcome: .applied, failure: nil)
+    let encoded = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(applied)) as? [String: Any]
+    )
+    XCTAssertEqual(Set(encoded.keys), ["manifestId", "outcome", "failure"])
+    XCTAssertTrue(encoded["failure"] is NSNull)
   }
 
   func testPollAfterSecondsLexicalTransportCases() throws {

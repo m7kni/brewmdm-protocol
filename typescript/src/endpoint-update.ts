@@ -5,11 +5,17 @@ import {
   validateP1363SignatureV1,
 } from "./device-authentication.js";
 import {
+  type EndpointUpdateFailureCauseV1,
+  type EndpointUpdateFailureStageV1,
+  type EndpointUpdateFailureV1,
   type EndpointUpdateManifestV1,
+  type EndpointUpdateRefusalRequestV1,
   type EndpointUpdateResolveResponseV1,
   type EndpointUpdateRolloutV1,
   type EndpointUpdateStageRequestV1,
   type EndpointUpdateTerminalOutcomeRequestV1,
+  endpointUpdateFailureCausesV1,
+  endpointUpdateFailureStagesV1,
   endpointUpdateLimitsV1,
   endpointUpdateRolloutLimitsV1,
   endpointUpdateTrustRootsV1,
@@ -20,7 +26,11 @@ import { preflightEndpointUpdateJSONV1 } from "./endpoint-update-json-preflight.
 export type {
   EndpointUpdateChannelV1,
   EndpointUpdateCompatibilityV1,
+  EndpointUpdateFailureCauseV1,
+  EndpointUpdateFailureStageV1,
+  EndpointUpdateFailureV1,
   EndpointUpdateManifestV1,
+  EndpointUpdateRefusalRequestV1,
   EndpointUpdateAssignmentV1,
   EndpointUpdateResolveResponseV1,
   EndpointUpdateRollbackAssignmentV1,
@@ -38,6 +48,8 @@ export type {
   RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
 export {
+  endpointUpdateFailureCausesV1,
+  endpointUpdateFailureStagesV1,
   endpointUpdateLimitsV1,
   endpointUpdateRolloutLimitsV1,
   endpointUpdateTrustRootsV1,
@@ -135,12 +147,26 @@ export function decodeEndpointUpdateStageRequestV1(
   return decode(bytes, ["manifestId"], validStageRequest) as EndpointUpdateStageRequestV1;
 }
 
+/**
+ * A pre-terminal refusal: an assignment the endpoint is repeatedly declining,
+ * which without this report is indistinguishable from one it has not attempted.
+ */
+export function decodeEndpointUpdateRefusalRequestV1(
+  bytes: Uint8Array,
+): EndpointUpdateRefusalRequestV1 {
+  return decode(
+    bytes,
+    ["manifestId", "stage", "cause"],
+    validRefusalRequest,
+  ) as EndpointUpdateRefusalRequestV1;
+}
+
 export function decodeEndpointUpdateTerminalOutcomeRequestV1(
   bytes: Uint8Array,
 ): EndpointUpdateTerminalOutcomeRequestV1 {
   return decode(
     bytes,
-    ["manifestId", "outcome"],
+    ["manifestId", "outcome", "failure"],
     validTerminalOutcomeRequest,
   ) as EndpointUpdateTerminalOutcomeRequestV1;
 }
@@ -373,19 +399,47 @@ function validStageRequest(value: unknown): value is EndpointUpdateStageRequestV
   );
 }
 
+function validFailureStage(value: unknown): value is EndpointUpdateFailureStageV1 {
+  return (
+    typeof value === "string" &&
+    (endpointUpdateFailureStagesV1 as readonly string[]).includes(value)
+  );
+}
+
+function validFailureCause(value: unknown): value is EndpointUpdateFailureCauseV1 {
+  return (
+    typeof value === "string" &&
+    (endpointUpdateFailureCausesV1 as readonly string[]).includes(value)
+  );
+}
+
+function validFailure(value: unknown): value is EndpointUpdateFailureV1 {
+  if (!object(value, ["stage", "cause"])) return false;
+  const failure = value as Record<string, unknown>;
+  return validFailureStage(failure.stage) && validFailureCause(failure.cause);
+}
+
+function validRefusalRequest(value: unknown): value is EndpointUpdateRefusalRequestV1 {
+  if (!object(value, ["manifestId", "stage", "cause"])) return false;
+  const request = value as Record<string, unknown>;
+  return (
+    string(request.manifestId, uuid, endpointUpdateLimitsV1.uuidTextBytes) &&
+    validFailureStage(request.stage) &&
+    validFailureCause(request.cause)
+  );
+}
+
 function validTerminalOutcomeRequest(
   value: unknown,
 ): value is EndpointUpdateTerminalOutcomeRequestV1 {
-  return (
-    object(value, ["manifestId", "outcome"]) &&
-    string(
-      (value as Record<string, unknown>).manifestId,
-      uuid,
-      endpointUpdateLimitsV1.uuidTextBytes,
-    ) &&
-    ((value as Record<string, unknown>).outcome === "applied" ||
-      (value as Record<string, unknown>).outcome === "failed")
-  );
+  if (!object(value, ["manifestId", "outcome", "failure"])) return false;
+  const request = value as Record<string, unknown>;
+  if (!string(request.manifestId, uuid, endpointUpdateLimitsV1.uuidTextBytes)) return false;
+  // An `applied` carrying a failure, or a `failed` carrying none, reads as
+  // attributed when it is not -- worse than the boolean this replaces.
+  if (request.outcome === "applied") return request.failure === null;
+  if (request.outcome === "failed") return validFailure(request.failure);
+  return false;
 }
 
 function object(value: unknown, fields: readonly string[]): value is Record<string, unknown> {

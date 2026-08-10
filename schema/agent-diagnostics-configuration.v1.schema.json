@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:agent-diagnostics-configuration:v1",
+  "title": "BrewMDM agent diagnostics configuration v1",
+  "$comment": "The already-resolved diagnostics configuration for one authenticated device. Unsigned on purpose: it grants no authority -- it cannot add a record, change what a record contains, cause the emission of free text, or reach any privileged path. It selects which already-emitted records the unified log persists, and the closed vocabulary is what keeps that true. Anything with authority belongs in the signed effective policy instead. See docs/protocol-batch-2026-08-10.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "protocolVersion", "levels", "issuedAt", "expiresAt"],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:agent-diagnostics-configuration:v1" },
+    "protocolVersion": { "const": 1 },
+    "levels": { "$ref": "#/$defs/levels" },
+    "issuedAt": { "$ref": "#/$defs/safeInteger" },
+    "expiresAt": {
+      "$comment": "The endpoint is authoritative: it reverts to the default when now >= expiresAt, when the document cannot be fetched, and when it cannot be decoded, so a control plane that goes away can never leave a Mac at debug. expiresAt > issuedAt and expiresAt - issuedAt <= maximumRaisedLevelSeconds are arithmetic and are enforced in the generated validators of all three languages, not here.",
+      "$ref": "#/$defs/safeInteger"
+    }
+  },
+  "$defs": {
+    "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "level": {
+      "$comment": "The minimum severity the component emits and persists, ordered error (most restrictive), info, debug. Exactly BrewMDMEndpointLogLevel; there is no `warn` because no record can be emitted at one. Raising the level produces more records, never richer ones -- it does not remap events, which keeps their severity in BrewMDMEndpointLogEvent.level alone.",
+      "enum": ["error", "info", "debug"],
+      "default": "info"
+    },
+    "levels": {
+      "$comment": "All three components always present, so the endpoint never defaults a missing key and holds no precedence logic. `rootHelper` is the JSON key and maps to BrewMDMEndpointLogComponent.rootHelper, whose raw value is `root-helper`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["daemon", "containment", "rootHelper"],
+      "properties": {
+        "daemon": { "$ref": "#/$defs/level" },
+        "containment": { "$ref": "#/$defs/level" },
+        "rootHelper": { "$ref": "#/$defs/level" }
+      }
+    }
+  }
+}

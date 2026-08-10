@@ -71,6 +71,66 @@ function requireRolloutSchema(source: Json): void {
     throw new Error("unsupported endpoint update rollout ring or state vocabulary");
 }
 
+// The failure stage and cause vocabularies are asserted literally here, not
+// merely read out of the schema, for the same reason the rollout ring and state
+// vocabularies are: a vocabulary nothing pins can drift silently, and these two
+// are the whole of what an admin sees when a canary ring goes red.
+//
+// `session` and `resolve` are absent from the stages, and `http-status` and
+// `session-unavailable` from the causes, deliberately -- a refusal the endpoint
+// cannot report is not a wire value. See docs/protocol-batch-2026-08-10.md.
+const FAILURE_STAGES = [
+  "receipt-drain",
+  "terminal-reconcile",
+  "staging",
+  "staged-read",
+  "receipt-read",
+  "admission",
+  "download",
+  "assessment",
+  "stage-write",
+  "acknowledgement",
+  "rollback-authorization",
+  "apply",
+] as const;
+const FAILURE_CAUSES = [
+  "manifest-undecodable",
+  "trust-root-unknown",
+  "signature-mismatch",
+  "package-identifier-mismatch",
+  "developer-team-mismatch",
+  "agent-version-out-of-range",
+  "macos-version-out-of-range",
+  "manifest-expired",
+  "rollback-directive-mismatch",
+  "manifest-rejected",
+  "rollback-floor",
+  "rollback-source-absent",
+  "package-rejected",
+  "assessment-rejected",
+  "staged-package-conflict",
+  "receipt-conflict",
+  "invalid-manifest-identifier",
+  "persistence",
+  "transport-failure",
+  "invalid-response",
+  "invalid-request",
+  "apply-attempts-exhausted",
+  "installer-failed",
+  "unclassified",
+] as const;
+
+function swiftCaseName(value: string): string {
+  const camel = value.replaceAll(/-([a-z0-9])/gu, (_, character: string) =>
+    character.toUpperCase(),
+  );
+  return camel === value ? camel : camel.replaceAll("macos", "macOS");
+}
+function swiftEnumCase(value: string): string {
+  const name = swiftCaseName(value);
+  return name === value ? `case ${name}` : `case ${name} = ${JSON.stringify(value)}`;
+}
+
 function requireDeliverySchema(source: Json): void {
   if (source.$id !== "urn:brewmdm:protocol:endpoint-update-delivery:v1")
     throw new Error("unsupported endpoint update delivery schema identity");
@@ -81,26 +141,50 @@ function requireDeliverySchema(source: Json): void {
     definitions as Json,
     [
       "uuid",
+      "failureStage",
+      "failureCause",
+      "failure",
       "assignment",
       "rollbackAssignment",
       "resolveResponse",
       "stageRequest",
+      "refusalRequest",
       "terminalOutcomeRequest",
     ],
     "delivery definitions",
   );
   const resolve = (definitions as Json).resolveResponse as Json | undefined;
   const stage = (definitions as Json).stageRequest as Json | undefined;
+  const refusal = (definitions as Json).refusalRequest as Json | undefined;
   const outcome = (definitions as Json).terminalOutcomeRequest as Json | undefined;
+  const failureStage = (definitions as Json).failureStage as Json | undefined;
+  const failureCause = (definitions as Json).failureCause as Json | undefined;
   if (
     resolve?.properties === undefined ||
     ((resolve.properties as Json).pollAfterSeconds as Json | undefined)?.type !== "integer" ||
     stage?.properties === undefined ||
+    refusal?.properties === undefined ||
     outcome?.properties === undefined ||
     JSON.stringify(((outcome.properties as Json).outcome as Json | undefined)?.enum) !==
-      JSON.stringify(["applied", "failed"])
+      JSON.stringify(["applied", "failed"]) ||
+    JSON.stringify(failureStage?.enum) !== JSON.stringify(FAILURE_STAGES) ||
+    JSON.stringify(failureCause?.enum) !== JSON.stringify(FAILURE_CAUSES)
   )
     throw new Error("unsupported endpoint update delivery vocabulary");
+  // A terminal outcome that can say `applied` while carrying a failure, or
+  // `failed` while carrying none, is worse than the boolean it replaces: it
+  // reads as attributed when it is not.
+  const outcomeVariants = outcome.oneOf;
+  if (
+    !Array.isArray(outcomeVariants) ||
+    outcomeVariants.length !== 2 ||
+    JSON.stringify(outcomeVariants) !==
+      JSON.stringify([
+        { properties: { outcome: { const: "applied" }, failure: { type: "null" } } },
+        { properties: { outcome: { const: "failed" }, failure: { $ref: "#/$defs/failure" } } },
+      ])
+  )
+    throw new Error("unsupported endpoint update terminal outcome failure pairing");
 }
 
 function goName(name: string): string {
@@ -111,6 +195,11 @@ function goName(name: string): string {
     .replaceAll("Utf8", "UTF8")
     .replaceAll("Sha256", "SHA256")
     .replaceAll("MacOs", "MacOS");
+}
+// A hyphenated vocabulary member spells `macos` with no separator inside it, so
+// goName's "MacOs" rule cannot see it.
+function goCaseName(value: string): string {
+  return goName(value).replaceAll("Macos", "MacOS");
 }
 function swiftInteger(value: number): string {
   return value.toLocaleString("en-US").replaceAll(",", "_");
@@ -310,8 +399,14 @@ export interface EndpointUpdateAssignmentV1 { readonly manifest: EndpointUpdateM
 export interface EndpointUpdateRollbackAssignmentV1 { readonly directive: RollbackDirectiveV1; readonly destinationManifest: EndpointUpdateManifestV1; }
 export interface EndpointUpdateResolveResponseV1 { readonly assignment: EndpointUpdateAssignmentV1 | null; readonly rollbackAssignment: EndpointUpdateRollbackAssignmentV1 | null; readonly pollAfterSeconds: ${requireNumber(rolloutLimits, "assignmentPollIntervalFloorSeconds")}; }
 export interface EndpointUpdateStageRequestV1 { readonly manifestId: string; }
+export type EndpointUpdateFailureStageV1 = ${FAILURE_STAGES.map((value) => JSON.stringify(value)).join(" | ")};
+export type EndpointUpdateFailureCauseV1 = ${FAILURE_CAUSES.map((value) => JSON.stringify(value)).join(" | ")};
+export const endpointUpdateFailureStagesV1 = deepFreeze([${FAILURE_STAGES.map((value) => JSON.stringify(value)).join(", ")}] as const);
+export const endpointUpdateFailureCausesV1 = deepFreeze([${FAILURE_CAUSES.map((value) => JSON.stringify(value)).join(", ")}] as const);
+export interface EndpointUpdateFailureV1 { readonly stage: EndpointUpdateFailureStageV1; readonly cause: EndpointUpdateFailureCauseV1; }
+export interface EndpointUpdateRefusalRequestV1 { readonly manifestId: string; readonly stage: EndpointUpdateFailureStageV1; readonly cause: EndpointUpdateFailureCauseV1; }
 export type EndpointUpdateTerminalOutcomeV1 = "applied" | "failed";
-export interface EndpointUpdateTerminalOutcomeRequestV1 { readonly manifestId: string; readonly outcome: EndpointUpdateTerminalOutcomeV1; }
+export interface EndpointUpdateTerminalOutcomeRequestV1 { readonly manifestId: string; readonly outcome: EndpointUpdateTerminalOutcomeV1; readonly failure: EndpointUpdateFailureV1 | null; }
 `;
   const projectReleaseRoots = [...projectRelease.active, ...projectRelease.overlap];
   const rollbackRoots = [...rollbackRoot.active, ...rollbackRoot.overlap];
@@ -381,8 +476,22 @@ public struct EndpointUpdateResolveResponseV1: Codable, Equatable, Sendable {
   public func encode(to encoder: Encoder) throws { var container = encoder.container(keyedBy: CodingKeys.self); try container.encode(assignment, forKey: .assignment); try container.encode(rollbackAssignment, forKey: .rollbackAssignment); try container.encode(pollAfterSeconds, forKey: .pollAfterSeconds) }
 }
 public struct EndpointUpdateStageRequestV1: Codable, Equatable, Sendable { public var manifestId: String }
+public enum EndpointUpdateFailureStageV1: String, Codable, Equatable, Sendable { ${FAILURE_STAGES.map(swiftEnumCase).join("; ")} }
+public enum EndpointUpdateFailureCauseV1: String, Codable, Equatable, Sendable { ${FAILURE_CAUSES.map(swiftEnumCase).join("; ")} }
+public struct EndpointUpdateFailureV1: Codable, Equatable, Sendable { public var stage: EndpointUpdateFailureStageV1; public var cause: EndpointUpdateFailureCauseV1; public init(stage: EndpointUpdateFailureStageV1, cause: EndpointUpdateFailureCauseV1) { self.stage = stage; self.cause = cause } }
+public struct EndpointUpdateRefusalRequestV1: Codable, Equatable, Sendable { public var manifestId: String; public var stage: EndpointUpdateFailureStageV1; public var cause: EndpointUpdateFailureCauseV1; public init(manifestId: String, stage: EndpointUpdateFailureStageV1, cause: EndpointUpdateFailureCauseV1) { self.manifestId = manifestId; self.stage = stage; self.cause = cause } }
 public enum EndpointUpdateTerminalOutcomeV1: String, Codable, Equatable, Sendable { case applied; case failed }
-public struct EndpointUpdateTerminalOutcomeRequestV1: Codable, Equatable, Sendable { public var manifestId: String; public var outcome: EndpointUpdateTerminalOutcomeV1 }
+public struct EndpointUpdateTerminalOutcomeRequestV1: Codable, Equatable, Sendable {
+  public var manifestId: String
+  public var outcome: EndpointUpdateTerminalOutcomeV1
+  /// Explicitly encoded as null on \`applied\`, never omitted: the schema requires
+  /// the key, and \`encodeIfPresent\` would silently drop it.
+  public var failure: EndpointUpdateFailureV1?
+  private enum CodingKeys: String, CodingKey { case manifestId; case outcome; case failure }
+  public init(manifestId: String, outcome: EndpointUpdateTerminalOutcomeV1, failure: EndpointUpdateFailureV1?) { self.manifestId = manifestId; self.outcome = outcome; self.failure = failure }
+  public init(from decoder: Decoder) throws { let container = try decoder.container(keyedBy: CodingKeys.self); manifestId = try container.decode(String.self, forKey: .manifestId); outcome = try container.decode(EndpointUpdateTerminalOutcomeV1.self, forKey: .outcome); failure = try container.decodeIfPresent(EndpointUpdateFailureV1.self, forKey: .failure) }
+  public func encode(to encoder: Encoder) throws { var container = encoder.container(keyedBy: CodingKeys.self); try container.encode(manifestId, forKey: .manifestId); try container.encode(outcome, forKey: .outcome); try container.encode(failure, forKey: .failure) }
+}
 `;
   const go = `// Code generated by typescript/scripts/generate-endpoint-update.mts. DO NOT EDIT.
 // source-fingerprint: ${fingerprint}
@@ -430,9 +539,19 @@ type AssignmentV1 struct { Manifest ManifestV1 \`json:"manifest"\` }
 type RollbackAssignmentV1 struct { Directive RollbackDirectiveV1 \`json:"directive"\`; DestinationManifest ManifestV1 \`json:"destinationManifest"\` }
 type ResolveResponseV1 struct { Assignment *AssignmentV1 \`json:"assignment"\`; RollbackAssignment *RollbackAssignmentV1 \`json:"rollbackAssignment"\`; PollAfterSeconds uint64 \`json:"pollAfterSeconds"\` }
 type StageRequestV1 struct { ManifestID string \`json:"manifestId"\` }
+type FailureStageV1 string
+const ( ${FAILURE_STAGES.map((value) => `FailureStageV1${goCaseName(value)} FailureStageV1 = ${JSON.stringify(value)}`).join("; ")} )
+type FailureCauseV1 string
+const ( ${FAILURE_CAUSES.map((value) => `FailureCauseV1${goCaseName(value)} FailureCauseV1 = ${JSON.stringify(value)}`).join("; ")} )
+var failureStagesV1 = []FailureStageV1{${FAILURE_STAGES.map((value) => `FailureStageV1${goCaseName(value)}`).join(", ")}}
+var failureCausesV1 = []FailureCauseV1{${FAILURE_CAUSES.map((value) => `FailureCauseV1${goCaseName(value)}`).join(", ")}}
+func FailureStagesV1() []FailureStageV1 { return append([]FailureStageV1(nil), failureStagesV1...) }
+func FailureCausesV1() []FailureCauseV1 { return append([]FailureCauseV1(nil), failureCausesV1...) }
+type FailureV1 struct { Stage FailureStageV1 \`json:"stage"\`; Cause FailureCauseV1 \`json:"cause"\` }
+type RefusalRequestV1 struct { ManifestID string \`json:"manifestId"\`; Stage FailureStageV1 \`json:"stage"\`; Cause FailureCauseV1 \`json:"cause"\` }
 type TerminalOutcomeV1 string
 const ( TerminalOutcomeV1Applied TerminalOutcomeV1 = "applied"; TerminalOutcomeV1Failed TerminalOutcomeV1 = "failed" )
-type TerminalOutcomeRequestV1 struct { ManifestID string \`json:"manifestId"\`; Outcome TerminalOutcomeV1 \`json:"outcome"\` }
+type TerminalOutcomeRequestV1 struct { ManifestID string \`json:"manifestId"\`; Outcome TerminalOutcomeV1 \`json:"outcome"\`; Failure *FailureV1 \`json:"failure"\` }
 `;
   return { typescript, swift, go };
 }

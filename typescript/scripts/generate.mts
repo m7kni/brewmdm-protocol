@@ -12,6 +12,7 @@ import {
   renderEndpointUpdateBindings,
   renderEndpointUpdatePublishedTestVectorsSwift,
 } from "./generate-endpoint-update.mjs";
+import { renderAgentDiagnosticsBindings } from "./generate-agent-diagnostics.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -82,6 +83,11 @@ const sourcePaths = {
   endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
   endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
   endpointUpdateDelivery: resolve(repositoryRoot, "schema/endpoint-update-delivery.v1.schema.json"),
+  agentDiagnosticsLimits: resolve(repositoryRoot, "schema/agent-diagnostics-limits.v1.json"),
+  agentDiagnosticsConfiguration: resolve(
+    repositoryRoot,
+    "schema/agent-diagnostics-configuration.v1.schema.json",
+  ),
   endpointUpdateRolloutLimits: resolve(
     repositoryRoot,
     "schema/endpoint-update-rollout-limits.v1.json",
@@ -274,6 +280,14 @@ const endpointUpdateOutputs = {
   typescript: resolve(typescriptRoot, "src/endpoint-update-generated.ts"),
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/EndpointUpdateV1.swift"),
   go: resolve(repositoryRoot, "go/endpointupdate/generated.go"),
+} as const;
+const agentDiagnosticsOutputs = {
+  typescript: resolve(typescriptRoot, "src/agent-diagnostics-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/AgentDiagnosticsV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/agentdiagnostics/generated.go"),
 } as const;
 const endpointUpdatePublishedTestVectorsSwiftOutput = resolve(
   repositoryRoot,
@@ -2177,6 +2191,10 @@ const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateRollout).json,
   readSource(sourcePaths.endpointUpdateDelivery).json,
 );
+const generatedAgentDiagnostics = renderAgentDiagnosticsBindings(
+  readSource(sourcePaths.agentDiagnosticsLimits).json,
+  readSource(sourcePaths.agentDiagnosticsConfiguration).json,
+);
 const generatedEndpointUpdatePublishedTestVectorsSwift =
   renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
@@ -2341,6 +2359,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated endpoint update source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(agentDiagnosticsOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedAgentDiagnostics.go }).toString("utf8")
+        : generatedAgentDiagnostics[language as keyof typeof generatedAgentDiagnostics];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated agent diagnostics source is stale at ${path}; run pnpm generate`);
+    }
+  }
   if (
     readFileSync(endpointUpdatePublishedTestVectorsSwiftOutput, "utf8") !==
     generatedEndpointUpdatePublishedTestVectorsSwift
@@ -2463,6 +2490,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [language, path] of Object.entries(endpointUpdateOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedEndpointUpdate[language as keyof typeof generatedEndpointUpdate]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(agentDiagnosticsOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedAgentDiagnostics[language as keyof typeof generatedAgentDiagnostics],
+    );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   mkdirSync(dirname(endpointUpdatePublishedTestVectorsSwiftOutput), { recursive: true });

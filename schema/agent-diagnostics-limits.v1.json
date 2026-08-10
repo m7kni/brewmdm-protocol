@@ -1,0 +1,10 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 4096,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 64,
+  "maximumSafeInteger": 9007199254740991,
+  "maximumRaisedLevelSeconds": 86400,
+  "configurationPollIntervalFloorSeconds": 300
+}
