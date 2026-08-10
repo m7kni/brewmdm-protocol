@@ -797,3 +797,153 @@ the assignment row and on traces; anything fleet-sized aggregates by cause and r
    `Scripts/check-{ci,package,release-workflow}-policy.sh`, the three matching `.test.sh` mutation
    fixtures, and `docs/architecture.md`. Exact-SHA CI green in all three.
 4. **Consumer implementation**, lane by lane, against §2.5 and §3.5.
+
+---
+
+## 7. Addendum, 2026-08-10 — the two seams wave 11 parked on
+
+Wave 11 landed `control-plane#57` end to end and **correctly parked both halves of
+`macos-agent#42`**, in each case because this document was underspecified rather than wrong. Both
+parks were verified against source on the main thread before being accepted. This section is the
+missing freeze. It has the same standing as §2 and §3: settled, and a lane may code against it
+without asking.
+
+### 7.1 The owner diagnostics API — CP-3's blocker
+
+§3.5 said "Owner API to set and clear it, audited like every other owner mutation" and stopped. That
+is not a contract: it named no route, no method, no payload, and — the question that actually blocks
+an implementation — **no target semantics.** "Clear" could mean the per-device override, the fleet
+default, or both, and choosing between those is a public authorization decision an implementation
+lane must not invent. Wave 11 was right to stop.
+
+**Frozen: the URL names the target, always. No request body ever selects which layer it acts on.**
+
+```
+GET    /api/v1/diagnostics-levels                     -> 200  the fleet default (or the all-info default)
+PUT    /api/v1/diagnostics-levels                     -> 204  set the fleet default
+DELETE /api/v1/diagnostics-levels                     -> 204  clear the fleet default ONLY
+GET    /api/v1/devices/{deviceId}/diagnostics-levels  -> 200  the RESOLVED configuration for that device
+PUT    /api/v1/devices/{deviceId}/diagnostics-levels  -> 204  set that device's override
+DELETE /api/v1/devices/{deviceId}/diagnostics-levels  -> 204  clear that device's override ONLY
+```
+
+The device-scoped shape mirrors `PUT /api/v1/devices/{deviceId}/update-ring`, which is the existing
+per-device owner mutation in `internal/httpapi/owner_endpoint_update_routes.go:55` — same
+`validMutation` gate, same `browser.authorizeRequest`, same `writeFailure` vocabulary, same
+`Cache-Control: no-store` and `204` on success.
+
+**A `DELETE` never cascades.** Clearing the fleet default leaves per-device overrides standing;
+clearing a device's override leaves the fleet default standing. There is deliberately no
+"clear everything" route: a single call that silently quiets an entire fleet's diagnostics is the
+shape of an accident, and two calls is not a hardship.
+
+**PUT request body**, for both scopes:
+
+```jsonc
+{
+  "levels": { "daemon": "debug", "containment": "info", "rootHelper": "error" },
+  "expiresInSeconds": 3600
+}
+```
+
+**`expiresInSeconds` is relative, not absolute, and that is the point.** The server stamps `issuedAt`
+from its own clock and computes `expiresAt = issuedAt + expiresInSeconds`, so no browser clock is ever
+trusted and there is no skew to reason about. It must be `>= 1` and
+`<= maximumRaisedLevelSeconds` (86400); anything outside that is `ErrInvalidInput`, not a clamp — a
+silently clamped expiry is a lie about how long the fleet is loud for.
+
+**`GET /devices/{deviceId}/diagnostics-levels` returns the resolved answer *and its provenance*:**
+
+```jsonc
+{
+  "levels": { "daemon": "debug", "containment": "info", "rootHelper": "info" },
+  "issuedAt": 1786382400,
+  "expiresAt": 1786386000,
+  "source": "device"          // "device" | "fleet" | "default"
+}
+```
+
+`source` exists because "why is this Mac at debug?" is the first question an admin asks, and without it
+the answer requires two more calls. It is a closed three-value vocabulary and it is **owner-facing
+only** — it never appears on the agent document, which stays exactly as §3.2 froze it.
+
+**Authorization: `authz.EndpointUpdateManage`**, the same capability as `AssignRing`. Raising a log
+level is strictly less powerful than moving a device between rollout rings, so it needs no new
+capability and must not get one. Reads use `authz.EndpointUpdateRead`. Both mutations are audited like
+every other owner mutation.
+
+### 7.2 How the endpoint applies a level — MA-1's blocker
+
+§3.2 said "Applying `debug` also means configuring the `uk.brewmdm` subsystem so `debug` is persisted".
+**That was wrong, and wave 11 was right to refuse to fake it.** Three facts, all re-verified on the
+main thread rather than taken from the report:
+
+- `Launchd/uk.brewmdm.daemon.plist` sets `UserName brewmdm`. **The daemon is not root.**
+- `man log` line 133: subsystem/category configuration **"Requires root access."**
+- `log help config` lists the valid `level` and `persist` values as **`off | default | info | debug`**.
+  There is no `error`, so an `error` floor has no direct `log config` expression at all.
+
+An implementation that called `log config` from the daemon would have failed silently and persisted
+nothing — a green unit test over a dead feature, which is exactly the false pass this project keeps
+writing down.
+
+**Frozen: the configured level selects the `os_log` type the record is emitted at. There is no
+`log config` call, no root, and no new privilege path.**
+
+```
+effective = levels[record.component]
+
+error :  emit only error-severity events, via logger.error()
+info  :  + info-severity events, via logger.info()              <- today's behaviour, unchanged
+debug :  + debug-severity events, ALSO via logger.info()
+```
+
+Records below the floor are **not emitted at all**, which is where the saving comes from at `error`.
+Records at or above it are emitted at an `os_log` type macOS persists **by default**:
+`macos-agent#49` live-verified exactly this on these VMs — `INFO PERSIST_DEFAULT`, 80 records over 24
+hours, readable after the fact with no configuration and no privilege.
+
+**What this costs, stated plainly:** a `debug`-severity record appears in the unified log at `info`
+type. `log show --debug` is therefore never required to read BrewMDM records, which is a side benefit
+given the `zsh` builtin trap in `docs/endpoint-diagnostics.md`, but it does mean the `os_log` type is
+a *transport* choice and not the record's semantic severity. `BrewMDMEndpointLogEvent.level` remains
+the single source of that severity, and it still decides whether a record is emitted at all. **The
+configuration selects emission, never content** — §3.2's "more records, never richer ones" is
+unchanged and remains the binding constraint.
+
+**Two mechanisms considered and rejected**, so neither gets re-proposed:
+
+- **`log config` via the root apply job.** `uk.brewmdm.apply` is root, runs on a 300-second timer, and
+  already reads a drop file the daemon can write — so the channel exists. Rejected because it adds
+  *command execution* to a root job whose entire remit is installing a verified package, and "no new
+  privilege path" is a standing constraint that has held since the beginning. The gain is literal
+  `persist:debug` for `OS_LOG_TYPE_DEBUG`, which is a mechanism, not an outcome; the outcome is
+  already had for free.
+- **Configuring the subsystem once at install time.** Root is available there, but it would leave
+  `debug` persisted permanently, which is the disk-and-privacy problem `macos-agent#42` names in its
+  own body.
+
+### 7.3 `macos-agent#50` — the drop format, since it consumes members this batch froze
+
+Recorded here because #50's one real design question is about a file format that carries this
+document's vocabulary, and answering it in two places would be the second-vocabulary failure §1 exists
+to prevent.
+
+`EndpointUpdateApplyFailureDrop` currently hardcodes `stage: apply` on the way to disk (see the
+correction under §5.4 for why the *privilege* half of that section was wrong). **That hardcoding is
+correct for the two sites that write the drop today and wrong for the throwing sites #50 adds** — an
+assessor refusal at apply time is `assessment`, a staged-read persistence failure is `staged-read`.
+
+**Frozen: the drop carries the stage, it is not inferred.** `EndpointUpdateApplyFailureDrop` gains
+`stage: EndpointUpdateFailureStageV1` alongside its existing `cause`, and the store keeps validating
+the encoded bytes as a refusal request so a root-written file still cannot hold a pair the wire would
+refuse. The two existing sites pass `.apply` explicitly and their behaviour is unchanged.
+
+This is a local file-format change in `macos-agent`, **not a protocol change** — every value it
+carries is already frozen in §2.2, and no schema moves.
+
+### 7.4 What §7 does not change
+
+Nothing in §2, §3.1–§3.4, §4 or §5 moves. In particular §5.2 still stands: the agent diagnostics
+document carries log levels and nothing else, and anything that grants authority belongs in signed
+policy. §7.1's `source` field is on the **owner** response only and is not part of the agent document.
