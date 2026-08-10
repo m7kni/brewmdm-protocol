@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdir, readFile, stat } from "node:fs/promises";
+import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
@@ -41,7 +41,7 @@ export async function buildReleaseArchive(root, relativePaths) {
   for (const relativePath of [...new Set(relativePaths)].sort()) {
     assertSafeRelativePath(relativePath);
     const absolutePath = path.join(root, relativePath);
-    const metadata = await stat(absolutePath);
+    const metadata = await lstat(absolutePath);
     if (!metadata.isFile()) {
       throw new Error(`release input is not a regular file: ${relativePath}`);
     }

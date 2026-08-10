@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { gunzipSync } from "node:zlib";
-import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -45,6 +45,56 @@ test("builds byte-identical archives from sorted paths and normalized metadata",
 test("rejects paths that escape the repository root", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
   await assert.rejects(buildReleaseArchive(root, ["../secret"]), /unsafe release path/u);
+});
+
+test("rejects a directly supplied symlink before reading its external target", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
+  const externalRoot = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-external-"));
+  await mkdir(path.join(root, "schema"));
+  await writeFile(path.join(externalRoot, "content.json"), '{"external":true}\n');
+  await symlink(path.join(externalRoot, "content.json"), path.join(root, "schema/content.json"));
+
+  await assert.rejects(
+    buildReleaseArchive(root, ["schema/content.json"]),
+    /release input is not a regular file/u,
+  );
+});
+
+test("rejects a root allow-list symlink before reading its external target", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
+  const externalRoot = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-external-"));
+  for (const directory of [
+    "artifacts",
+    "docs",
+    "schema",
+    "vectors",
+    "typescript/scripts",
+    "typescript/src",
+    "go",
+    "swift/Scripts",
+    "swift/Sources",
+  ]) {
+    await mkdir(path.join(root, directory), { recursive: true });
+  }
+  for (const relativePath of [
+    "CONTRIBUTING.md",
+    "LICENSE",
+    "NOTICE",
+    "Package.swift",
+    "SECURITY.md",
+    "artifacts/brewmdm-protocol-1.0.0.tgz",
+    "typescript/package.json",
+  ]) {
+    await writeFile(path.join(root, relativePath), `${relativePath}\n`);
+  }
+  await writeFile(path.join(externalRoot, "README.md"), "external readme\n");
+  await symlink(path.join(externalRoot, "README.md"), path.join(root, "README.md"));
+
+  const releaseInputs = await collectReleaseInputs(root);
+  await assert.rejects(
+    buildReleaseArchive(root, releaseInputs),
+    /release input is not a regular file/u,
+  );
 });
 
 test("collects only the public release surface", async () => {
