@@ -15,6 +15,9 @@ final class OperationProtocolTests: XCTestCase {
         _ = try decodeOperationOutputChunkV1(outputChunk)
         let caskUninstall = try JSONSerialization.data(withJSONObject: root["caskUninstallRequest"]!)
         _ = try decodeOperationRequestV1(caskUninstall)
+        _ = try decodeCommandRequestV1(JSONSerialization.data(withJSONObject: root["commandRequest"]!))
+        _ = try decodeCommandOfferV1(JSONSerialization.data(withJSONObject: root["commandOffer"]!))
+        _ = try decodeCommandRequestV1(JSONSerialization.data(withJSONObject: root["commandRequestWithTarget"]!))
         let data = try JSONSerialization.data(withJSONObject: root["offer"]!)
         let offer = try decodeOperationOfferV1(data)
         let draft = OperationOfferDraftV1(
@@ -72,6 +75,35 @@ final class OperationProtocolTests: XCTestCase {
                 XCTAssertEqual(Base64URL.encode(Array(try hashOperationV1(value))), item["digest"] as! String, name)
             } catch { XCTFail("\(name): \(error)") }
         }
+    }
+
+    func testCommandEncodingKeepsExplicitNullTargetAndRejectsNonEmptyFlags() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let requestData = try JSONSerialization.data(withJSONObject: root["commandRequest"]!)
+        let request = try decodeCommandRequestV1(requestData)
+        let requestFrame = try buildOperationBytesV1(.commandRequest(request))
+        XCTAssertTrue(String(decoding: requestFrame, as: UTF8.self).contains(#""target":null"#))
+
+        let offerData = try JSONSerialization.data(withJSONObject: root["commandOffer"]!)
+        let offer = try decodeCommandOfferV1(offerData)
+        let offerFrame = try buildOperationBytesV1(.commandOffer(offer))
+        XCTAssertTrue(String(decoding: offerFrame, as: UTF8.self).contains(#""target":null"#))
+        let draft = CommandOfferDraftV1(operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, subcommand: offer.subcommand, mutating: offer.mutating, target: offer.target, flags: offer.flags, policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
+        XCTAssertEqual(try buildCommandOfferV1(draft), offer)
+        XCTAssertTrue(verifyCommandOfferDigestV1(offer))
+
+        let invalid = CommandRequestV1(
+            operationId: request.operationId,
+            subcommand: request.subcommand,
+            mutating: request.mutating,
+            target: request.target,
+            flags: ["--force"],
+            targetSnapshotDigest: request.targetSnapshotDigest,
+            creator: request.creator,
+            createdAt: request.createdAt
+        )
+        XCTAssertThrowsError(try buildOperationBytesV1(.commandRequest(invalid)))
     }
 
     func testOutputManifestVerifierRejectsMultiChunkManifest() {
@@ -208,6 +240,8 @@ final class OperationProtocolTests: XCTestCase {
         switch type {
         case "snapshot": _ = try decodeOperationTargetSnapshotV1(data)
         case "request": _ = try decodeOperationRequestV1(data)
+        case "commandRequest": _ = try decodeCommandRequestV1(data)
+        case "commandOffer": _ = try decodeCommandOfferV1(data)
         case "offer": _ = try decodeOperationOfferV1(data)
         case "ack": _ = try decodeOperationAcknowledgementRequestV1(data)
         case "ackReceipt": _ = try decodeOperationAcknowledgementReceiptV1(data)

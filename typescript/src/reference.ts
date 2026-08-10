@@ -103,7 +103,15 @@ function validateFormula(
 ): asserts value is HomebrewInventoryFormulaV1 {
   if (
     !isObject(value) ||
-    !hasKeys(value, ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license"])
+    !hasKeys(value, [
+      "identity",
+      "installed",
+      "linkedVersion",
+      "kegOnly",
+      "pinned",
+      "outdated",
+      "license",
+    ])
   ) {
     failSchema(path);
   }

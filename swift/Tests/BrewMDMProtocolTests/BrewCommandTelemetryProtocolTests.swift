@@ -3,10 +3,26 @@ import XCTest
 @testable import BrewMDMProtocol
 final class BrewCommandTelemetryProtocolTests: XCTestCase {
   func testValidAndInvalidVectors() throws {
-    let bundle = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-    let valid = try Data(contentsOf: bundle.appendingPathComponent("../vectors/valid/brew-command-telemetry-v1.json"))
-    XCTAssertEqual(try BrewCommandTelemetryProtocolV1.decode(valid).counters.count, 3)
-    let invalid = ["{\"hashRevision\":\"brewmdm.brew-command-telemetry/v1\",\"windowStartedAt\":\"2026-08-10T10:00:00Z\",\"windowEndedAt\":\"2026-08-10T10:00:00Z\",\"truncated\":false,\"counters\":[]}", "{\"hashRevision\":\"brewmdm.brew-command-telemetry/v1\",\"windowStartedAt\":\"2026-08-10T09:00:00Z\",\"windowEndedAt\":\"2026-08-10T10:00:00Z\",\"counters\":[]}"]
-    for raw in invalid { XCTAssertThrowsError(try BrewCommandTelemetryProtocolV1.decode(Data(raw.utf8))) }
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    for name in ["brew-command-telemetry-v1.json", "brew-command-telemetry-truncated-v1.json"] {
+      let data = try Data(contentsOf: root.appendingPathComponent("vectors/valid/\(name)"))
+      XCTAssertNoThrow(try BrewCommandTelemetryProtocolV1.decode(data), name)
+    }
+
+    let invalidData = try Data(contentsOf: root.appendingPathComponent("vectors/invalid/brew-command-telemetry-v1.json"))
+    let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: invalidData) as? [String: Any])
+    let cases = try XCTUnwrap(manifest["cases"] as? [[String: Any]])
+    for item in cases where item["name"] as? String != "too-many-counter-records" {
+      let value = try XCTUnwrap(item["value"])
+      let data = try JSONSerialization.data(withJSONObject: value)
+      XCTAssertThrowsError(try BrewCommandTelemetryProtocolV1.decode(data), item["name"] as? String ?? "invalid")
+    }
+
+    let validData = try Data(contentsOf: root.appendingPathComponent("vectors/valid/brew-command-telemetry-v1.json"))
+    var tooMany = try XCTUnwrap(JSONSerialization.jsonObject(with: validData) as? [String: Any])
+    let counter = try XCTUnwrap((tooMany["counters"] as? [[String: Any]])?.first)
+    tooMany["counters"] = Array(repeating: counter, count: BrewCommandTelemetryLimitsV1.maximumCounterRecords + 1)
+    let tooManyData = try JSONSerialization.data(withJSONObject: tooMany)
+    XCTAssertThrowsError(try BrewCommandTelemetryProtocolV1.decode(tooManyData))
   }
 }

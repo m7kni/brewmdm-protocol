@@ -18,7 +18,9 @@ const OperationDomainV1 = "brewmdm.operation"
 const (
 	OperationTargetSnapshotV1SchemaID         = "urn:brewmdm:protocol:operation-target-snapshot:v1"
 	OperationRequestV1SchemaID                = "urn:brewmdm:protocol:operation-request:v1"
+	CommandRequestV1SchemaID                  = "urn:brewmdm:protocol:command-request:v1"
 	OperationOfferV1SchemaID                  = "urn:brewmdm:protocol:operation-offer:v1"
+	CommandOfferV1SchemaID                    = "urn:brewmdm:protocol:command-offer:v1"
 	OperationAcknowledgementRequestV1SchemaID = "urn:brewmdm:protocol:operation-acknowledgement-request:v1"
 	OperationAcknowledgementReceiptV1SchemaID = "urn:brewmdm:protocol:operation-acknowledgement-receipt:v1"
 	OperationStartRequestV1SchemaID           = "urn:brewmdm:protocol:operation-start-request:v1"
@@ -72,6 +74,17 @@ type OperationRequestV1 struct {
 	Creator              OperationRequestCreatorV1  `json:"creator"`
 	CreatedAt            uint64                     `json:"createdAt"`
 }
+type CommandRequestV1 struct {
+	OperationBaseV1
+	OperationID          string                      `json:"operationId"`
+	Subcommand           string                      `json:"subcommand"`
+	Mutating             bool                        `json:"mutating"`
+	Target               *HomebrewPackageReferenceV1 `json:"target"`
+	Flags                []string                    `json:"flags"`
+	TargetSnapshotDigest string                      `json:"targetSnapshotDigest"`
+	Creator              OperationRequestCreatorV1   `json:"creator"`
+	CreatedAt            uint64                      `json:"createdAt"`
+}
 
 func ValidOperationRequestCreatorV1(value OperationRequestCreatorV1) bool {
 	switch value.Kind {
@@ -102,6 +115,21 @@ type OperationOfferV1 struct {
 	LeaseExpiresAt    uint64                     `json:"leaseExpiresAt"`
 	OfferDigest       string                     `json:"offerDigest"`
 }
+type CommandOfferV1 struct {
+	OperationBaseV1
+	OperationID       string                      `json:"operationId"`
+	DeliveryAttemptID string                      `json:"deliveryAttemptId"`
+	RequestDigest     string                      `json:"requestDigest"`
+	TargetBinding     TargetBindingV1             `json:"targetBinding"`
+	Subcommand        string                      `json:"subcommand"`
+	Mutating          bool                        `json:"mutating"`
+	Target            *HomebrewPackageReferenceV1 `json:"target"`
+	Flags             []string                    `json:"flags"`
+	PolicyIdentity    PolicyIdentityV1            `json:"policyIdentity"`
+	OfferedAt         uint64                      `json:"offeredAt"`
+	LeaseExpiresAt    uint64                      `json:"leaseExpiresAt"`
+	OfferDigest       string                      `json:"offerDigest"`
+}
 
 // OperationOfferDraftV1 is the exact digest-excluded offer preimage. The
 // builder fixes the protocol envelope and computes OfferDigest; callers never
@@ -116,6 +144,19 @@ type OperationOfferDraftV1 struct {
 	PolicyIdentity    PolicyIdentityV1           `json:"policyIdentity"`
 	OfferedAt         uint64                     `json:"offeredAt"`
 	LeaseExpiresAt    uint64                     `json:"leaseExpiresAt"`
+}
+type CommandOfferDraftV1 struct {
+	OperationID       string                      `json:"operationId"`
+	DeliveryAttemptID string                      `json:"deliveryAttemptId"`
+	RequestDigest     string                      `json:"requestDigest"`
+	TargetBinding     TargetBindingV1             `json:"targetBinding"`
+	Subcommand        string                      `json:"subcommand"`
+	Mutating          bool                        `json:"mutating"`
+	Target            *HomebrewPackageReferenceV1 `json:"target"`
+	Flags             []string                    `json:"flags"`
+	PolicyIdentity    PolicyIdentityV1            `json:"policyIdentity"`
+	OfferedAt         uint64                      `json:"offeredAt"`
+	LeaseExpiresAt    uint64                      `json:"leaseExpiresAt"`
 }
 type OperationAcknowledgementRequestV1 struct {
 	OperationBaseV1
@@ -359,11 +400,88 @@ func VerifyOperationOfferDigestV1(value OperationOfferV1) bool {
 	return err == nil && EncodeOperationDigestV1(hash) == value.OfferDigest
 }
 
+func BuildCommandOfferBytesV1(value CommandOfferDraftV1) ([]byte, error) {
+	if !validCommandOfferDraftV1(value) {
+		return nil, fmt.Errorf("invalid operation")
+	}
+	raw, err := canonicalOperationJSON(struct {
+		OperationBaseV1
+		CommandOfferDraftV1
+	}{
+		OperationBaseV1:     OperationBaseV1{SchemaID: CommandOfferV1SchemaID, ProtocolVersion: OperationCommandProtocolVersion},
+		CommandOfferDraftV1: value,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return frameOperationV1([][]byte{[]byte(OperationDomainV1), []byte(CommandOfferV1SchemaID), raw}, OperationCommandFrameLengthBytes)
+}
+
+func validCommandOfferDraftV1(value CommandOfferDraftV1) bool {
+	return operationUUIDV1.MatchString(value.OperationID) &&
+		operationUUIDV1.MatchString(value.DeliveryAttemptID) &&
+		validDigestV1(value.RequestDigest) &&
+		validateBindingV1(value.TargetBinding) == nil &&
+		validCommandV1(value.Subcommand, value.Mutating, value.Target, value.Flags) &&
+		validPolicyV1(value.PolicyIdentity) &&
+		safeOperationIntegerV1(value.OfferedAt) &&
+		safeOperationIntegerV1(value.LeaseExpiresAt) &&
+		value.LeaseExpiresAt > value.OfferedAt &&
+		value.LeaseExpiresAt-value.OfferedAt <= OperationTransportOfferLeaseSeconds
+}
+
+func HashCommandOfferV1(value CommandOfferDraftV1) ([32]byte, error) {
+	var zero [32]byte
+	bytes, err := BuildCommandOfferBytesV1(value)
+	if err != nil {
+		return zero, err
+	}
+	return sha256.Sum256(bytes), nil
+}
+
+func BuildCommandOfferV1(value CommandOfferDraftV1) (CommandOfferV1, error) {
+	var zero CommandOfferV1
+	hash, err := HashCommandOfferV1(value)
+	if err != nil {
+		return zero, err
+	}
+	offer := CommandOfferV1{
+		OperationBaseV1:   OperationBaseV1{SchemaID: CommandOfferV1SchemaID, ProtocolVersion: OperationCommandProtocolVersion},
+		OperationID:       value.OperationID,
+		DeliveryAttemptID: value.DeliveryAttemptID,
+		RequestDigest:     value.RequestDigest,
+		TargetBinding:     value.TargetBinding,
+		Subcommand:        value.Subcommand,
+		Mutating:          value.Mutating,
+		Target:            value.Target,
+		Flags:             value.Flags,
+		PolicyIdentity:    value.PolicyIdentity,
+		OfferedAt:         value.OfferedAt,
+		LeaseExpiresAt:    value.LeaseExpiresAt,
+		OfferDigest:       EncodeOperationDigestV1(hash),
+	}
+	if _, err := validateOperationV1(offer); err != nil || !VerifyCommandOfferDigestV1(offer) {
+		return zero, fmt.Errorf("invalid operation")
+	}
+	return offer, nil
+}
+
+func VerifyCommandOfferDigestV1(value CommandOfferV1) bool {
+	if _, err := validateOperationV1(value); err != nil {
+		return false
+	}
+	hash, err := HashCommandOfferV1(CommandOfferDraftV1{OperationID: value.OperationID, DeliveryAttemptID: value.DeliveryAttemptID, RequestDigest: value.RequestDigest, TargetBinding: value.TargetBinding, Subcommand: value.Subcommand, Mutating: value.Mutating, Target: value.Target, Flags: value.Flags, PolicyIdentity: value.PolicyIdentity, OfferedAt: value.OfferedAt, LeaseExpiresAt: value.LeaseExpiresAt})
+	return err == nil && EncodeOperationDigestV1(hash) == value.OfferDigest
+}
+
 func DecodeOperationTargetSnapshotV1(raw []byte) (OperationTargetSnapshotV1, error) {
 	return decodeOperationTypedV1(raw, func(v OperationTargetSnapshotV1) bool { _, err := validateOperationV1(v); return err == nil })
 }
 func DecodeOperationRequestV1(raw []byte) (OperationRequestV1, error) {
 	return decodeOperationTypedV1(raw, func(v OperationRequestV1) bool { _, err := validateOperationV1(v); return err == nil })
+}
+func DecodeCommandRequestV1(raw []byte) (CommandRequestV1, error) {
+	return decodeOperationTypedV1(raw, func(v CommandRequestV1) bool { _, err := validateOperationV1(v); return err == nil })
 }
 func DecodeOperationOfferV1(raw []byte) (OperationOfferV1, error) {
 	if uint64(len(raw)) > OperationTransportOfferIngressBytes {
@@ -372,6 +490,16 @@ func DecodeOperationOfferV1(raw []byte) (OperationOfferV1, error) {
 	value, err := decodeOperationTypedV1(raw, func(v OperationOfferV1) bool { _, err := validateOperationV1(v); return err == nil })
 	if err != nil || !VerifyOperationOfferDigestV1(value) {
 		return OperationOfferV1{}, fmt.Errorf("invalid operation")
+	}
+	return value, nil
+}
+func DecodeCommandOfferV1(raw []byte) (CommandOfferV1, error) {
+	if uint64(len(raw)) > OperationTransportOfferIngressBytes {
+		return CommandOfferV1{}, fmt.Errorf("invalid operation")
+	}
+	value, err := decodeOperationTypedV1(raw, func(v CommandOfferV1) bool { _, err := validateOperationV1(v); return err == nil })
+	if err != nil || !VerifyCommandOfferDigestV1(value) {
+		return CommandOfferV1{}, fmt.Errorf("invalid operation")
 	}
 	return value, nil
 }
@@ -457,7 +585,7 @@ func validOperationRawKeysV1(raw []byte) bool {
 		return false
 	}
 	fields := map[string][]string{
-		OperationTargetSnapshotV1SchemaID: {"schemaId", "protocolVersion", "targets"}, OperationRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "operation", "target", "targetSnapshotDigest", "creator", "createdAt"}, OperationOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "operation", "target", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, OperationAcknowledgementRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "acknowledgedAt"}, OperationAcknowledgementReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "state", "acceptedAt"}, OperationStartRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "policyIdentity", "preStateDigest", "requestedAt"}, OperationStartReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "state", "policyIdentity", "acceptedAt"}, OperationOutputChunkV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "payload"}, OperationOutputChunkReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "acceptedAt"}, OperationOutputManifestV1SchemaID: {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}, OperationOutputSummaryV1SchemaID: {"schemaId", "protocolVersion", "stdoutCategories", "stderrCategories", "termination"}, OperationResultV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "postStateDigest", "containmentReportDigest", "outputManifest", "completedAt"}, OperationResultReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "containmentReportDigest", "outputManifestDigest", "targetState", "acceptedAt"}, OperationFailureRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "failedAt"}, OperationFailureReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "targetState", "acceptedAt"}, OperationJournalRecordV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "targetBinding", "phase", "policyIdentity", "preStateDigest", "startReceiptDigest", "containmentReportDigest", "resultDigest", "terminalDisposition", "failureReason", "outputCaptureStarted", "nextOutputOrdinal", "updatedAt"},
+		OperationTargetSnapshotV1SchemaID: {"schemaId", "protocolVersion", "targets"}, OperationRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "operation", "target", "targetSnapshotDigest", "creator", "createdAt"}, CommandRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "subcommand", "mutating", "target", "flags", "targetSnapshotDigest", "creator", "createdAt"}, OperationOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "operation", "target", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, CommandOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "subcommand", "mutating", "target", "flags", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, OperationAcknowledgementRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "acknowledgedAt"}, OperationAcknowledgementReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "state", "acceptedAt"}, OperationStartRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "policyIdentity", "preStateDigest", "requestedAt"}, OperationStartReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "state", "policyIdentity", "acceptedAt"}, OperationOutputChunkV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "payload"}, OperationOutputChunkReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "acceptedAt"}, OperationOutputManifestV1SchemaID: {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}, OperationOutputSummaryV1SchemaID: {"schemaId", "protocolVersion", "stdoutCategories", "stderrCategories", "termination"}, OperationResultV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "postStateDigest", "containmentReportDigest", "outputManifest", "completedAt"}, OperationResultReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "containmentReportDigest", "outputManifestDigest", "targetState", "acceptedAt"}, OperationFailureRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "failedAt"}, OperationFailureReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "targetState", "acceptedAt"}, OperationJournalRecordV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "targetBinding", "phase", "policyIdentity", "preStateDigest", "startReceiptDigest", "containmentReportDigest", "resultDigest", "terminalDisposition", "failureReason", "outputCaptureStarted", "nextOutputOrdinal", "updatedAt"},
 	}
 	if !exactOperationRawKeysV1(root, fields[schema]) {
 		return false
@@ -505,6 +633,9 @@ func validOperationRawKeysV1(raw []byte) bool {
 	}
 	for key, keys := range map[string][]string{"target": {"kind", "identity"}, "targetBinding": {"endpointId", "deviceKeyId", "deviceKeyFingerprint", "authorityVersion"}, "policyIdentity": {"effectiveRevision", "authenticatedEnvelopeDigest"}, "outputManifest": {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}} {
 		if nested, ok := root[key]; ok {
+			if operationRawNullV1(nested) && key == "target" && (schema == CommandRequestV1SchemaID || schema == CommandOfferV1SchemaID) {
+				continue
+			}
 			var object map[string]json.RawMessage
 			if json.Unmarshal(nested, &object) != nil || !exactOperationRawKeysV1(object, keys) {
 				return false
@@ -544,6 +675,9 @@ func operationRawNullV1(value json.RawMessage) bool {
 	return bytes.Equal(bytes.TrimSpace(value), []byte("null"))
 }
 func operationNullableRawFieldV1(schema, field string) bool {
+	if (schema == CommandRequestV1SchemaID || schema == CommandOfferV1SchemaID) && field == "target" {
+		return true
+	}
 	if schema == OperationResultV1SchemaID {
 		return field == "postStateDigest"
 	}
@@ -646,12 +780,22 @@ func validateOperationV1(value any) (string, error) {
 		if err := validateUUIDDigestV1(v.OperationID, "", v.TargetSnapshotDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !ValidOperationRequestCreatorV1(v.Creator) || !safeOperationIntegerV1(v.CreatedAt) {
 			return "", fmt.Errorf("invalid operation")
 		}
+	case CommandRequestV1:
+		schemaID = v.SchemaID
+		if v.SchemaID != CommandRequestV1SchemaID || v.ProtocolVersion != OperationCommandProtocolVersion || validateUUIDDigestV1(v.OperationID, "", v.TargetSnapshotDigest) != nil || !validCommandV1(v.Subcommand, v.Mutating, v.Target, v.Flags) || !ValidOperationRequestCreatorV1(v.Creator) || !safeOperationIntegerV1(v.CreatedAt) {
+			return "", fmt.Errorf("invalid operation")
+		}
 	case OperationOfferV1:
 		schemaID = v.SchemaID
 		if v.SchemaID != OperationOfferV1SchemaID || v.ProtocolVersion != OperationCommandProtocolVersion {
 			return "", fmt.Errorf("invalid operation")
 		}
 		if err := validateUUIDDigestV1(v.OperationID, v.DeliveryAttemptID, v.RequestDigest, v.OfferDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !validPolicyV1(v.PolicyIdentity) || validateBindingV1(v.TargetBinding) != nil || !safeOperationIntegerV1(v.OfferedAt) || !safeOperationIntegerV1(v.LeaseExpiresAt) || v.LeaseExpiresAt <= v.OfferedAt || v.LeaseExpiresAt-v.OfferedAt > OperationTransportOfferLeaseSeconds {
+			return "", fmt.Errorf("invalid operation")
+		}
+	case CommandOfferV1:
+		schemaID = v.SchemaID
+		if v.SchemaID != CommandOfferV1SchemaID || v.ProtocolVersion != OperationCommandProtocolVersion || validateUUIDDigestV1(v.OperationID, v.DeliveryAttemptID, v.RequestDigest, v.OfferDigest) != nil || !validCommandV1(v.Subcommand, v.Mutating, v.Target, v.Flags) || !validPolicyV1(v.PolicyIdentity) || validateBindingV1(v.TargetBinding) != nil || !safeOperationIntegerV1(v.OfferedAt) || !safeOperationIntegerV1(v.LeaseExpiresAt) || v.LeaseExpiresAt <= v.OfferedAt || v.LeaseExpiresAt-v.OfferedAt > OperationTransportOfferLeaseSeconds {
 			return "", fmt.Errorf("invalid operation")
 		}
 	case OperationOutputManifestV1:
@@ -751,7 +895,7 @@ func operationSchemaIDForSimpleV1(value any) string {
 	return ""
 }
 func operationSchemasV1() map[string]bool {
-	return map[string]bool{OperationTargetSnapshotV1SchemaID: true, OperationRequestV1SchemaID: true, OperationOfferV1SchemaID: true, OperationAcknowledgementRequestV1SchemaID: true, OperationAcknowledgementReceiptV1SchemaID: true, OperationStartRequestV1SchemaID: true, OperationStartReceiptV1SchemaID: true, OperationOutputChunkV1SchemaID: true, OperationOutputChunkReceiptV1SchemaID: true, OperationOutputManifestV1SchemaID: true, OperationOutputSummaryV1SchemaID: true, OperationResultV1SchemaID: true, OperationResultReceiptV1SchemaID: true, OperationFailureRequestV1SchemaID: true, OperationFailureReceiptV1SchemaID: true, OperationJournalRecordV1SchemaID: true}
+	return map[string]bool{OperationTargetSnapshotV1SchemaID: true, OperationRequestV1SchemaID: true, CommandRequestV1SchemaID: true, OperationOfferV1SchemaID: true, CommandOfferV1SchemaID: true, OperationAcknowledgementRequestV1SchemaID: true, OperationAcknowledgementReceiptV1SchemaID: true, OperationStartRequestV1SchemaID: true, OperationStartReceiptV1SchemaID: true, OperationOutputChunkV1SchemaID: true, OperationOutputChunkReceiptV1SchemaID: true, OperationOutputManifestV1SchemaID: true, OperationOutputSummaryV1SchemaID: true, OperationResultV1SchemaID: true, OperationResultReceiptV1SchemaID: true, OperationFailureRequestV1SchemaID: true, OperationFailureReceiptV1SchemaID: true, OperationJournalRecordV1SchemaID: true}
 }
 func validFailureV1(stage, reason string) bool {
 	if stage == "prelaunch" {
@@ -803,6 +947,17 @@ func validPolicyV1(value PolicyIdentityV1) bool {
 }
 func validOperationTargetV1(operation HomebrewPolicyOperationV1, target HomebrewPackageReferenceV1) bool {
 	return (target.Kind == HomebrewPackageKindV1Formula || target.Kind == HomebrewPackageKindV1Cask) && uint64(len(target.Identity)) <= OperationCommandPackageIdentityUtf8Bytes && operationIdentityV1.MatchString(target.Identity) && (target.Kind != HomebrewPackageKindV1Cask || operation == HomebrewPolicyOperationV1Uninstall)
+}
+func validCommandV1(subcommand string, mutating bool, target *HomebrewPackageReferenceV1, flags []string) bool {
+	commands := map[string]bool{"config": false, "deps": false, "doctor": false, "info": false, "leaves": false, "list": false, "outdated": false, "search": false, "tap-info": false, "uses": false, "cleanup": true, "link": true, "unlink": true, "pin": true, "unpin": true, "update": true}
+	expected, ok := commands[subcommand]
+	if !ok || expected != mutating || len(flags) != 0 {
+		return false
+	}
+	if (subcommand == "info" || subcommand == "deps" || subcommand == "uses") && target == nil {
+		return false
+	}
+	return target == nil || (target.Kind == HomebrewPackageKindV1Formula || target.Kind == HomebrewPackageKindV1Cask) && uint64(len(target.Identity)) <= OperationCommandPackageIdentityUtf8Bytes && operationIdentityV1.MatchString(target.Identity)
 }
 func safeOperationIntegerV1(value uint64) bool { return value <= OperationCommandMaximumSafeInteger }
 func operationKindV1(value HomebrewPolicyOperationV1) bool {

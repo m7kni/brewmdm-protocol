@@ -142,9 +142,12 @@ func TestOperationOfferV1DigestVector(t *testing.T) {
 		t.Fatalf("read valid vector: %v", err)
 	}
 	var vector struct {
-		Manifest             json.RawMessage `json:"manifest"`
-		OutputChunk          json.RawMessage `json:"outputChunk"`
-		CaskUninstallRequest json.RawMessage `json:"caskUninstallRequest"`
+		Manifest                 json.RawMessage `json:"manifest"`
+		OutputChunk              json.RawMessage `json:"outputChunk"`
+		CaskUninstallRequest     json.RawMessage `json:"caskUninstallRequest"`
+		CommandRequest           json.RawMessage `json:"commandRequest"`
+		CommandOffer             json.RawMessage `json:"commandOffer"`
+		CommandRequestWithTarget json.RawMessage `json:"commandRequestWithTarget"`
 	}
 	if err := json.Unmarshal(vectorRaw, &vector); err != nil {
 		t.Fatalf("decode valid vector: %v", err)
@@ -157,6 +160,24 @@ func TestOperationOfferV1DigestVector(t *testing.T) {
 	}
 	if _, err := DecodeOperationRequestV1(vector.CaskUninstallRequest); err != nil {
 		t.Fatalf("decode cask uninstall: %v", err)
+	}
+	if _, err := DecodeCommandRequestV1(vector.CommandRequest); err != nil {
+		t.Fatalf("decode command request: %v", err)
+	}
+	if _, err := DecodeCommandOfferV1(vector.CommandOffer); err != nil {
+		t.Fatalf("decode command offer: %v", err)
+	}
+	var commandOffer CommandOfferV1
+	if err := json.Unmarshal(vector.CommandOffer, &commandOffer); err != nil {
+		t.Fatalf("unmarshal command offer: %v", err)
+	}
+	commandDraft := CommandOfferDraftV1{OperationID: commandOffer.OperationID, DeliveryAttemptID: commandOffer.DeliveryAttemptID, RequestDigest: commandOffer.RequestDigest, TargetBinding: commandOffer.TargetBinding, Subcommand: commandOffer.Subcommand, Mutating: commandOffer.Mutating, Target: commandOffer.Target, Flags: commandOffer.Flags, PolicyIdentity: commandOffer.PolicyIdentity, OfferedAt: commandOffer.OfferedAt, LeaseExpiresAt: commandOffer.LeaseExpiresAt}
+	builtCommandOffer, err := BuildCommandOfferV1(commandDraft)
+	if err != nil || builtCommandOffer.OfferDigest != commandOffer.OfferDigest || !VerifyCommandOfferDigestV1(builtCommandOffer) {
+		t.Fatal("builder did not construct the exact command offer")
+	}
+	if _, err := DecodeCommandRequestV1(vector.CommandRequestWithTarget); err != nil {
+		t.Fatalf("decode command request with target: %v", err)
 	}
 	digest := "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	draft := OperationOfferDraftV1{
@@ -234,6 +255,12 @@ func decodeInvalidOperationV1(kind string, raw []byte) error {
 		return err
 	case "request":
 		_, err := DecodeOperationRequestV1(raw)
+		return err
+	case "commandRequest":
+		_, err := DecodeCommandRequestV1(raw)
+		return err
+	case "commandOffer":
+		_, err := DecodeCommandOfferV1(raw)
 		return err
 	case "offer":
 		_, err := DecodeOperationOfferV1(raw)

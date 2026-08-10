@@ -52,6 +52,54 @@
     },
     "createdAt": 0
   },
+  "commandRequest": {
+    "schemaId": "urn:brewmdm:protocol:command-request:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "subcommand": "doctor",
+    "mutating": false,
+    "target": null,
+    "flags": [],
+    "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+    "createdAt": 0
+  },
+  "commandOffer": {
+    "schemaId": "urn:brewmdm:protocol:command-offer:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+    "requestDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "targetBinding": {
+      "endpointId": "33333333-3333-4333-8333-333333333333",
+      "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+      "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "authorityVersion": 1
+    },
+    "subcommand": "doctor",
+    "mutating": false,
+    "target": null,
+    "flags": [],
+    "policyIdentity": {
+      "effectiveRevision": 1,
+      "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "offeredAt": 1,
+    "leaseExpiresAt": 2,
+    "offerDigest": "MeSdEJ0ooqhJ_EUbKti2teDkq72r5RPR3s5pLcPOVBM"
+  },
+  "commandRequestWithTarget": {
+    "schemaId": "urn:brewmdm:protocol:command-request:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "subcommand": "info",
+    "mutating": false,
+    "target": { "kind": "formula", "identity": "homebrew/core/curl" },
+    "flags": [],
+    "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+    "createdAt": 0
+  },
   "offer": {
     "schemaId": "urn:brewmdm:protocol:operation-offer:v1",
     "protocolVersion": 1,

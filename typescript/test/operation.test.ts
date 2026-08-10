@@ -2,17 +2,21 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
+  buildCommandOfferV1,
   buildOperationBytesV1,
   buildOperationOfferV1,
   commandLimitsV1,
   decodeOperationV1,
   decodeOperationOutputSummaryV1,
   hashOperationDigestV1,
+  hashCommandOfferV1,
   hashOperationOfferV1,
   operationOutputLimitsV1,
   verifyOperationOfferDigestV1,
+  verifyCommandOfferDigestV1,
   verifyOperationOutputManifestV1,
   type OperationOfferV1,
+  type CommandOfferDraftV1,
   type OperationOfferDraftV1,
   type OperationFailureRequestV1,
   type OperationJournalRecordV1,
@@ -91,6 +95,9 @@ describe("operation protocol v1", () => {
       manifest: OperationOutputManifestV1;
       outputChunk: OperationOutputChunkV1;
       caskUninstallRequest: OperationRequestV1;
+      commandRequest: import("../src/operation.js").CommandRequestV1;
+      commandOffer: import("../src/operation.js").CommandOfferV1;
+      commandRequestWithTarget: import("../src/operation.js").CommandRequestV1;
     };
     expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.offer)))).toEqual(vector.offer);
     expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.manifest)))).toEqual(
@@ -102,6 +109,15 @@ describe("operation protocol v1", () => {
     expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.caskUninstallRequest)))).toEqual(
       vector.caskUninstallRequest,
     );
+    expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.commandRequest)))).toEqual(
+      vector.commandRequest,
+    );
+    expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.commandOffer)))).toEqual(
+      vector.commandOffer,
+    );
+    expect(decodeOperationV1(Buffer.from(JSON.stringify(vector.commandRequestWithTarget)))).toEqual(
+      vector.commandRequestWithTarget,
+    );
     const {
       schemaId: _schemaId,
       protocolVersion: _protocolVersion,
@@ -112,6 +128,16 @@ describe("operation protocol v1", () => {
     expect(constructed).toEqual(vector.offer);
     expect(verifyOperationOfferDigestV1(constructed)).toBe(true);
     expect(Buffer.from(hashOperationOfferV1(draft as OperationOfferDraftV1))).toHaveLength(32);
+    const {
+      schemaId: _commandSchemaId,
+      protocolVersion: _commandProtocolVersion,
+      offerDigest: _commandOfferDigest,
+      ...commandDraft
+    } = vector.commandOffer;
+    const constructedCommand = buildCommandOfferV1(commandDraft as CommandOfferDraftV1);
+    expect(constructedCommand).toEqual(vector.commandOffer);
+    expect(verifyCommandOfferDigestV1(constructedCommand)).toBe(true);
+    expect(Buffer.from(hashCommandOfferV1(commandDraft as CommandOfferDraftV1))).toHaveLength(32);
   });
 
   it("rejects unknown, unordered and malformed operation envelopes", async () => {

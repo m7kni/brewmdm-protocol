@@ -135,8 +135,8 @@ describe("Homebrew inventory v2", () => {
   it("rejects duplicate JSON members before decode", async () => {
     const vector = await golden();
     const raw = JSON.stringify(vector.snapshot).replace(
-      '"hashRevision":"brewmdm.homebrew-inventory-content/v2"',
-      '"hashRevision":"brewmdm.homebrew-inventory-content/v2","hashRevision":"brewmdm.homebrew-inventory-content/v2"',
+      '"hashRevision":"brewmdm.homebrew-inventory-content/v2.1"',
+      '"hashRevision":"brewmdm.homebrew-inventory-content/v2.1","hashRevision":"brewmdm.homebrew-inventory-content/v2.1"',
     );
     await expect(
       decodeHomebrewInventorySnapshotV2(new TextEncoder().encode(raw)),

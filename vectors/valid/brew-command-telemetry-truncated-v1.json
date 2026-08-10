@@ -1,0 +1,20 @@
+{
+  "hashRevision": "brewmdm.brew-command-telemetry/v1",
+  "windowStartedAt": "2026-08-10T09:00:00Z",
+  "windowEndedAt": "2026-08-10T10:00:00Z",
+  "truncated": true,
+  "counters": [
+    {
+      "subcommand": "install",
+      "argumentShape": "single-package",
+      "invocationCount": 12,
+      "lastRunAt": "2026-08-10T09:57:00Z"
+    },
+    {
+      "subcommand": "other",
+      "argumentShape": "flags-only",
+      "invocationCount": 1,
+      "lastRunAt": "2026-08-10T09:10:00Z"
+    }
+  ]
+}

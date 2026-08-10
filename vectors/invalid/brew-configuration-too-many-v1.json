@@ -1,1 +1,21 @@
-{"hashRevision":"brewmdm.brew-configuration/v1","revision":1,"issuedAt":"2026-08-10T12:00:00Z","settings":[{"name":"HOMEBREW_NO_ANALYTICS","value":true},{"name":"HOMEBREW_NO_AUTO_UPDATE","value":true},{"name":"HOMEBREW_NO_INSTALL_CLEANUP","value":true},{"name":"HOMEBREW_NO_INSTALL_UPGRADE","value":true},{"name":"HOMEBREW_NO_ENV_HINTS","value":true},{"name":"HOMEBREW_DISPLAY_INSTALL_TIMES","value":true},{"name":"HOMEBREW_VERBOSE","value":true},{"name":"HOMEBREW_BAT","value":true},{"name":"HOMEBREW_NO_COLOR","value":true},{"name":"HOMEBREW_NO_EMOJI","value":true},{"name":"HOMEBREW_AUTO_UPDATE_SECS","value":60},{"name":"HOMEBREW_CLEANUP_MAX_AGE_DAYS","value":0},{"name":"HOMEBREW_DOWNLOAD_CONCURRENCY","value":1},{"name":"HOMEBREW_VERBOSE","value":false}]}
+{
+  "hashRevision": "brewmdm.brew-configuration/v1",
+  "revision": 1,
+  "issuedAt": "2026-08-10T12:00:00Z",
+  "settings": [
+    { "name": "HOMEBREW_NO_ANALYTICS", "value": true },
+    { "name": "HOMEBREW_NO_AUTO_UPDATE", "value": true },
+    { "name": "HOMEBREW_NO_INSTALL_CLEANUP", "value": true },
+    { "name": "HOMEBREW_NO_INSTALL_UPGRADE", "value": true },
+    { "name": "HOMEBREW_NO_ENV_HINTS", "value": true },
+    { "name": "HOMEBREW_DISPLAY_INSTALL_TIMES", "value": true },
+    { "name": "HOMEBREW_VERBOSE", "value": true },
+    { "name": "HOMEBREW_BAT", "value": true },
+    { "name": "HOMEBREW_NO_COLOR", "value": true },
+    { "name": "HOMEBREW_NO_EMOJI", "value": true },
+    { "name": "HOMEBREW_AUTO_UPDATE_SECS", "value": 60 },
+    { "name": "HOMEBREW_CLEANUP_MAX_AGE_DAYS", "value": 0 },
+    { "name": "HOMEBREW_DOWNLOAD_CONCURRENCY", "value": 1 },
+    { "name": "HOMEBREW_VERBOSE", "value": false }
+  ]
+}

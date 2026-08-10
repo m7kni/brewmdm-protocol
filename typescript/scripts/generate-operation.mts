@@ -30,6 +30,10 @@ function assertSchemaLimit(schema: JsonObject, path: string[], expected: number)
   if (generatedSchemaValue(schema, path) !== expected)
     throw new Error(`operation schema limit drift at ${path.join(".")}`);
 }
+function assertVocabulary(actual: string[], expected: string[], label: string): void {
+  if (actual.length !== expected.length || actual.some((value, index) => value !== expected[index]))
+    throw new Error(`${label} vocabulary drift`);
+}
 function validateOperationSchemaLimits(
   schema: JsonObject,
   command: JsonObject,
@@ -132,11 +136,66 @@ export function renderOperationBindings(
     "operation output summary terminations",
   );
   validateOperationSchemaLimits(schema, command, output);
+  const readOnlyCommandSubcommands = [
+    "config",
+    "deps",
+    "doctor",
+    "info",
+    "leaves",
+    "list",
+    "outdated",
+    "search",
+    "tap-info",
+    "uses",
+  ];
+  const mutatingCommandSubcommands = ["cleanup", "link", "unlink", "pin", "unpin", "update"];
+  const commandSubcommands = [...readOnlyCommandSubcommands, ...mutatingCommandSubcommands];
+  assertVocabulary(
+    closedStringEnum(
+      schema,
+      ["$defs", "commandRequest", "properties", "subcommand", "enum"],
+      "command request subcommands",
+    ),
+    commandSubcommands,
+    "command request subcommand",
+  );
+  assertVocabulary(
+    closedStringEnum(
+      schema,
+      ["$defs", "commandOffer", "properties", "subcommand", "enum"],
+      "command offer subcommands",
+    ),
+    commandSubcommands,
+    "command offer subcommand",
+  );
+  for (const record of ["commandRequest", "commandOffer"]) {
+    assertVocabulary(
+      closedStringEnum(
+        schema,
+        ["$defs", record, "allOf", "0", "then", "properties", "subcommand", "enum"],
+        `${record} mutating subcommands`,
+      ),
+      mutatingCommandSubcommands,
+      `${record} mutating subcommand`,
+    );
+    assertVocabulary(
+      closedStringEnum(
+        schema,
+        ["$defs", record, "allOf", "0", "else", "properties", "subcommand", "enum"],
+        `${record} read-only subcommands`,
+      ),
+      readOnlyCommandSubcommands,
+      `${record} read-only subcommand`,
+    );
+    assertSchemaLimit(schema, ["$defs", record, "properties", "flags", "maxItems"], 0);
+  }
   const sourceFingerprint = fingerprint(command, output, transport, schema, outputSummarySchema);
   const ids = [
     "operation-request",
+    "command-request",
     "operation-target-snapshot",
     "operation-offer",
+    "command-offer",
     "operation-acknowledgement-request",
     "operation-acknowledgement-receipt",
     "operation-start-request",

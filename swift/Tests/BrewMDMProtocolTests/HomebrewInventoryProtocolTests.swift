@@ -3,7 +3,7 @@ import XCTest
 @testable import BrewMDMProtocol
 
 final class HomebrewInventoryProtocolTests: XCTestCase {
-    private let canonicalComplexContent = #"{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"vector"},"installed":[{"installedOnRequest":true,"version":"é"},{"installedOnRequest":false,"version":"quote\"backslash\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"linkedVersion":"é","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1","sourceFormat":"homebrew-info-json-v2"}"#
+    private let canonicalComplexContent = #"{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"vector"},"installed":[{"installedOnRequest":true,"version":"é"},{"installedOnRequest":false,"version":"quote\"backslash\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":null,"linkedVersion":"é","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2"}"#
 
     func testDecodesReorderedContentAndProducesIndependentCanonicalDigest() throws {
         let input = #"""
@@ -14,6 +14,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
               "outdated": false,
               "linkedVersion": "é",
               "kegOnly": false,
+              "license": null,
               "installed": [
                 {"version":"é","installedOnRequest":true},
                 {"installedOnRequest":false,"version":"quote\"backslash\\slash/"},
@@ -23,7 +24,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
               ],
               "identity": {"token":"vector","tap":null,"kind":"formula"}
             }],
-            "hashRevision": "brewmdm.homebrew-inventory-content/v1",
+            "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
             "casks": []
           }
           """#
@@ -43,7 +44,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         )
         XCTAssertEqual(
             try HomebrewInventoryConformance.contentHash(for: content),
-            "hPGbk-7SE9qYA0XHU8Wfcz7rZPTYTnxjMS6-FUrEs9E"
+            "YcQcReZ1jLFRkIcB68mneqrW5OEgqyhT7bMkDyPjCUk"
         )
     }
 
@@ -66,7 +67,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         }
 
         let duplicateContent = Data(
-            #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1","hash\u0052evision":"brewmdm.homebrew-inventory-content/v1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]}"#.utf8
+            #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","hash\u0052evision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]}"#.utf8
         )
         assertError(.duplicateKey) {
             try HomebrewInventoryConformance.decodeContent(from: duplicateContent)
@@ -80,7 +81,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         }
 
         let duplicateSnapshot = Data(
-            #"{"collectedAt":"2026-08-01T18:42:36.086Z","agentVersion":"1.0.0","sourceVersions":{"homebrewVersion":"6.0.14","workbrewVersion":null},"contentHash":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","content":{"hashRevision":"brewmdm.homebrew-inventory-content/v1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[],"casks":[]}}"#.utf8
+            #"{"collectedAt":"2026-08-01T18:42:36.086Z","agentVersion":"1.0.0","sourceVersions":{"homebrewVersion":"6.0.14","workbrewVersion":null},"contentHash":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","content":{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[],"casks":[]}}"#.utf8
         )
         assertError(.duplicateKey) {
             try HomebrewInventoryConformance.decodeSnapshot(from: duplicateSnapshot)
@@ -224,11 +225,61 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         XCTAssertNotEqual(Array("e\u{0301}".utf8), Array("é".utf8))
     }
 
+    func testPublishedLicenseVectorsAcceptValidValuesAndRefuseInvalidValues() throws {
+        let fixtureData = try Data(
+            contentsOf: repositoryRoot().appendingPathComponent(
+                "vectors/homebrew-inventory-license.v1.json"
+            )
+        )
+        let fixture = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: fixtureData) as? [String: Any]
+        )
+        let valid = try XCTUnwrap(fixture["valid"] as? [String: Any])
+        let invalid = try XCTUnwrap(fixture["invalid"] as? [String: Any])
+
+        for name in ["simple", "compound", "null"] {
+            var candidate = minimalContent()
+            candidate.formulae[0].license = valid[name] as? String
+            let encoded = try JSONEncoder().encode(candidate)
+            let decoded = try HomebrewInventoryConformance.decodeContent(from: encoded)
+            XCTAssertEqual(decoded.formulae[0].license, valid[name] as? String, name)
+        }
+
+        var overBound = minimalContent()
+        overBound.formulae[0].license = try XCTUnwrap(invalid["overBound"] as? String)
+        assertError(.limitExceeded) {
+            try HomebrewInventoryConformance.validate(overBound)
+        }
+
+        let encoded = try JSONEncoder().encode(minimalContent())
+        var caskLicense = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        var casks = try XCTUnwrap(caskLicense["casks"] as? [[String: Any]])
+        casks[0]["license"] = try XCTUnwrap(invalid["caskLicense"] as? String)
+        caskLicense["casks"] = casks
+        let invalidCask = try JSONSerialization.data(withJSONObject: caskLicense)
+        assertError(.invalidContent) {
+            try HomebrewInventoryConformance.decodeContent(from: invalidCask)
+        }
+
+        var missingLicense = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: encoded) as? [String: Any]
+        )
+        var formulae = try XCTUnwrap(missingLicense["formulae"] as? [[String: Any]])
+        formulae[0].removeValue(forKey: "license")
+        missingLicense["formulae"] = formulae
+        let invalidFormula = try JSONSerialization.data(withJSONObject: missingLicense)
+        assertError(.invalidContent) {
+            try HomebrewInventoryConformance.decodeContent(from: invalidFormula)
+        }
+    }
+
     func testValidationRejectsCallerArrayReorderingWithoutSorting() {
         let first = minimalFormula(token: "a")
         let second = minimalFormula(token: "b")
         let content = HomebrewInventoryContentV1(
-            hashRevision: "brewmdm.homebrew-inventory-content/v1",
+            hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
             sourceFormat: "homebrew-info-json-v2",
             formulae: [second, first],
             casks: []
@@ -242,7 +293,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
 
     func testValidationUsesUnsignedUTF8OrderAndNullTapFirst() throws {
         let content = HomebrewInventoryContentV1(
-            hashRevision: "brewmdm.homebrew-inventory-content/v1",
+            hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
             sourceFormat: "homebrew-info-json-v2",
             formulae: [
                 minimalFormula(token: "local", tap: nil),

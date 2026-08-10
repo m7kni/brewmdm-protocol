@@ -4,8 +4,23 @@
   "windowEndedAt": "2026-08-10T10:00:00Z",
   "truncated": false,
   "counters": [
-    { "subcommand": "install", "argumentShape": "single-package", "invocationCount": 12, "lastRunAt": "2026-08-10T09:57:00Z" },
-    { "subcommand": "update", "argumentShape": "none", "invocationCount": 2, "lastRunAt": "2026-08-10T09:35:00Z" },
-    { "subcommand": "other", "argumentShape": "flags-only", "invocationCount": 1, "lastRunAt": "2026-08-10T09:10:00Z" }
+    {
+      "subcommand": "install",
+      "argumentShape": "single-package",
+      "invocationCount": 12,
+      "lastRunAt": "2026-08-10T09:57:00Z"
+    },
+    {
+      "subcommand": "update",
+      "argumentShape": "none",
+      "invocationCount": 2,
+      "lastRunAt": "2026-08-10T09:35:00Z"
+    },
+    {
+      "subcommand": "other",
+      "argumentShape": "flags-only",
+      "invocationCount": 1,
+      "lastRunAt": "2026-08-10T09:10:00Z"
+    }
   ]
 }

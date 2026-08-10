@@ -8,10 +8,16 @@
       "$ref": "#/$defs/operationRequest"
     },
     {
+      "$ref": "#/$defs/commandRequest"
+    },
+    {
       "$ref": "#/$defs/operationTargetSnapshot"
     },
     {
       "$ref": "#/$defs/operationOffer"
+    },
+    {
+      "$ref": "#/$defs/commandOffer"
     },
     {
       "$ref": "#/$defs/operationAcknowledgementRequest"
@@ -432,6 +438,172 @@
               }
             }
           }
+        }
+      ]
+    },
+    "commandRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "subcommand",
+        "mutating",
+        "target",
+        "flags",
+        "targetSnapshotDigest",
+        "creator",
+        "createdAt"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:command-request:v1" },
+        "protocolVersion": { "const": 1 },
+        "operationId": { "$ref": "#/$defs/uuid" },
+        "subcommand": {
+          "enum": [
+            "config",
+            "deps",
+            "doctor",
+            "info",
+            "leaves",
+            "list",
+            "outdated",
+            "search",
+            "tap-info",
+            "uses",
+            "cleanup",
+            "link",
+            "unlink",
+            "pin",
+            "unpin",
+            "update"
+          ]
+        },
+        "mutating": { "type": "boolean" },
+        "target": { "oneOf": [{ "$ref": "#/$defs/reference" }, { "type": "null" }] },
+        "flags": { "type": "array", "maxItems": 0 },
+        "targetSnapshotDigest": { "$ref": "#/$defs/digest" },
+        "creator": { "$ref": "#/$defs/creator" },
+        "createdAt": { "$ref": "#/$defs/safeInteger" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mutating": { "const": true } } },
+          "then": {
+            "properties": {
+              "subcommand": { "enum": ["cleanup", "link", "unlink", "pin", "unpin", "update"] }
+            }
+          },
+          "else": {
+            "properties": {
+              "subcommand": {
+                "enum": [
+                  "config",
+                  "deps",
+                  "doctor",
+                  "info",
+                  "leaves",
+                  "list",
+                  "outdated",
+                  "search",
+                  "tap-info",
+                  "uses"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "subcommand": { "enum": ["info", "deps", "uses"] } } },
+          "then": { "properties": { "target": { "$ref": "#/$defs/reference" } } }
+        }
+      ]
+    },
+    "commandOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "deliveryAttemptId",
+        "requestDigest",
+        "targetBinding",
+        "subcommand",
+        "mutating",
+        "target",
+        "flags",
+        "policyIdentity",
+        "offeredAt",
+        "leaseExpiresAt",
+        "offerDigest"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:command-offer:v1" },
+        "protocolVersion": { "const": 1 },
+        "operationId": { "$ref": "#/$defs/uuid" },
+        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
+        "requestDigest": { "$ref": "#/$defs/digest" },
+        "targetBinding": { "$ref": "#/$defs/targetBinding" },
+        "subcommand": {
+          "enum": [
+            "config",
+            "deps",
+            "doctor",
+            "info",
+            "leaves",
+            "list",
+            "outdated",
+            "search",
+            "tap-info",
+            "uses",
+            "cleanup",
+            "link",
+            "unlink",
+            "pin",
+            "unpin",
+            "update"
+          ]
+        },
+        "mutating": { "type": "boolean" },
+        "target": { "oneOf": [{ "$ref": "#/$defs/reference" }, { "type": "null" }] },
+        "flags": { "type": "array", "maxItems": 0 },
+        "policyIdentity": { "$ref": "#/$defs/policyIdentity" },
+        "offeredAt": { "$ref": "#/$defs/safeInteger" },
+        "leaseExpiresAt": { "$ref": "#/$defs/safeInteger" },
+        "offerDigest": { "$ref": "#/$defs/digest" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mutating": { "const": true } } },
+          "then": {
+            "properties": {
+              "subcommand": { "enum": ["cleanup", "link", "unlink", "pin", "unpin", "update"] }
+            }
+          },
+          "else": {
+            "properties": {
+              "subcommand": {
+                "enum": [
+                  "config",
+                  "deps",
+                  "doctor",
+                  "info",
+                  "leaves",
+                  "list",
+                  "outdated",
+                  "search",
+                  "tap-info",
+                  "uses"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "subcommand": { "enum": ["info", "deps", "uses"] } } },
+          "then": { "properties": { "target": { "$ref": "#/$defs/reference" } } }
         }
       ]
     },

@@ -1,6 +1,33 @@
 {
   "cases": [
     {
+      "type": "commandOffer",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:command-offer:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+        "requestDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "targetBinding": {
+          "endpointId": "33333333-3333-4333-8333-333333333333",
+          "deviceKeyId": "44444444-4444-4444-8444-444444444444",
+          "deviceKeyFingerprint": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "authorityVersion": 1
+        },
+        "subcommand": "doctor",
+        "mutating": false,
+        "target": null,
+        "flags": [],
+        "policyIdentity": {
+          "effectiveRevision": 1,
+          "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        },
+        "offeredAt": 1,
+        "leaseExpiresAt": 2,
+        "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    },
+    {
       "type": "snapshot",
       "value": {
         "schemaId": "urn:brewmdm:protocol:operation-target-snapshot:v1",
@@ -1099,6 +1126,80 @@
           "deviceId": "33333333-3333-4333-8333-333333333333"
         },
         "createdAt": 1
+      }
+    },
+    {
+      "type": "commandRequest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:command-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "subcommand": "doctor",
+        "mutating": true,
+        "target": null,
+        "flags": [],
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 0
+      }
+    },
+    {
+      "type": "commandRequest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:command-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "subcommand": "reinstall",
+        "mutating": true,
+        "target": null,
+        "flags": [],
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 0
+      }
+    },
+    {
+      "type": "commandRequest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:command-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "subcommand": "doctor",
+        "mutating": false,
+        "target": null,
+        "flags": ["--force"],
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 0
+      }
+    },
+    {
+      "type": "commandRequest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:command-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "subcommand": "doctor",
+        "mutating": false,
+        "flags": [],
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 0
+      }
+    },
+    {
+      "type": "commandRequest",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:command-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "subcommand": "info",
+        "mutating": false,
+        "target": null,
+        "flags": [],
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 0
       }
     }
   ]

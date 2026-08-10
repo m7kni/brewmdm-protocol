@@ -44,7 +44,7 @@ func TestHomebrewInventoryLicenseVectorsV1(t *testing.T) {
 	}
 	var fixture struct {
 		Valid   map[string]*string `json:"valid"`
-		Invalid map[string]string  `json:"invalid"`
+		Invalid map[string]any     `json:"invalid"`
 	}
 	if err := json.Unmarshal(fixtureRaw, &fixture); err != nil {
 		t.Fatal(err)
@@ -74,6 +74,12 @@ func TestHomebrewInventoryLicenseVectorsV1(t *testing.T) {
 			installed := content["installed"].(map[string]any)
 			cask := installed["casks"].([]any)[0].(map[string]any)
 			cask["license"] = fixture.Invalid["caskLicense"]
+		},
+		func(snapshot map[string]any) {
+			content := snapshot["content"].(map[string]any)
+			installed := content["installed"].(map[string]any)
+			formula := installed["formulae"].([]any)[0].(map[string]any)
+			delete(formula, "license")
 		},
 	} {
 		var vector struct {

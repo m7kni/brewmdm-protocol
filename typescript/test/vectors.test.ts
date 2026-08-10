@@ -21,7 +21,7 @@ const golden = readJson("vectors/valid/homebrew-inventory-v1.json");
 const invalid = readJson("vectors/invalid/manifest.json");
 const licenseVectors = readJson("vectors/homebrew-inventory-license.v1.json") as {
   valid: Record<string, string | null>;
-  invalid: Record<string, string>;
+  invalid: Record<string, string | boolean>;
 };
 const encoder = new TextEncoder();
 
@@ -227,16 +227,23 @@ describe("language-neutral vectors", () => {
     }
 
     const overBound = structuredClone(golden.content) as Record<string, unknown>;
-    required(overBound.formulae as Record<string, unknown>[]).at(0)!.license =
+    required(required(overBound.formulae as Record<string, unknown>[]).at(0)).license =
       licenseVectors.invalid.overBound;
     expect(() => parseHomebrewInventoryContentV1(overBound)).toThrow(
       HomebrewInventoryProtocolError,
     );
 
     const caskLicense = structuredClone(golden.content) as Record<string, unknown>;
-    required(caskLicense.casks as Record<string, unknown>[]).at(0)!.license =
+    required(required(caskLicense.casks as Record<string, unknown>[]).at(0)).license =
       licenseVectors.invalid.caskLicense;
     expect(() => parseHomebrewInventoryContentV1(caskLicense)).toThrow(
+      HomebrewInventoryProtocolError,
+    );
+
+    const missingFormulaLicense = structuredClone(golden.content) as Record<string, unknown>;
+    delete required(required(missingFormulaLicense.formulae as Record<string, unknown>[]).at(0))
+      .license;
+    expect(() => parseHomebrewInventoryContentV1(missingFormulaLicense)).toThrow(
       HomebrewInventoryProtocolError,
     );
   });

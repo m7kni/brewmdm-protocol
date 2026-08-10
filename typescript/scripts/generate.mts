@@ -13,6 +13,8 @@ import {
   renderEndpointUpdatePublishedTestVectorsSwift,
 } from "./generate-endpoint-update.mjs";
 import { renderAgentDiagnosticsBindings } from "./generate-agent-diagnostics.mjs";
+import { renderBrewCommandTelemetryBindings } from "./generate-brew-command-telemetry.mjs";
+import { renderBrewConfigurationBindings } from "./generate-brew-configuration.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -88,6 +90,16 @@ const sourcePaths = {
     repositoryRoot,
     "schema/agent-diagnostics-configuration.v1.schema.json",
   ),
+  brewCommandTelemetryLimits: resolve(
+    repositoryRoot,
+    "schema/brew-command-telemetry-limits.v1.json",
+  ),
+  brewCommandTelemetrySchema: resolve(
+    repositoryRoot,
+    "schema/brew-command-telemetry.v1.schema.json",
+  ),
+  brewConfigurationLimits: resolve(repositoryRoot, "schema/brew-configuration-limits.v1.json"),
+  brewConfigurationSchema: resolve(repositoryRoot, "schema/brew-configuration.v1.schema.json"),
   endpointUpdateRolloutLimits: resolve(
     repositoryRoot,
     "schema/endpoint-update-rollout-limits.v1.json",
@@ -288,6 +300,22 @@ const agentDiagnosticsOutputs = {
     "swift/Sources/BrewMDMProtocol/Generated/AgentDiagnosticsV1.swift",
   ),
   go: resolve(repositoryRoot, "go/agentdiagnostics/generated.go"),
+} as const;
+const brewCommandTelemetryOutputs = {
+  typescript: resolve(typescriptRoot, "src/brew-command-telemetry-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/BrewCommandTelemetryV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/brewcommandtelemetry/generated.go"),
+} as const;
+const brewConfigurationOutputs = {
+  typescript: resolve(typescriptRoot, "src/brew-configuration-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/brew_configuration_generated.go"),
 } as const;
 const endpointUpdatePublishedTestVectorsSwiftOutput = resolve(
   repositoryRoot,
@@ -2195,6 +2223,14 @@ const generatedAgentDiagnostics = renderAgentDiagnosticsBindings(
   readSource(sourcePaths.agentDiagnosticsLimits).json,
   readSource(sourcePaths.agentDiagnosticsConfiguration).json,
 );
+const generatedBrewCommandTelemetry = renderBrewCommandTelemetryBindings(
+  readSource(sourcePaths.brewCommandTelemetryLimits).json,
+  readSource(sourcePaths.brewCommandTelemetrySchema).json,
+);
+const generatedBrewConfiguration = renderBrewConfigurationBindings(
+  readSource(sourcePaths.brewConfigurationLimits).json,
+  readSource(sourcePaths.brewConfigurationSchema).json,
+);
 const generatedEndpointUpdatePublishedTestVectorsSwift =
   renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
@@ -2368,6 +2404,26 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated agent diagnostics source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(brewCommandTelemetryOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedBrewCommandTelemetry.go }).toString("utf8")
+        : generatedBrewCommandTelemetry[language as keyof typeof generatedBrewCommandTelemetry];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated brew command telemetry source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
+  for (const [language, path] of Object.entries(brewConfigurationOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedBrewConfiguration.go }).toString("utf8")
+        : generatedBrewConfiguration[language as keyof typeof generatedBrewConfiguration];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated brew configuration source is stale at ${path}; run pnpm generate`);
+    }
+  }
   if (
     readFileSync(endpointUpdatePublishedTestVectorsSwiftOutput, "utf8") !==
     generatedEndpointUpdatePublishedTestVectorsSwift
@@ -2497,6 +2553,22 @@ if (invokedAsScript && process.argv.includes("--check")) {
     writeFileSync(
       path,
       generatedAgentDiagnostics[language as keyof typeof generatedAgentDiagnostics],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(brewCommandTelemetryOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedBrewCommandTelemetry[language as keyof typeof generatedBrewCommandTelemetry],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(brewConfigurationOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedBrewConfiguration[language as keyof typeof generatedBrewConfiguration],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }

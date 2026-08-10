@@ -460,6 +460,7 @@ test("the protocol limits remain exact language-neutral data", () => {
     "formatVersion",
     "installedVersionRecords",
     "installedVersionsPerFormula",
+    "licenseExpressionUtf8Bytes",
     "nestingDepth",
     "packageRecords",
     "stringUtf8Bytes",

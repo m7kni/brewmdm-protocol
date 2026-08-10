@@ -1,1 +1,6 @@
-{"hashRevision":"brewmdm.brew-configuration/v1","revision":1,"issuedAt":"2026-08-10T12:00:00Z","settings":[{"name":"HOMEBREW_DOWNLOAD_CONCURRENCY","value":17}]}
+{
+  "hashRevision": "brewmdm.brew-configuration/v1",
+  "revision": 1,
+  "issuedAt": "2026-08-10T12:00:00Z",
+  "settings": [{ "name": "HOMEBREW_DOWNLOAD_CONCURRENCY", "value": 17 }]
+}

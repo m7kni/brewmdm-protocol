@@ -60,6 +60,20 @@ func DecodeV1(raw []byte) (TelemetryV1, error) {
 			return TelemetryV1{}, ErrInvalidProtocol
 		}
 	}
+	var counters []map[string]json.RawMessage
+	if json.Unmarshal(fields["counters"], &counters) != nil {
+		return TelemetryV1{}, ErrInvalidProtocol
+	}
+	for _, counter := range counters {
+		if len(counter) != 4 {
+			return TelemetryV1{}, ErrInvalidProtocol
+		}
+		for _, key := range []string{"subcommand", "argumentShape", "invocationCount", "lastRunAt"} {
+			if _, ok := counter[key]; !ok {
+				return TelemetryV1{}, ErrInvalidProtocol
+			}
+		}
+	}
 	var v TelemetryV1
 	if json.Unmarshal(raw, &v) != nil || !valid(v) {
 		return TelemetryV1{}, ErrInvalidProtocol

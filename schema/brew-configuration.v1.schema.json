@@ -2,7 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:brewmdm:protocol:brew-configuration:v1",
   "title": "BrewMDM brew configuration bundle v1",
-  "type": "object", "additionalProperties": false,
+  "type": "object",
+  "additionalProperties": false,
   "required": ["hashRevision", "revision", "issuedAt", "settings"],
   "properties": {
     "hashRevision": { "const": "brewmdm.brew-configuration/v1" },
@@ -12,13 +13,65 @@
   },
   "$defs": {
     "setting": {
-      "type": "object", "additionalProperties": false, "required": ["name", "value"],
-      "properties": { "name": { "enum": ["HOMEBREW_NO_ANALYTICS", "HOMEBREW_NO_AUTO_UPDATE", "HOMEBREW_NO_INSTALL_CLEANUP", "HOMEBREW_NO_INSTALL_UPGRADE", "HOMEBREW_NO_ENV_HINTS", "HOMEBREW_DISPLAY_INSTALL_TIMES", "HOMEBREW_VERBOSE", "HOMEBREW_BAT", "HOMEBREW_NO_COLOR", "HOMEBREW_NO_EMOJI", "HOMEBREW_AUTO_UPDATE_SECS", "HOMEBREW_CLEANUP_MAX_AGE_DAYS", "HOMEBREW_DOWNLOAD_CONCURRENCY"] }, "value": { "oneOf": [{ "type": "boolean" }, { "type": "integer" }] } },
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": {
+          "enum": [
+            "HOMEBREW_NO_ANALYTICS",
+            "HOMEBREW_NO_AUTO_UPDATE",
+            "HOMEBREW_NO_INSTALL_CLEANUP",
+            "HOMEBREW_NO_INSTALL_UPGRADE",
+            "HOMEBREW_NO_ENV_HINTS",
+            "HOMEBREW_DISPLAY_INSTALL_TIMES",
+            "HOMEBREW_VERBOSE",
+            "HOMEBREW_BAT",
+            "HOMEBREW_NO_COLOR",
+            "HOMEBREW_NO_EMOJI",
+            "HOMEBREW_AUTO_UPDATE_SECS",
+            "HOMEBREW_CLEANUP_MAX_AGE_DAYS",
+            "HOMEBREW_DOWNLOAD_CONCURRENCY"
+          ]
+        },
+        "value": { "oneOf": [{ "type": "boolean" }, { "type": "integer" }] }
+      },
       "allOf": [
-        { "if": { "properties": { "name": { "enum": ["HOMEBREW_NO_ANALYTICS", "HOMEBREW_NO_AUTO_UPDATE", "HOMEBREW_NO_INSTALL_CLEANUP", "HOMEBREW_NO_INSTALL_UPGRADE", "HOMEBREW_NO_ENV_HINTS", "HOMEBREW_DISPLAY_INSTALL_TIMES", "HOMEBREW_VERBOSE", "HOMEBREW_BAT", "HOMEBREW_NO_COLOR", "HOMEBREW_NO_EMOJI"] } } }, "then": { "properties": { "value": { "type": "boolean" } } } },
-        { "if": { "properties": { "name": { "const": "HOMEBREW_AUTO_UPDATE_SECS" } } }, "then": { "properties": { "value": { "type": "integer", "minimum": 60, "maximum": 604800 } } } },
-        { "if": { "properties": { "name": { "const": "HOMEBREW_CLEANUP_MAX_AGE_DAYS" } } }, "then": { "properties": { "value": { "type": "integer", "minimum": 0, "maximum": 365 } } } },
-        { "if": { "properties": { "name": { "const": "HOMEBREW_DOWNLOAD_CONCURRENCY" } } }, "then": { "properties": { "value": { "type": "integer", "minimum": 1, "maximum": 16 } } } }
+        {
+          "if": {
+            "properties": {
+              "name": {
+                "enum": [
+                  "HOMEBREW_NO_ANALYTICS",
+                  "HOMEBREW_NO_AUTO_UPDATE",
+                  "HOMEBREW_NO_INSTALL_CLEANUP",
+                  "HOMEBREW_NO_INSTALL_UPGRADE",
+                  "HOMEBREW_NO_ENV_HINTS",
+                  "HOMEBREW_DISPLAY_INSTALL_TIMES",
+                  "HOMEBREW_VERBOSE",
+                  "HOMEBREW_BAT",
+                  "HOMEBREW_NO_COLOR",
+                  "HOMEBREW_NO_EMOJI"
+                ]
+              }
+            }
+          },
+          "then": { "properties": { "value": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "name": { "const": "HOMEBREW_AUTO_UPDATE_SECS" } } },
+          "then": {
+            "properties": { "value": { "type": "integer", "minimum": 60, "maximum": 604800 } }
+          }
+        },
+        {
+          "if": { "properties": { "name": { "const": "HOMEBREW_CLEANUP_MAX_AGE_DAYS" } } },
+          "then": { "properties": { "value": { "type": "integer", "minimum": 0, "maximum": 365 } } }
+        },
+        {
+          "if": { "properties": { "name": { "const": "HOMEBREW_DOWNLOAD_CONCURRENCY" } } },
+          "then": { "properties": { "value": { "type": "integer", "minimum": 1, "maximum": 16 } } }
+        }
       ]
     }
   }

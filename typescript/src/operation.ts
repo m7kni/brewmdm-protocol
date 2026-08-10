@@ -55,6 +55,35 @@ export type OperationRequestV1 = Base &
     createdAt: number;
   }>;
 export type OperationRequestCreatorV1 = CatalogueRequestCreatorV1;
+export type BrewCommandSubcommandV1 =
+  | "config"
+  | "deps"
+  | "doctor"
+  | "info"
+  | "leaves"
+  | "list"
+  | "outdated"
+  | "search"
+  | "tap-info"
+  | "uses"
+  | "cleanup"
+  | "link"
+  | "unlink"
+  | "pin"
+  | "unpin"
+  | "update";
+export type CommandRequestV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["command-request"];
+    operationId: string;
+    subcommand: BrewCommandSubcommandV1;
+    mutating: boolean;
+    target: HomebrewPackageReferenceV1 | null;
+    flags: readonly [];
+    targetSnapshotDigest: string;
+    creator: OperationRequestCreatorV1;
+    createdAt: number;
+  }>;
 export type OperationOfferV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-offer"];
@@ -77,6 +106,35 @@ export type OperationOfferDraftV1 = Readonly<{
   targetBinding: TargetBindingV1;
   operation: HomebrewPolicyOperationV1;
   target: HomebrewPackageReferenceV1;
+  policyIdentity: PolicyIdentityV1;
+  offeredAt: number;
+  leaseExpiresAt: number;
+}>;
+export type CommandOfferV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["command-offer"];
+    operationId: string;
+    deliveryAttemptId: string;
+    requestDigest: string;
+    targetBinding: TargetBindingV1;
+    subcommand: BrewCommandSubcommandV1;
+    mutating: boolean;
+    target: HomebrewPackageReferenceV1 | null;
+    flags: readonly [];
+    policyIdentity: PolicyIdentityV1;
+    offeredAt: number;
+    leaseExpiresAt: number;
+    offerDigest: string;
+  }>;
+export type CommandOfferDraftV1 = Readonly<{
+  operationId: string;
+  deliveryAttemptId: string;
+  requestDigest: string;
+  targetBinding: TargetBindingV1;
+  subcommand: BrewCommandSubcommandV1;
+  mutating: boolean;
+  target: HomebrewPackageReferenceV1 | null;
+  flags: readonly [];
   policyIdentity: PolicyIdentityV1;
   offeredAt: number;
   leaseExpiresAt: number;
@@ -246,7 +304,9 @@ export type OperationJournalRecordV1 = Base &
 export type OperationMessageV1 =
   | OperationTargetSnapshotV1
   | OperationRequestV1
+  | CommandRequestV1
   | OperationOfferV1
+  | CommandOfferV1
   | OperationAcknowledgementRequestV1
   | OperationAcknowledgementReceiptV1
   | OperationStartRequestV1
@@ -270,6 +330,24 @@ export class OperationProtocolError extends Error {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const identity = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}\/[a-z0-9][a-z0-9+@._-]{0,127}$/;
 const operations = new Set(["install", "upgrade", "uninstall"]);
+const commandSubcommands = new Map<BrewCommandSubcommandV1, boolean>([
+  ["config", false],
+  ["deps", false],
+  ["doctor", false],
+  ["info", false],
+  ["leaves", false],
+  ["list", false],
+  ["outdated", false],
+  ["search", false],
+  ["tap-info", false],
+  ["uses", false],
+  ["cleanup", true],
+  ["link", true],
+  ["unlink", true],
+  ["pin", true],
+  ["unpin", true],
+  ["update", true],
+]);
 const failureStages = new Set<OperationFailureStageV1>(["prelaunch", "post-start"]);
 const outputCategories = new Set<string>(operationOutputSummaryCategoriesV1);
 const outputTerminations = new Set<string>(operationOutputSummaryTerminationsV1);
@@ -373,6 +451,51 @@ export function verifyOperationOfferDigestV1(value: OperationOfferV1): boolean {
     return false;
   }
 }
+export function buildCommandOfferBytesV1(value: CommandOfferDraftV1): Uint8Array {
+  const offer = {
+    schemaId: operationSchemaIdsV1["command-offer"],
+    protocolVersion: commandLimitsV1.protocolVersion,
+    ...value,
+    offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  } as CommandOfferV1;
+  validateOperationV1(offer, false);
+  return frame(
+    [
+      encoder.encode(operationDomainV1),
+      encoder.encode(operationSchemaIdsV1["command-offer"]),
+      encoder.encode(
+        canonical({
+          schemaId: operationSchemaIdsV1["command-offer"],
+          protocolVersion: commandLimitsV1.protocolVersion,
+          ...value,
+        }),
+      ),
+    ],
+    commandLimitsV1.frameLengthBytes,
+  );
+}
+export function hashCommandOfferV1(value: CommandOfferDraftV1): Uint8Array {
+  return new Uint8Array(createHash("sha256").update(buildCommandOfferBytesV1(value)).digest());
+}
+export function buildCommandOfferV1(value: CommandOfferDraftV1): CommandOfferV1 {
+  const offer = {
+    schemaId: operationSchemaIdsV1["command-offer"],
+    protocolVersion: commandLimitsV1.protocolVersion,
+    ...value,
+    offerDigest: encodeOperationDigestV1(hashCommandOfferV1(value)),
+  } as CommandOfferV1;
+  validateOperationV1(offer);
+  return offer;
+}
+export function verifyCommandOfferDigestV1(value: CommandOfferV1): boolean {
+  try {
+    validateOperationV1(value, false);
+    const { schemaId: _schemaId, protocolVersion: _protocolVersion, offerDigest, ...draft } = value;
+    return encodeOperationDigestV1(hashCommandOfferV1(draft)) === offerDigest;
+  } catch {
+    return false;
+  }
+}
 export function verifyOperationOutputManifestV1(
   manifest: OperationOutputManifestV1,
   chunks: readonly OperationOutputChunkV1[],
@@ -459,6 +582,17 @@ function validateOperationV1(
       "creator",
       "createdAt",
     ],
+    [operationSchemaIdsV1["command-request"]]: [
+      ...common,
+      "operationId",
+      "subcommand",
+      "mutating",
+      "target",
+      "flags",
+      "targetSnapshotDigest",
+      "creator",
+      "createdAt",
+    ],
     [operationSchemaIdsV1["operation-offer"]]: [
       ...common,
       "operationId",
@@ -467,6 +601,21 @@ function validateOperationV1(
       "targetBinding",
       "operation",
       "target",
+      "policyIdentity",
+      "offeredAt",
+      "leaseExpiresAt",
+      "offerDigest",
+    ],
+    [operationSchemaIdsV1["command-offer"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "requestDigest",
+      "targetBinding",
+      "subcommand",
+      "mutating",
+      "target",
+      "flags",
       "policyIdentity",
       "offeredAt",
       "leaseExpiresAt",
@@ -622,8 +771,21 @@ function validateOperationV1(
   ])
     if (key in object && object[key] !== null) digest(object[key]);
   if ("operation" in object && !operations.has(string(object.operation))) fail();
+  if ("subcommand" in object) {
+    const mutating = commandSubcommands.get(string(object.subcommand) as BrewCommandSubcommandV1);
+    if (
+      mutating === undefined ||
+      object.mutating !== mutating ||
+      !Array.isArray(object.flags) ||
+      object.flags.length
+    )
+      fail();
+    if (["info", "deps", "uses"].includes(string(object.subcommand)) && object.target === null)
+      fail();
+    if (object.target !== null) packageReference(object.target);
+  }
   if ("creator" in object) operationRequestCreator(object.creator);
-  if ("target" in object) packageReference(object.target);
+  if ("target" in object && object.target !== null) packageReference(object.target);
   if ("targetBinding" in object) binding(object.targetBinding);
   if ("policyIdentity" in object) policy(object.policyIdentity);
   if (
@@ -648,11 +810,17 @@ function validateOperationV1(
     }
   }
   if (
-    schemaId === operationSchemaIdsV1["operation-offer"] &&
+    (schemaId === operationSchemaIdsV1["operation-offer"] ||
+      schemaId === operationSchemaIdsV1["command-offer"]) &&
     (integer(object.leaseExpiresAt) <= integer(object.offeredAt) ||
       integer(object.leaseExpiresAt) - integer(object.offeredAt) >
         operationTransportLimitsV1.offerLeaseSeconds ||
-      (verifyOfferDigest && !verifyOperationOfferDigestV1(object as OperationOfferV1)))
+      (schemaId === operationSchemaIdsV1["operation-offer"] &&
+        verifyOfferDigest &&
+        !verifyOperationOfferDigestV1(object as OperationOfferV1)) ||
+      (schemaId === operationSchemaIdsV1["command-offer"] &&
+        verifyOfferDigest &&
+        !verifyCommandOfferDigestV1(object as CommandOfferV1)))
   )
     fail();
   if (

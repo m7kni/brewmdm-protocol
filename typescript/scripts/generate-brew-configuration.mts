@@ -1,17 +1,86 @@
 import { createHash } from "node:crypto";
 type Json = Record<string, unknown>;
-const BOOLEAN_NAMES = ["HOMEBREW_NO_ANALYTICS", "HOMEBREW_NO_AUTO_UPDATE", "HOMEBREW_NO_INSTALL_CLEANUP", "HOMEBREW_NO_INSTALL_UPGRADE", "HOMEBREW_NO_ENV_HINTS", "HOMEBREW_DISPLAY_INSTALL_TIMES", "HOMEBREW_VERBOSE", "HOMEBREW_BAT", "HOMEBREW_NO_COLOR", "HOMEBREW_NO_EMOJI"] as const;
-const INTEGER_BOUNDS = { HOMEBREW_AUTO_UPDATE_SECS: [60, 604800], HOMEBREW_CLEANUP_MAX_AGE_DAYS: [0, 365], HOMEBREW_DOWNLOAD_CONCURRENCY: [1, 16] } as const;
+const BOOLEAN_NAMES = [
+  "HOMEBREW_NO_ANALYTICS",
+  "HOMEBREW_NO_AUTO_UPDATE",
+  "HOMEBREW_NO_INSTALL_CLEANUP",
+  "HOMEBREW_NO_INSTALL_UPGRADE",
+  "HOMEBREW_NO_ENV_HINTS",
+  "HOMEBREW_DISPLAY_INSTALL_TIMES",
+  "HOMEBREW_VERBOSE",
+  "HOMEBREW_BAT",
+  "HOMEBREW_NO_COLOR",
+  "HOMEBREW_NO_EMOJI",
+] as const;
+const INTEGER_BOUNDS = {
+  HOMEBREW_AUTO_UPDATE_SECS: [60, 604800],
+  HOMEBREW_CLEANUP_MAX_AGE_DAYS: [0, 365],
+  HOMEBREW_DOWNLOAD_CONCURRENCY: [1, 16],
+} as const;
 const NAMES = [...BOOLEAN_NAMES, ...Object.keys(INTEGER_BOUNDS)];
-const LIMITS = { formatVersion: 1, protocolVersion: 1, outerIngressBytes: 4096, nestingDepth: 4, aggregateJsonNodes: 128, maximumSettingRecords: 13 };
-function equal(left: unknown, right: unknown) { return JSON.stringify(left) === JSON.stringify(right); }
+const LIMITS = {
+  formatVersion: 1,
+  protocolVersion: 1,
+  outerIngressBytes: 4096,
+  nestingDepth: 4,
+  aggregateJsonNodes: 128,
+  maximumSettingRecords: 13,
+};
+function equal(left: unknown, right: unknown) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+function requiredRule(rules: Json[], index: number): Json {
+  const rule = rules[index];
+  if (rule === undefined) throw new Error("missing brew configuration rule");
+  return rule;
+}
 /** Frozen security seam: widening any setting requires changing this literal assertion. */
-function assertFrozen(schema: Json, limits: Json): void { if (schema.$id !== "urn:brewmdm:protocol:brew-configuration:v1" || !equal(schema.required, ["hashRevision", "revision", "issuedAt", "settings"]) || schema.additionalProperties !== false || !equal(limits, LIMITS)) throw new Error("unsupported brew configuration envelope"); const setting = ((schema.$defs as Json).setting as Json); const properties = setting.properties as Json; if (setting.additionalProperties !== false || !equal(setting.required, ["name", "value"]) || !equal((properties.name as Json).enum, NAMES)) throw new Error("brew configuration names changed"); const rules = setting.allOf as Json[]; if (rules.length !== 4 || !equal(((rules[0]!.then as Json).properties as Json).value, { type: "boolean" }) || !equal(((rules[1]!.then as Json).properties as Json).value, { type: "integer", minimum: 60, maximum: 604800 }) || !equal(((rules[2]!.then as Json).properties as Json).value, { type: "integer", minimum: 0, maximum: 365 }) || !equal(((rules[3]!.then as Json).properties as Json).value, { type: "integer", minimum: 1, maximum: 16 })) throw new Error("brew configuration types or bounds changed"); }
-export function renderBrewConfigurationBindings(limits: Json, schema: Json): { readonly typescript: string; readonly swift: string; readonly go: string } {
+function assertFrozen(schema: Json, limits: Json): void {
+  if (
+    schema.$id !== "urn:brewmdm:protocol:brew-configuration:v1" ||
+    !equal(schema.required, ["hashRevision", "revision", "issuedAt", "settings"]) ||
+    schema.additionalProperties !== false ||
+    !equal(limits, LIMITS)
+  )
+    throw new Error("unsupported brew configuration envelope");
+  const setting = (schema.$defs as Json).setting as Json;
+  const properties = setting.properties as Json;
+  if (
+    setting.additionalProperties !== false ||
+    !equal(setting.required, ["name", "value"]) ||
+    !equal((properties.name as Json).enum, NAMES)
+  )
+    throw new Error("brew configuration names changed");
+  const rules = setting.allOf as Json[];
+  if (
+    rules.length !== 4 ||
+    !equal(((requiredRule(rules, 0).then as Json).properties as Json).value, { type: "boolean" }) ||
+    !equal(((requiredRule(rules, 1).then as Json).properties as Json).value, {
+      type: "integer",
+      minimum: 60,
+      maximum: 604800,
+    }) ||
+    !equal(((requiredRule(rules, 2).then as Json).properties as Json).value, {
+      type: "integer",
+      minimum: 0,
+      maximum: 365,
+    }) ||
+    !equal(((requiredRule(rules, 3).then as Json).properties as Json).value, {
+      type: "integer",
+      minimum: 1,
+      maximum: 16,
+    })
+  )
+    throw new Error("brew configuration types or bounds changed");
+}
+export function renderBrewConfigurationBindings(
+  limits: Json,
+  schema: Json,
+): { readonly typescript: string; readonly swift: string; readonly go: string } {
   assertFrozen(schema, limits);
   const fp = createHash("sha256").update(JSON.stringify({ limits, schema })).digest("hex");
   const header = `// source-fingerprint: ${fp}\n`;
-  const typescript = `// Generated by typescript/scripts/generate-brew-configuration.mts. Do not edit.\n${header}export const brewConfigurationLimitsV1 = Object.freeze(${JSON.stringify(limits)} as const);\nexport const brewConfigurationHashRevisionV1 = "brewmdm.brew-configuration/v1" as const;\nexport const brewConfigurationBooleanNamesV1 = Object.freeze(${JSON.stringify(BOOLEAN_NAMES)} as const);\nexport const brewConfigurationIntegerBoundsV1 = Object.freeze(${JSON.stringify(INTEGER_BOUNDS)} as const);\nexport type BrewConfigurationBooleanNameV1 = (typeof brewConfigurationBooleanNamesV1)[number];\nexport type BrewConfigurationIntegerNameV1 = keyof typeof brewConfigurationIntegerBoundsV1;\nexport type BrewConfigurationSettingV1 = { readonly name: BrewConfigurationBooleanNameV1; readonly value: boolean } | { readonly name: BrewConfigurationIntegerNameV1; readonly value: number };\nexport interface BrewConfigurationV1 { readonly hashRevision: typeof brewConfigurationHashRevisionV1; readonly revision: number; readonly issuedAt: string; readonly settings: readonly BrewConfigurationSettingV1[]; }\n`;
+  const typescript = `// biome-ignore-all format: generated source\n// Generated by typescript/scripts/generate-brew-configuration.mts. Do not edit.\n${header}export const brewConfigurationLimitsV1 = Object.freeze(${JSON.stringify(limits)} as const);\nexport const brewConfigurationHashRevisionV1 = "brewmdm.brew-configuration/v1" as const;\nexport const brewConfigurationBooleanNamesV1 = Object.freeze(${JSON.stringify(BOOLEAN_NAMES)} as const);\nexport const brewConfigurationIntegerBoundsV1 = Object.freeze(${JSON.stringify(INTEGER_BOUNDS)} as const);\nexport type BrewConfigurationBooleanNameV1 = (typeof brewConfigurationBooleanNamesV1)[number];\nexport type BrewConfigurationIntegerNameV1 = keyof typeof brewConfigurationIntegerBoundsV1;\nexport type BrewConfigurationSettingV1 = { readonly name: BrewConfigurationBooleanNameV1; readonly value: boolean } | { readonly name: BrewConfigurationIntegerNameV1; readonly value: number };\nexport interface BrewConfigurationV1 { readonly hashRevision: typeof brewConfigurationHashRevisionV1; readonly revision: number; readonly issuedAt: string; readonly settings: readonly BrewConfigurationSettingV1[]; }\n`;
   const swift = `// Generated by typescript/scripts/generate-brew-configuration.mts. Do not edit.\n${header}import Foundation\npublic enum BrewConfigurationLimitsV1 { public static let outerIngressBytes = 4_096; public static let nestingDepth = 4; public static let aggregateJsonNodes = 128; public static let maximumSettingRecords = 13 }\npublic enum BrewConfigurationV1Constants { public static let hashRevision = "brewmdm.brew-configuration/v1" }\npublic enum BrewConfigurationJSONValueV1: Codable, Equatable, Sendable { case bool(Bool); case integer(UInt64); public init(from decoder: any Decoder) throws { let c = try decoder.singleValueContainer(); if let b = try? c.decode(Bool.self) { self = .bool(b) } else if let i = try? c.decode(UInt64.self) { self = .integer(i) } else { throw DecodingError.typeMismatch(BrewConfigurationJSONValueV1.self, .init(codingPath: decoder.codingPath, debugDescription: "expected boolean or integer")) } }; public func encode(to encoder: any Encoder) throws { var c = encoder.singleValueContainer(); switch self { case .bool(let v): try c.encode(v); case .integer(let v): try c.encode(v) } } }\npublic struct BrewConfigurationSettingV1: Codable, Equatable, Sendable { public var name: String; public var value: BrewConfigurationJSONValueV1; public init(name: String, value: BrewConfigurationJSONValueV1) { self.name = name; self.value = value } }\npublic struct BrewConfigurationV1: Codable, Equatable, Sendable { public var hashRevision: String; public var revision: UInt64; public var issuedAt: String; public var settings: [BrewConfigurationSettingV1]; public init(hashRevision: String, revision: UInt64, issuedAt: String, settings: [BrewConfigurationSettingV1]) { self.hashRevision = hashRevision; self.revision = revision; self.issuedAt = issuedAt; self.settings = settings } }\n`;
   const go = `// Code generated by typescript/scripts/generate-brew-configuration.mts. DO NOT EDIT.\n${header}package protocol\nconst ( BrewConfigurationV1OuterIngressBytes uint64 = 4096; BrewConfigurationV1NestingDepth uint64 = 4; BrewConfigurationV1AggregateJSONNodes uint64 = 128; BrewConfigurationV1MaximumSettingRecords uint64 = 13; BrewConfigurationV1HashRevision = "brewmdm.brew-configuration/v1" )\ntype BrewConfigurationSettingV1 struct { Name string \`json:"name"\`; Value any \`json:"value"\` }\ntype BrewConfigurationV1 struct { HashRevision string \`json:"hashRevision"\`; Revision uint64 \`json:"revision"\`; IssuedAt string \`json:"issuedAt"\`; Settings []BrewConfigurationSettingV1 \`json:"settings"\` }\n`;
   return { typescript, swift, go };
