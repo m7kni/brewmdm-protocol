@@ -745,10 +745,24 @@ server-owned counting — structurally not a record stream, and it must not grow
 writes a failure drop at exactly two sites (§2.2). Its `rejected` / `expired` / `persistence` /
 `notForward` paths **throw** instead, producing no terminal outcome at all, so an assignment can sit
 at `staged` indefinitely and invisibly. That is Case 2 of `#57` one layer later, it is real, and it is
-**not fixed here** — the apply job is a separate root-privileged launchd job with no session, so
-reporting from it needs a new path from the apply job to the daemon, which is a privilege-boundary
-design, not a schema addition. **File it as its own issue.** The vocabulary this batch freezes is
-already sufficient to carry it when it lands.
+**not fixed here** — it is a consumer change with no schema in it. Filed as `macos-agent#50`. The
+vocabulary this batch freezes is already sufficient to carry it when it lands.
+
+> **Correction, 2026-08-10, after this document was frozen.** The paragraph above originally gave a
+> second reason: *"the apply job is a separate root-privileged launchd job with no session, so
+> reporting from it needs a new path from the apply job to the daemon, which is a privilege-boundary
+> design, not a schema addition."* **That was WRONG, and it was wrong in the direction that parks
+> work.** The path already exists and is already used *by the two sites named in the same sentence* —
+> `failureStore.write(EndpointUpdateApplyFailureDrop(...))` at
+> `Sources/BrewMDMEndpointApply/EndpointUpdateApplyComposition.swift:158` and `:179`. The root job
+> writes a file, the daemon drains it. Every throwing site sits after `guard let staged = try
+> reader.read()`, so the manifest identifier and the store are both in scope at all of them. No new
+> mach service, no new helper, no new authority, no design fork. The error came from reading the
+> two-writer doc comment on `EndpointUpdateApplyFailureDrop`, which describes the current sites
+> accurately and reads as though it describes the mechanism's limits. `macos-agent#50` carries the
+> per-site table and the one genuine gap: the drop hardcodes `stage: apply`, which is wrong for the
+> assessor refusal, and widening it is a local file format change that consumes members this batch
+> already froze.
 
 **5.5 Endpoint-supplied timestamps and counters on the refusal report.** The server owns
 `first_refused_at`, `last_refused_at` and `refusal_count`. Endpoint clocks are untrusted, and an
