@@ -70,6 +70,28 @@ describe("Homebrew inventory v2", () => {
     }
   });
 
+  it("canonically escapes every JSON control character", async () => {
+    const vector = await golden();
+    const content = structuredClone(vector.content) as {
+      catalogueMetadata: Array<{ description: string | null }>;
+    };
+    const metadata = content.catalogueMetadata[0];
+    if (metadata === undefined) throw new Error("missing catalogue metadata vector");
+    metadata.description = String.fromCharCode(
+      ...Array.from({ length: 0x20 }, (_, value) => value),
+    );
+
+    const escapedControls = String.raw`\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f`;
+    const expected = vector.canonicalContent.replace(
+      '"description":"A terminal"',
+      `"description":"${escapedControls}"`,
+    );
+    const actual = canonicalizeHomebrewInventoryContentV2(content);
+
+    expect(actual).toBe(expected);
+    expect(() => JSON.parse(actual)).not.toThrow();
+  });
+
   it("rejects incomplete, mismatched, unsorted, and contradictory outdated projections", async () => {
     const vector = await golden();
     const content = structuredClone(vector.content) as {

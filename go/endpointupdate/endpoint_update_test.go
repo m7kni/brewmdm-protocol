@@ -1,9 +1,12 @@
 package endpointupdate
 
 import (
+	"crypto/elliptic"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -74,6 +77,57 @@ func TestSharedVectors(t *testing.T) {
 	if ok, err := VerifyRollbackDirectiveTestVectorV1(releaseSignedRollback); err != nil || ok {
 		t.Fatalf("release-root rollback verification=%t err=%v", ok, err)
 	}
+}
+
+func TestManifestVerifierRejectsHighSSignature(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest ManifestV1 `json:"manifest"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	vector.Manifest.Signature = highSSignature(t, vector.Manifest.Signature)
+	if ok, err := VerifyManifestTestVectorV1(vector.Manifest); err != nil || ok {
+		t.Fatalf("high-S manifest verification=%t err=%v", ok, err)
+	}
+}
+
+func TestRollbackVerifierRejectsHighSSignature(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	vector.RollbackDirective.Signature = highSSignature(t, vector.RollbackDirective.Signature)
+	if ok, err := VerifyRollbackDirectiveTestVectorV1(vector.RollbackDirective); err != nil || ok {
+		t.Fatalf("high-S rollback verification=%t err=%v", ok, err)
+	}
+}
+
+func highSSignature(t *testing.T, signature string) string {
+	t.Helper()
+	raw, err := base64.RawURLEncoding.DecodeString(signature)
+	if err != nil || len(raw) != int(EndpointUpdateV1SignatureBytes) {
+		t.Fatalf("invalid source signature: bytes=%d err=%v", len(raw), err)
+	}
+	order := elliptic.P256().Params().N
+	halfOrder := new(big.Int).Rsh(new(big.Int).Set(order), 1)
+	s := new(big.Int).SetBytes(raw[len(raw)/2:])
+	if s.Sign() <= 0 || s.Cmp(halfOrder) > 0 {
+		t.Fatal("source signature is not low-S")
+	}
+	highS := new(big.Int).Sub(order, s)
+	highS.FillBytes(raw[len(raw)/2:])
+	return base64.RawURLEncoding.EncodeToString(raw)
 }
 
 func TestRotationOverlapRootsRemainValidWhileProductionStaysClosed(t *testing.T) {

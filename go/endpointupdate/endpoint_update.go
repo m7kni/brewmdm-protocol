@@ -489,6 +489,12 @@ func verify(publicKey, signature string, signed []byte) (bool, error) {
 	if x == nil || y == nil {
 		return false, ErrInvalidProtocol
 	}
+	r := new(big.Int).SetBytes(raw[:32])
+	s := new(big.Int).SetBytes(raw[32:])
+	lowSMaximum := new(big.Int).Rsh(new(big.Int).Set(curve.Params().N), 1)
+	if s.Cmp(lowSMaximum) > 0 {
+		return false, nil
+	}
 	digest := sha256.Sum256(signed)
-	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], new(big.Int).SetBytes(raw[:32]), new(big.Int).SetBytes(raw[32:])), nil
+	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], r, s), nil
 }

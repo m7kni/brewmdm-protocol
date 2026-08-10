@@ -31,6 +31,33 @@ final class HomebrewInventoryV2Tests: XCTestCase {
         )
     }
 
+    func testCanonicalizationEscapesEveryJSONControlCharacter() throws {
+        let vector = try repositoryVector()
+        let contentValue = try XCTUnwrap(vector["content"])
+        let canonical = try XCTUnwrap(vector["canonicalContent"] as? String)
+        var content = try JSONDecoder().decode(
+            HomebrewInventoryContentV2.self,
+            from: try JSONSerialization.data(withJSONObject: contentValue)
+        )
+        var controls = ""
+        for value in 0 ... 0x1F {
+            controls.unicodeScalars.append(try XCTUnwrap(UnicodeScalar(value)))
+        }
+        var metadata = try XCTUnwrap(content.catalogueMetadata.first)
+        metadata.description = controls
+        content.catalogueMetadata[0] = metadata
+
+        let escapedControls = #"\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f"#
+        let expected = canonical.replacingOccurrences(
+            of: #""description":"A terminal""#,
+            with: "\"description\":\"\(escapedControls)\""
+        )
+        let actual = try HomebrewInventoryConformance.canonicalBytes(for: content)
+
+        XCTAssertEqual(actual, Data(expected.utf8))
+        XCTAssertNoThrow(try JSONSerialization.jsonObject(with: actual))
+    }
+
     func testRejectsOutdatedMismatchAndUnknownMember() throws {
         let vector = try repositoryVector()
         var snapshot = try XCTUnwrap(vector["snapshot"] as? [String: Any])

@@ -21,6 +21,8 @@ enum HomebrewInventoryCanonicalWriter {
 }
 
 private struct CanonicalJSONWriter {
+    private static let lowercaseHexadecimal = Array("0123456789abcdef".utf8)
+
     private(set) var data = Data()
     private var byteCount = 0
     private let collect: Bool
@@ -188,24 +190,56 @@ private struct CanonicalJSONWriter {
         var unescaped = Data()
         for byte in value.utf8 {
             switch byte {
+            case 0x00 ... 0x07:
+                try flush(&unescaped)
+                try appendUnicodeControlEscape(byte)
+            case 0x08:
+                try flush(&unescaped)
+                try append("\\b")
+            case 0x09:
+                try flush(&unescaped)
+                try append("\\t")
+            case 0x0A:
+                try flush(&unescaped)
+                try append("\\n")
+            case 0x0B:
+                try flush(&unescaped)
+                try appendUnicodeControlEscape(byte)
+            case 0x0C:
+                try flush(&unescaped)
+                try append("\\f")
+            case 0x0D:
+                try flush(&unescaped)
+                try append("\\r")
+            case 0x0E ... 0x1F:
+                try flush(&unescaped)
+                try appendUnicodeControlEscape(byte)
             case 0x22:
-                if !unescaped.isEmpty {
-                    try append(unescaped)
-                    unescaped.removeAll(keepingCapacity: true)
-                }
+                try flush(&unescaped)
                 try append("\\\"")
             case 0x5C:
-                if !unescaped.isEmpty {
-                    try append(unescaped)
-                    unescaped.removeAll(keepingCapacity: true)
-                }
+                try flush(&unescaped)
                 try append("\\\\")
             default:
                 unescaped.append(byte)
             }
         }
-        if !unescaped.isEmpty { try append(unescaped) }
+        try flush(&unescaped)
         try append("\"")
+    }
+
+    private mutating func flush(_ unescaped: inout Data) throws {
+        guard !unescaped.isEmpty else { return }
+        try append(unescaped)
+        unescaped.removeAll(keepingCapacity: true)
+    }
+
+    private mutating func appendUnicodeControlEscape(_ byte: UInt8) throws {
+        try append(Data([
+            0x5C, 0x75, 0x30, 0x30,
+            Self.lowercaseHexadecimal[Int(byte >> 4)],
+            Self.lowercaseHexadecimal[Int(byte & 0x0F)],
+        ]))
     }
 
     private mutating func append(_ value: String) throws {
