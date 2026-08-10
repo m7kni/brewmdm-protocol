@@ -340,6 +340,15 @@ describe("deterministic TypeScript generation", () => {
       ],
       ["oidc-limits.v1.json", { typescript: "oidcLimitsV1", swift: "OIDCLimitsV1", go: "OIDCV1" }],
       [
+        "report-limits.v1.json",
+        {
+          typescript: "reportLimitsV1",
+          swift: "ReportLimitsV1",
+          go: "ReportV1",
+          goPackage: "report",
+        },
+      ],
+      [
         "retention-maintenance-limits.v1.json",
         {
           typescript: "retentionMaintenanceLimitsV1",
