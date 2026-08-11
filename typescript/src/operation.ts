@@ -217,6 +217,27 @@ export type OperationOutputSummaryV1 = Base &
     stderrCategories: readonly OperationOutputCategoryV1[];
     termination: OperationOutputTerminationV1;
   }>;
+export type CommandResultV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["command-result"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    journalDigest: string;
+    exitStatus: number;
+    outputManifest: OperationOutputManifestV1;
+    completedAt: number;
+  }>;
+export type CommandResultReceiptV1 = Base &
+  Readonly<{
+    schemaId: (typeof operationSchemaIdsV1)["command-result-receipt"];
+    operationId: string;
+    deliveryAttemptId: string;
+    offerDigest: string;
+    outputManifestDigest: string;
+    targetState: "succeeded" | "failed";
+    acceptedAt: number;
+  }>;
 export type OperationResultV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-result"];
@@ -315,6 +336,8 @@ export type OperationMessageV1 =
   | OperationOutputChunkReceiptV1
   | OperationOutputManifestV1
   | OperationOutputSummaryV1
+  | CommandResultV1
+  | CommandResultReceiptV1
   | OperationResultV1
   | OperationResultReceiptV1
   | OperationFailureRequestV1
@@ -689,6 +712,25 @@ function validateOperationV1(
       "stderrCategories",
       "termination",
     ],
+    [operationSchemaIdsV1["command-result"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "journalDigest",
+      "exitStatus",
+      "outputManifest",
+      "completedAt",
+    ],
+    [operationSchemaIdsV1["command-result-receipt"]]: [
+      ...common,
+      "operationId",
+      "deliveryAttemptId",
+      "offerDigest",
+      "outputManifestDigest",
+      "targetState",
+      "acceptedAt",
+    ],
     [operationSchemaIdsV1["operation-result"]]: [
       ...common,
       "operationId",
@@ -849,6 +891,16 @@ function validateOperationV1(
     fail();
   if (schemaId === operationSchemaIdsV1["operation-output-manifest"]) validateManifest(object);
   if (schemaId === operationSchemaIdsV1["operation-output-summary"]) validateOutputSummary(object);
+  if (schemaId === operationSchemaIdsV1["command-result"]) {
+    if (integer(object.exitStatus) > commandLimitsV1.exitStatusMaximum) fail();
+    validateManifest(record(object.outputManifest));
+  }
+  if (
+    schemaId === operationSchemaIdsV1["command-result-receipt"] &&
+    object.targetState !== "succeeded" &&
+    object.targetState !== "failed"
+  )
+    fail();
   if (schemaId === operationSchemaIdsV1["operation-result"]) {
     if (object.postStateDigest !== null) digest(object.postStateDigest);
     validateManifest(record(object.outputManifest));
@@ -881,6 +933,7 @@ function validateOperationV1(
     "ordinal",
     "redactedBytes",
     "completedAt",
+    "exitStatus",
     "failedAt",
     "nextOutputOrdinal",
     "updatedAt",

@@ -1,0 +1,31 @@
+{
+  "result": {
+    "schemaId": "urn:brewmdm:protocol:command-result:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+    "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "journalDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "exitStatus": 255,
+    "outputManifest": {
+      "schemaId": "urn:brewmdm:protocol:operation-output-manifest:v1",
+      "protocolVersion": 1,
+      "disposition": "not-captured",
+      "chunkDigests": [],
+      "aggregateDigest": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU",
+      "redactedBytes": 0,
+      "truncated": false
+    },
+    "completedAt": 1700000000
+  },
+  "receipt": {
+    "schemaId": "urn:brewmdm:protocol:command-result-receipt:v1",
+    "protocolVersion": 1,
+    "operationId": "11111111-1111-4111-8111-111111111111",
+    "deliveryAttemptId": "22222222-2222-4222-8222-222222222222",
+    "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "outputManifestDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "targetState": "succeeded",
+    "acceptedAt": 1700000001
+  }
+}

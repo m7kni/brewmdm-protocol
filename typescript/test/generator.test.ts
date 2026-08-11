@@ -90,6 +90,42 @@ describe("deterministic TypeScript generation", () => {
     ).not.toBe(baseline.typescript);
   });
 
+  it("mechanically binds the command-result exit-status schema maximum to command limits", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const command = readSchema("command-limits.v1.json");
+    const output = readSchema("operation-output-limits.v1.json");
+    const transport = readSchema("operation-transport-limits.v1.json");
+    const operation = readSchema("operation.v1.schema.json");
+    const summary = readSchema("operation-output-summary.v1.schema.json");
+    const changedCommand = structuredClone(command);
+    changedCommand.exitStatusMaximum = 254;
+
+    expect(() =>
+      renderOperationBindings(changedCommand, output, transport, operation, summary),
+    ).toThrow("operation schema limit drift");
+
+    const changedOperation = structuredClone(operation) as {
+      $defs: { commandResult: { properties: { exitStatus: { allOf: unknown[] } } } };
+    };
+    (
+      changedOperation.$defs.commandResult.properties.exitStatus.allOf[1] as Record<string, unknown>
+    ).maximum = 254;
+    const rendered = renderOperationBindings(
+      changedCommand,
+      output,
+      transport,
+      changedOperation,
+      summary,
+    );
+    expect(rendered.typescript).toContain("exitStatusMaximum: 254");
+    expect(rendered.swift).toContain("exitStatusMaximum: UInt64 = 254");
+    expect(rendered.go).toContain("OperationCommandExitStatusMaximum");
+  });
+
   it("binds every operation transport limit into all generated bindings", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
@@ -1028,6 +1064,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-enrollment-record-v1.json",
       "./vectors/homebrew-containment-report-v1.json",
       "./vectors/operation-offer-v1.json",
+      "./vectors/command-result-v1.json",
+      "./vectors/command-result-invalid-v1.json",
       "./vectors/operation-output-summary-v1.json",
       "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json",

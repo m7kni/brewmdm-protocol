@@ -16,6 +16,12 @@ const canonical = JSON.parse(
 const invalid = JSON.parse(
   readFileSync(new URL("../vectors/invalid/operation-v1.json", import.meta.url), "utf8"),
 );
+const commandResult = JSON.parse(
+  readFileSync(new URL("../vectors/valid/command-result-v1.json", import.meta.url), "utf8"),
+);
+const invalidCommandResult = JSON.parse(
+  readFileSync(new URL("../vectors/invalid/command-result-v1.json", import.meta.url), "utf8"),
+);
 
 test("operation schema constraints derive from its authoritative limit sources", () => {
   assert.equal(schema.$defs.safeInteger.maximum, command.maximumSafeInteger);
@@ -43,6 +49,21 @@ test("operation schema constraints derive from its authoritative limit sources",
     output.chunkCount,
   );
   assert.equal(schema.$defs.digest.pattern, "^[A-Za-z0-9_-]{43}$");
+  assert.equal(
+    schema.$defs.commandResult.properties.exitStatus.allOf[1].maximum,
+    command.exitStatusMaximum,
+  );
+});
+
+test("command result records are closed and keep exit status separate from target state", () => {
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+  assert.equal(validate(commandResult.result), true, JSON.stringify(validate.errors));
+  assert.equal(validate(commandResult.receipt), true, JSON.stringify(validate.errors));
+  assert.equal(commandResult.result.exitStatus, command.exitStatusMaximum);
+  assert.equal(commandResult.receipt.targetState, "succeeded");
+  for (const item of invalidCommandResult.cases) {
+    assert.equal(validate(item.value), false, `${item.reason}: ${JSON.stringify(validate.errors)}`);
+  }
 });
 
 test("operation offer and standalone manifest vectors are closed schema members", () => {

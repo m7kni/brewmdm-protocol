@@ -49,6 +49,30 @@ final class OperationProtocolTests: XCTestCase {
         XCTAssertThrowsError(try decodeOperationOfferV1(data))
     }
 
+    func testCommandResultVectorsRejectContainmentEvidenceAndEnforceGeneratedExitStatusBound() throws {
+        let rootURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let valid = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: rootURL.appendingPathComponent("vectors/valid/command-result-v1.json"))
+        ) as! [String: Any]
+        let result = try decodeCommandResultV1(JSONSerialization.data(withJSONObject: valid["result"]!))
+        XCTAssertEqual(result.exitStatus, CommandLimitsV1.exitStatusMaximum)
+        _ = try decodeCommandResultReceiptV1(JSONSerialization.data(withJSONObject: valid["receipt"]!))
+
+        let invalid = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: rootURL.appendingPathComponent("vectors/invalid/command-result-v1.json"))
+        ) as! [String: Any]
+        for item in invalid["cases"] as! [[String: Any]] {
+            let data = try JSONSerialization.data(withJSONObject: item["value"]!)
+            if item["type"] as! String == "commandResult" {
+                XCTAssertThrowsError(try decodeCommandResultV1(data), item["reason"] as! String)
+            } else {
+                XCTAssertThrowsError(try decodeCommandResultReceiptV1(data), item["reason"] as! String)
+            }
+        }
+    }
+
     func testEverySharedSemanticInvalidOperationMessageIsRejected() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/invalid/operation-v1.json")
         let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]

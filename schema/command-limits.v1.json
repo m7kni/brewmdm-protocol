@@ -9,5 +9,6 @@
   "nestingDepth": 12,
   "aggregateJsonNodes": 8192,
   "operationTargets": 256,
+  "exitStatusMaximum": 255,
   "packageIdentityUtf8Bytes": 229
 }

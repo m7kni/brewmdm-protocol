@@ -51,6 +51,8 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
   assert.ok(expectedPackageEntries.includes("package/dist/brew-command-telemetry.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/dist/brew-configuration.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/vectors/operation-offer-v1.json"));
+  assert.ok(expectedPackageEntries.includes("package/vectors/command-result-v1.json"));
+  assert.ok(expectedPackageEntries.includes("package/vectors/command-result-invalid-v1.json"));
   assert.ok(
     expectedPackageEntries.includes("package/dist/outbox-runtime-limits-v1-generated.d.ts"),
   );
@@ -94,6 +96,8 @@ test("requires the exact package identity and public vector exports", () => {
       "./vectors/homebrew-containment-report-v1.json":
         "./vectors/homebrew-containment-report-v1.json",
       "./vectors/operation-offer-v1.json": "./vectors/operation-offer-v1.json",
+      "./vectors/command-result-v1.json": "./vectors/command-result-v1.json",
+      "./vectors/command-result-invalid-v1.json": "./vectors/command-result-invalid-v1.json",
       "./vectors/operation-output-summary-v1.json": "./vectors/operation-output-summary-v1.json",
       "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",

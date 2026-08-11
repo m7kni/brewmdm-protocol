@@ -226,6 +226,58 @@ func TestOperationOfferV1DigestVector(t *testing.T) {
 	}
 }
 
+func TestCommandResultV1VectorsAndContainmentEvidenceRejection(t *testing.T) {
+	validRaw, err := os.ReadFile("../../vectors/valid/command-result-v1.json")
+	if err != nil {
+		t.Fatalf("read valid command result vector: %v", err)
+	}
+	var valid struct {
+		Result  json.RawMessage `json:"result"`
+		Receipt json.RawMessage `json:"receipt"`
+	}
+	if err := json.Unmarshal(validRaw, &valid); err != nil {
+		t.Fatalf("decode valid command result vector: %v", err)
+	}
+	result, err := DecodeCommandResultV1(valid.Result)
+	if err != nil {
+		t.Fatalf("decode command result: %v", err)
+	}
+	if result.ExitStatus != OperationCommandExitStatusMaximum {
+		t.Fatalf("exit status bound drifted: got %d want %d", result.ExitStatus, OperationCommandExitStatusMaximum)
+	}
+	if _, err := DecodeCommandResultReceiptV1(valid.Receipt); err != nil {
+		t.Fatalf("decode command result receipt: %v", err)
+	}
+
+	invalidRaw, err := os.ReadFile("../../vectors/invalid/command-result-v1.json")
+	if err != nil {
+		t.Fatalf("read invalid command result vectors: %v", err)
+	}
+	var invalid struct {
+		Cases []struct {
+			Type   string          `json:"type"`
+			Reason string          `json:"reason"`
+			Value  json.RawMessage `json:"value"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(invalidRaw, &invalid); err != nil {
+		t.Fatalf("decode invalid command result vectors: %v", err)
+	}
+	for _, item := range invalid.Cases {
+		t.Run(item.Reason, func(t *testing.T) {
+			var err error
+			if item.Type == "commandResult" {
+				_, err = DecodeCommandResultV1(item.Value)
+			} else {
+				_, err = DecodeCommandResultReceiptV1(item.Value)
+			}
+			if err == nil {
+				t.Fatal("accepted invalid command result vector")
+			}
+		})
+	}
+}
+
 func TestEverySharedSemanticInvalidOperationMessageIsRejected(t *testing.T) {
 	raw, err := os.ReadFile("../../vectors/invalid/operation-v1.json")
 	if err != nil {

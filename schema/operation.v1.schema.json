@@ -41,6 +41,12 @@
       "$ref": "#/$defs/outputManifest"
     },
     {
+      "$ref": "#/$defs/commandResult"
+    },
+    {
+      "$ref": "#/$defs/commandResultReceipt"
+    },
+    {
       "$ref": "#/$defs/operationResult"
     },
     {
@@ -857,6 +863,98 @@
         },
         "payloadDigest": {
           "$ref": "#/$defs/digest"
+        },
+        "acceptedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
+      }
+    },
+    "commandResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "deliveryAttemptId",
+        "offerDigest",
+        "journalDigest",
+        "exitStatus",
+        "outputManifest",
+        "completedAt"
+      ],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:command-result:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "journalDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "exitStatus": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/safeInteger"
+            },
+            {
+              "type": "integer",
+              "maximum": 255
+            }
+          ]
+        },
+        "outputManifest": {
+          "$ref": "#/$defs/outputManifest"
+        },
+        "completedAt": {
+          "$ref": "#/$defs/safeInteger"
+        }
+      }
+    },
+    "commandResultReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "deliveryAttemptId",
+        "offerDigest",
+        "outputManifestDigest",
+        "targetState",
+        "acceptedAt"
+      ],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:command-result-receipt:v1"
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "operationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deliveryAttemptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "outputManifestDigest": {
+          "$ref": "#/$defs/digest"
+        },
+        "targetState": {
+          "enum": ["succeeded", "failed"]
         },
         "acceptedAt": {
           "$ref": "#/$defs/safeInteger"

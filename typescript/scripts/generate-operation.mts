@@ -53,6 +53,11 @@ function validateOperationSchemaLimits(
   );
   assertSchemaLimit(
     schema,
+    [defs, "commandResult", "properties", "exitStatus", "allOf", "1", "maximum"],
+    command.exitStatusMaximum as number,
+  );
+  assertSchemaLimit(
+    schema,
     [defs, "outputManifest", "properties", "chunkDigests", "maxItems"],
     output.chunkCount as number,
   );
@@ -203,6 +208,8 @@ export function renderOperationBindings(
     "operation-output-chunk",
     "operation-output-chunk-receipt",
     "operation-output-manifest",
+    "command-result",
+    "command-result-receipt",
     "operation-result",
     "operation-result-receipt",
     "operation-failure-request",

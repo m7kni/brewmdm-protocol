@@ -27,6 +27,31 @@ import {
 } from "../src/operation.js";
 
 describe("operation protocol v1", () => {
+  it("rejects containment evidence on command results and enforces the generated exit-status bound", async () => {
+    const valid = JSON.parse(
+      await readFile(
+        new URL("../../vectors/valid/command-result-v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { result: Record<string, unknown>; receipt: Record<string, unknown> };
+    expect(decodeOperationV1(Buffer.from(JSON.stringify(valid.result)))).toEqual(valid.result);
+    expect(decodeOperationV1(Buffer.from(JSON.stringify(valid.receipt)))).toEqual(valid.receipt);
+    expect(valid.result.exitStatus).toBe(commandLimitsV1.exitStatusMaximum);
+
+    const invalid = JSON.parse(
+      await readFile(
+        new URL("../../vectors/invalid/command-result-v1.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { cases: Array<{ reason: string; value: Record<string, unknown> }> };
+    for (const item of invalid.cases) {
+      expect(
+        () => decodeOperationV1(Buffer.from(JSON.stringify(item.value))),
+        item.reason,
+      ).toThrow();
+    }
+  });
+
   it("strictly decodes only the canonical closed output-summary payload", () => {
     const summary: OperationOutputSummaryV1 = {
       schemaId: "urn:brewmdm:protocol:operation-output-summary:v1",
