@@ -4,3 +4,6 @@ dist/
 .swiftpm/
 *.xcodeproj/
 .DS_Store
+
+# codex run artefacts: goals, launch prompts, wave reports
+codex/
