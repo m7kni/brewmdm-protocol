@@ -1,0 +1,11 @@
+{
+  "hashRevision": "brewmdm.homebrew-dependency-edges/v1",
+  "collectedAt": "2026-08-11T12:00:00Z",
+  "packages": [
+    {
+      "identity": { "tap": "homebrew/core", "token": "wget" },
+      "declaredDependencies": [{ "tap": "homebrew/core", "token": "openssl@3" }],
+      "installedDependencies": [{ "tap": "homebrew/core", "token": "openssl@3" }]
+    }
+  ]
+}

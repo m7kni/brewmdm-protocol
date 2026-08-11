@@ -1,0 +1,6 @@
+package protocol
+import("os";"path/filepath";"testing")
+func inventoryVector(t *testing.T,name string)[]byte{t.Helper();b,e:=os.ReadFile(filepath.Join("..","..","vectors","valid",name));if e!=nil{t.Fatal(e)};return b}
+func TestDeviceInventoryVectorsV1(t *testing.T){if _,e:=DecodeDeviceFactsV1(inventoryVector(t,"device-facts-v1.json"));e!=nil{t.Fatal(e)};if _,e:=DecodeCustomAttributeDefinitionsV1(inventoryVector(t,"custom-attribute-definitions-v1.json"));e!=nil{t.Fatal(e)};if _,e:=DecodeCustomAttributeValuesV1(inventoryVector(t,"custom-attribute-values-v1.json"));e!=nil{t.Fatal(e)};if _,e:=DecodeHomebrewDependencyEdgesV1(inventoryVector(t,"homebrew-dependency-edges-v1.json"));e!=nil{t.Fatal(e)}}
+func TestDeviceInventoryRejectsUnknownMember(t *testing.T){raw:=append([]byte(nil),inventoryVector(t,"device-facts-v1.json")...);raw[len(raw)-2]=',';raw=append(raw[:len(raw)-1],[]byte(`"hostname":"bad"}`)...);if _,e:=DecodeDeviceFactsV1(raw);e==nil{t.Fatal("accepted unknown member")}}
+func TestCustomAttributeValueRequiresExplicitValue(t *testing.T){raw:=[]byte(`{"hashRevision":"brewmdm.custom-attribute-values/v1","collectedAt":"2026-08-11T12:01:00Z","values":[{"definitionId":"018f3f66-2bd9-7b70-8000-000000000001","valueType":"string"}]}`);if _,e:=DecodeCustomAttributeValuesV1(raw);e==nil{t.Fatal("accepted omitted value")}}

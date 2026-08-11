@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 8388608,
+  "nestingDepth": 5,
+  "aggregateJsonNodes": 1100000,
+  "maximumPackageRecords": 4096,
+  "maximumEdgesPerPackage": 256,
+  "tokenUtf8Bytes": 255,
+  "tapUtf8Bytes": 255
+}

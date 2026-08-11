@@ -79,6 +79,7 @@ export { reportLimitsV1 } from "./report-limits-v1-generated.js";
 export * from "./agent-diagnostics.js";
 export * from "./brew-command-telemetry.js";
 export * from "./brew-configuration.js";
+export * from "./device-inventory.js";
 export * from "./endpoint-update.js";
 export {
   buildDeviceLifecycleSignedBytesV1,

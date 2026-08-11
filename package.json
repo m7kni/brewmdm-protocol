@@ -16,6 +16,7 @@
     "typescript:check": "pnpm --dir typescript check",
     "swift:check": "swift test",
     "generate:check": "node scripts/check-generated.mjs",
+    "device-inventory:generate": "node scripts/generate-device-inventory.mjs",
     "license:check": "node scripts/check-license.mjs",
     "secrets:check": "node scripts/check-secrets.mjs",
     "policy:test": "node --test scripts/**/*.test.mjs",

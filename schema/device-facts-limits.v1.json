@@ -1,0 +1,18 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 16384,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 128,
+  "osVersionUtf8Bytes": 64,
+  "osBuildUtf8Bytes": 32,
+  "modelIdentifierUtf8Bytes": 64,
+  "marketingNameUtf8Bytes": 128,
+  "chipUtf8Bytes": 128,
+  "localeUtf8Bytes": 35,
+  "timeZoneUtf8Bytes": 64,
+  "serialNumberUtf8Bytes": 64,
+  "xprotectVersionUtf8Bytes": 64,
+  "maximumByteQuantity": 9007199254740991,
+  "maximumUptimeSeconds": 315576000
+}

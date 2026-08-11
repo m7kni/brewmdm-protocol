@@ -1,0 +1,11 @@
+{
+  "hashRevision": "brewmdm.custom-attribute-values/v1",
+  "collectedAt": "2026-08-11T12:01:00Z",
+  "values": [
+    {
+      "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+      "valueType": "string",
+      "value": "studio-a"
+    }
+  ]
+}

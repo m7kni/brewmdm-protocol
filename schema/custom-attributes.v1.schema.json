@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:custom-attributes:v1",
+  "title": "BrewMDM custom attribute channel v1",
+  "oneOf": [{ "$ref": "#/$defs/definitionsRecord" }, { "$ref": "#/$defs/valuesRecord" }],
+  "$defs": {
+    "valueType": { "enum": ["string", "integer", "boolean", "date-time"] },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definitionId", "name", "valueType"],
+      "properties": {
+        "definitionId": { "type": "string", "format": "uuid" },
+        "name": { "type": "string", "minLength": 1 },
+        "valueType": { "$ref": "#/$defs/valueType" }
+      }
+    },
+    "value": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definitionId", "valueType", "value"],
+      "properties": {
+        "definitionId": { "type": "string", "format": "uuid" },
+        "valueType": { "$ref": "#/$defs/valueType" },
+        "value": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "integer" },
+            { "type": "boolean" },
+            { "type": "null" }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "valueType": { "const": "string" } } },
+          "then": {
+            "properties": { "value": { "oneOf": [{ "type": "string" }, { "type": "null" }] } }
+          }
+        },
+        {
+          "if": { "properties": { "valueType": { "const": "integer" } } },
+          "then": {
+            "properties": { "value": { "oneOf": [{ "type": "integer" }, { "type": "null" }] } }
+          }
+        },
+        {
+          "if": { "properties": { "valueType": { "const": "boolean" } } },
+          "then": {
+            "properties": { "value": { "oneOf": [{ "type": "boolean" }, { "type": "null" }] } }
+          }
+        },
+        {
+          "if": { "properties": { "valueType": { "const": "date-time" } } },
+          "then": {
+            "properties": {
+              "value": {
+                "oneOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "definitionsRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hashRevision", "revision", "issuedAt", "definitions"],
+      "properties": {
+        "hashRevision": { "const": "brewmdm.custom-attribute-definitions/v1" },
+        "revision": { "type": "integer" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "definitions": { "type": "array", "items": { "$ref": "#/$defs/definition" } }
+      }
+    },
+    "valuesRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hashRevision", "collectedAt", "values"],
+      "properties": {
+        "hashRevision": { "const": "brewmdm.custom-attribute-values/v1" },
+        "collectedAt": { "type": "string", "format": "date-time" },
+        "values": { "type": "array", "items": { "$ref": "#/$defs/value" } }
+      }
+    }
+  }
+}

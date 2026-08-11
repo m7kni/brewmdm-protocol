@@ -1,0 +1,12 @@
+{
+  "hashRevision": "brewmdm.custom-attribute-definitions/v1",
+  "revision": 1,
+  "issuedAt": "2026-08-11T12:00:00Z",
+  "definitions": [
+    {
+      "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+      "name": "Asset cohort",
+      "valueType": "string"
+    }
+  ]
+}

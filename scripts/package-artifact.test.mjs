@@ -115,6 +115,11 @@ test("requires the exact package identity and public vector exports", () => {
         "./vectors/device-lifecycle-duplicate-key.raw",
       "./vectors/device-lifecycle-unpaired-surrogate.raw":
         "./vectors/device-lifecycle-unpaired-surrogate.raw",
+      "./vectors/device-facts-v1.json": "./vectors/device-facts-v1.json",
+      "./vectors/custom-attribute-definitions-v1.json":
+        "./vectors/custom-attribute-definitions-v1.json",
+      "./vectors/custom-attribute-values-v1.json": "./vectors/custom-attribute-values-v1.json",
+      "./vectors/homebrew-dependency-edges-v1.json": "./vectors/homebrew-dependency-edges-v1.json",
       "./vectors/effective-policy-v2.json": "./vectors/effective-policy-v2.json",
       "./vectors/effective-policy-invalid-v2.json": "./vectors/effective-policy-invalid-v2.json",
       "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",

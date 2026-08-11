@@ -1,0 +1,13 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 8388608,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 2048,
+  "maximumDefinitions": 256,
+  "maximumValues": 256,
+  "maximumRevision": 9007199254740991,
+  "definitionNameUtf8Bytes": 128,
+  "stringValueUtf8Bytes": 16384,
+  "maximumIntegerMagnitude": 9007199254740991
+}

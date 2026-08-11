@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-dependency-edges:v1",
+  "title": "BrewMDM Homebrew dependency edges v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hashRevision", "collectedAt", "packages"],
+  "properties": {
+    "hashRevision": { "const": "brewmdm.homebrew-dependency-edges/v1" },
+    "collectedAt": { "type": "string", "format": "date-time" },
+    "packages": { "type": "array", "items": { "$ref": "#/$defs/package" } }
+  },
+  "$defs": {
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tap", "token"],
+      "properties": {
+        "tap": {
+          "oneOf": [
+            { "type": "string", "minLength": 1, "pattern": "^[^/]+/[^/]+$" },
+            { "type": "null" }
+          ]
+        },
+        "token": { "type": "string", "minLength": 1, "pattern": "^[^/]+$" }
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "declaredDependencies", "installedDependencies"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/identity" },
+        "declaredDependencies": { "type": "array", "items": { "$ref": "#/$defs/identity" } },
+        "installedDependencies": { "type": "array", "items": { "$ref": "#/$defs/identity" } }
+      }
+    }
+  }
+}

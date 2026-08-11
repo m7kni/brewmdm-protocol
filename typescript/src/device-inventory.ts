@@ -1,0 +1,220 @@
+import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
+import {
+  customAttributesLimitsV1 as ca,
+  deviceFactsLimitsV1 as df,
+  homebrewDependencyEdgesLimitsV1 as de,
+  type CustomAttributeDefinitionsV1,
+  type CustomAttributeValuesV1,
+  type DeviceFactsV1,
+  type HomebrewDependencyEdgesV1,
+} from "./device-inventory-generated.js";
+export * from "./device-inventory-generated.js";
+export class DeviceInventoryProtocolError extends Error {
+  constructor() {
+    super("invalid device inventory protocol record");
+  }
+}
+const exact = (v: unknown, keys: readonly string[]): v is Record<string, unknown> =>
+  typeof v === "object" &&
+  v !== null &&
+  !Array.isArray(v) &&
+  Object.keys(v).length === keys.length &&
+  keys.every((k) => Object.hasOwn(v, k));
+const bytes = (v: unknown, max: number, nullable = false): v is string | null =>
+  (nullable && v === null) ||
+  (typeof v === "string" && v.length > 0 && new TextEncoder().encode(v).length <= max);
+const date = (v: unknown, nullable = false): v is string | null =>
+  (nullable && v === null) ||
+  (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/u.test(v) && Number.isFinite(Date.parse(v)));
+const uint = (v: unknown, max: number, nullable = false): v is number | null =>
+  (nullable && v === null) ||
+  (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= max);
+const uuid = (v: unknown) =>
+  typeof v === "string" &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(v);
+const nullableBool = (v: unknown) => v === null || typeof v === "boolean";
+function decode(
+  bytes: Uint8Array,
+  limits: { outerIngressBytes: number; nestingDepth: number; aggregateJsonNodes: number },
+): Record<string, unknown> {
+  try {
+    return decodeStrictProtocolJSONObject(
+      bytes,
+      limits.outerIngressBytes,
+      limits.nestingDepth,
+      limits.aggregateJsonNodes,
+    );
+  } catch {
+    throw new DeviceInventoryProtocolError();
+  }
+}
+export function decodeDeviceFactsV1(raw: Uint8Array): DeviceFactsV1 {
+  const v = decode(raw, df);
+  const os = v.operatingSystem,
+    h = v.hardware,
+    r = v.runtime,
+    s = v.security;
+  if (
+    !exact(v, [
+      "hashRevision",
+      "collectedAt",
+      "operatingSystem",
+      "hardware",
+      "runtime",
+      "security",
+    ]) ||
+    v.hashRevision !== "brewmdm.device-facts/v1" ||
+    !date(v.collectedAt) ||
+    !exact(os, ["name", "version", "build"]) ||
+    os.name !== "macOS" ||
+    !bytes(os.version, df.osVersionUtf8Bytes) ||
+    !bytes(os.build, df.osBuildUtf8Bytes) ||
+    !exact(h, [
+      "modelIdentifier",
+      "marketingName",
+      "architecture",
+      "chip",
+      "physicalMemoryBytes",
+      "storageCapacityBytes",
+      "storageFreeBytes",
+      "serialNumber",
+    ]) ||
+    !bytes(h.modelIdentifier, df.modelIdentifierUtf8Bytes, true) ||
+    !bytes(h.marketingName, df.marketingNameUtf8Bytes, true) ||
+    !["arm64", "x86_64"].includes(h.architecture as string) ||
+    !bytes(h.chip, df.chipUtf8Bytes, true) ||
+    !uint(h.physicalMemoryBytes, df.maximumByteQuantity, true) ||
+    !uint(h.storageCapacityBytes, df.maximumByteQuantity, true) ||
+    !uint(h.storageFreeBytes, df.maximumByteQuantity, true) ||
+    !bytes(h.serialNumber, df.serialNumberUtf8Bytes, true) ||
+    (h.storageFreeBytes !== null &&
+      h.storageCapacityBytes !== null &&
+      (h.storageFreeBytes as number) > (h.storageCapacityBytes as number)) ||
+    !exact(r, ["uptimeSeconds", "lastBootAt", "locale", "timeZone"]) ||
+    !uint(r.uptimeSeconds, df.maximumUptimeSeconds, true) ||
+    !date(r.lastBootAt, true) ||
+    !bytes(r.locale, df.localeUtf8Bytes, true) ||
+    !bytes(r.timeZone, df.timeZoneUtf8Bytes, true) ||
+    (r.lastBootAt !== null &&
+      Date.parse(r.lastBootAt as string) > Date.parse(v.collectedAt as string)) ||
+    !exact(s, [
+      "systemIntegrityProtectionEnabled",
+      "fileVaultEnabled",
+      "gatekeeperEnabled",
+      "firewallEnabled",
+      "secureBoot",
+      "xprotectVersion",
+    ]) ||
+    !nullableBool(s.systemIntegrityProtectionEnabled) ||
+    !nullableBool(s.fileVaultEnabled) ||
+    !nullableBool(s.gatekeeperEnabled) ||
+    !nullableBool(s.firewallEnabled) ||
+    !(s.secureBoot === null || ["full", "medium", "none"].includes(s.secureBoot as string)) ||
+    !bytes(s.xprotectVersion, df.xprotectVersionUtf8Bytes, true)
+  )
+    throw new DeviceInventoryProtocolError();
+  return v as unknown as DeviceFactsV1;
+}
+const types = ["string", "integer", "boolean", "date-time"];
+export function decodeCustomAttributeDefinitionsV1(raw: Uint8Array): CustomAttributeDefinitionsV1 {
+  const v = decode(raw, ca);
+  if (
+    !exact(v, ["hashRevision", "revision", "issuedAt", "definitions"]) ||
+    v.hashRevision !== "brewmdm.custom-attribute-definitions/v1" ||
+    !uint(v.revision, ca.maximumRevision) ||
+    !date(v.issuedAt) ||
+    !Array.isArray(v.definitions) ||
+    v.definitions.length > ca.maximumDefinitions
+  )
+    throw new DeviceInventoryProtocolError();
+  const seen = new Set<string>();
+  for (const d of v.definitions) {
+    if (
+      !exact(d, ["definitionId", "name", "valueType"]) ||
+      !uuid(d.definitionId) ||
+      seen.has(d.definitionId as string) ||
+      !bytes(d.name, ca.definitionNameUtf8Bytes) ||
+      !types.includes(d.valueType as string)
+    )
+      throw new DeviceInventoryProtocolError();
+    seen.add(d.definitionId as string);
+  }
+  return v as unknown as CustomAttributeDefinitionsV1;
+}
+export function decodeCustomAttributeValuesV1(raw: Uint8Array): CustomAttributeValuesV1 {
+  const v = decode(raw, ca);
+  if (
+    !exact(v, ["hashRevision", "collectedAt", "values"]) ||
+    v.hashRevision !== "brewmdm.custom-attribute-values/v1" ||
+    !date(v.collectedAt) ||
+    !Array.isArray(v.values) ||
+    v.values.length > ca.maximumValues
+  )
+    throw new DeviceInventoryProtocolError();
+  const seen = new Set<string>();
+  for (const x of v.values) {
+    if (
+      !exact(x, ["definitionId", "valueType", "value"]) ||
+      !uuid(x.definitionId) ||
+      seen.has(x.definitionId as string) ||
+      !types.includes(x.valueType as string)
+    )
+      throw new DeviceInventoryProtocolError();
+    seen.add(x.definitionId as string);
+    if (
+      x.value !== null &&
+      !(
+        (x.valueType === "string" && bytes(x.value, ca.stringValueUtf8Bytes)) ||
+        (x.valueType === "date-time" && date(x.value) && bytes(x.value, ca.stringValueUtf8Bytes)) ||
+        (x.valueType === "integer" &&
+          typeof x.value === "number" &&
+          Number.isSafeInteger(x.value) &&
+          Math.abs(x.value) <= ca.maximumIntegerMagnitude) ||
+        (x.valueType === "boolean" && typeof x.value === "boolean")
+      )
+    )
+      throw new DeviceInventoryProtocolError();
+  }
+  return v as unknown as CustomAttributeValuesV1;
+}
+const identity = (v: unknown): v is { tap: string | null; token: string } =>
+  exact(v, ["tap", "token"]) &&
+  bytes(v.tap, de.tapUtf8Bytes, true) &&
+  bytes(v.token, de.tokenUtf8Bytes) &&
+  typeof v.token === "string" &&
+  !v.token.includes("/") &&
+  (v.tap === null || (typeof v.tap === "string" && /^[^/]+\/[^/]+$/u.test(v.tap)));
+export function decodeHomebrewDependencyEdgesV1(raw: Uint8Array): HomebrewDependencyEdgesV1 {
+  const v = decode(raw, de);
+  if (
+    !exact(v, ["hashRevision", "collectedAt", "packages"]) ||
+    v.hashRevision !== "brewmdm.homebrew-dependency-edges/v1" ||
+    !date(v.collectedAt) ||
+    !Array.isArray(v.packages) ||
+    v.packages.length > de.maximumPackageRecords
+  )
+    throw new DeviceInventoryProtocolError();
+  const packages = new Set<string>();
+  for (const p of v.packages) {
+    if (
+      !exact(p, ["identity", "declaredDependencies", "installedDependencies"]) ||
+      !identity(p.identity) ||
+      !Array.isArray(p.declaredDependencies) ||
+      !Array.isArray(p.installedDependencies) ||
+      p.declaredDependencies.length > de.maximumEdgesPerPackage ||
+      p.installedDependencies.length > de.maximumEdgesPerPackage
+    )
+      throw new DeviceInventoryProtocolError();
+    const key = JSON.stringify(p.identity);
+    if (packages.has(key)) throw new DeviceInventoryProtocolError();
+    packages.add(key);
+    for (const list of [p.declaredDependencies, p.installedDependencies]) {
+      const seen = new Set<string>();
+      for (const i of list) {
+        if (!identity(i) || seen.has(JSON.stringify(i))) throw new DeviceInventoryProtocolError();
+        seen.add(JSON.stringify(i));
+      }
+    }
+  }
+  return v as unknown as HomebrewDependencyEdgesV1;
+}

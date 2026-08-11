@@ -12,3 +12,7 @@ execFileSync(
   ["swift/Scripts/generate-bindings.swift", "--check", "--repository-root", "."],
   { cwd: root, stdio: "inherit" },
 );
+execFileSync("node", ["scripts/generate-device-inventory.mjs", "--check"], {
+  cwd: root,
+  stdio: "inherit",
+});
