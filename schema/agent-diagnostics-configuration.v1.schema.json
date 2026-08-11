@@ -12,7 +12,7 @@
     "levels": { "$ref": "#/$defs/levels" },
     "issuedAt": { "$ref": "#/$defs/safeInteger" },
     "expiresAt": {
-      "$comment": "The endpoint is authoritative: it reverts to the default when now >= expiresAt, when the document cannot be fetched, and when it cannot be decoded, so a control plane that goes away can never leave a Mac at debug. expiresAt > issuedAt and expiresAt - issuedAt <= maximumRaisedLevelSeconds are arithmetic and are enforced in the generated validators of all three languages, not here.",
+      "$comment": "The endpoint retains a previously validated document through refresh failure only while now < expiresAt, then reverts to the source default. A missing or never-valid document also uses the source default. expiresAt > issuedAt and expiresAt - issuedAt <= maximumRaisedLevelSeconds are arithmetic and are enforced in the generated validators of all three languages, not here.",
       "$ref": "#/$defs/safeInteger"
     }
   },

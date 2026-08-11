@@ -1,6 +1,8 @@
 package agentdiagnostics
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -104,5 +106,24 @@ func TestRefusesAnythingTheClosedShapeDoesNotName(t *testing.T) {
 		if _, err := DecodeConfigurationV1([]byte(raw)); err == nil {
 			t.Fatalf("invalid configuration was accepted: %s", raw)
 		}
+	}
+}
+
+func TestWave19DiagnosticsVocabularyBoundAndClosedShape(t *testing.T) {
+	valid, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "agent-diagnostics-level-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodeConfigurationV1(valid); err != nil {
+		t.Fatalf("valid vector: %v", err)
+	}
+	if got := uint64(len(LevelsOrderedV1())); got != AgentDiagnosticsV1MaximumDiagnosticsLevelVocabularyEntries {
+		t.Fatalf("level vocabulary entries=%d bound=%d", got, AgentDiagnosticsV1MaximumDiagnosticsLevelVocabularyEntries)
+	}
+	raw := `{"schemaId":"` + ConfigurationSchemaIDV1 + `","protocolVersion":1,` +
+		`"levels":{"daemon":"debug","containment":"info","rootHelper":"error","content":"richer"},` +
+		`"issuedAt":1786365086,"expiresAt":1786365146}`
+	if _, err := DecodeConfigurationV1([]byte(raw)); err == nil {
+		t.Fatal("diagnostics configuration accepted richer record content")
 	}
 }

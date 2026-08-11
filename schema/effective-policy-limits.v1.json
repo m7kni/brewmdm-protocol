@@ -23,5 +23,10 @@
   "maximumSignatures": 16,
   "packageIdentityUTF8Bytes": 229,
   "policySectionEntries": 4096,
-  "openAdmissionAllowedEntries": 0
+  "openAdmissionAllowedEntries": 0,
+  "forbiddenLicenceEntries": 1024,
+  "forbiddenLicenceIdentifierUTF8Bytes": 255,
+  "forbiddenPackageEntries": 4096,
+  "allowedTapsEntries": 4096,
+  "allowedTapUTF8Bytes": 139
 }

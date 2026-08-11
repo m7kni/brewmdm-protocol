@@ -3,64 +3,88 @@
 package protocol
 
 const (
-	effectivePolicyFormatVersion                 uint8  = 1
-	effectivePolicyOuterIngressBytes             uint64 = 1048576
-	effectivePolicyCanonicalPayloadBytes         uint64 = 1048576
-	effectivePolicyNestingDepth                  uint8  = 8
-	effectivePolicyAggregateJsonNodes            uint64 = 4096
-	effectivePolicyMaximumSafeInteger            uint64 = 9007199254740991
-	effectivePolicyUuidBytes                     uint8  = 16
-	effectivePolicyUnsignedIntegerFrameBytes     uint8  = 8
-	effectivePolicyPayloadDigestBytes            uint8  = 32
-	effectivePolicyPublicKeyBytes                uint8  = 65
-	effectivePolicySignatureBytes                uint8  = 64
-	effectivePolicyFrameLengthBytes              uint8  = 2
-	effectivePolicySignedFrames                  int    = 10
-	trustBootstrapSignedFrames                   int    = 10
-	trustTransitionRootSignedFrames              int    = 9
-	trustTransitionNewKeyProofFrames             int    = 9
-	effectivePolicyCanonicalOriginUTF8Bytes      uint8  = 253
-	effectivePolicyUuidTextBytes                 uint8  = 36
-	effectivePolicyBase64url32TextBytes          uint8  = 43
-	effectivePolicyP256PublicKeyTextBytes        uint8  = 87
-	effectivePolicyP1363SignatureTextBytes       uint8  = 86
-	effectivePolicyMaximumSignatures             uint8  = 16
-	effectivePolicyPackageIdentityUTF8Bytes      uint8  = 229
-	effectivePolicyPolicySectionEntries          uint64 = 4096
-	effectivePolicyOpenAdmissionAllowedEntries   uint8  = 0
-	effectivePolicyUuidPattern                   string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-	effectivePolicyBase64url32Pattern            string = "^[A-Za-z0-9_-]{43}$"
-	effectivePolicyP1363SignaturePattern         string = "^[A-Za-z0-9_-]{86}$"
-	effectivePolicyPackageIdentityPattern        string = "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
-	policyTrustBootstrapUuidPattern              string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-	policyTrustBootstrapBase64url32Pattern       string = "^[A-Za-z0-9_-]{43}$"
-	policyTrustBootstrapP256PublicKeyPattern     string = "^[A-Za-z0-9_-]{87}$"
-	policyTrustBootstrapP1363SignaturePattern    string = "^[A-Za-z0-9_-]{86}$"
-	policyTrustBootstrapCanonicalOriginPattern   string = "^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::(?!443$)(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$"
-	policyTrustTransitionUuidPattern             string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-	policyTrustTransitionBase64url32Pattern      string = "^[A-Za-z0-9_-]{43}$"
-	policyTrustTransitionP256PublicKeyPattern    string = "^[A-Za-z0-9_-]{87}$"
-	policyTrustTransitionP1363SignaturePattern   string = "^[A-Za-z0-9_-]{86}$"
-	effectivePolicyCanonicalPayloadLengthMaximum        = effectivePolicyCanonicalPayloadBytes
-	effectivePolicySafeIntegerMaximum                   = effectivePolicyMaximumSafeInteger
-	effectivePolicySignaturesMaxItems                   = effectivePolicyMaximumSignatures
-	effectivePolicyPackageIdentityMaxLength             = effectivePolicyPackageIdentityUTF8Bytes
-	effectivePolicyAllowedMaxItems                      = effectivePolicyPolicySectionEntries
-	effectivePolicyRequiredMaxItems                     = effectivePolicyPolicySectionEntries
-	effectivePolicyProhibitedMaxItems                   = effectivePolicyPolicySectionEntries
-	effectivePolicyOpenAdmissionAllowedMaxItems         = effectivePolicyOpenAdmissionAllowedEntries
-	policyTrustBootstrapSafeIntegerMaximum              = effectivePolicyMaximumSafeInteger
-	policyTrustBootstrapCanonicalOriginMaxLength        = effectivePolicyCanonicalOriginUTF8Bytes
-	policyTrustTransitionSafeIntegerMaximum             = effectivePolicyMaximumSafeInteger
-	effectivePolicySchemaIDV2                    string = "urn:brewmdm:protocol:effective-policy:v2"
-	effectivePolicyProtocolVersionV2             uint8  = 2
-	effectivePolicyPayloadSchemaRevisionV2       string = "brewmdm.effective-policy/v2"
-	policyTrustBootstrapSchemaIDV2               string = "urn:brewmdm:protocol:policy-trust-bootstrap:v2"
-	policyTrustBootstrapProtocolVersionV2        uint8  = 2
-	policyTrustTransitionSchemaIDV2              string = "urn:brewmdm:protocol:policy-trust-transition:v2"
-	policyTrustTransitionProtocolVersionV2       uint8  = 2
-	policyTrustTransitionSchemaRevisionV2        string = "brewmdm.policy-trust-transition/v2"
+	effectivePolicyFormatVersion                       uint8  = 1
+	effectivePolicyOuterIngressBytes                   uint64 = 1048576
+	effectivePolicyCanonicalPayloadBytes               uint64 = 1048576
+	effectivePolicyNestingDepth                        uint8  = 8
+	effectivePolicyAggregateJsonNodes                  uint64 = 4096
+	effectivePolicyMaximumSafeInteger                  uint64 = 9007199254740991
+	effectivePolicyUuidBytes                           uint8  = 16
+	effectivePolicyUnsignedIntegerFrameBytes           uint8  = 8
+	effectivePolicyPayloadDigestBytes                  uint8  = 32
+	effectivePolicyPublicKeyBytes                      uint8  = 65
+	effectivePolicySignatureBytes                      uint8  = 64
+	effectivePolicyFrameLengthBytes                    uint8  = 2
+	effectivePolicySignedFrames                        int    = 10
+	trustBootstrapSignedFrames                         int    = 10
+	trustTransitionRootSignedFrames                    int    = 9
+	trustTransitionNewKeyProofFrames                   int    = 9
+	effectivePolicyCanonicalOriginUTF8Bytes            uint8  = 253
+	effectivePolicyUuidTextBytes                       uint8  = 36
+	effectivePolicyBase64url32TextBytes                uint8  = 43
+	effectivePolicyP256PublicKeyTextBytes              uint8  = 87
+	effectivePolicyP1363SignatureTextBytes             uint8  = 86
+	effectivePolicyMaximumSignatures                   uint8  = 16
+	effectivePolicyPackageIdentityUTF8Bytes            uint8  = 229
+	effectivePolicyPolicySectionEntries                uint64 = 4096
+	effectivePolicyOpenAdmissionAllowedEntries         uint8  = 0
+	effectivePolicyForbiddenLicenceEntries             uint64 = 1024
+	effectivePolicyForbiddenLicenceIdentifierUTF8Bytes uint8  = 255
+	effectivePolicyForbiddenPackageEntries             uint64 = 4096
+	effectivePolicyAllowedTapsEntries                  uint64 = 4096
+	effectivePolicyAllowedTapUTF8Bytes                 uint8  = 139
+	effectivePolicyUuidPattern                         string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+	effectivePolicyBase64url32Pattern                  string = "^[A-Za-z0-9_-]{43}$"
+	effectivePolicyP1363SignaturePattern               string = "^[A-Za-z0-9_-]{86}$"
+	effectivePolicyPackageIdentityPattern              string = "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+	effectivePolicySpdxLicenceIdentifierPattern        string = "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$"
+	effectivePolicyTapIdentityPattern                  string = "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"
+	policyTrustBootstrapUuidPattern                    string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+	policyTrustBootstrapBase64url32Pattern             string = "^[A-Za-z0-9_-]{43}$"
+	policyTrustBootstrapP256PublicKeyPattern           string = "^[A-Za-z0-9_-]{87}$"
+	policyTrustBootstrapP1363SignaturePattern          string = "^[A-Za-z0-9_-]{86}$"
+	policyTrustBootstrapCanonicalOriginPattern         string = "^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::(?!443$)(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?$"
+	policyTrustTransitionUuidPattern                   string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+	policyTrustTransitionBase64url32Pattern            string = "^[A-Za-z0-9_-]{43}$"
+	policyTrustTransitionP256PublicKeyPattern          string = "^[A-Za-z0-9_-]{87}$"
+	policyTrustTransitionP1363SignaturePattern         string = "^[A-Za-z0-9_-]{86}$"
+	effectivePolicyCanonicalPayloadLengthMaximum              = effectivePolicyCanonicalPayloadBytes
+	effectivePolicySafeIntegerMaximum                         = effectivePolicyMaximumSafeInteger
+	effectivePolicySignaturesMaxItems                         = effectivePolicyMaximumSignatures
+	effectivePolicyPackageIdentityMaxLength                   = effectivePolicyPackageIdentityUTF8Bytes
+	effectivePolicyAllowedMaxItems                            = effectivePolicyPolicySectionEntries
+	effectivePolicyRequiredMaxItems                           = effectivePolicyPolicySectionEntries
+	effectivePolicyProhibitedMaxItems                         = effectivePolicyPolicySectionEntries
+	effectivePolicyOpenAdmissionAllowedMaxItems               = effectivePolicyOpenAdmissionAllowedEntries
+	effectivePolicyForbiddenLicenceIdentifierMaxLength        = effectivePolicyForbiddenLicenceIdentifierUTF8Bytes
+	effectivePolicyAllowedTapMaxLength                        = effectivePolicyAllowedTapUTF8Bytes
+	effectivePolicyForbiddenLicencesMaxItems                  = effectivePolicyForbiddenLicenceEntries
+	effectivePolicyForbiddenPackagesMaxItems                  = effectivePolicyForbiddenPackageEntries
+	effectivePolicyAllowedTapsMaxItems                        = effectivePolicyAllowedTapsEntries
+	policyTrustBootstrapSafeIntegerMaximum                    = effectivePolicyMaximumSafeInteger
+	policyTrustBootstrapCanonicalOriginMaxLength              = effectivePolicyCanonicalOriginUTF8Bytes
+	policyTrustTransitionSafeIntegerMaximum                   = effectivePolicyMaximumSafeInteger
+	effectivePolicySchemaIDV2                          string = "urn:brewmdm:protocol:effective-policy:v2"
+	effectivePolicyProtocolVersionV2                   uint8  = 2
+	effectivePolicyPayloadSchemaRevisionV2             string = "brewmdm.effective-policy/v2"
+	policyTrustBootstrapSchemaIDV2                     string = "urn:brewmdm:protocol:policy-trust-bootstrap:v2"
+	policyTrustBootstrapProtocolVersionV2              uint8  = 2
+	policyTrustTransitionSchemaIDV2                    string = "urn:brewmdm:protocol:policy-trust-transition:v2"
+	policyTrustTransitionProtocolVersionV2             uint8  = 2
+	policyTrustTransitionSchemaRevisionV2              string = "brewmdm.policy-trust-transition/v2"
 )
+
+type EffectivePolicyBundleV2PackageReferenceKind string
+
+const (
+	EffectivePolicyBundleV2PackageReferenceKindFormula EffectivePolicyBundleV2PackageReferenceKind = "formula"
+	EffectivePolicyBundleV2PackageReferenceKindCask    EffectivePolicyBundleV2PackageReferenceKind = "cask"
+)
+
+type EffectivePolicyBundleV2PackageReference struct {
+	Kind     EffectivePolicyBundleV2PackageReferenceKind `json:"kind"`
+	Identity string                                      `json:"identity"`
+}
 
 type EffectivePolicyAdmissionV2 string
 
@@ -77,9 +101,12 @@ type EffectivePolicySectionV2 struct {
 }
 
 type EffectivePolicyPayloadV2 struct {
-	SchemaRevision string                   `json:"schemaRevision"`
-	Formulae       EffectivePolicySectionV2 `json:"formulae"`
-	Casks          EffectivePolicySectionV2 `json:"casks"`
+	SchemaRevision    string                                     `json:"schemaRevision"`
+	Formulae          EffectivePolicySectionV2                   `json:"formulae"`
+	Casks             EffectivePolicySectionV2                   `json:"casks"`
+	ForbiddenLicences *[]string                                  `json:"forbiddenLicences,omitempty"`
+	ForbiddenPackages *[]EffectivePolicyBundleV2PackageReference `json:"forbiddenPackages,omitempty"`
+	AllowedTaps       *[]string                                  `json:"allowedTaps,omitempty"`
 }
 
 type EffectivePolicySignatureV2 struct {

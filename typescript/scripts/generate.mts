@@ -798,6 +798,7 @@ function renderSwiftPolicyObject(
       property,
       identifier: swiftIdentifier(property),
       type: required.has(property) ? type : `${type}?`,
+      isRequired: required.has(property),
       child,
     };
   });
@@ -805,9 +806,10 @@ function renderSwiftPolicyObject(
     .map(({ identifier, type }) => `  public var ${identifier}: ${type}`)
     .join("\n");
   const parameters = fields
-    .map(({ property, identifier, type, child }) => {
+    .map(({ property, identifier, type, isRequired, child }) => {
       const constant = object(child, `policy property at ${pointer}/properties/${property}`).const;
-      const defaultValue = constant === undefined ? "" : ` = ${JSON.stringify(constant)}`;
+      const defaultValue =
+        constant !== undefined ? ` = ${JSON.stringify(constant)}` : isRequired ? "" : " = nil";
       return `    ${identifier}: ${type}${defaultValue}`;
     })
     .join(",\n");
@@ -931,6 +933,16 @@ const policyPatternSpecs: readonly PolicyPatternSpec[] = [
     path: ["$defs", "packageIdentity"],
     name: "effectivePolicyPackageIdentity",
   },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "spdxLicenceIdentifier"],
+    name: "effectivePolicySpdxLicenceIdentifier",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "tapIdentity"],
+    name: "effectivePolicyTapIdentity",
+  },
   { schema: "trustBootstrap", path: ["$defs", "uuid"], name: "policyTrustBootstrapUuid" },
   {
     schema: "trustBootstrap",
@@ -1026,6 +1038,41 @@ const policyConstraintSpecs: readonly PolicyConstraintSpec[] = [
     name: "effectivePolicyOpenAdmissionAllowedMaxItems",
     keyword: "maxItems",
     limit: "openAdmissionAllowedEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "spdxLicenceIdentifier"],
+    name: "effectivePolicyForbiddenLicenceIdentifierMaxLength",
+    keyword: "maxLength",
+    limit: "forbiddenLicenceIdentifierUTF8Bytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "tapIdentity"],
+    name: "effectivePolicyAllowedTapMaxLength",
+    keyword: "maxLength",
+    limit: "allowedTapUTF8Bytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "payload", "properties", "forbiddenLicences"],
+    name: "effectivePolicyForbiddenLicencesMaxItems",
+    keyword: "maxItems",
+    limit: "forbiddenLicenceEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "payload", "properties", "forbiddenPackages"],
+    name: "effectivePolicyForbiddenPackagesMaxItems",
+    keyword: "maxItems",
+    limit: "forbiddenPackageEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "payload", "properties", "allowedTaps"],
+    name: "effectivePolicyAllowedTapsMaxItems",
+    keyword: "maxItems",
+    limit: "allowedTapsEntries",
   },
   {
     schema: "trustBootstrap",

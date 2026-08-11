@@ -27,6 +27,11 @@ public enum EffectivePolicyV2Generated {
   public static let packageIdentityUTF8Bytes = 229
   public static let policySectionEntries = 4_096
   public static let openAdmissionAllowedEntries = 0
+  public static let forbiddenLicenceEntries = 1_024
+  public static let forbiddenLicenceIdentifierUTF8Bytes = 255
+  public static let forbiddenPackageEntries = 4_096
+  public static let allowedTapsEntries = 4_096
+  public static let allowedTapUTF8Bytes = 139
 }
 
 public extension EffectivePolicyProtocolV2 {
@@ -40,6 +45,10 @@ public enum EffectivePolicyV2SchemaV2 {
   public static let effectivePolicyP1363SignaturePattern = "^[A-Za-z0-9_-]{86}$"
   public static let effectivePolicyPackageIdentityPattern =
     "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+  public static let effectivePolicySpdxLicenceIdentifierPattern =
+    "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$"
+  public static let effectivePolicyTapIdentityPattern =
+    "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"
   public static let policyTrustBootstrapUuidPattern =
     "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
   public static let policyTrustBootstrapBase64url32Pattern = "^[A-Za-z0-9_-]{43}$"
@@ -66,6 +75,16 @@ public enum EffectivePolicyV2SchemaV2 {
     .policySectionEntries
   public static let effectivePolicyOpenAdmissionAllowedMaxItems = EffectivePolicyV2Generated
     .openAdmissionAllowedEntries
+  public static let effectivePolicyForbiddenLicenceIdentifierMaxLength = EffectivePolicyV2Generated
+    .forbiddenLicenceIdentifierUTF8Bytes
+  public static let effectivePolicyAllowedTapMaxLength = EffectivePolicyV2Generated
+    .allowedTapUTF8Bytes
+  public static let effectivePolicyForbiddenLicencesMaxItems = EffectivePolicyV2Generated
+    .forbiddenLicenceEntries
+  public static let effectivePolicyForbiddenPackagesMaxItems = EffectivePolicyV2Generated
+    .forbiddenPackageEntries
+  public static let effectivePolicyAllowedTapsMaxItems = EffectivePolicyV2Generated
+    .allowedTapsEntries
   public static let policyTrustBootstrapSafeIntegerMaximum = EffectivePolicyV2Generated
     .maximumSafeInteger
   public static let policyTrustBootstrapCanonicalOriginMaxLength = EffectivePolicyV2Generated
@@ -83,6 +102,33 @@ public typealias EffectivePolicyBase64URL32V2 = String
 public typealias EffectivePolicyP1363SignatureV2 = String
 
 public typealias EffectivePolicyPackageIdentityV2 = String
+
+public enum EffectivePolicyEnvelopeV2PackageReferenceKind: String, Codable, Equatable, Sendable {
+  case formula = "formula"
+  case cask = "cask"
+}
+
+public struct EffectivePolicyEnvelopeV2PackageReference: Codable, Equatable, Sendable {
+  public var kind: EffectivePolicyEnvelopeV2PackageReferenceKind
+  public var identity: EffectivePolicyPackageIdentityV2
+
+  public init(
+    kind: EffectivePolicyEnvelopeV2PackageReferenceKind,
+    identity: EffectivePolicyPackageIdentityV2
+  ) {
+    self.kind = kind
+    self.identity = identity
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case kind = "kind"
+    case identity = "identity"
+  }
+}
+
+public typealias EffectivePolicyEnvelopeV2SpdxLicenceIdentifier = String
+
+public typealias EffectivePolicyEnvelopeV2TapIdentity = String
 
 public enum PolicyAdmissionV2: String, Codable, Equatable, Sendable {
   case open = "open"
@@ -119,21 +165,33 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
   public var schemaRevision: String
   public var formulae: EffectivePolicyRulesV2
   public var casks: EffectivePolicyRulesV2
+  public var forbiddenLicences: [EffectivePolicyEnvelopeV2SpdxLicenceIdentifier]?
+  public var forbiddenPackages: [EffectivePolicyEnvelopeV2PackageReference]?
+  public var allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]?
 
   public init(
     schemaRevision: String = "brewmdm.effective-policy/v2",
     formulae: EffectivePolicyRulesV2,
-    casks: EffectivePolicyRulesV2
+    casks: EffectivePolicyRulesV2,
+    forbiddenLicences: [EffectivePolicyEnvelopeV2SpdxLicenceIdentifier]? = nil,
+    forbiddenPackages: [EffectivePolicyEnvelopeV2PackageReference]? = nil,
+    allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]? = nil
   ) {
     self.schemaRevision = schemaRevision
     self.formulae = formulae
     self.casks = casks
+    self.forbiddenLicences = forbiddenLicences
+    self.forbiddenPackages = forbiddenPackages
+    self.allowedTaps = allowedTaps
   }
 
   private enum CodingKeys: String, CodingKey {
     case schemaRevision = "schemaRevision"
     case formulae = "formulae"
     case casks = "casks"
+    case forbiddenLicences = "forbiddenLicences"
+    case forbiddenPackages = "forbiddenPackages"
+    case allowedTaps = "allowedTaps"
   }
 }
 

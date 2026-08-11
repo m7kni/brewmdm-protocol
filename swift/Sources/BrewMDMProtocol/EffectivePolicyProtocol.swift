@@ -172,6 +172,7 @@ public enum EffectivePolicyProtocolV2 {
     guard payload.schemaRevision == "brewmdm.effective-policy/v2" else { throw invalidPolicy() }
     try validate(payload.formulae)
     try validate(payload.casks)
+    try validatePolicyTerms(payload)
     _ = try canonicalPayloadBytes(payload)
   }
 
@@ -179,8 +180,15 @@ public enum EffectivePolicyProtocolV2 {
     guard payload.schemaRevision == "brewmdm.effective-policy/v2" else { throw invalidPolicy() }
     try validate(payload.formulae)
     try validate(payload.casks)
-    let text =
-      "{\"casks\":\(canonicalRules(payload.casks)),\"formulae\":\(canonicalRules(payload.formulae)),\"schemaRevision\":\"brewmdm.effective-policy/v2\"}"
+    try validatePolicyTerms(payload)
+    var fields: [String] = []
+    if let taps = payload.allowedTaps { fields.append("\"allowedTaps\":\(canonicalStrings(taps))") }
+    fields.append("\"casks\":\(canonicalRules(payload.casks))")
+    if let licences = payload.forbiddenLicences { fields.append("\"forbiddenLicences\":\(canonicalStrings(licences))") }
+    if let packages = payload.forbiddenPackages { fields.append("\"forbiddenPackages\":\(canonicalPackageReferences(packages))") }
+    fields.append("\"formulae\":\(canonicalRules(payload.formulae))")
+    fields.append("\"schemaRevision\":\"brewmdm.effective-policy/v2\"")
+    let text = "{" + fields.joined(separator: ",") + "}"
     let data = Data(text.utf8)
     guard data.count <= EffectivePolicyV2SchemaV2.effectivePolicyCanonicalPayloadLengthMaximum
     else { throw EffectivePolicyProtocolError.limitExceeded }
@@ -405,13 +413,15 @@ public enum EffectivePolicyProtocolV2 {
   public static func decodePayload(from data: Data) throws -> EffectivePolicyPayloadV2 {
     try preflight(data)
     let object = try jsonObject(data)
-    guard let root = object as? [String: Any],
-      Set(root.keys) == ["schemaRevision", "formulae", "casks"]
+    guard let root = object as? [String: Any], validPayloadKeys(Set(root.keys))
     else { throw invalidPolicy() }
     let formulae = try decodeRules(root["formulae"])
     let casks = try decodeRules(root["casks"])
     let payload = EffectivePolicyPayloadV2(
-      schemaRevision: try string(root["schemaRevision"]), formulae: formulae, casks: casks)
+      schemaRevision: try string(root["schemaRevision"]), formulae: formulae, casks: casks,
+      forbiddenLicences: try optionalStrings(root["forbiddenLicences"]),
+      forbiddenPackages: try decodePackageReferences(root["forbiddenPackages"]),
+      allowedTaps: try optionalStrings(root["allowedTaps"]))
     try validate(payload)
     return payload
   }
@@ -519,6 +529,58 @@ public enum EffectivePolicyProtocolV2 {
     guard required.isDisjoint(with: prohibited),
       rules.admission != .allowlist || required.isSubset(of: allowed)
     else { throw invalidPolicy() }
+  }
+
+  private static func validatePolicyTerms(_ payload: EffectivePolicyPayloadV2) throws {
+    if let licences = payload.forbiddenLicences {
+      guard licences.count <= EffectivePolicyV2Generated.forbiddenLicenceEntries,
+        licences == sortedUnique(licences),
+        licences.allSatisfy({ $0.utf8.count <= EffectivePolicyV2Generated.forbiddenLicenceIdentifierUTF8Bytes && matchesSchemaPattern($0, EffectivePolicyV2SchemaV2.effectivePolicySpdxLicenceIdentifierPattern) })
+      else { throw invalidPolicy() }
+    }
+    if let packages = payload.forbiddenPackages {
+      guard packages.count <= EffectivePolicyV2Generated.forbiddenPackageEntries else { throw invalidPolicy() }
+      var previous = ""
+      for package in packages {
+        guard isIdentity(package.identity) else { throw invalidPolicy() }
+        let key = package.kind.rawValue + "\0" + package.identity
+        guard key > previous else { throw invalidPolicy() }
+        previous = key
+      }
+    }
+    if let taps = payload.allowedTaps {
+      guard taps.count <= EffectivePolicyV2Generated.allowedTapsEntries, taps == sortedUnique(taps),
+        taps.allSatisfy({ $0.utf8.count <= EffectivePolicyV2Generated.allowedTapUTF8Bytes && matchesSchemaPattern($0, EffectivePolicyV2SchemaV2.effectivePolicyTapIdentityPattern) })
+      else { throw invalidPolicy() }
+    }
+  }
+
+  private static func validPayloadKeys(_ keys: Set<String>) -> Bool {
+    let required: Set<String> = ["schemaRevision", "formulae", "casks"]
+    let allowed = required.union(["forbiddenLicences", "forbiddenPackages", "allowedTaps"])
+    return required.isSubset(of: keys) && keys.isSubset(of: allowed)
+  }
+
+  private static func decodePackageReferences(_ value: Any?) throws -> [EffectivePolicyEnvelopeV2PackageReference]? {
+    guard let value else { return nil }
+    guard let entries = value as? [[String: Any]] else { throw invalidPolicy() }
+    return try entries.map { entry in
+      guard Set(entry.keys) == ["kind", "identity"], let kind = EffectivePolicyEnvelopeV2PackageReferenceKind(rawValue: try string(entry["kind"])) else { throw invalidPolicy() }
+      return EffectivePolicyEnvelopeV2PackageReference(kind: kind, identity: try string(entry["identity"]))
+    }
+  }
+
+  private static func canonicalStrings(_ values: [String]) -> String {
+    "[" + values.map { "\"\($0)\"" }.joined(separator: ",") + "]"
+  }
+
+  private static func optionalStrings(_ value: Any?) throws -> [String]? {
+    guard let value else { return nil }
+    return try strings(value)
+  }
+
+  private static func canonicalPackageReferences(_ values: [EffectivePolicyEnvelopeV2PackageReference]) -> String {
+    "[" + values.map { "{\"identity\":\"\($0.identity)\",\"kind\":\"\($0.kind.rawValue)\"}" }.joined(separator: ",") + "]"
   }
 
   private static func validateEnvelope(

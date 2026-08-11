@@ -26,6 +26,11 @@ export const effectivePolicyProtocolLimitsV2 = Object.freeze({ ...{
   packageIdentityUTF8Bytes: 229,
   policySectionEntries: 4096,
   openAdmissionAllowedEntries: 0,
+  forbiddenLicenceEntries: 1024,
+  forbiddenLicenceIdentifierUTF8Bytes: 255,
+  forbiddenPackageEntries: 4096,
+  allowedTapsEntries: 4096,
+  allowedTapUTF8Bytes: 139,
 } } as const);
 export const effectivePolicyProtocolVersionV2 = 2 as const;
 export const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: "urn:brewmdm:protocol:effective-policy:v2", trustBootstrap: "urn:brewmdm:protocol:policy-trust-bootstrap:v2", trustTransition: "urn:brewmdm:protocol:policy-trust-transition:v2" } as const);
@@ -35,6 +40,8 @@ export const effectivePolicyProtocolSchemaPatternsV2 = Object.freeze({
   effectivePolicyBase64url32: "^[A-Za-z0-9_-]{43}$",
   effectivePolicyP1363Signature: "^[A-Za-z0-9_-]{86}$",
   effectivePolicyPackageIdentity: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$",
+  effectivePolicySpdxLicenceIdentifier: "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$",
+  effectivePolicyTapIdentity: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
   policyTrustBootstrapUuid: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
   policyTrustBootstrapBase64url32: "^[A-Za-z0-9_-]{43}$",
   policyTrustBootstrapP256PublicKey: "^[A-Za-z0-9_-]{87}$",
@@ -55,6 +62,11 @@ export const effectivePolicyProtocolSchemaConstraintsV2 = Object.freeze({
   effectivePolicyRequiredMaxItems: effectivePolicyProtocolLimitsV2.policySectionEntries,
   effectivePolicyProhibitedMaxItems: effectivePolicyProtocolLimitsV2.policySectionEntries,
   effectivePolicyOpenAdmissionAllowedMaxItems: effectivePolicyProtocolLimitsV2.openAdmissionAllowedEntries,
+  effectivePolicyForbiddenLicenceIdentifierMaxLength: effectivePolicyProtocolLimitsV2.forbiddenLicenceIdentifierUTF8Bytes,
+  effectivePolicyAllowedTapMaxLength: effectivePolicyProtocolLimitsV2.allowedTapUTF8Bytes,
+  effectivePolicyForbiddenLicencesMaxItems: effectivePolicyProtocolLimitsV2.forbiddenLicenceEntries,
+  effectivePolicyForbiddenPackagesMaxItems: effectivePolicyProtocolLimitsV2.forbiddenPackageEntries,
+  effectivePolicyAllowedTapsMaxItems: effectivePolicyProtocolLimitsV2.allowedTapsEntries,
   policyTrustBootstrapSafeIntegerMaximum: effectivePolicyProtocolLimitsV2.maximumSafeInteger,
   policyTrustBootstrapCanonicalOriginMaxLength: effectivePolicyProtocolLimitsV2.canonicalOriginUtf8Bytes,
   policyTrustTransitionSafeIntegerMaximum: effectivePolicyProtocolLimitsV2.maximumSafeInteger,
@@ -70,6 +82,17 @@ export type EffectivePolicyP1363SignatureV2 = string;
 
 export type EffectivePolicyPackageIdentityV2 = string;
 
+export type EffectivePolicyBundleV2PackageReferenceKind = "formula" | "cask";
+
+export interface EffectivePolicyBundleV2PackageReference {
+  readonly kind: EffectivePolicyBundleV2PackageReferenceKind;
+  readonly identity: EffectivePolicyPackageIdentityV2;
+}
+
+export type EffectivePolicyBundleV2SpdxLicenceIdentifier = string;
+
+export type EffectivePolicyBundleV2TapIdentity = string;
+
 export type EffectivePolicyAdmissionV2 = "open" | "allowlist";
 
 export interface EffectivePolicySectionV2 {
@@ -83,6 +106,9 @@ export interface EffectivePolicyPayloadV2 {
   readonly schemaRevision: "brewmdm.effective-policy/v2";
   readonly formulae: EffectivePolicySectionV2;
   readonly casks: EffectivePolicySectionV2;
+  readonly forbiddenLicences?: readonly EffectivePolicyBundleV2SpdxLicenceIdentifier[];
+  readonly forbiddenPackages?: readonly EffectivePolicyBundleV2PackageReference[];
+  readonly allowedTaps?: readonly EffectivePolicyBundleV2TapIdentity[];
 }
 
 export interface EffectivePolicySignatureV2 {

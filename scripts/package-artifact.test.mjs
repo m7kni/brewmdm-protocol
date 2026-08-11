@@ -126,6 +126,12 @@ test("requires the exact package identity and public vector exports", () => {
       "./vectors/homebrew-dependency-edges-v1.json": "./vectors/homebrew-dependency-edges-v1.json",
       "./vectors/effective-policy-v2.json": "./vectors/effective-policy-v2.json",
       "./vectors/effective-policy-invalid-v2.json": "./vectors/effective-policy-invalid-v2.json",
+      "./vectors/effective-policy-policy-terms-v2.json":
+        "./vectors/effective-policy-policy-terms-v2.json",
+      "./vectors/endpoint-secret-delivery-v1.json": "./vectors/endpoint-secret-delivery-v1.json",
+      "./vectors/install-candidate-licence-evidence-v1.json":
+        "./vectors/install-candidate-licence-evidence-v1.json",
+      "./vectors/agent-diagnostics-level-v1.json": "./vectors/agent-diagnostics-level-v1.json",
       "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
     },

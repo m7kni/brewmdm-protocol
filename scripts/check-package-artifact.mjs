@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -15,6 +15,7 @@ import { normalizeGzipHeader, PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const committedPath = path.join(root, "artifacts", PACKAGE_ARCHIVE_NAME);
+const packageLicense = path.join(root, "typescript", "LICENSE");
 const temporaryDirectory = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-pack-"));
 const consumerDirectory = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-consumer-"));
 if (
@@ -32,10 +33,19 @@ try {
     stdio: "inherit",
   });
   execFileSync("pnpm", ["--dir", "typescript", "build"], { cwd: root, stdio: "inherit" });
-  execFileSync("pnpm", ["--dir", "typescript", "pack", "--pack-destination", temporaryDirectory], {
-    cwd: root,
-    stdio: "ignore",
-  });
+  await copyFile(path.join(root, "LICENSE"), packageLicense);
+  try {
+    execFileSync(
+      "pnpm",
+      ["--dir", "typescript", "pack", "--pack-destination", temporaryDirectory],
+      {
+        cwd: root,
+        stdio: "ignore",
+      },
+    );
+  } finally {
+    await rm(packageLicense, { force: true });
+  }
 
   const committed = await readFile(committedPath);
   const reproduced = normalizeGzipHeader(

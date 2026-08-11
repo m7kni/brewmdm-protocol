@@ -1045,6 +1045,19 @@ describe("deterministic TypeScript generation", () => {
       ],
       ["vectors/valid/effective-policy-v2.json", "vectors/effective-policy-v2.json"],
       ["vectors/invalid/effective-policy-v2.json", "vectors/effective-policy-invalid-v2.json"],
+      [
+        "vectors/valid/effective-policy-policy-terms-v2.json",
+        "vectors/effective-policy-policy-terms-v2.json",
+      ],
+      [
+        "vectors/valid/endpoint-secret-delivery-v1.json",
+        "vectors/endpoint-secret-delivery-v1.json",
+      ],
+      [
+        "vectors/valid/install-candidate-licence-evidence-v1.json",
+        "vectors/install-candidate-licence-evidence-v1.json",
+      ],
+      ["vectors/valid/agent-diagnostics-level-v1.json", "vectors/agent-diagnostics-level-v1.json"],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
     ] as const) {
@@ -1087,6 +1100,10 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-dependency-edges-v1.json",
       "./vectors/effective-policy-v2.json",
       "./vectors/effective-policy-invalid-v2.json",
+      "./vectors/effective-policy-policy-terms-v2.json",
+      "./vectors/endpoint-secret-delivery-v1.json",
+      "./vectors/install-candidate-licence-evidence-v1.json",
+      "./vectors/agent-diagnostics-level-v1.json",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

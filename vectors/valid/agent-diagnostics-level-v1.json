@@ -1,0 +1,11 @@
+{
+  "schemaId": "urn:brewmdm:protocol:agent-diagnostics-configuration:v1",
+  "protocolVersion": 1,
+  "levels": {
+    "daemon": "debug",
+    "containment": "info",
+    "rootHelper": "error"
+  },
+  "issuedAt": 1786489200,
+  "expiresAt": 1786492800
+}

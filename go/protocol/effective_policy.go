@@ -23,7 +23,9 @@ import (
 const effectivePolicyDomainV2 = "brewmdm.effective-policy"
 
 var (
-	identityPattern = regexp.MustCompile(effectivePolicyPackageIdentityPattern)
+	identityPattern    = regexp.MustCompile(effectivePolicyPackageIdentityPattern)
+	spdxLicencePattern = regexp.MustCompile(effectivePolicySpdxLicenceIdentifierPattern)
+	tapIdentityPattern = regexp.MustCompile(effectivePolicyTapIdentityPattern)
 )
 
 type EffectivePolicySignedEnvelopeV2 struct {
@@ -41,6 +43,14 @@ func DecodeEffectivePolicyTransportV2(raw []byte) (EffectivePolicyBundleV2, erro
 	var value EffectivePolicyBundleV2
 	if err := decodeStrictJSON(raw, &value); err != nil || !validBundle(value) {
 		return EffectivePolicyBundleV2{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+func DecodeEffectivePolicyPayloadV2(raw []byte) (EffectivePolicyPayloadV2, error) {
+	var value EffectivePolicyPayloadV2
+	if err := decodeStrictJSON(raw, &value); err != nil || !validPayload(value) {
+		return EffectivePolicyPayloadV2{}, ErrInvalidProtocol
 	}
 	return value, nil
 }
@@ -179,7 +189,7 @@ func requireJSONShape(raw []byte, target any) error {
 			return ErrInvalidProtocol
 		}
 		var payload map[string]json.RawMessage
-		if err := json.Unmarshal(object["payload"], &payload); err != nil || !exactRawKeys(payload, "schemaRevision", "formulae", "casks") {
+		if err := json.Unmarshal(object["payload"], &payload); err != nil || !validPayloadRawKeys(payload) {
 			return ErrInvalidProtocol
 		}
 		for _, name := range []string{"formulae", "casks"} {
@@ -198,6 +208,16 @@ func requireJSONShape(raw []byte, target any) error {
 				return ErrInvalidProtocol
 			}
 		}
+	case *EffectivePolicyPayloadV2:
+		if !validPayloadRawKeys(object) {
+			return ErrInvalidProtocol
+		}
+		for _, name := range []string{"formulae", "casks"} {
+			var section map[string]json.RawMessage
+			if err := json.Unmarshal(object[name], &section); err != nil || !exactRawKeys(section, "admission", "allowed", "required", "prohibited") {
+				return ErrInvalidProtocol
+			}
+		}
 	case *PolicyTrustBootstrapV2:
 		if !exactRawKeys(object, "schemaId", "protocolVersion", "instanceId", "deviceId", "deviceKeyFingerprint", "deviceAuthorityVersion", "canonicalOrigin", "policyKeyEpoch", "policyRootPublicKey", "policyRootFingerprint", "signature") {
 			return ErrInvalidProtocol
@@ -208,6 +228,21 @@ func requireJSONShape(raw []byte, target any) error {
 		}
 	}
 	return nil
+}
+func validPayloadRawKeys(object map[string]json.RawMessage) bool {
+	for _, required := range []string{"schemaRevision", "formulae", "casks"} {
+		if _, ok := object[required]; !ok {
+			return false
+		}
+	}
+	for key := range object {
+		switch key {
+		case "schemaRevision", "formulae", "casks", "forbiddenLicences", "forbiddenPackages", "allowedTaps":
+		default:
+			return false
+		}
+	}
+	return true
 }
 func exactRawKeys(object map[string]json.RawMessage, expected ...string) bool {
 	if len(object) != len(expected) {
@@ -225,11 +260,30 @@ func CanonicalizeEffectivePolicyPayloadV2(payload EffectivePolicyPayloadV2) ([]b
 	if !validPayload(payload) {
 		return nil, ErrInvalidProtocol
 	}
-	encoded := "{\"casks\":" + canonicalSection(payload.Casks) + ",\"formulae\":" + canonicalSection(payload.Formulae) + ",\"schemaRevision\":" + quoteJSON(payload.SchemaRevision) + "}"
+	fields := make([]string, 0, 6)
+	if payload.AllowedTaps != nil {
+		fields = append(fields, "\"allowedTaps\":"+canonicalStrings(*payload.AllowedTaps))
+	}
+	fields = append(fields, "\"casks\":"+canonicalSection(payload.Casks))
+	if payload.ForbiddenLicences != nil {
+		fields = append(fields, "\"forbiddenLicences\":"+canonicalStrings(*payload.ForbiddenLicences))
+	}
+	if payload.ForbiddenPackages != nil {
+		fields = append(fields, "\"forbiddenPackages\":"+canonicalPackageReferences(*payload.ForbiddenPackages))
+	}
+	fields = append(fields, "\"formulae\":"+canonicalSection(payload.Formulae), "\"schemaRevision\":"+quoteJSON(payload.SchemaRevision))
+	encoded := "{" + strings.Join(fields, ",") + "}"
 	if uint64(len(encoded)) > effectivePolicyCanonicalPayloadBytes {
 		return nil, ErrInvalidProtocol
 	}
 	return []byte(encoded), nil
+}
+func canonicalPackageReferences(values []EffectivePolicyBundleV2PackageReference) string {
+	parts := make([]string, len(values))
+	for i, value := range values {
+		parts[i] = "{\"identity\":" + quoteJSON(value.Identity) + ",\"kind\":" + quoteJSON(string(value.Kind)) + "}"
+	}
+	return "[" + strings.Join(parts, ",") + "]"
 }
 
 func canonicalSection(section EffectivePolicySectionV2) string {
@@ -329,7 +383,49 @@ func validSignatures(values []EffectivePolicySignatureV2, epoch uint64) bool {
 	return previous == epoch
 }
 func validPayload(value EffectivePolicyPayloadV2) bool {
-	return value.SchemaRevision == effectivePolicyPayloadSchemaRevisionV2 && validSection(value.Formulae) && validSection(value.Casks)
+	return value.SchemaRevision == effectivePolicyPayloadSchemaRevisionV2 && validSection(value.Formulae) && validSection(value.Casks) &&
+		(value.ForbiddenLicences == nil || validForbiddenLicences(*value.ForbiddenLicences)) &&
+		(value.ForbiddenPackages == nil || validForbiddenPackages(*value.ForbiddenPackages)) &&
+		(value.AllowedTaps == nil || validAllowedTaps(*value.AllowedTaps))
+}
+func validForbiddenLicences(values []string) bool {
+	if len(values) > int(effectivePolicyForbiddenLicencesMaxItems) {
+		return false
+	}
+	for i, value := range values {
+		if uint64(len(value)) > uint64(effectivePolicyForbiddenLicenceIdentifierMaxLength) || !spdxLicencePattern.MatchString(value) || (i > 0 && values[i-1] >= value) {
+			return false
+		}
+	}
+	return true
+}
+func validForbiddenPackages(values []EffectivePolicyBundleV2PackageReference) bool {
+	if len(values) > int(effectivePolicyForbiddenPackagesMaxItems) {
+		return false
+	}
+	previous := ""
+	for _, value := range values {
+		if value.Kind != EffectivePolicyBundleV2PackageReferenceKindFormula && value.Kind != EffectivePolicyBundleV2PackageReferenceKindCask || !validIdentity(value.Identity) {
+			return false
+		}
+		key := string(value.Kind) + "\x00" + value.Identity
+		if key <= previous {
+			return false
+		}
+		previous = key
+	}
+	return true
+}
+func validAllowedTaps(values []string) bool {
+	if len(values) > int(effectivePolicyAllowedTapsMaxItems) {
+		return false
+	}
+	for i, value := range values {
+		if uint64(len(value)) > uint64(effectivePolicyAllowedTapMaxLength) || !tapIdentityPattern.MatchString(value) || (i > 0 && values[i-1] >= value) {
+			return false
+		}
+	}
+	return true
 }
 func validSection(value EffectivePolicySectionV2) bool {
 	if value.Admission != EffectivePolicyAdmissionV2Open && value.Admission != EffectivePolicyAdmissionV2Allowlist || !validIdentityList(value.Allowed) || !validIdentityList(value.Required) || !validIdentityList(value.Prohibited) {

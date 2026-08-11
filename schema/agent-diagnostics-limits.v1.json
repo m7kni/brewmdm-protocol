@@ -6,5 +6,6 @@
   "aggregateJsonNodes": 64,
   "maximumSafeInteger": 9007199254740991,
   "maximumRaisedLevelSeconds": 86400,
-  "configurationPollIntervalFloorSeconds": 300
+  "configurationPollIntervalFloorSeconds": 300,
+  "maximumDiagnosticsLevelVocabularyEntries": 3
 }

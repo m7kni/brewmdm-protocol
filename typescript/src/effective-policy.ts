@@ -153,6 +153,12 @@ const effectivePolicyUuidPattern = new RegExp(
 const effectivePolicyPackageIdentityPattern = new RegExp(
   effectivePolicyProtocolSchemaPatternsV2.effectivePolicyPackageIdentity,
 );
+const effectivePolicySpdxLicenceIdentifierPattern = new RegExp(
+  effectivePolicyProtocolSchemaPatternsV2.effectivePolicySpdxLicenceIdentifier,
+);
+const effectivePolicyTapIdentityPattern = new RegExp(
+  effectivePolicyProtocolSchemaPatternsV2.effectivePolicyTapIdentity,
+);
 const policyTrustBootstrapCanonicalOriginPattern = new RegExp(
   effectivePolicyProtocolSchemaPatternsV2.policyTrustBootstrapCanonicalOrigin,
 );
@@ -170,6 +176,12 @@ export function decodeEffectivePolicyTransportV2(bytes: Uint8Array): EffectivePo
   const value = decodeRawJson(bytes);
   validateEffectivePolicyBundle(value);
   return value as EffectivePolicyBundleV2;
+}
+
+export function decodeEffectivePolicyPayloadV2(bytes: Uint8Array): EffectivePolicyPayloadV2 {
+  const value = decodeRawJson(bytes);
+  validatePayload(value);
+  return value as unknown as EffectivePolicyPayloadV2;
 }
 
 export function decodePolicyTrustBootstrapTransportV2(bytes: Uint8Array): PolicyTrustBootstrapV2 {
@@ -600,10 +612,74 @@ function validateSignatures(value: unknown, currentEpoch: number): void {
 
 function validatePayload(value: unknown): asserts value is EffectivePolicyPayloadV2 {
   if (!isRecord(value)) fail("invalid-payload");
-  exactKeys(value, ["schemaRevision", "formulae", "casks"], "invalid-payload");
+  exactOptionalKeys(
+    value,
+    ["schemaRevision", "formulae", "casks"],
+    ["forbiddenLicences", "forbiddenPackages", "allowedTaps"],
+  );
   if (value.schemaRevision !== "brewmdm.effective-policy/v2") fail("invalid-payload");
   validateSection(value.formulae);
   validateSection(value.casks);
+  if (Object.hasOwn(value, "forbiddenLicences")) forbiddenLicenceList(value.forbiddenLicences);
+  if (Object.hasOwn(value, "forbiddenPackages")) forbiddenPackageList(value.forbiddenPackages);
+  if (Object.hasOwn(value, "allowedTaps")) allowedTapList(value.allowedTaps);
+}
+
+function forbiddenLicenceList(value: unknown): void {
+  if (
+    !Array.isArray(value) ||
+    value.length > effectivePolicyProtocolLimitsV2.forbiddenLicenceEntries
+  )
+    fail("invalid-payload");
+  let previous: string | undefined;
+  for (const identifier of value) {
+    if (
+      typeof identifier !== "string" ||
+      encoder.encode(identifier).byteLength >
+        effectivePolicyProtocolSchemaConstraintsV2.effectivePolicyForbiddenLicenceIdentifierMaxLength ||
+      !effectivePolicySpdxLicenceIdentifierPattern.test(identifier) ||
+      (previous !== undefined &&
+        Buffer.compare(Buffer.from(previous), Buffer.from(identifier)) >= 0)
+    )
+      fail("invalid-payload");
+    previous = identifier;
+  }
+}
+
+function forbiddenPackageList(value: unknown): void {
+  if (
+    !Array.isArray(value) ||
+    value.length > effectivePolicyProtocolLimitsV2.forbiddenPackageEntries
+  )
+    fail("invalid-payload");
+  let previous: string | undefined;
+  for (const entry of value) {
+    if (!isRecord(entry)) fail("invalid-payload");
+    exactKeys(entry, ["kind", "identity"], "invalid-payload");
+    if ((entry.kind !== "formula" && entry.kind !== "cask") || typeof entry.identity !== "string")
+      fail("invalid-payload");
+    validateIdentity(entry.identity);
+    const key = `${entry.kind}\0${entry.identity}`;
+    if (previous !== undefined && key <= previous) fail("invalid-payload");
+    previous = key;
+  }
+}
+
+function allowedTapList(value: unknown): void {
+  if (!Array.isArray(value) || value.length > effectivePolicyProtocolLimitsV2.allowedTapsEntries)
+    fail("invalid-payload");
+  let previous: string | undefined;
+  for (const tap of value) {
+    if (
+      typeof tap !== "string" ||
+      encoder.encode(tap).byteLength >
+        effectivePolicyProtocolSchemaConstraintsV2.effectivePolicyAllowedTapMaxLength ||
+      !effectivePolicyTapIdentityPattern.test(tap) ||
+      (previous !== undefined && Buffer.compare(Buffer.from(previous), Buffer.from(tap)) >= 0)
+    )
+      fail("invalid-payload");
+    previous = tap;
+  }
 }
 
 function validateSection(value: unknown): asserts value is EffectivePolicySectionV2 {
@@ -1139,6 +1215,16 @@ function exactKeys(
     actual.some((key, index) => key !== sortedExpected[index])
   )
     fail(error);
+}
+
+function exactOptionalKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[],
+): void {
+  for (const key of required) if (!Object.hasOwn(value, key)) fail("invalid-payload");
+  const allowed = new Set([...required, ...optional]);
+  for (const key of Object.keys(value)) if (!allowed.has(key)) fail("invalid-payload");
 }
 
 function isScalarString(value: string): boolean {

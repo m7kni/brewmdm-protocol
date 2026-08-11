@@ -1,0 +1,9 @@
+{
+  "outerIngressBytes": 4194304,
+  "nestingDepth": 12,
+  "aggregateJsonNodes": 32768,
+  "packageEvidenceEntries": 4096,
+  "packageIdentityUTF8Bytes": 229,
+  "licenceExpressionUTF8Bytes": 255,
+  "maximumReportedClosureDepth": 64
+}

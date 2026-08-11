@@ -1,0 +1,22 @@
+{
+  "schemaId": "urn:brewmdm:protocol:install-candidate-licence-evidence:v1",
+  "protocolVersion": 1,
+  "observationId": "66666666-6666-4666-8666-666666666666",
+  "collectedAt": "2026-08-11T22:00:00.000Z",
+  "candidate": {
+    "kind": "formula",
+    "identity": "homebrew/core/example-formula"
+  },
+  "closureComplete": true,
+  "packages": [
+    {
+      "package": {
+        "kind": "formula",
+        "identity": "homebrew/core/example-formula"
+      },
+      "direct": true,
+      "closureDepth": 0,
+      "licenceExpression": "Apache-2.0 OR GPL-3.0-only"
+    }
+  ]
+}

@@ -49,6 +49,10 @@
     "./vectors/homebrew-dependency-edges-v1.json": "./vectors/homebrew-dependency-edges-v1.json",
     "./vectors/effective-policy-v2.json": "./vectors/effective-policy-v2.json",
     "./vectors/effective-policy-invalid-v2.json": "./vectors/effective-policy-invalid-v2.json",
+    "./vectors/effective-policy-policy-terms-v2.json": "./vectors/effective-policy-policy-terms-v2.json",
+    "./vectors/endpoint-secret-delivery-v1.json": "./vectors/endpoint-secret-delivery-v1.json",
+    "./vectors/install-candidate-licence-evidence-v1.json": "./vectors/install-candidate-licence-evidence-v1.json",
+    "./vectors/agent-diagnostics-level-v1.json": "./vectors/agent-diagnostics-level-v1.json",
     "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
     "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw"
   },
@@ -59,8 +63,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "generate": "node scripts/sync-operation-schema-limits.mjs && node --import tsx scripts/generate.mts",
-    "generate:check": "node scripts/sync-operation-schema-limits.mjs --check && node --import tsx scripts/generate.mts --check",
+    "generate": "node scripts/sync-operation-schema-limits.mjs && node --import tsx scripts/generate.mts && node --import tsx scripts/generate-policy-secrets.mts",
+    "generate:check": "node scripts/sync-operation-schema-limits.mjs --check && node --import tsx scripts/generate.mts --check && node --import tsx scripts/generate-policy-secrets.mts --check",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "pnpm generate:check && pnpm test && pnpm typecheck && pnpm build"

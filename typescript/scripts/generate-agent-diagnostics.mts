@@ -23,6 +23,7 @@ const LIMIT_KEYS = [
   "maximumSafeInteger",
   "maximumRaisedLevelSeconds",
   "configurationPollIntervalFloorSeconds",
+  "maximumDiagnosticsLevelVocabularyEntries",
 ] as const;
 
 function requireNumber(source: Json, name: string): number {
@@ -50,6 +51,8 @@ function requireLimits(limits: Json): void {
     throw new Error("unsupported agent diagnostics limits version");
   if (requireNumber(limits, "maximumRaisedLevelSeconds") === 0)
     throw new Error("agent diagnostics maximumRaisedLevelSeconds must be non-zero");
+  if (requireNumber(limits, "maximumDiagnosticsLevelVocabularyEntries") !== LEVELS.length)
+    throw new Error("agent diagnostics vocabulary bound must match the closed level vocabulary");
 }
 
 function requireConfigurationSchema(source: Json): void {
@@ -130,8 +133,7 @@ public enum AgentDiagnosticsConfigurationV1Constants {
 /// which stays in \`BrewMDMEndpointLogEvent.level\` alone.
 public enum AgentDiagnosticsLevelV1: String, Codable, Equatable, Sendable, CaseIterable {
 ${LEVELS.map((value) => `  case ${value}`).join("\n")}
-  /// Applied when the configuration is absent, expired, unfetchable or
-  /// undecodable, so the failure mode is always toward the quiet default.
+  /// Applied when no validated live configuration exists or after expiry.
   public static let fallback = AgentDiagnosticsLevelV1.${DEFAULT_LEVEL}
 }
 public struct AgentDiagnosticsLevelsV1: Codable, Equatable, Sendable {
@@ -170,8 +172,8 @@ type LevelV1 string
 
 const ( ${LEVELS.map((value) => `LevelV1${goName(value)} LevelV1 = ${JSON.stringify(value)}`).join("; ")} )
 
-// DefaultLevelV1 is what an endpoint applies when the configuration is absent,
-// expired, unfetchable or undecodable.
+// DefaultLevelV1 is what an endpoint applies when no validated live
+// configuration exists or after expiry.
 const DefaultLevelV1 LevelV1 = ${JSON.stringify(DEFAULT_LEVEL)}
 
 var levelsOrderedV1 = []LevelV1{${LEVELS.map((value) => `LevelV1${goName(value)}`).join(", ")}}

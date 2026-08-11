@@ -1,0 +1,18 @@
+{
+  "schemaRevision": "brewmdm.effective-policy/v2",
+  "formulae": {
+    "admission": "open",
+    "allowed": [],
+    "required": [],
+    "prohibited": []
+  },
+  "casks": {
+    "admission": "open",
+    "allowed": [],
+    "required": [],
+    "prohibited": []
+  },
+  "forbiddenLicences": ["GPL-3.0-only"],
+  "forbiddenPackages": [{ "kind": "formula", "identity": "homebrew/core/example-formula" }],
+  "allowedTaps": ["homebrew/core"]
+}
