@@ -351,6 +351,7 @@ export function decodeStrictProtocolJSONObject(
   maximumBytes: number,
   nestingDepth: number,
   aggregateJsonNodes: number,
+  canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
 ): Record<string, unknown> {
   if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
   let text: string;
@@ -359,7 +360,12 @@ export function decodeStrictProtocolJSONObject(
   } catch {
     fail("invalid-json");
   }
-  new DeviceJsonPreflightV2(text, nestingDepth, aggregateJsonNodes).run();
+  new DeviceJsonPreflightV2(
+    text,
+    nestingDepth,
+    aggregateJsonNodes,
+    canonicalUnsignedIntegerFields,
+  ).run();
   let value: unknown;
   try {
     value = JSON.parse(text) as unknown;
@@ -386,6 +392,7 @@ class DeviceJsonPreflightV2 {
     private readonly text: string,
     private readonly maximumDepth: number,
     private readonly maximumNodes: number,
+    private readonly canonicalUnsignedIntegerFields: ReadonlySet<string>,
   ) {}
 
   run(): void {
@@ -395,11 +402,17 @@ class DeviceJsonPreflightV2 {
     if (this.index !== this.text.length) fail("invalid-json");
   }
 
-  private value(containerDepth: number): void {
+  private value(containerDepth: number, canonicalUnsignedInteger = false): void {
     if (this.aggregateNodes >= this.maximumNodes) {
       fail("limit-exceeded");
     }
     this.aggregateNodes += 1;
+    if (canonicalUnsignedInteger) {
+      const match = /^(?:0|[1-9][0-9]*)/.exec(this.text.slice(this.index));
+      if (match === null) fail("invalid-json");
+      this.index += match[0].length;
+      return;
+    }
     const current = this.text[this.index];
     if (current === "{") {
       const nextDepth = containerDepth + 1;
@@ -442,7 +455,7 @@ class DeviceJsonPreflightV2 {
       this.space();
       if (!this.take(":")) fail("invalid-json");
       this.space();
-      this.value(containerDepth);
+      this.value(containerDepth, this.canonicalUnsignedIntegerFields.has(key));
       this.space();
       if (this.take("}")) return;
       if (!this.take(",")) fail("invalid-json");

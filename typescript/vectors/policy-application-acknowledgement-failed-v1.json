@@ -1,0 +1,9 @@
+{
+  "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+  "protocolVersion": 1,
+  "acknowledgementId": "c95c5e7e-4e7d-4171-88a5-a9be9cba3f10",
+  "effectiveRevision": 0,
+  "outcome": "failed",
+  "reason": "application did not complete",
+  "occurredAt": "2026-08-12T10:15:32+01:00"
+}

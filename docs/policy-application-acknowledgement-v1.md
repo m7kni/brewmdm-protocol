@@ -22,10 +22,11 @@ is not supplied by the endpoint and is not a wire field.
 `urn:brewmdm:protocol:policy-application-acknowledgement:v1` is a closed JSON object containing:
 
 - `schemaId`: the schema identifier above.
-- `protocolVersion`: integer `1`.
+- `protocolVersion`: integer `1`, encoded as a canonical unsigned decimal JSON token.
 - `acknowledgementId`: a lowercase UUID generated once for the reported result. Retries reuse it, so
   best-effort delivery is idempotent.
-- `effectiveRevision`: the effective revision from the selected signed policy bundle. A baseline
+- `effectiveRevision`: the effective revision from the selected signed policy bundle, encoded as a
+  canonical unsigned decimal JSON token. A baseline
   revision is deliberately insufficient because scoped selection can produce distinct effective
   revisions from the same baseline.
 - `outcome`: exactly one terminal result: `applied`, `refused`, or `failed`.
@@ -34,6 +35,10 @@ is not supplied by the endpoint and is not a wire field.
   `schema/policy-application-acknowledgement-limits.v1.json`.
 - `occurredAt`: an RFC 3339 timestamp from the endpoint's clock for when that outcome occurred. The
   control plane preserves it alongside its independent receipt timestamp so clock skew stays visible.
+
+A canonical unsigned decimal JSON token is `0` or a non-zero digit followed only by decimal digits.
+Negative, fractional, exponent, and leading-zero spellings are not accepted, even when a generic JSON
+parser could coerce them to an integral value.
 
 `refused` means the endpoint deliberately declined the revision under a local safety or policy
 boundary. `failed` means it attempted the application and could not complete it. `applied` means the

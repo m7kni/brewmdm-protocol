@@ -1,0 +1,9 @@
+{
+  "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+  "protocolVersion": 1,
+  "acknowledgementId": "04adca1e-fc49-42c1-8e51-7c859e7e2b14",
+  "effectiveRevision": 42,
+  "outcome": "refused",
+  "reason": "local safety boundary",
+  "occurredAt": "2026-08-12T10:15:31Z"
+}

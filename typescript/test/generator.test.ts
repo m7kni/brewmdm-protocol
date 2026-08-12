@@ -1058,6 +1058,30 @@ describe("deterministic TypeScript generation", () => {
         "vectors/install-candidate-licence-evidence-v1.json",
       ],
       ["vectors/valid/agent-diagnostics-level-v1.json", "vectors/agent-diagnostics-level-v1.json"],
+      [
+        "vectors/valid/policy-application-acknowledgement-v1.json",
+        "vectors/policy-application-acknowledgement-v1.json",
+      ],
+      [
+        "vectors/valid/policy-application-acknowledgement-refused-v1.json",
+        "vectors/policy-application-acknowledgement-refused-v1.json",
+      ],
+      [
+        "vectors/valid/policy-application-acknowledgement-failed-v1.json",
+        "vectors/policy-application-acknowledgement-failed-v1.json",
+      ],
+      [
+        "vectors/invalid/policy-application-acknowledgement-v1.json",
+        "vectors/policy-application-acknowledgement-invalid-v1.json",
+      ],
+      [
+        "vectors/invalid/policy-application-acknowledgement-fractional-integer.raw",
+        "vectors/policy-application-acknowledgement-fractional-integer.raw",
+      ],
+      [
+        "vectors/invalid/policy-application-acknowledgement-exponent-integer.raw",
+        "vectors/policy-application-acknowledgement-exponent-integer.raw",
+      ],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
     ] as const) {
@@ -1104,6 +1128,12 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/endpoint-secret-delivery-v1.json",
       "./vectors/install-candidate-licence-evidence-v1.json",
       "./vectors/agent-diagnostics-level-v1.json",
+      "./vectors/policy-application-acknowledgement-v1.json",
+      "./vectors/policy-application-acknowledgement-refused-v1.json",
+      "./vectors/policy-application-acknowledgement-failed-v1.json",
+      "./vectors/policy-application-acknowledgement-invalid-v1.json",
+      "./vectors/policy-application-acknowledgement-fractional-integer.raw",
+      "./vectors/policy-application-acknowledgement-exponent-integer.raw",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

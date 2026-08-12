@@ -104,6 +104,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/operation-campaign-limits-v1-generated.js",
     "package/dist/operation.d.ts",
     "package/dist/operation.js",
+    "package/dist/policy-application-acknowledgement-generated.d.ts",
+    "package/dist/policy-application-acknowledgement-generated.js",
+    "package/dist/policy-application-acknowledgement.d.ts",
+    "package/dist/policy-application-acknowledgement.js",
     "package/dist/retention-maintenance-limits-v1-generated.d.ts",
     "package/dist/retention-maintenance-limits-v1-generated.js",
     "package/dist/reference.d.ts",
@@ -147,11 +151,17 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/command-result-invalid-v1.json",
     "package/vectors/operation-output-summary-v1.json",
     "package/vectors/agent-diagnostics-level-v1.json",
+    "package/vectors/policy-application-acknowledgement-v1.json",
+    "package/vectors/policy-application-acknowledgement-refused-v1.json",
+    "package/vectors/policy-application-acknowledgement-failed-v1.json",
+    "package/vectors/policy-application-acknowledgement-invalid-v1.json",
+    "package/vectors/policy-application-acknowledgement-fractional-integer.raw",
+    "package/vectors/policy-application-acknowledgement-exponent-integer.raw",
     "package/vectors/unpaired-surrogate.raw",
   ].sort(),
 );
 
-const expectedExports = {
+export const expectedExports = {
   ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
   "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
   "./vectors/homebrew-inventory-v2.json": "./vectors/homebrew-inventory-v2.json",
@@ -197,6 +207,18 @@ const expectedExports = {
   "./vectors/install-candidate-licence-evidence-v1.json":
     "./vectors/install-candidate-licence-evidence-v1.json",
   "./vectors/agent-diagnostics-level-v1.json": "./vectors/agent-diagnostics-level-v1.json",
+  "./vectors/policy-application-acknowledgement-v1.json":
+    "./vectors/policy-application-acknowledgement-v1.json",
+  "./vectors/policy-application-acknowledgement-refused-v1.json":
+    "./vectors/policy-application-acknowledgement-refused-v1.json",
+  "./vectors/policy-application-acknowledgement-failed-v1.json":
+    "./vectors/policy-application-acknowledgement-failed-v1.json",
+  "./vectors/policy-application-acknowledgement-invalid-v1.json":
+    "./vectors/policy-application-acknowledgement-invalid-v1.json",
+  "./vectors/policy-application-acknowledgement-fractional-integer.raw":
+    "./vectors/policy-application-acknowledgement-fractional-integer.raw",
+  "./vectors/policy-application-acknowledgement-exponent-integer.raw":
+    "./vectors/policy-application-acknowledgement-exponent-integer.raw",
   "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
   "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
 };

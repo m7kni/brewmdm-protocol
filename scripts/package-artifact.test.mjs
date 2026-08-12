@@ -4,6 +4,7 @@ import { gzipSync } from "node:zlib";
 
 import {
   expectedPackageEntries,
+  expectedExports,
   packagePayloadEquals,
   validatePackageEntries,
   validatePackedManifest,
@@ -84,57 +85,7 @@ test("requires the exact package identity and public vector exports", () => {
     license: "Apache-2.0",
     type: "module",
     sideEffects: false,
-    exports: {
-      ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
-      "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
-      "./vectors/homebrew-inventory-v2.json": "./vectors/homebrew-inventory-v2.json",
-      "./vectors/homebrew-dependency-plan-v1.json": "./vectors/homebrew-dependency-plan-v1.json",
-      "./vectors/homebrew-dependency-plan-v2.json": "./vectors/homebrew-dependency-plan-v2.json",
-      "./vectors/device-enrollment-commitment-v1.json":
-        "./vectors/device-enrollment-commitment-v1.json",
-      "./vectors/device-enrollment-record-v1.json": "./vectors/device-enrollment-record-v1.json",
-      "./vectors/homebrew-containment-report-v1.json":
-        "./vectors/homebrew-containment-report-v1.json",
-      "./vectors/operation-offer-v1.json": "./vectors/operation-offer-v1.json",
-      "./vectors/command-result-v1.json": "./vectors/command-result-v1.json",
-      "./vectors/command-result-invalid-v1.json": "./vectors/command-result-invalid-v1.json",
-      "./vectors/operation-output-summary-v1.json": "./vectors/operation-output-summary-v1.json",
-      "./vectors/endpoint-update-v1.json": "./vectors/endpoint-update-v1.json",
-      "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",
-      "./vectors/endpoint-update-package-size-boundaries.v1.json":
-        "./vectors/endpoint-update-package-size-boundaries.v1.json",
-      "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
-      "./vectors/device-authentication-v2.json": "./vectors/device-authentication-v2.json",
-      "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
-      "./vectors/device-authentication-invalid-v1.json":
-        "./vectors/device-authentication-invalid-v1.json",
-      "./vectors/device-authentication-invalid-v2.json":
-        "./vectors/device-authentication-invalid-v2.json",
-      "./vectors/device-auth-duplicate-key.raw": "./vectors/device-auth-duplicate-key.raw",
-      "./vectors/device-enrollment-unpaired-surrogate.raw":
-        "./vectors/device-enrollment-unpaired-surrogate.raw",
-      "./vectors/device-lifecycle-v1.json": "./vectors/device-lifecycle-v1.json",
-      "./vectors/device-lifecycle-invalid-v1.json": "./vectors/device-lifecycle-invalid-v1.json",
-      "./vectors/device-lifecycle-duplicate-key.raw":
-        "./vectors/device-lifecycle-duplicate-key.raw",
-      "./vectors/device-lifecycle-unpaired-surrogate.raw":
-        "./vectors/device-lifecycle-unpaired-surrogate.raw",
-      "./vectors/device-facts-v1.json": "./vectors/device-facts-v1.json",
-      "./vectors/custom-attribute-definitions-v1.json":
-        "./vectors/custom-attribute-definitions-v1.json",
-      "./vectors/custom-attribute-values-v1.json": "./vectors/custom-attribute-values-v1.json",
-      "./vectors/homebrew-dependency-edges-v1.json": "./vectors/homebrew-dependency-edges-v1.json",
-      "./vectors/effective-policy-v2.json": "./vectors/effective-policy-v2.json",
-      "./vectors/effective-policy-invalid-v2.json": "./vectors/effective-policy-invalid-v2.json",
-      "./vectors/effective-policy-policy-terms-v2.json":
-        "./vectors/effective-policy-policy-terms-v2.json",
-      "./vectors/endpoint-secret-delivery-v1.json": "./vectors/endpoint-secret-delivery-v1.json",
-      "./vectors/install-candidate-licence-evidence-v1.json":
-        "./vectors/install-candidate-licence-evidence-v1.json",
-      "./vectors/agent-diagnostics-level-v1.json": "./vectors/agent-diagnostics-level-v1.json",
-      "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
-      "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
-    },
+    exports: expectedExports,
   };
   assert.deepEqual(validatePackedManifest(manifest), []);
   assert.deepEqual(validatePackedManifest({ ...manifest, license: "AGPL-3.0-or-later" }), [

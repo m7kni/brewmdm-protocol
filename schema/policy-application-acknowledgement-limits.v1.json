@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 8192,
+  "nestingDepth": 2,
+  "aggregateJsonNodes": 16,
+  "maximumSafeInteger": 9007199254740991,
+  "reasonUTF8Bytes": 4096
+}

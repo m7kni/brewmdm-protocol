@@ -78,6 +78,7 @@ export type {
 export { reportLimitsV1 } from "./report-limits-v1-generated.js";
 export * from "./agent-diagnostics.js";
 export * from "./brew-command-telemetry.js";
+export * from "./policy-application-acknowledgement.js";
 export * from "./brew-configuration.js";
 export * from "./endpoint-secret.js";
 export * from "./install-candidate-licence.js";

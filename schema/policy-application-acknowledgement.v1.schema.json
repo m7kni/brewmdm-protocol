@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+  "title": "BrewMDM policy application acknowledgement v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "acknowledgementId",
+    "effectiveRevision",
+    "outcome",
+    "occurredAt"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:policy-application-acknowledgement:v1" },
+    "protocolVersion": { "const": 1 },
+    "acknowledgementId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "effectiveRevision": { "$ref": "#/$defs/safeInteger" },
+    "outcome": { "enum": ["applied", "refused", "failed"] },
+    "reason": { "type": "string", "minLength": 1 },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "applied" } }, "required": ["outcome"] },
+      "then": { "not": { "properties": { "reason": {} }, "required": ["reason"] } }
+    },
+    {
+      "if": {
+        "properties": { "outcome": { "enum": ["refused", "failed"] } },
+        "required": ["outcome"]
+      },
+      "then": { "properties": { "reason": {} }, "required": ["reason"] }
+    }
+  ],
+  "$defs": { "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 } }
+}

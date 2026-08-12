@@ -1,0 +1,116 @@
+{
+  "cases": [
+    {
+      "name": "unknown-outcome",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "unknown",
+        "occurredAt": "2026-08-12T10:15:30Z"
+      }
+    },
+    {
+      "name": "applied-with-reason",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "reason": "not allowed",
+        "occurredAt": "2026-08-12T10:15:30Z"
+      }
+    },
+    {
+      "name": "refused-without-reason",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "refused",
+        "occurredAt": "2026-08-12T10:15:30Z"
+      }
+    },
+    {
+      "name": "uppercase-uuid",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6E5E9F0D-4FE8-4B05-BBD6-9E651891ED70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "occurredAt": "2026-08-12T10:15:30Z"
+      }
+    },
+    {
+      "name": "unknown-field",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "occurredAt": "2026-08-12T10:15:30Z",
+        "endpointId": "not-a-wire-field"
+      }
+    },
+    {
+      "name": "negative-effective-revision",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": -1,
+        "outcome": "applied",
+        "occurredAt": "2026-08-12T10:15:30Z"
+      }
+    },
+    {
+      "name": "comma-fractional-timestamp",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "occurredAt": "2026-08-12T10:15:30,123Z"
+      }
+    },
+    {
+      "name": "invalid-calendar-timestamp",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "occurredAt": "2026-02-30T10:15:30Z"
+      }
+    },
+    {
+      "name": "invalid-offset-timestamp",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "occurredAt": "2026-08-12T10:15:30+24:00"
+      }
+    },
+    {
+      "name": "trailing-timestamp-data",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:policy-application-acknowledgement:v1",
+        "protocolVersion": 1,
+        "acknowledgementId": "6e5e9f0d-4fe8-4b05-bbd6-9e651891ed70",
+        "effectiveRevision": 42,
+        "outcome": "applied",
+        "occurredAt": "2026-08-12T10:15:30Zx"
+      }
+    }
+  ]
+}
