@@ -1,0 +1,96 @@
+package protocol
+
+import (
+	"encoding/json"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestTapOperationV1SharedVectorsAndOfferDigest(t *testing.T) {
+	requestRaw, err := os.ReadFile("../../vectors/valid/tap-operation-request-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request, err := DecodeTapOperationRequestV1(requestRaw)
+	if err != nil || request.Tap.GitRemoteURL != "https://github.com/brewmdm/homebrew-tools.git" || request.Tap.CredentialHandoff != TapCredentialHandoffV1None {
+		t.Fatalf("request comprehension failed: %#v %v", request, err)
+	}
+	offerRaw, err := os.ReadFile("../../vectors/valid/tap-operation-offer-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture TapOperationOfferV1
+	if err := json.Unmarshal(offerRaw, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	built, err := BuildTapOperationOfferV1(TapOperationOfferDraftV1{
+		OperationID: fixture.OperationID, DeliveryAttemptID: fixture.DeliveryAttemptID,
+		RequestDigest: fixture.RequestDigest, TargetBinding: fixture.TargetBinding, Tap: fixture.Tap,
+		PolicyIdentity: fixture.PolicyIdentity, OfferedAt: fixture.OfferedAt, LeaseExpiresAt: fixture.LeaseExpiresAt,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fixture.OfferDigest != built.OfferDigest {
+		t.Fatalf("vector offer digest = %s, want %s", fixture.OfferDigest, built.OfferDigest)
+	}
+	decoded, err := DecodeTapOperationOfferV1(offerRaw)
+	if err != nil || decoded.Tap.Name != "brewmdm/tools" || decoded.Tap.ConnectionTrust != TapConnectionTrustV1SystemPKISameOrigin {
+		t.Fatalf("offer comprehension failed: %#v %v", decoded, err)
+	}
+}
+
+func TestTapOperationV1RejectsNonPublicOrNoncanonicalRemotes(t *testing.T) {
+	invalid := []string{
+		"http://github.com/brewmdm/homebrew-tools.git",
+		"https://user@github.com/brewmdm/homebrew-tools.git",
+		"https://github.com:443/brewmdm/homebrew-tools.git",
+		"https://github.com/brewmdm/homebrew-tools.git?token=x",
+		"https://github.com/brewmdm/homebrew-tools.git#main",
+		"https://127.0.0.1/brewmdm/homebrew-tools.git",
+		"https://localhost/brewmdm/homebrew-tools.git",
+		"https://git.local/brewmdm/homebrew-tools.git",
+		"https://github.com/brewmdm//homebrew-tools.git",
+		"https://github.com/brewmdm/../homebrew-tools.git",
+		"https://github.com/brewmdm/%68omebrew-tools.git",
+		"https://GitHub.com/brewmdm/homebrew-tools.git",
+	}
+	for _, remote := range invalid {
+		t.Run(remote, func(t *testing.T) {
+			if canonicalPublicGitRemoteURLV1(remote) {
+				t.Fatalf("accepted %q", remote)
+			}
+		})
+	}
+}
+
+func TestTapOperationV1RejectsClosedAndNoncanonicalIntegerForms(t *testing.T) {
+	raw, err := os.ReadFile("../../vectors/valid/tap-operation-request-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value map[string]any
+	if err := json.Unmarshal(raw, &value); err != nil {
+		t.Fatal(err)
+	}
+	value["credential"] = "forbidden"
+	withExtra, _ := json.Marshal(value)
+	if _, err := DecodeTapOperationRequestV1(withExtra); err == nil {
+		t.Fatal("accepted extra credential field")
+	}
+	for _, replacement := range []string{`"protocolVersion":1.0`, `"protocolVersion":1e0`, `"createdAt":1770768000.0`} {
+		mutated := regexpReplaceTapTest(t, string(raw), replacement)
+		if _, err := DecodeTapOperationRequestV1([]byte(mutated)); err == nil {
+			t.Fatalf("accepted noncanonical integer in %s", replacement)
+		}
+	}
+}
+
+func regexpReplaceTapTest(t *testing.T, source, replacement string) string {
+	t.Helper()
+	if strings.HasPrefix(replacement, `"protocolVersion"`) {
+		return strings.Replace(source, `"protocolVersion": 1`, replacement, 1)
+	}
+	return strings.Replace(source, `"createdAt": 1770768000`, replacement, 1)
+}

@@ -25,6 +25,28 @@ public enum HomebrewContainmentAdmissionV1: String, Codable, Equatable, Sendable
     case denied
 }
 
+public enum HomebrewContainmentOperationV1: String, Codable, Equatable, Sendable {
+    case install, upgrade, uninstall
+    case tapAdd = "tap-add"
+}
+
+public enum HomebrewContainmentTargetKindV1: String, Codable, Equatable, Sendable {
+    case formula, cask, tap
+}
+
+public struct HomebrewContainmentTargetV1: Codable, Equatable, Sendable {
+    public var kind: HomebrewContainmentTargetKindV1
+    public var identity: String
+    public init(kind: HomebrewContainmentTargetKindV1, identity: String) {
+        self.kind = kind
+        self.identity = identity
+    }
+    public init(_ reference: HomebrewPackageReferenceV1) {
+        self.kind = reference.kind == .formula ? .formula : .cask
+        self.identity = reference.identity
+    }
+}
+
 public struct HomebrewContainmentChangeV1: Codable, Equatable, Sendable {
     public var reference: HomebrewPackageReferenceV1
     public var change: HomebrewContainmentChangeKindV1
@@ -45,8 +67,8 @@ public struct HomebrewContainmentReportV1: Codable, Equatable, Sendable {
     public var schemaId: String
     public var protocolVersion: UInt64
     public var executionId: String
-    public var operation: HomebrewPolicyOperationV1
-    public var target: HomebrewPackageReferenceV1
+    public var operation: HomebrewContainmentOperationV1
+    public var target: HomebrewContainmentTargetV1
     public var effectiveRevision: UInt64
     public var authenticatedEnvelopeDigest: String
     public var planDigest: String
@@ -72,8 +94,36 @@ public struct HomebrewContainmentReportV1: Codable, Equatable, Sendable {
         self.schemaId = schemaId
         self.protocolVersion = protocolVersion
         self.executionId = executionId
-        self.operation = operation
-        self.target = target
+        self.operation = HomebrewContainmentOperationV1(rawValue: operation.rawValue)!
+        self.target = HomebrewContainmentTargetV1(target)
+        self.effectiveRevision = effectiveRevision
+        self.authenticatedEnvelopeDigest = authenticatedEnvelopeDigest
+        self.planDigest = planDigest
+        self.preStateDigest = preStateDigest
+        self.postStateDigest = postStateDigest
+        self.outcome = outcome
+        self.unexpectedChanges = unexpectedChanges
+    }
+
+    public init(
+        schemaId: String = HomebrewContainmentReportV1Schema.id,
+        protocolVersion: UInt64 = HomebrewContainmentReportV1Limits.protocolVersion,
+        executionId: String,
+        containmentOperation: HomebrewContainmentOperationV1,
+        containmentTarget: HomebrewContainmentTargetV1,
+        effectiveRevision: UInt64,
+        authenticatedEnvelopeDigest: String,
+        planDigest: String,
+        preStateDigest: String,
+        postStateDigest: String?,
+        outcome: HomebrewContainmentOutcomeV1,
+        unexpectedChanges: [HomebrewContainmentChangeV1]
+    ) {
+        self.schemaId = schemaId
+        self.protocolVersion = protocolVersion
+        self.executionId = executionId
+        self.operation = containmentOperation
+        self.target = containmentTarget
         self.effectiveRevision = effectiveRevision
         self.authenticatedEnvelopeDigest = authenticatedEnvelopeDigest
         self.planDigest = planDigest
@@ -201,7 +251,7 @@ private func validateHomebrewContainmentReportV1(
 ) throws {
     guard report.schemaId == HomebrewContainmentReportV1Schema.id,
           report.protocolVersion == HomebrewContainmentReportV1Limits.protocolVersion,
-          isHomebrewContainmentReferenceV1(report.target),
+          isHomebrewContainmentOperationTargetV1(report.operation, report.target),
           report.effectiveRevision >= HomebrewContainmentReportV1Limits.minimumEffectiveRevision,
           report.effectiveRevision <= HomebrewContainmentReportV1Limits.maximumSafeInteger,
           UInt64(report.unexpectedChanges.count)
@@ -237,6 +287,26 @@ private func validateHomebrewContainmentReportV1(
 
 private func isHomebrewContainmentChangeV1(_ value: HomebrewContainmentChangeV1) -> Bool {
     isHomebrewContainmentReferenceV1(value.reference)
+}
+
+private func isHomebrewContainmentOperationTargetV1(
+    _ operation: HomebrewContainmentOperationV1,
+    _ target: HomebrewContainmentTargetV1
+) -> Bool {
+    if operation == .tapAdd {
+        return target.kind == .tap
+            && target.identity.utf8.count <= TapOperationLimitsV1.tapNameUTF8Bytes
+            && target.identity.range(
+                of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
+                options: .regularExpression
+            ) != nil
+    }
+    guard target.kind != .tap,
+          let packageKind = HomebrewPackageKindV1(rawValue: target.kind.rawValue)
+    else { return false }
+    return isHomebrewContainmentReferenceV1(
+        HomebrewPackageReferenceV1(kind: packageKind, identity: target.identity)
+    )
 }
 
 private func isHomebrewContainmentReferenceV1(_ value: HomebrewPackageReferenceV1) -> Bool {

@@ -1,0 +1,56 @@
+{
+  "cases": [
+    {
+      "name": "credential member",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:tap-operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "tap": {
+          "name": "brewmdm/tools",
+          "gitRemoteURL": "https://github.com/brewmdm/homebrew-tools.git",
+          "connectionTrust": "https-system-pki-same-origin/v1",
+          "credentialHandoff": "none",
+          "credential": "forbidden"
+        },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 1770768000
+      }
+    },
+    {
+      "name": "non-none handoff",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:tap-operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "tap": {
+          "name": "brewmdm/tools",
+          "gitRemoteURL": "https://github.com/brewmdm/homebrew-tools.git",
+          "connectionTrust": "https-system-pki-same-origin/v1",
+          "credentialHandoff": "ambient"
+        },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 1770768000
+      }
+    },
+    {
+      "name": "query string",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:tap-operation-request:v1",
+        "protocolVersion": 1,
+        "operationId": "11111111-1111-4111-8111-111111111111",
+        "tap": {
+          "name": "brewmdm/tools",
+          "gitRemoteURL": "https://github.com/brewmdm/homebrew-tools.git?token=x",
+          "connectionTrust": "https-system-pki-same-origin/v1",
+          "credentialHandoff": "none"
+        },
+        "targetSnapshotDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "creator": { "kind": "console-user", "userId": "22222222-2222-4222-8222-222222222222" },
+        "createdAt": 1770768000
+      }
+    }
+  ]
+}

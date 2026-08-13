@@ -13,6 +13,8 @@ const commitment = read("schema/device-enrollment-commitment.v1.schema.json");
 const containmentLimits = read("schema/homebrew-containment-report-limits.v1.json");
 const containment = read("schema/homebrew-containment-report.v1.schema.json");
 const containmentVector = read("vectors/valid/homebrew-containment-report-v1.json");
+const tapOperation = read("schema/tap-operation.v1.schema.json");
+const operationSchema = read("schema/operation.v1.schema.json");
 const endpointUpdateLimits = read("schema/endpoint-update-limits.v1.json");
 const endpointUpdateManifest = read("schema/endpoint-update-manifest.v1.schema.json");
 const rollbackDirective = read("schema/rollback-directive.v1.schema.json");
@@ -66,9 +68,22 @@ test("Wave 2 protocol schema constraints come from their dedicated limits", () =
 });
 
 test("the shared containment vector conforms to the closed schema", () => {
-  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(containment);
+  const validate = new Ajv2020({ allErrors: true, strict: true })
+    .addFormat("uri", { type: "string", validate: (value) => URL.canParse(value) })
+    .addSchema(operationSchema)
+    .addSchema(tapOperation)
+    .compile(containment);
   assert.equal(validate(containmentVector.report), true, JSON.stringify(validate.errors));
   assert.equal(validate({ ...containmentVector.report, unknown: true }), false);
+  assert.equal(
+    validate({
+      ...containmentVector.report,
+      operation: "tap-add",
+      target: { kind: "tap", identity: "brewmdm/tools" },
+    }),
+    true,
+    JSON.stringify(validate.errors),
+  );
 });
 
 test("endpoint update schemas derive numeric constraints from their dedicated limits", () => {

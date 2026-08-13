@@ -97,6 +97,7 @@ export {
   verifyDeviceLifecycleSignatureV1,
 } from "./device-lifecycle.js";
 export * from "./effective-policy.js";
+export * from "./tap-operation.js";
 export type {
   DeviceLifecycleProofKindV1,
   DeviceLifecycleSignedEnvelopeV1,

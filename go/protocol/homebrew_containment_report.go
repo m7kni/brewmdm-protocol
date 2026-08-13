@@ -15,6 +15,9 @@ const HomebrewContainmentReportV1Domain = "brewmdm.homebrew-containment-report"
 
 type HomebrewContainmentOutcomeV1 string
 
+const HomebrewPolicyOperationV1TapAdd HomebrewPolicyOperationV1 = "tap-add"
+const HomebrewPackageKindV1Tap HomebrewPackageKindV1 = "tap"
+
 const (
 	HomebrewContainmentOutcomeV1PolicyUnavailableOrCorrupt       HomebrewContainmentOutcomeV1 = "policy-unavailable-or-corrupt"
 	HomebrewContainmentOutcomeV1TargetDenied                     HomebrewContainmentOutcomeV1 = "target-denied"
@@ -172,7 +175,7 @@ func DecodeHomebrewContainmentReportV1(raw []byte) (HomebrewContainmentReportV1,
 }
 
 func validContainmentReport(value HomebrewContainmentReportV1) bool {
-	if value.SchemaID != HomebrewContainmentReportV1SchemaID || value.ProtocolVersion != HomebrewContainmentReportV1ProtocolVersion || !validHomebrewPolicyOperationV1(value.Operation) || !validContainmentReference(value.Target) || value.EffectiveRevision < HomebrewContainmentReportV1MinimumEffectiveRevision || value.EffectiveRevision > HomebrewContainmentReportV1MaximumSafeInteger || !validContainmentOutcome(value.Outcome) || uint64(len(value.UnexpectedChanges)) > HomebrewContainmentReportV1UnexpectedChanges {
+	if value.SchemaID != HomebrewContainmentReportV1SchemaID || value.ProtocolVersion != HomebrewContainmentReportV1ProtocolVersion || !validContainmentOperationTarget(value.Operation, value.Target) || value.EffectiveRevision < HomebrewContainmentReportV1MinimumEffectiveRevision || value.EffectiveRevision > HomebrewContainmentReportV1MaximumSafeInteger || !validContainmentOutcome(value.Outcome) || uint64(len(value.UnexpectedChanges)) > HomebrewContainmentReportV1UnexpectedChanges {
 		return false
 	}
 	if _, err := decodeUUID(value.ExecutionID); err != nil {
@@ -201,6 +204,12 @@ func validContainmentReport(value HomebrewContainmentReportV1) bool {
 		return false
 	}
 	return true
+}
+func validContainmentOperationTarget(operation HomebrewPolicyOperationV1, target HomebrewPackageReferenceV1) bool {
+	if operation == HomebrewPolicyOperationV1TapAdd {
+		return target.Kind == HomebrewPackageKindV1Tap && uint64(len(target.Identity)) <= TapOperationV1TapNameUTF8Bytes && tapNameV1.MatchString(target.Identity)
+	}
+	return validHomebrewPolicyOperationV1(operation) && target.Kind != HomebrewPackageKindV1Tap && validContainmentReference(target)
 }
 func validContainmentOutcome(v HomebrewContainmentOutcomeV1) bool {
 	switch v {

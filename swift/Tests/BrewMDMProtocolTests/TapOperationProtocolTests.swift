@@ -1,0 +1,44 @@
+import Foundation
+import XCTest
+
+@testable import BrewMDMProtocol
+
+final class TapOperationProtocolTests: XCTestCase {
+    private var repositoryRoot: URL {
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    func testSharedVectorsComprehendPublicTapFieldsAndDigest() throws {
+        let request = try decodeTapOperationRequestV1(Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json")))
+        XCTAssertEqual(request.tap.name, "brewmdm/tools")
+        XCTAssertEqual(request.tap.gitRemoteURL, "https://github.com/brewmdm/homebrew-tools.git")
+        XCTAssertEqual(request.tap.credentialHandoff, tapCredentialHandoffV1)
+        let offer = try decodeTapOperationOfferV1(Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-offer-v1.json")))
+        XCTAssertEqual(offer.tap.connectionTrust, tapConnectionTrustV1)
+        let draft = TapOperationOfferDraftV1(operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, tap: offer.tap, policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
+        XCTAssertEqual(try buildTapOperationOfferV1(draft), offer)
+    }
+
+    func testRejectsCredentialMembersAndNonPublicRemoteShapes() throws {
+        let source = try JSONSerialization.jsonObject(with: Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"))) as! [String: Any]
+        var credential = source
+        var credentialTap = credential["tap"] as! [String: Any]
+        credentialTap["credential"] = "forbidden"
+        credential["tap"] = credentialTap
+        XCTAssertThrowsError(try decodeTapOperationRequestV1(JSONSerialization.data(withJSONObject: credential)))
+        for remote in ["http://github.com/brewmdm/homebrew-tools.git", "https://user@github.com/brewmdm/homebrew-tools.git", "https://github.com:443/brewmdm/homebrew-tools.git", "https://github.com/brewmdm/homebrew-tools.git?token=x", "https://github.com/brewmdm/homebrew-tools.git#main", "https://127.0.0.1/brewmdm/homebrew-tools.git", "https://localhost/brewmdm/homebrew-tools.git", "https://git.local/brewmdm/homebrew-tools.git", "https://github.com/brewmdm//homebrew-tools.git", "https://github.com/brewmdm/../homebrew-tools.git", "https://github.com/brewmdm/%68omebrew-tools.git", "https://GitHub.com/brewmdm/homebrew-tools.git"] {
+            var invalid = source
+            var tap = invalid["tap"] as! [String: Any]
+            tap["gitRemoteURL"] = remote
+            invalid["tap"] = tap
+            XCTAssertThrowsError(try decodeTapOperationRequestV1(JSONSerialization.data(withJSONObject: invalid)), remote)
+        }
+    }
+
+    func testRejectsNoncanonicalUnsignedIntegerTokens() throws {
+        let raw = try String(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"), encoding: .utf8)
+        for malformed in [raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": 1.0"#), raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": 1e0"#), raw.replacingOccurrences(of: #""createdAt": 1770768000"#, with: #""createdAt": 1770768000.0"#)] {
+            XCTAssertThrowsError(try decodeTapOperationRequestV1(Data(malformed.utf8)))
+        }
+    }
+}

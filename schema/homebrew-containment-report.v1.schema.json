@@ -22,8 +22,8 @@
     "schemaId": { "const": "urn:brewmdm:protocol:homebrew-containment-report:v1" },
     "protocolVersion": { "const": 1 },
     "executionId": { "$ref": "#/$defs/uuid" },
-    "operation": { "enum": ["install", "upgrade", "uninstall"] },
-    "target": { "$ref": "#/$defs/reference" },
+    "operation": { "enum": ["install", "upgrade", "uninstall", "tap-add"] },
+    "target": { "$ref": "#/$defs/target" },
     "effectiveRevision": { "$ref": "#/$defs/safeInteger" },
     "authenticatedEnvelopeDigest": { "$ref": "#/$defs/base64url32" },
     "planDigest": { "$ref": "#/$defs/base64url32" },
@@ -52,6 +52,22 @@
     }
   },
   "$defs": {
+    "target": {
+      "oneOf": [
+        { "$ref": "#/$defs/reference" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "identity"],
+          "properties": {
+            "kind": { "const": "tap" },
+            "identity": {
+              "$ref": "urn:brewmdm:protocol:tap-operation:v1#/$defs/tap/properties/name"
+            }
+          }
+        }
+      ]
+    },
     "uuid": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

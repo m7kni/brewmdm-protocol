@@ -73,6 +73,24 @@ func TestHomebrewContainmentReportV1RejectsDuplicateReferences(t *testing.T) {
 	}
 }
 
+func TestHomebrewContainmentReportV1AcceptsOnlyTheTapAddTapPair(t *testing.T) {
+	report := containmentReportV1Fixture()
+	report.Operation = HomebrewPolicyOperationV1TapAdd
+	report.Target = HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Tap, Identity: "brewmdm/tools"}
+	if _, err := BuildHomebrewContainmentReportBytesV1(report); err != nil {
+		t.Fatalf("tap report rejected: %v", err)
+	}
+	report.Operation = HomebrewPolicyOperationV1Install
+	if _, err := BuildHomebrewContainmentReportBytesV1(report); err == nil {
+		t.Fatal("package operation accepted tap target")
+	}
+	report.Operation = HomebrewPolicyOperationV1TapAdd
+	report.Target = HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/example"}
+	if _, err := BuildHomebrewContainmentReportBytesV1(report); err == nil {
+		t.Fatal("tap-add accepted package target")
+	}
+}
+
 func TestHomebrewContainmentReportV1RejectsIncoherentEvidence(t *testing.T) {
 	for name, mutate := range map[string]func(*HomebrewContainmentReportV1){
 		"denied contained": func(report *HomebrewContainmentReportV1) {

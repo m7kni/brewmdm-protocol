@@ -4,6 +4,28 @@ import XCTest
 @testable import BrewMDMProtocol
 
 final class HomebrewContainmentReportTests: XCTestCase {
+    func testTapAddRequiresTapTarget() throws {
+        let fixture = containmentReport()
+        let report = HomebrewContainmentReportV1(
+            executionId: fixture.executionId,
+            containmentOperation: .tapAdd,
+            containmentTarget: HomebrewContainmentTargetV1(kind: .tap, identity: "brewmdm/tools"),
+            effectiveRevision: fixture.effectiveRevision,
+            authenticatedEnvelopeDigest: fixture.authenticatedEnvelopeDigest,
+            planDigest: fixture.planDigest,
+            preStateDigest: fixture.preStateDigest,
+            postStateDigest: fixture.postStateDigest,
+            outcome: fixture.outcome,
+            unexpectedChanges: fixture.unexpectedChanges
+        )
+        XCTAssertNoThrow(try buildHomebrewContainmentReportBytesV1(report))
+        var wrong = report
+        wrong.operation = .install
+        XCTAssertThrowsError(try buildHomebrewContainmentReportBytesV1(wrong))
+        wrong.operation = .tapAdd
+        wrong.target = HomebrewContainmentTargetV1(kind: .formula, identity: "homebrew/core/example")
+        XCTAssertThrowsError(try buildHomebrewContainmentReportBytesV1(wrong))
+    }
     func testMatchesSharedByteAndDigestVector() throws {
         let vector = try readContainmentVector()
         XCTAssertEqual(

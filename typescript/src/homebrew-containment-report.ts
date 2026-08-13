@@ -11,6 +11,7 @@ import {
   type HomebrewPackageReferenceV1,
   type HomebrewPolicyOperationV1,
 } from "./homebrew-dependency-plan-generated.js";
+import { tapOperationLimitsV1 } from "./tap-operation-generated.js";
 
 export {
   homebrewContainmentReportLimitsV1,
@@ -53,8 +54,8 @@ export interface HomebrewContainmentReportV1 {
   readonly schemaId: typeof homebrewContainmentReportSchemaIdV1;
   readonly protocolVersion: typeof homebrewContainmentReportLimitsV1.protocolVersion;
   readonly executionId: string;
-  readonly operation: HomebrewPolicyOperationV1;
-  readonly target: HomebrewPackageReferenceV1;
+  readonly operation: HomebrewPolicyOperationV1 | "tap-add";
+  readonly target: HomebrewPackageReferenceV1 | { readonly kind: "tap"; readonly identity: string };
   readonly effectiveRevision: number;
   readonly authenticatedEnvelopeDigest: string;
   readonly planDigest: string;
@@ -170,8 +171,8 @@ export function decodeHomebrewContainmentReportV1(bytes: Uint8Array): HomebrewCo
         "protocolVersion",
       ) as typeof homebrewContainmentReportLimitsV1.protocolVersion,
       executionId: text(value, "executionId"),
-      operation: text(value, "operation") as HomebrewPolicyOperationV1,
-      target: reference(value.target),
+      operation: text(value, "operation") as HomebrewPolicyOperationV1 | "tap-add",
+      target: containmentTarget(value.target),
       effectiveRevision: number(value, "effectiveRevision"),
       authenticatedEnvelopeDigest: text(value, "authenticatedEnvelopeDigest"),
       planDigest: text(value, "planDigest"),
@@ -228,8 +229,7 @@ function validateReport(report: HomebrewContainmentReportV1): void {
   if (
     report.schemaId !== homebrewContainmentReportSchemaIdV1 ||
     report.protocolVersion !== homebrewContainmentReportLimitsV1.protocolVersion ||
-    !homebrewPolicyOperationsV1.includes(report.operation) ||
-    !validReference(report.target) ||
+    !validContainmentOperationTarget(report.operation, report.target) ||
     !validEffectiveRevision(report.effectiveRevision) ||
     !homebrewContainmentOutcomesV1.includes(report.outcome) ||
     report.unexpectedChanges.length > homebrewContainmentReportLimitsV1.unexpectedChanges
@@ -263,6 +263,35 @@ function validateReport(report: HomebrewContainmentReportV1): void {
   ) {
     invalid();
   }
+}
+
+function containmentTarget(
+  value: unknown,
+): HomebrewPackageReferenceV1 | { readonly kind: "tap"; readonly identity: string } {
+  if (!record(value) || !exactKeys(value, ["kind", "identity"])) invalid();
+  return {
+    kind: text(value, "kind") as HomebrewPackageReferenceV1["kind"] | "tap",
+    identity: text(value, "identity"),
+  };
+}
+
+function validContainmentOperationTarget(
+  operation: HomebrewPolicyOperationV1 | "tap-add",
+  target: HomebrewPackageReferenceV1 | { readonly kind: "tap"; readonly identity: string },
+): boolean {
+  if (operation === "tap-add") {
+    return (
+      target.kind === "tap" &&
+      new TextEncoder().encode(target.identity).byteLength <=
+        tapOperationLimitsV1.tapNameUTF8Bytes &&
+      /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}$/u.test(target.identity)
+    );
+  }
+  return (
+    homebrewPolicyOperationsV1.includes(operation) &&
+    target.kind !== "tap" &&
+    validReference(target)
+  );
 }
 
 function validChange(change: HomebrewContainmentChangeV1): boolean {

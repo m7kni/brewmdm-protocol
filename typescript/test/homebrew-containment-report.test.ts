@@ -41,6 +41,24 @@ const report: HomebrewContainmentReportV1 = {
 };
 
 describe("Homebrew containment report v1", () => {
+  it("accepts only the tap-add and tap target pair", () => {
+    const tapReport = {
+      ...report,
+      operation: "tap-add" as const,
+      target: { kind: "tap" as const, identity: "brewmdm/tools" },
+    };
+    expect(() => buildHomebrewContainmentReportBytesV1(tapReport)).not.toThrow();
+    expect(() =>
+      buildHomebrewContainmentReportBytesV1({ ...tapReport, operation: "install" }),
+    ).toThrow();
+    expect(() =>
+      buildHomebrewContainmentReportBytesV1({
+        ...tapReport,
+        target: { kind: "formula", identity: "homebrew/core/example" },
+      }),
+    ).toThrow();
+  });
+
   it("matches the shared byte and digest vector", async () => {
     const vector = JSON.parse(
       await readFile(

@@ -999,6 +999,9 @@ describe("deterministic TypeScript generation", () => {
         "vectors/homebrew-containment-report-v1.json",
       ],
       ["vectors/valid/operation-offer-v1.json", "vectors/operation-offer-v1.json"],
+      ["vectors/valid/tap-operation-request-v1.json", "vectors/tap-operation-request-v1.json"],
+      ["vectors/valid/tap-operation-offer-v1.json", "vectors/tap-operation-offer-v1.json"],
+      ["vectors/invalid/tap-operation-v1.json", "vectors/tap-operation-v1.json"],
       [
         "vectors/valid/operation-output-summary-v1.json",
         "vectors/operation-output-summary-v1.json",
@@ -1134,6 +1137,9 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/policy-application-acknowledgement-invalid-v1.json",
       "./vectors/policy-application-acknowledgement-fractional-integer.raw",
       "./vectors/policy-application-acknowledgement-exponent-integer.raw",
+      "./vectors/tap-operation-request-v1.json",
+      "./vectors/tap-operation-offer-v1.json",
+      "./vectors/tap-operation-v1.json",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

@@ -104,6 +104,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/operation-campaign-limits-v1-generated.js",
     "package/dist/operation.d.ts",
     "package/dist/operation.js",
+    "package/dist/tap-operation-generated.d.ts",
+    "package/dist/tap-operation-generated.js",
+    "package/dist/tap-operation.d.ts",
+    "package/dist/tap-operation.js",
     "package/dist/policy-application-acknowledgement-generated.d.ts",
     "package/dist/policy-application-acknowledgement-generated.js",
     "package/dist/policy-application-acknowledgement.d.ts",
@@ -157,6 +161,9 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/policy-application-acknowledgement-invalid-v1.json",
     "package/vectors/policy-application-acknowledgement-fractional-integer.raw",
     "package/vectors/policy-application-acknowledgement-exponent-integer.raw",
+    "package/vectors/tap-operation-request-v1.json",
+    "package/vectors/tap-operation-offer-v1.json",
+    "package/vectors/tap-operation-v1.json",
     "package/vectors/unpaired-surrogate.raw",
   ].sort(),
 );
@@ -219,6 +226,9 @@ export const expectedExports = {
     "./vectors/policy-application-acknowledgement-fractional-integer.raw",
   "./vectors/policy-application-acknowledgement-exponent-integer.raw":
     "./vectors/policy-application-acknowledgement-exponent-integer.raw",
+  "./vectors/tap-operation-request-v1.json": "./vectors/tap-operation-request-v1.json",
+  "./vectors/tap-operation-offer-v1.json": "./vectors/tap-operation-offer-v1.json",
+  "./vectors/tap-operation-v1.json": "./vectors/tap-operation-v1.json",
   "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
   "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
 };

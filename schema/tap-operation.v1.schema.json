@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:tap-operation:v1",
+  "title": "BrewMDM public tap operation protocol v1",
+  "oneOf": [{ "$ref": "#/$defs/tapOperationRequest" }, { "$ref": "#/$defs/tapOperationOffer" }],
+  "$defs": {
+    "tap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "gitRemoteURL", "connectionTrust", "credentialHandoff"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 139,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"
+        },
+        "gitRemoteURL": {
+          "type": "string",
+          "maxLength": 2048,
+          "format": "uri",
+          "pattern": "^https://[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+/[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)*$"
+        },
+        "connectionTrust": { "const": "https-system-pki-same-origin/v1" },
+        "credentialHandoff": { "const": "none" }
+      }
+    },
+    "tapOperationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "tap",
+        "targetSnapshotDigest",
+        "creator",
+        "createdAt"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:tap-operation-request:v1" },
+        "protocolVersion": { "const": 1 },
+        "operationId": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/uuid" },
+        "tap": { "$ref": "#/$defs/tap" },
+        "targetSnapshotDigest": {
+          "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/digest"
+        },
+        "creator": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/creator" },
+        "createdAt": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/safeInteger" }
+      }
+    },
+    "tapOperationOffer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "operationId",
+        "deliveryAttemptId",
+        "requestDigest",
+        "targetBinding",
+        "tap",
+        "policyIdentity",
+        "offeredAt",
+        "leaseExpiresAt",
+        "offerDigest"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:tap-operation-offer:v1" },
+        "protocolVersion": { "const": 1 },
+        "operationId": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/uuid" },
+        "deliveryAttemptId": {
+          "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/uuid"
+        },
+        "requestDigest": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/digest" },
+        "targetBinding": {
+          "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/targetBinding"
+        },
+        "tap": { "$ref": "#/$defs/tap" },
+        "policyIdentity": {
+          "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/policyIdentity"
+        },
+        "offeredAt": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/safeInteger" },
+        "leaseExpiresAt": {
+          "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/safeInteger"
+        },
+        "offerDigest": { "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/digest" }
+      }
+    }
+  }
+}

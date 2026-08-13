@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 65536,
+  "nestingDepth": 12,
+  "aggregateJsonNodes": 8192,
+  "tapNameUTF8Bytes": 139,
+  "gitRemoteURLUTF8Bytes": 2048
+}
