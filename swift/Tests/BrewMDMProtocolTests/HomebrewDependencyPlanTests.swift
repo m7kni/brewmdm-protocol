@@ -45,6 +45,46 @@ final class HomebrewDependencyPlanTests: XCTestCase {
             try Data(hex: vector.sha256Hex)
         )
     }
+
+    // Catches a plan input that still rejects tap-add, accepts a package-shaped tap, or permits closure members.
+    func testTypedV3TapAddRepositoryVectorAndTargetBinding() throws {
+        let vector = try repositoryDependencyPlanVectorV3()
+        let operation = try XCTUnwrap(HomebrewPolicyOperationV1(rawValue: vector.operation))
+        XCTAssertEqual(
+            try buildHomebrewDependencyPlanBytesV3(
+                operation: operation, target: vector.target, references: vector.references
+            ),
+            try Data(hex: vector.framedHex)
+        )
+        XCTAssertEqual(
+            try hashHomebrewDependencyPlanV3(
+                operation: operation, target: vector.target, references: vector.references
+            ),
+            try Data(hex: vector.sha256Hex)
+        )
+        XCTAssertThrowsError(try buildHomebrewDependencyPlanBytesV3(
+            operation: .tapAdd,
+            target: HomebrewDependencyPlanTargetV1(kind: .formula, identity: "homebrew/core/curl"),
+            references: []
+        ))
+        XCTAssertThrowsError(try buildHomebrewDependencyPlanBytesV3(
+            operation: .tapAdd,
+            target: vector.target,
+            references: [HomebrewPackageReferenceV1(kind: .formula, identity: "homebrew/core/curl")]
+        ))
+        let package = HomebrewPackageReferenceV1(kind: .formula, identity: "homebrew/core/curl")
+        XCTAssertThrowsError(try buildHomebrewDependencyPlanBytesV2(
+            operation: .tapAdd, target: package, references: [package]
+        ))
+    }
+}
+
+private struct HomebrewDependencyPlanVectorV3: Decodable {
+    let operation: String
+    let target: HomebrewDependencyPlanTargetV1
+    let references: [HomebrewPackageReferenceV1]
+    let framedHex: String
+    let sha256Hex: String
 }
 
 private struct HomebrewDependencyPlanVectorV2: Decodable {
@@ -85,6 +125,19 @@ private func repositoryDependencyPlanVectorV2() throws -> HomebrewDependencyPlan
         .appendingPathComponent("vectors/valid/homebrew-dependency-plan-v2.json")
     return try JSONDecoder().decode(
         HomebrewDependencyPlanVectorV2.self,
+        from: Data(contentsOf: source)
+    )
+}
+
+private func repositoryDependencyPlanVectorV3() throws -> HomebrewDependencyPlanVectorV3 {
+    let source = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("vectors/valid/homebrew-dependency-plan-v3.json")
+    return try JSONDecoder().decode(
+        HomebrewDependencyPlanVectorV3.self,
         from: Data(contentsOf: source)
     )
 }

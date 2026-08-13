@@ -29,6 +29,7 @@ const sourcePaths = {
   limits: resolve(repositoryRoot, "schema/protocol-limits.v1.json"),
   dependencyPlan: resolve(repositoryRoot, "schema/homebrew-dependency-plan.v1.json"),
   dependencyPlanV2: resolve(repositoryRoot, "schema/homebrew-dependency-plan.v2.json"),
+  dependencyPlanV3: resolve(repositoryRoot, "schema/homebrew-dependency-plan.v3.json"),
   enrollmentCommitmentLimits: resolve(
     repositoryRoot,
     "schema/device-enrollment-commitment-limits.v1.json",
@@ -126,6 +127,7 @@ const sourcePaths = {
   goldenV2: resolve(repositoryRoot, "vectors/valid/homebrew-inventory-v2.json"),
   dependencyPlanVector: resolve(repositoryRoot, "vectors/valid/homebrew-dependency-plan-v1.json"),
   dependencyPlanVectorV2: resolve(repositoryRoot, "vectors/valid/homebrew-dependency-plan-v2.json"),
+  dependencyPlanVectorV3: resolve(repositoryRoot, "vectors/valid/homebrew-dependency-plan-v3.json"),
   enrollmentCommitmentVector: resolve(
     repositoryRoot,
     "vectors/valid/device-enrollment-commitment-v1.json",
@@ -399,6 +401,7 @@ const vectorOutputs = {
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
   dependencyPlan: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v1.json"),
   dependencyPlanV2: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v2.json"),
+  dependencyPlanV3: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v3.json"),
   enrollmentCommitment: resolve(typescriptRoot, "vectors/device-enrollment-commitment-v1.json"),
   enrollmentRecord: resolve(typescriptRoot, "vectors/device-enrollment-record-v1.json"),
   containmentReport: resolve(typescriptRoot, "vectors/homebrew-containment-report-v1.json"),
@@ -2137,6 +2140,7 @@ const generatedInventoryGo = renderHomebrewInventoryGoSource(repositoryRoot);
 const generatedDependencyPlan = renderHomebrewDependencyPlanBindings(
   readSource(sourcePaths.dependencyPlan).json,
   readSource(sourcePaths.dependencyPlanV2).json,
+  readSource(sourcePaths.dependencyPlanV3).json,
 );
 const generatedEnrollmentCommitment = renderEnrollmentCommitmentBindings(
   readSource(sourcePaths.enrollmentCommitmentLimits).json,
@@ -2313,6 +2317,7 @@ const vectorCopies = {
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
   [vectorOutputs.dependencyPlan]: readFileSync(sourcePaths.dependencyPlanVector),
   [vectorOutputs.dependencyPlanV2]: readFileSync(sourcePaths.dependencyPlanVectorV2),
+  [vectorOutputs.dependencyPlanV3]: readFileSync(sourcePaths.dependencyPlanVectorV3),
   [vectorOutputs.enrollmentCommitment]: readFileSync(sourcePaths.enrollmentCommitmentVector),
   [vectorOutputs.enrollmentRecord]: readFileSync(sourcePaths.enrollmentRecordVector),
   [vectorOutputs.containmentReport]: readFileSync(sourcePaths.containmentReportVector),

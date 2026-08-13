@@ -8,7 +8,7 @@ import (
 
 // BuildHomebrewDependencyPlanBytesV1 returns the exact bytes authorized by a plan.
 func BuildHomebrewDependencyPlanBytesV1(operation HomebrewPolicyOperationV1, target string, identities []string) ([]byte, error) {
-	if !validHomebrewPolicyOperationV1(operation) || !validIdentity(target) || len(identities) == 0 || !containsIdentity(identities, target) {
+	if !validHomebrewPackageOperationV1(operation) || !validIdentity(target) || len(identities) == 0 || !containsIdentity(identities, target) {
 		return nil, ErrInvalidProtocol
 	}
 	for index, identity := range identities {
@@ -38,7 +38,7 @@ func CanonicalizeHomebrewPackageReferencesV1(references []HomebrewPackageReferen
 }
 
 func BuildHomebrewDependencyPlanBytesV2(operation HomebrewPolicyOperationV1, target HomebrewPackageReferenceV1, references []HomebrewPackageReferenceV1) ([]byte, error) {
-	if !validHomebrewPolicyOperationV1(operation) || !validHomebrewPackageReferenceV1(target) {
+	if !validHomebrewPackageOperationV1(operation) || !validHomebrewPackageReferenceV1(target) {
 		return nil, ErrInvalidProtocol
 	}
 	targetSeen := false
@@ -61,6 +61,45 @@ func BuildHomebrewDependencyPlanBytesV2(operation HomebrewPolicyOperationV1, tar
 
 func HashHomebrewDependencyPlanV2(operation HomebrewPolicyOperationV1, target HomebrewPackageReferenceV1, references []HomebrewPackageReferenceV1) ([sha256.Size]byte, error) {
 	bytes, err := BuildHomebrewDependencyPlanBytesV2(operation, target, references)
+	if err != nil {
+		return [sha256.Size]byte{}, err
+	}
+	return sha256.Sum256(bytes), nil
+}
+
+func BuildHomebrewDependencyPlanBytesV3(operation HomebrewPolicyOperationV1, target HomebrewDependencyPlanTargetV1, references []HomebrewPackageReferenceV1) ([]byte, error) {
+	if !validHomebrewPolicyOperationV1(operation) || !validHomebrewDependencyPlanTargetV1(target) {
+		return nil, ErrInvalidProtocol
+	}
+	if operation == HomebrewPolicyOperationV1TapAdd {
+		if target.Kind != HomebrewDependencyPlanTargetKindV1Tap || !tapNameV1.MatchString(target.Identity) || uint64(len(target.Identity)) > TapOperationV1TapNameUTF8Bytes || len(references) != 0 {
+			return nil, ErrInvalidProtocol
+		}
+	} else {
+		if target.Kind == HomebrewDependencyPlanTargetKindV1Tap || !validIdentity(target.Identity) {
+			return nil, ErrInvalidProtocol
+		}
+		targetSeen := false
+		for index, reference := range references {
+			if !validHomebrewPackageReferenceV1(reference) || index > 0 && compareHomebrewPackageReferenceV1(references[index-1], reference) >= 0 {
+				return nil, ErrInvalidProtocol
+			}
+			targetSeen = targetSeen || string(target.Kind) == string(reference.Kind) && target.Identity == reference.Identity
+		}
+		if !targetSeen {
+			return nil, ErrInvalidProtocol
+		}
+	}
+	frames := make([][]byte, 0, len(references)*2+5)
+	frames = append(frames, []byte(homebrewDependencyPlanDomainV1), []byte{homebrewDependencyPlanProtocolVersionV3}, []byte(operation), []byte(target.Kind), []byte(target.Identity))
+	for _, reference := range references {
+		frames = append(frames, []byte(reference.Kind), []byte(reference.Identity))
+	}
+	return concatenateFrames(frames)
+}
+
+func HashHomebrewDependencyPlanV3(operation HomebrewPolicyOperationV1, target HomebrewDependencyPlanTargetV1, references []HomebrewPackageReferenceV1) ([sha256.Size]byte, error) {
+	bytes, err := BuildHomebrewDependencyPlanBytesV3(operation, target, references)
 	if err != nil {
 		return [sha256.Size]byte{}, err
 	}
@@ -96,7 +135,13 @@ func HashHomebrewDependencyPlanV1(operation HomebrewPolicyOperationV1, target st
 }
 
 func validHomebrewPolicyOperationV1(value HomebrewPolicyOperationV1) bool {
+	return validHomebrewPackageOperationV1(value) || value == HomebrewPolicyOperationV1TapAdd
+}
+func validHomebrewPackageOperationV1(value HomebrewPolicyOperationV1) bool {
 	return value == HomebrewPolicyOperationV1Install || value == HomebrewPolicyOperationV1Upgrade || value == HomebrewPolicyOperationV1Uninstall
+}
+func validHomebrewDependencyPlanTargetV1(value HomebrewDependencyPlanTargetV1) bool {
+	return value.Kind == HomebrewDependencyPlanTargetKindV1Formula || value.Kind == HomebrewDependencyPlanTargetKindV1Cask || value.Kind == HomebrewDependencyPlanTargetKindV1Tap
 }
 func containsIdentity(values []string, wanted string) bool {
 	index := sort.SearchStrings(values, wanted)

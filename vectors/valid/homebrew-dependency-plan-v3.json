@@ -1,0 +1,7 @@
+{
+  "operation": "tap-add",
+  "target": { "kind": "tap", "identity": "brewmdm/tools" },
+  "references": [],
+  "framedHex": "0020627265776d646d2e686f6d65627265772d646570656e64656e63792d706c616e00010300077461702d6164640003746170000d627265776d646d2f746f6f6c73",
+  "sha256Hex": "2ac726d0552de9363d5a40ad91d3b3093c8e29ce81293ad2686e50b9e51a8398"
+}

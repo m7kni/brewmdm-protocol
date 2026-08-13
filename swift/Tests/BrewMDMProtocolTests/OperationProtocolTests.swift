@@ -42,6 +42,12 @@ final class OperationProtocolTests: XCTestCase {
         var caskInstall = root["offer"] as! [String: Any]
         caskInstall["target"] = ["kind": "cask", "identity": "homebrew/cask/firefox"]
         XCTAssertThrowsError(try decodeOperationOfferV1(JSONSerialization.data(withJSONObject: caskInstall)))
+        // Catches a generic package offer decoder that accidentally admits the new tap-add plan operation.
+        var tapThroughPackageOffer = root["offer"] as! [String: Any]
+        tapThroughPackageOffer["operation"] = "tap-add"
+        XCTAssertThrowsError(try decodeOperationOfferV1(
+            JSONSerialization.data(withJSONObject: tapThroughPackageOffer)
+        ))
     }
 
     func testOfferDecoderRejectsUnknownMember() throws {

@@ -151,19 +151,26 @@ export {
 export {
   buildHomebrewDependencyPlanBytesV1,
   buildHomebrewDependencyPlanBytesV2,
+  buildHomebrewDependencyPlanBytesV3,
   canonicalizeHomebrewPackageReferencesV1,
   hashHomebrewDependencyPlanV1,
   hashHomebrewDependencyPlanV2,
+  hashHomebrewDependencyPlanV3,
 } from "./homebrew-dependency-plan.js";
 export {
   homebrewDependencyPlanDomainV1,
   homebrewDependencyPlanProtocolVersionV1,
   homebrewDependencyPlanProtocolVersionV2,
+  homebrewDependencyPlanProtocolVersionV3,
+  homebrewDependencyPlanTargetKindsV1,
   homebrewPackageKindsV1,
   homebrewPolicyOperationsV1,
 } from "./homebrew-dependency-plan-generated.js";
 export type {
   HomebrewDependencyPlanV2,
+  HomebrewDependencyPlanV3,
+  HomebrewDependencyPlanTargetKindV1,
+  HomebrewDependencyPlanTargetV1,
   HomebrewPackageKindV1,
   HomebrewPackageReferenceV1,
   HomebrewPolicyOperationV1,

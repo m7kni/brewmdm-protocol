@@ -987,6 +987,10 @@ describe("deterministic TypeScript generation", () => {
         "vectors/homebrew-dependency-plan-v2.json",
       ],
       [
+        "vectors/valid/homebrew-dependency-plan-v3.json",
+        "vectors/homebrew-dependency-plan-v3.json",
+      ],
+      [
         "vectors/valid/device-enrollment-commitment-v1.json",
         "vectors/device-enrollment-commitment-v1.json",
       ],
@@ -1100,6 +1104,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-inventory-v2.json",
       "./vectors/homebrew-dependency-plan-v1.json",
       "./vectors/homebrew-dependency-plan-v2.json",
+      "./vectors/homebrew-dependency-plan-v3.json",
       "./vectors/device-enrollment-commitment-v1.json",
       "./vectors/device-enrollment-record-v1.json",
       "./vectors/homebrew-containment-report-v1.json",

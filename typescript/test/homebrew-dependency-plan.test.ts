@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   buildHomebrewDependencyPlanBytesV1,
   buildHomebrewDependencyPlanBytesV2,
+  buildHomebrewDependencyPlanBytesV3,
   canonicalizeHomebrewPackageReferencesV1,
   hashHomebrewDependencyPlanV1,
   hashHomebrewDependencyPlanV2,
+  hashHomebrewDependencyPlanV3,
 } from "../src/index.js";
 
 describe("Homebrew dependency plan v1", () => {
@@ -90,5 +92,53 @@ describe("Homebrew dependency plan v2", () => {
     const dash = { kind: "formula", identity: "homebrew/core/a-b" } as const;
 
     expect(canonicalizeHomebrewPackageReferencesV1([dash, plus])).toEqual([plus, dash]);
+  });
+});
+
+describe("Homebrew dependency plan v3", () => {
+  // Catches a plan input that still rejects tap-add, accepts a package-shaped tap, or permits closure members.
+  it("matches the tap-add vector and rejects mismatched operation-target pairs", async () => {
+    const vector = JSON.parse(
+      await readFile(
+        new URL("../../vectors/valid/homebrew-dependency-plan-v3.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      operation: "tap-add";
+      target: { kind: "tap"; identity: string };
+      references: [];
+      framedHex: string;
+      sha256Hex: string;
+    };
+    expect(
+      Buffer.from(
+        buildHomebrewDependencyPlanBytesV3(vector.operation, vector.target, vector.references),
+      ).toString("hex"),
+    ).toBe(vector.framedHex);
+    expect(
+      Buffer.from(
+        await hashHomebrewDependencyPlanV3(vector.operation, vector.target, vector.references),
+      ).toString("hex"),
+    ).toBe(vector.sha256Hex);
+    expect(() =>
+      buildHomebrewDependencyPlanBytesV3(
+        "tap-add",
+        { kind: "formula", identity: "homebrew/core/curl" },
+        [],
+      ),
+    ).toThrow();
+    expect(() =>
+      buildHomebrewDependencyPlanBytesV3("tap-add", vector.target, [
+        { kind: "formula", identity: "homebrew/core/curl" },
+      ]),
+    ).toThrow();
+    expect(() => buildHomebrewDependencyPlanBytesV3("install", vector.target, [])).toThrow();
+    expect(() =>
+      buildHomebrewDependencyPlanBytesV2(
+        "tap-add",
+        { kind: "formula", identity: "homebrew/core/curl" },
+        [{ kind: "formula", identity: "homebrew/core/curl" }],
+      ),
+    ).toThrow();
   });
 });

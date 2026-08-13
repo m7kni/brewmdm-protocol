@@ -147,6 +147,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/homebrew-inventory-v2.json",
     "package/vectors/homebrew-dependency-plan-v1.json",
     "package/vectors/homebrew-dependency-plan-v2.json",
+    "package/vectors/homebrew-dependency-plan-v3.json",
     "package/vectors/homebrew-containment-report-v1.json",
     "package/vectors/install-candidate-licence-evidence-v1.json",
     "package/vectors/invalid-manifest.json",
@@ -174,6 +175,7 @@ export const expectedExports = {
   "./vectors/homebrew-inventory-v2.json": "./vectors/homebrew-inventory-v2.json",
   "./vectors/homebrew-dependency-plan-v1.json": "./vectors/homebrew-dependency-plan-v1.json",
   "./vectors/homebrew-dependency-plan-v2.json": "./vectors/homebrew-dependency-plan-v2.json",
+  "./vectors/homebrew-dependency-plan-v3.json": "./vectors/homebrew-dependency-plan-v3.json",
   "./vectors/device-enrollment-commitment-v1.json":
     "./vectors/device-enrollment-commitment-v1.json",
   "./vectors/device-enrollment-record-v1.json": "./vectors/device-enrollment-record-v1.json",

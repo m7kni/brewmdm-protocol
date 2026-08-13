@@ -153,3 +153,47 @@ func TestCanonicalizeHomebrewPackageReferencesV1(t *testing.T) {
 		t.Fatal("accepted duplicate typed reference")
 	}
 }
+
+// TestHomebrewDependencyPlanV3TapAdd catches a plan input that still rejects tap-add, accepts a package-shaped tap, or permits closure members.
+func TestHomebrewDependencyPlanV3TapAdd(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-dependency-plan-v3.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Operation  HomebrewPolicyOperationV1      `json:"operation"`
+		Target     HomebrewDependencyPlanTargetV1 `json:"target"`
+		References []HomebrewPackageReferenceV1   `json:"references"`
+		FramedHex  string                         `json:"framedHex"`
+		SHA256Hex  string                         `json:"sha256Hex"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	got, err := BuildHomebrewDependencyPlanBytesV3(vector.Operation, vector.Target, vector.References)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := hex.DecodeString(vector.FramedHex)
+	if err != nil || !bytes.Equal(got, want) {
+		t.Fatal("v3 vector frames differ")
+	}
+	digest, err := HashHomebrewDependencyPlanV3(vector.Operation, vector.Target, vector.References)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantDigest, err := hex.DecodeString(vector.SHA256Hex)
+	if err != nil || !bytes.Equal(digest[:], wantDigest) {
+		t.Fatal("v3 vector digest differs")
+	}
+	if _, err := BuildHomebrewDependencyPlanBytesV3(HomebrewPolicyOperationV1TapAdd, HomebrewDependencyPlanTargetV1{Kind: HomebrewDependencyPlanTargetKindV1Formula, Identity: "homebrew/core/curl"}, nil); err == nil {
+		t.Fatal("accepted package-shaped tap target")
+	}
+	if _, err := BuildHomebrewDependencyPlanBytesV3(HomebrewPolicyOperationV1TapAdd, vector.Target, []HomebrewPackageReferenceV1{{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/curl"}}); err == nil {
+		t.Fatal("accepted dependency closure for tap-add")
+	}
+	packageTarget := HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/curl"}
+	if _, err := BuildHomebrewDependencyPlanBytesV2(HomebrewPolicyOperationV1TapAdd, packageTarget, []HomebrewPackageReferenceV1{packageTarget}); err == nil {
+		t.Fatal("accepted tap-add through package-only v2")
+	}
+}

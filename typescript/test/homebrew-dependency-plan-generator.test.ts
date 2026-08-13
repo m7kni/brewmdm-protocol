@@ -14,10 +14,11 @@ function readSource(name: string): JsonObject {
   ) as JsonObject;
 }
 
-function sources(): [JsonObject, JsonObject] {
+function sources(): [JsonObject, JsonObject, JsonObject] {
   return [
     readSource("homebrew-dependency-plan.v1.json"),
     readSource("homebrew-dependency-plan.v2.json"),
+    readSource("homebrew-dependency-plan.v3.json"),
   ];
 }
 
@@ -49,18 +50,21 @@ describe("Homebrew dependency-plan generator source contract", () => {
   });
 
   it("rejects added, removed, reordered, duplicated, and non-string vocabularies", () => {
-    const mutations: Array<(source: JsonObject, sourceV2: JsonObject) => void> = [
+    // Catches a generator that silently accepts drift between the plan and report vocabularies.
+    const mutations: Array<
+      (source: JsonObject, sourceV2: JsonObject, sourceV3: JsonObject) => void
+    > = [
       (source) => {
-        source.operations = ["install", "upgrade", "uninstall", "changed"];
+        source.operations = ["install", "upgrade", "uninstall", "tap-add", "changed"];
       },
       (source) => {
         source.operations = ["install", "upgrade"];
       },
       (source) => {
-        source.operations = ["upgrade", "install", "uninstall"];
+        source.operations = ["upgrade", "install", "uninstall", "tap-add"];
       },
       (source) => {
-        source.operations = ["install", "upgrade", "uninstall", "uninstall"];
+        source.operations = ["install", "upgrade", "uninstall", "tap-add", "tap-add"];
       },
       (source) => {
         source.operations = ["install", "upgrade", 1];
@@ -80,22 +84,34 @@ describe("Homebrew dependency-plan generator source contract", () => {
       (_source, sourceV2) => {
         sourceV2.packageKinds = ["formula", 1];
       },
+      (_source, _sourceV2, sourceV3) => {
+        sourceV3.targetKinds = ["formula", "cask"];
+      },
+      (_source, _sourceV2, sourceV3) => {
+        sourceV3.targetKinds = ["formula", "tap", "cask"];
+      },
+      (_source, _sourceV2, sourceV3) => {
+        sourceV3.targetKinds = ["formula", "cask", "tap", "changed"];
+      },
     ];
 
     for (const mutate of mutations) {
-      const [source, sourceV2] = sources();
-      mutate(source, sourceV2);
-      expect(() => renderHomebrewDependencyPlanBindings(source, sourceV2)).toThrow(
+      const [source, sourceV2, sourceV3] = sources();
+      mutate(source, sourceV2, sourceV3);
+      expect(() => renderHomebrewDependencyPlanBindings(source, sourceV2, sourceV3)).toThrow(
         "Unsupported Homebrew dependency-plan source",
       );
     }
   });
 
   it("rejects metadata drift", () => {
-    const mutations: Array<(source: JsonObject, sourceV2: JsonObject) => void> = [
-      (source, sourceV2) => {
+    const mutations: Array<
+      (source: JsonObject, sourceV2: JsonObject, sourceV3: JsonObject) => void
+    > = [
+      (source, sourceV2, sourceV3) => {
         source.domain = "changed";
         sourceV2.domain = "changed";
+        sourceV3.domain = "changed";
       },
       (source) => {
         source.formatVersion = 2;
@@ -109,22 +125,26 @@ describe("Homebrew dependency-plan generator source contract", () => {
       (_source, sourceV2) => {
         sourceV2.protocolVersion = 1;
       },
+      (_source, _sourceV2, sourceV3) => {
+        sourceV3.protocolVersion = 2;
+      },
     ];
 
     for (const mutate of mutations) {
-      const [source, sourceV2] = sources();
-      mutate(source, sourceV2);
-      expect(() => renderHomebrewDependencyPlanBindings(source, sourceV2)).toThrow(
+      const [source, sourceV2, sourceV3] = sources();
+      mutate(source, sourceV2, sourceV3);
+      expect(() => renderHomebrewDependencyPlanBindings(source, sourceV2, sourceV3)).toThrow(
         "Unsupported Homebrew dependency-plan source",
       );
     }
   });
 
   it("allows unrelated source keys", () => {
-    const [source, sourceV2] = sources();
+    const [source, sourceV2, sourceV3] = sources();
     source.unrelated = true;
     sourceV2.unrelated = true;
+    sourceV3.unrelated = true;
 
-    expect(() => renderHomebrewDependencyPlanBindings(source, sourceV2)).not.toThrow();
+    expect(() => renderHomebrewDependencyPlanBindings(source, sourceV2, sourceV3)).not.toThrow();
   });
 });

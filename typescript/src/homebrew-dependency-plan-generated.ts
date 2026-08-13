@@ -3,9 +3,14 @@
 export const homebrewDependencyPlanDomainV1 = "brewmdm.homebrew-dependency-plan" as const;
 export const homebrewDependencyPlanProtocolVersionV1 = 1 as const;
 export const homebrewDependencyPlanProtocolVersionV2 = 2 as const;
-export const homebrewPolicyOperationsV1 = Object.freeze(["install","upgrade","uninstall"] as const);
+export const homebrewDependencyPlanProtocolVersionV3 = 3 as const;
+export const homebrewPolicyOperationsV1 = Object.freeze(["install","upgrade","uninstall","tap-add"] as const);
 export type HomebrewPolicyOperationV1 = (typeof homebrewPolicyOperationsV1)[number];
 export const homebrewPackageKindsV1 = Object.freeze(["formula","cask"] as const);
 export type HomebrewPackageKindV1 = (typeof homebrewPackageKindsV1)[number];
+export const homebrewDependencyPlanTargetKindsV1 = Object.freeze(["formula","cask","tap"] as const);
+export type HomebrewDependencyPlanTargetKindV1 = (typeof homebrewDependencyPlanTargetKindsV1)[number];
 export interface HomebrewPackageReferenceV1 { readonly kind: HomebrewPackageKindV1; readonly identity: import("./effective-policy-generated.js").EffectivePolicyPackageIdentityV2; }
+export interface HomebrewDependencyPlanTargetV1 { readonly kind: HomebrewDependencyPlanTargetKindV1; readonly identity: string; }
 export interface HomebrewDependencyPlanV2 { readonly operation: HomebrewPolicyOperationV1; readonly target: HomebrewPackageReferenceV1; readonly references: readonly HomebrewPackageReferenceV1[]; }
+export interface HomebrewDependencyPlanV3 { readonly operation: HomebrewPolicyOperationV1; readonly target: HomebrewDependencyPlanTargetV1; readonly references: readonly HomebrewPackageReferenceV1[]; }

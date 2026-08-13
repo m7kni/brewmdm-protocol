@@ -6,7 +6,7 @@ public func buildHomebrewDependencyPlanBytesV1(
     target: String,
     identities: [String]
 ) throws -> Data {
-    guard isHomebrewDependencyPlanIdentity(target) else {
+    guard operation != .tapAdd, isHomebrewDependencyPlanIdentity(target) else {
         throw EffectivePolicyProtocolError.invalidEnvelope
     }
 
@@ -66,7 +66,7 @@ public func buildHomebrewDependencyPlanBytesV2(
     target: HomebrewPackageReferenceV1,
     references: [HomebrewPackageReferenceV1]
 ) throws -> Data {
-    guard isHomebrewPackageReferenceV1(target) else {
+    guard operation != .tapAdd, isHomebrewPackageReferenceV1(target) else {
         throw EffectivePolicyProtocolError.invalidEnvelope
     }
     var targetSeen = false
@@ -98,6 +98,51 @@ public func hashHomebrewDependencyPlanV2(
     )))
 }
 
+public func buildHomebrewDependencyPlanBytesV3(
+    operation: HomebrewPolicyOperationV1,
+    target: HomebrewDependencyPlanTargetV1,
+    references: [HomebrewPackageReferenceV1]
+) throws -> Data {
+    if operation == .tapAdd {
+        guard target.kind == .tap,
+              isHomebrewDependencyPlanTapIdentity(target.identity),
+              references.isEmpty
+        else { throw EffectivePolicyProtocolError.invalidEnvelope }
+    } else {
+        guard target.kind != .tap, isHomebrewDependencyPlanIdentity(target.identity) else {
+            throw EffectivePolicyProtocolError.invalidEnvelope
+        }
+        var targetSeen = false
+        for (index, reference) in references.enumerated() {
+            guard isHomebrewPackageReferenceV1(reference),
+                  index == references.startIndex
+                    || compareHomebrewPackageReferencesV1(references[index - 1], reference) < 0
+            else { throw EffectivePolicyProtocolError.invalidEnvelope }
+            targetSeen = targetSeen || (
+                target.kind.rawValue == reference.kind.rawValue && target.identity == reference.identity
+            )
+        }
+        guard targetSeen else { throw EffectivePolicyProtocolError.invalidEnvelope }
+    }
+    return try frameHomebrewDependencyPlan([
+        Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
+        Data([HomebrewDependencyPlanProtocolV1.protocolVersionV3]),
+        Data(operation.rawValue.utf8),
+        Data(target.kind.rawValue.utf8),
+        Data(target.identity.utf8),
+    ] + references.flatMap { [Data($0.kind.rawValue.utf8), Data($0.identity.utf8)] })
+}
+
+public func hashHomebrewDependencyPlanV3(
+    operation: HomebrewPolicyOperationV1,
+    target: HomebrewDependencyPlanTargetV1,
+    references: [HomebrewPackageReferenceV1]
+) throws -> Data {
+    Data(CryptoKit.SHA256.hash(data: try buildHomebrewDependencyPlanBytesV3(
+        operation: operation, target: target, references: references
+    )))
+}
+
 private func isHomebrewPackageReferenceV1(_ value: HomebrewPackageReferenceV1) -> Bool {
     isHomebrewDependencyPlanIdentity(value.identity)
 }
@@ -122,6 +167,14 @@ private func isHomebrewDependencyPlanIdentity(_ value: String) -> Bool {
     }
     let range = NSRange(value.startIndex..<value.endIndex, in: value)
     return expression.firstMatch(in: value, range: range)?.range == range
+}
+
+private func isHomebrewDependencyPlanTapIdentity(_ value: String) -> Bool {
+    value.utf8.count <= TapOperationLimitsV1.tapNameUTF8Bytes
+        && value.range(
+            of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
+            options: .regularExpression
+        ) != nil
 }
 
 private func frameHomebrewDependencyPlan(_ frames: [Data]) throws -> Data {

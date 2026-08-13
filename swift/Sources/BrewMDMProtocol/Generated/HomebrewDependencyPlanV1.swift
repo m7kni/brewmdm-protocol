@@ -5,17 +5,25 @@ public enum HomebrewDependencyPlanProtocolV1 {
   public static let domain = "brewmdm.homebrew-dependency-plan"
   public static let protocolVersion: UInt8 = 1
   public static let protocolVersionV2: UInt8 = 2
+  public static let protocolVersionV3: UInt8 = 3
 }
 
 public enum HomebrewPolicyOperationV1: String, Codable, Equatable, Sendable {
   case install
   case upgrade
   case uninstall
+  case tapAdd = "tap-add"
 }
 
 public enum HomebrewPackageKindV1: String, Codable, Equatable, Sendable {
   case formula
   case cask
+}
+
+public enum HomebrewDependencyPlanTargetKindV1: String, Codable, Equatable, Sendable {
+  case formula
+  case cask
+  case tap
 }
 
 public struct HomebrewPackageReferenceV1: Codable, Equatable, Sendable {
@@ -24,9 +32,23 @@ public struct HomebrewPackageReferenceV1: Codable, Equatable, Sendable {
   public init(kind: HomebrewPackageKindV1, identity: EffectivePolicyPackageIdentityV2) { self.kind = kind; self.identity = identity }
 }
 
+public struct HomebrewDependencyPlanTargetV1: Codable, Equatable, Sendable {
+  public var kind: HomebrewDependencyPlanTargetKindV1
+  public var identity: String
+  public init(kind: HomebrewDependencyPlanTargetKindV1, identity: String) { self.kind = kind; self.identity = identity }
+  public init(_ reference: HomebrewPackageReferenceV1) { self.kind = reference.kind == .formula ? .formula : .cask; self.identity = reference.identity }
+}
+
 public struct HomebrewDependencyPlanV2: Codable, Equatable, Sendable {
   public var operation: HomebrewPolicyOperationV1
   public var target: HomebrewPackageReferenceV1
   public var references: [HomebrewPackageReferenceV1]
   public init(operation: HomebrewPolicyOperationV1, target: HomebrewPackageReferenceV1, references: [HomebrewPackageReferenceV1]) { self.operation = operation; self.target = target; self.references = references }
+}
+
+public struct HomebrewDependencyPlanV3: Codable, Equatable, Sendable {
+  public var operation: HomebrewPolicyOperationV1
+  public var target: HomebrewDependencyPlanTargetV1
+  public var references: [HomebrewPackageReferenceV1]
+  public init(operation: HomebrewPolicyOperationV1, target: HomebrewDependencyPlanTargetV1, references: [HomebrewPackageReferenceV1]) { self.operation = operation; self.target = target; self.references = references }
 }

@@ -6,6 +6,7 @@ const (
 	homebrewDependencyPlanDomainV1               = "brewmdm.homebrew-dependency-plan"
 	homebrewDependencyPlanProtocolVersionV1 byte = 1
 	homebrewDependencyPlanProtocolVersionV2 byte = 2
+	homebrewDependencyPlanProtocolVersionV3 byte = 3
 )
 
 type HomebrewPolicyOperationV1 string
@@ -14,6 +15,7 @@ const (
 	HomebrewPolicyOperationV1Install   HomebrewPolicyOperationV1 = "install"
 	HomebrewPolicyOperationV1Upgrade   HomebrewPolicyOperationV1 = "upgrade"
 	HomebrewPolicyOperationV1Uninstall HomebrewPolicyOperationV1 = "uninstall"
+	HomebrewPolicyOperationV1TapAdd    HomebrewPolicyOperationV1 = "tap-add"
 )
 
 type HomebrewPackageKindV1 string
@@ -23,12 +25,29 @@ const (
 	HomebrewPackageKindV1Cask    HomebrewPackageKindV1 = "cask"
 )
 
+type HomebrewDependencyPlanTargetKindV1 string
+
+const (
+	HomebrewDependencyPlanTargetKindV1Formula HomebrewDependencyPlanTargetKindV1 = "formula"
+	HomebrewDependencyPlanTargetKindV1Cask    HomebrewDependencyPlanTargetKindV1 = "cask"
+	HomebrewDependencyPlanTargetKindV1Tap     HomebrewDependencyPlanTargetKindV1 = "tap"
+)
+
 type HomebrewPackageReferenceV1 struct {
 	Kind     HomebrewPackageKindV1 `json:"kind"`
 	Identity string                `json:"identity"`
+}
+type HomebrewDependencyPlanTargetV1 struct {
+	Kind     HomebrewDependencyPlanTargetKindV1 `json:"kind"`
+	Identity string                             `json:"identity"`
 }
 type HomebrewDependencyPlanV2 struct {
 	Operation  HomebrewPolicyOperationV1    `json:"operation"`
 	Target     HomebrewPackageReferenceV1   `json:"target"`
 	References []HomebrewPackageReferenceV1 `json:"references"`
+}
+type HomebrewDependencyPlanV3 struct {
+	Operation  HomebrewPolicyOperationV1      `json:"operation"`
+	Target     HomebrewDependencyPlanTargetV1 `json:"target"`
+	References []HomebrewPackageReferenceV1   `json:"references"`
 }

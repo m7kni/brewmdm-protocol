@@ -15,7 +15,6 @@ const HomebrewContainmentReportV1Domain = "brewmdm.homebrew-containment-report"
 
 type HomebrewContainmentOutcomeV1 string
 
-const HomebrewPolicyOperationV1TapAdd HomebrewPolicyOperationV1 = "tap-add"
 const HomebrewPackageKindV1Tap HomebrewPackageKindV1 = "tap"
 
 const (
