@@ -212,15 +212,18 @@ func validTapV1(value TapOperationV1) bool {
 }
 
 func canonicalPublicGitRemoteURLV1(value string) bool {
-	parsed, err := url.Parse(value)
-	if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || parsed.Port() != "" || parsed.Opaque != "" || parsed.RawPath != "" || parsed.String() != value {
+	if !strings.HasPrefix(value, "https://") || !isASCIIStringV1(value) {
 		return false
 	}
-	host := parsed.Hostname()
-	if host == "" || host != strings.ToLower(host) || strings.HasSuffix(host, ".") || net.ParseIP(host) != nil || host == "localhost" || strings.HasSuffix(host, ".local") {
+	pathStart := strings.IndexByte(value[len("https://"):], '/')
+	if pathStart < 0 {
 		return false
 	}
-	labels := strings.Split(host, ".")
+	authority := value[len("https://") : len("https://")+pathStart]
+	if authority == "" || strings.ContainsAny(authority, "@:") || authority != strings.ToLower(authority) || strings.HasSuffix(authority, ".") || net.ParseIP(authority) != nil || authority == "localhost" || strings.HasSuffix(authority, ".local") {
+		return false
+	}
+	labels := strings.Split(authority, ".")
 	if len(labels) < 2 {
 		return false
 	}
@@ -229,11 +232,24 @@ func canonicalPublicGitRemoteURLV1(value string) bool {
 			return false
 		}
 	}
+	parsed, err := url.Parse(value)
+	if err != nil || parsed.Scheme != "https" || parsed.Host != authority || parsed.User != nil || parsed.RawQuery != "" || parsed.ForceQuery || parsed.Fragment != "" || parsed.Port() != "" || parsed.Opaque != "" || parsed.RawPath != "" || parsed.String() != value {
+		return false
+	}
 	if !strings.HasPrefix(parsed.Path, "/") || parsed.Path == "/" || strings.HasSuffix(parsed.Path, "/") || strings.Contains(parsed.Path, "\\") || strings.Contains(parsed.Path, "%") {
 		return false
 	}
 	for _, segment := range strings.Split(strings.TrimPrefix(parsed.Path, "/"), "/") {
 		if segment == "" || segment == "." || segment == ".." {
+			return false
+		}
+	}
+	return true
+}
+
+func isASCIIStringV1(value string) bool {
+	for index := 0; index < len(value); index++ {
+		if value[index] >= 0x80 {
 			return false
 		}
 	}

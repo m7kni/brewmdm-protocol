@@ -1,0 +1,10 @@
+{
+  "schemaId": "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1",
+  "protocolVersion": 1,
+  "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+  "firstSequence": "41",
+  "lastSequence": "42",
+  "receivedAt": 1786704002,
+  "streamReceiptId": "9cb9fb6b-d3c4-4e78-8d2d-4c65f7cafb04",
+  "disposition": "accepted"
+}

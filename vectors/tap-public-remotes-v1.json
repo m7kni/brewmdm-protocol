@@ -1,0 +1,74 @@
+[
+  {
+    "id": "public-two-label-host",
+    "remote": "https://example.com/acme/homebrew-tools",
+    "expected": "accept",
+    "reason": "A lowercase public DNS name with two non-empty labels is valid."
+  },
+  {
+    "id": "public-three-label-host",
+    "remote": "https://git.example.com/acme/homebrew-tools.git",
+    "expected": "accept",
+    "reason": "A lowercase public DNS name may contain more than two non-empty labels."
+  },
+  {
+    "id": "ascii-punycode-label",
+    "remote": "https://xn--bcher-kva.example/acme/homebrew-tools.git",
+    "expected": "accept",
+    "reason": "An ASCII IDNA A-label is validated without first decoding it to Unicode."
+  },
+  {
+    "id": "single-label-host",
+    "remote": "https://intranet/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "Public DNS names require at least two labels."
+  },
+  {
+    "id": "two-label-local-host",
+    "remote": "https://host.local/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "The .local suffix is not public DNS."
+  },
+  {
+    "id": "three-label-local-host",
+    "remote": "https://service.example.local/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "The .local suffix is rejected regardless of label count."
+  },
+  {
+    "id": "localhost-host",
+    "remote": "https://localhost/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "localhost is not public DNS and is also a single-label host."
+  },
+  {
+    "id": "ipv4-literal",
+    "remote": "https://127.0.0.1/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "An IPv4 literal is not a public DNS name."
+  },
+  {
+    "id": "uppercase-authority",
+    "remote": "https://Git.example.com/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "The raw authority must use the lowercase ASCII DNS-label grammar."
+  },
+  {
+    "id": "trailing-empty-label",
+    "remote": "https://git.example.com./acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "A trailing dot creates an empty host label."
+  },
+  {
+    "id": "interior-empty-label",
+    "remote": "https://a..b/acme/homebrew-tools",
+    "expected": "reject",
+    "reason": "An empty subsequence is not a DNS label and must not be omitted while splitting the raw authority."
+  },
+  {
+    "id": "unicode-host-label",
+    "remote": "https://bücher.example/acme/homebrew-tools.git",
+    "expected": "reject",
+    "reason": "The original authority must be ASCII; Unicode must not be normalized to an accepted A-label."
+  }
+]

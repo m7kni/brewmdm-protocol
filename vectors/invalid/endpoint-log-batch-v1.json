@@ -1,0 +1,429 @@
+{
+  "cases": [
+    {
+      "name": "unknown-resource-attribute",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "1",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } },
+                { "key": "host.name", "value": { "stringValue": "forbidden" } }
+              ]
+            },
+            "scopeLogs": [{ "scope": {}, "logRecords": [] }]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "dynamic-log-attribute",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "1",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [
+              {
+                "scope": {},
+                "logRecords": [
+                  {
+                    "timeUnixNano": "1786704000123456789",
+                    "severityNumber": 9,
+                    "severityText": "INFO",
+                    "attributes": [
+                      { "key": "brewmdm.component", "value": { "stringValue": "daemon" } },
+                      { "key": "brewmdm.event", "value": { "stringValue": "daemon-started" } },
+                      { "key": "brewmdm.dynamic", "value": { "stringValue": "forbidden" } }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "missing-required-event-attribute",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "1",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [
+              {
+                "scope": {},
+                "logRecords": [
+                  {
+                    "timeUnixNano": "1786704000123456789",
+                    "severityNumber": 9,
+                    "severityText": "INFO",
+                    "attributes": [
+                      { "key": "brewmdm.component", "value": { "stringValue": "daemon" } }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "body-refused",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "1",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [
+              {
+                "scope": {},
+                "logRecords": [
+                  {
+                    "timeUnixNano": "1786704000123456789",
+                    "severityNumber": 9,
+                    "severityText": "INFO",
+                    "body": { "stringValue": "forbidden" },
+                    "attributes": [
+                      { "key": "brewmdm.component", "value": { "stringValue": "daemon" } },
+                      { "key": "brewmdm.event", "value": { "stringValue": "daemon-started" } }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "duplicate-component-attribute",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "1",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [
+              {
+                "scope": {},
+                "logRecords": [
+                  {
+                    "timeUnixNano": "1786704000123456789",
+                    "severityNumber": 9,
+                    "severityText": "INFO",
+                    "attributes": [
+                      { "key": "brewmdm.component", "value": { "stringValue": "daemon" } },
+                      { "key": "brewmdm.component", "value": { "stringValue": "containment" } },
+                      { "key": "brewmdm.event", "value": { "stringValue": "daemon-started" } }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "signature-encoding-invalid",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "0",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [{ "scope": {}, "logRecords": [] }]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "not/base64url"
+        }
+      }
+    },
+    {
+      "name": "record-count-does-not-bind-complete-interval",
+      "classification": "strictDecoder",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "43",
+        "recordCount": "2",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [{ "scope": {}, "logRecords": [] }]
+          }
+        ],
+        "lossIntervals": [],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "loss-interval-descends",
+      "classification": "strictDecoder",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "recordCount": "1",
+        "resourceLogs": [
+          {
+            "resource": {
+              "attributes": [
+                { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+                { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+                { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+                { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+              ]
+            },
+            "scopeLogs": [
+              {
+                "scope": {},
+                "logRecords": [
+                  {
+                    "timeUnixNano": "1786704000123456789",
+                    "severityNumber": 9,
+                    "severityText": "INFO",
+                    "attributes": [
+                      { "key": "brewmdm.component", "value": { "stringValue": "daemon" } },
+                      { "key": "brewmdm.event", "value": { "stringValue": "daemon-started" } }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "lossIntervals": [
+          {
+            "firstSequence": "40",
+            "lastSequence": "39",
+            "severity": "info",
+            "reason": "server-refused"
+          }
+        ],
+        "lossLedgerSha256": "a3fRR7LzQnqmfTcnS4TAg1TRlZQCfGvFfMTt9ah_BXQ",
+        "uncompressedPayloadSha256": "t9whCdDCjhqOaw2p1qBRZ-x0K00Yq6sL2RO-a0nlL2Q",
+        "signature": {
+          "purpose": "endpoint-log-batch-v1",
+          "domain": "brewmdm endpoint-log-batch v1",
+          "algorithm": "p256-sha256-p1363",
+          "value": "U3RydWN0dXJhbC1maXh0dXJlLXNpZ25hdHVyZS1wbGFjZWhvbGRlci0tLS0tLS0tLS0tLS0tLS0tLS0"
+        }
+      }
+    },
+    {
+      "name": "partial-receipt",
+      "classification": "strictDecoder",
+      "batch": "../valid/endpoint-log-batch-v1.json",
+      "receipt": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "41",
+        "receivedAt": 1786704002,
+        "streamReceiptId": "9cb9fb6b-d3c4-4e78-8d2d-4c65f7cafb04",
+        "disposition": "accepted"
+      }
+    },
+    {
+      "name": "mismatched-receipt-batch-id",
+      "classification": "strictDecoder",
+      "batch": "../valid/endpoint-log-batch-v1.json",
+      "receipt": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1",
+        "protocolVersion": 1,
+        "batchId": "344dedff-96ee-4c48-9bd3-63be2b46d3a8",
+        "firstSequence": "41",
+        "lastSequence": "42",
+        "receivedAt": 1786704002,
+        "streamReceiptId": "9cb9fb6b-d3c4-4e78-8d2d-4c65f7cafb04",
+        "disposition": "accepted"
+      }
+    },
+    {
+      "name": "duplicate-delivery-must-be-replayed",
+      "classification": "strictDecoder",
+      "batch": "../valid/endpoint-log-batch-v1.json",
+      "priorAcceptedBatch": "../valid/endpoint-log-batch-v1.json",
+      "receipt": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1",
+        "protocolVersion": 1,
+        "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+        "firstSequence": "41",
+        "lastSequence": "42",
+        "receivedAt": 1786704002,
+        "streamReceiptId": "9cb9fb6b-d3c4-4e78-8d2d-4c65f7cafb04",
+        "disposition": "accepted"
+      }
+    },
+    {
+      "name": "cryptographic-signature-failure",
+      "classification": "strictDecoderCryptographic",
+      "batch": "../valid/endpoint-log-batch-v1.json",
+      "mutations": [
+        {
+          "path": "signature.value",
+          "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ]
+    },
+    {
+      "name": "uncompressed-payload-digest-substitution",
+      "classification": "strictDecoderCryptographic",
+      "batch": "../valid/endpoint-log-batch-v1.json",
+      "mutations": [
+        {
+          "path": "uncompressedPayloadSha256",
+          "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ]
+    }
+  ]
+}

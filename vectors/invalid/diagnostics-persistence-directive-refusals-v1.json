@@ -1,0 +1,60 @@
+{
+  "formatVersion": 1,
+  "description": "Every candidate is structurally valid and genuinely signed. These are stateful authority refusals, not JSON-schema failures.",
+  "cases": [
+    {
+      "id": "stale-effective-revision",
+      "expected": "stale-effective-revision",
+      "state": {
+        "now": 1785753600,
+        "requiredEffectiveRevision": 11,
+        "acceptedEffectiveRevision": 10
+      },
+      "authority": "stale-effective-revision"
+    },
+    {
+      "id": "expired-authority",
+      "expected": "authority-expired",
+      "state": {
+        "now": 1785753600,
+        "requiredEffectiveRevision": 11,
+        "acceptedEffectiveRevision": 10
+      },
+      "authority": "expired"
+    },
+    {
+      "id": "revoked-signing-epoch",
+      "expected": "signing-epoch-revoked",
+      "state": {
+        "now": 1785753600,
+        "requiredEffectiveRevision": 11,
+        "acceptedEffectiveRevision": 10,
+        "revokedSigningEpochs": [3]
+      },
+      "authority": "revoked-signing-epoch"
+    },
+    {
+      "id": "replayed-after-later-accepted-revision",
+      "expected": "replayed-authority",
+      "state": {
+        "now": 1785753600,
+        "requiredEffectiveRevision": 11,
+        "acceptedEffectiveRevision": 10
+      },
+      "operations": [
+        { "authority": "later-accepted-revision", "expected": "accepted" },
+        { "authority": "current", "expected": "replayed-authority" }
+      ]
+    },
+    {
+      "id": "endpoint-mismatch",
+      "expected": "endpoint-mismatch",
+      "state": {
+        "now": 1785753600,
+        "requiredEffectiveRevision": 11,
+        "acceptedEffectiveRevision": 10
+      },
+      "authority": "endpoint-mismatch"
+    }
+  ]
+}

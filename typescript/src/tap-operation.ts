@@ -87,10 +87,28 @@ const uuidValue = (value: unknown): string => {
 
 function publicRemote(value: string): boolean {
   try {
-    if (value.length > tapOperationLimitsV1.gitRemoteURLUTF8Bytes || !value.startsWith("https://"))
+    if (
+      value.length > tapOperationLimitsV1.gitRemoteURLUTF8Bytes ||
+      !value.startsWith("https://") ||
+      encoder.encode(value).byteLength !== value.length
+    )
       return false;
-    const authority = value.slice(8, value.indexOf("/", 8));
+    const pathStart = value.indexOf("/", 8);
+    if (pathStart < 0) return false;
+    const authority = value.slice(8, pathStart);
     if (authority.includes("@") || authority.includes(":")) return false;
+    const labels = authority.split(".");
+    if (
+      authority === "" ||
+      authority !== authority.toLowerCase() ||
+      authority.endsWith(".") ||
+      labels.length < 2 ||
+      authority === "localhost" ||
+      authority.endsWith(".local") ||
+      /^\d+(?:\.\d+){3}$/u.test(authority) ||
+      !labels.every((label) => dnsLabel.test(label))
+    )
+      return false;
     const parsed = new URL(value);
     if (
       parsed.protocol !== "https:" ||
@@ -100,19 +118,6 @@ function publicRemote(value: string): boolean {
       parsed.hash !== "" ||
       parsed.port !== "" ||
       parsed.href !== value
-    )
-      return false;
-    const host = parsed.hostname;
-    const labels = host.split(".");
-    if (
-      host !== host.toLowerCase() ||
-      host.endsWith(".") ||
-      labels.length < 2 ||
-      host === "localhost" ||
-      host.endsWith(".local") ||
-      host.includes(":") ||
-      /^\d+(?:\.\d+){3}$/u.test(host) ||
-      !labels.every((label) => dnsLabel.test(label))
     )
       return false;
     const path = parsed.pathname;

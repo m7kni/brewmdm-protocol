@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "outerIngressBytes": 4096,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 64,
+  "maximumSafeInteger": 9007199254740991,
+  "uuidBytes": 16,
+  "uuidTextBytes": 36,
+  "unsignedIntegerFrameBytes": 8,
+  "digestBytes": 32,
+  "base64url32TextBytes": 43,
+  "publicKeyBytes": 65,
+  "signatureBytes": 64,
+  "p1363SignatureTextBytes": 86,
+  "frameLengthBytes": 2,
+  "signedFrames": 10,
+  "minimumSignatures": 1,
+  "maximumSignatures": 16,
+  "canonicalDirectiveBytes": 1024,
+  "maximumDirectiveLifetimeSeconds": 86400,
+  "diagnosticsLevels": 3
+}

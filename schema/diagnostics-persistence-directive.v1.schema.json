@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+  "title": "BrewMDM signed diagnostics persistence directive v1",
+  "$comment": "A standalone signed effective-policy directive. It carries only closed diagnostics levels and immutable policy, endpoint, and signature bindings. It does not authorize commands, paths, services, selectors, destinations, or arbitrary arguments. The unsigned agent-diagnostics-configuration:v1 document is not this authority and is unusable by a privileged path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "deviceId",
+    "baselineRevision",
+    "effectiveRevision",
+    "signingKeyEpoch",
+    "issuedAt",
+    "expiresAt",
+    "levels",
+    "canonicalDirectiveSha256",
+    "canonicalDirectiveLength",
+    "signatures"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1" },
+    "protocolVersion": { "const": 1 },
+    "instanceId": { "$ref": "#/$defs/uuid" },
+    "deviceId": { "$ref": "#/$defs/uuid" },
+    "baselineRevision": { "$ref": "#/$defs/safeInteger" },
+    "effectiveRevision": { "$ref": "#/$defs/safeInteger" },
+    "signingKeyEpoch": { "$ref": "#/$defs/safeInteger" },
+    "issuedAt": { "$ref": "#/$defs/safeInteger" },
+    "expiresAt": { "$ref": "#/$defs/safeInteger" },
+    "levels": { "$ref": "#/$defs/levels" },
+    "canonicalDirectiveSha256": { "$ref": "#/$defs/base64url32" },
+    "canonicalDirectiveLength": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1024
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": { "$ref": "#/$defs/signature" }
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "safeInteger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "base64url32": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "p1363Signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{86}$"
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["epoch", "signature"],
+      "properties": {
+        "epoch": { "$ref": "#/$defs/safeInteger" },
+        "signature": { "$ref": "#/$defs/p1363Signature" }
+      }
+    },
+    "level": { "enum": ["error", "info", "debug"] },
+    "levels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["daemon", "containment", "rootHelper"],
+      "properties": {
+        "daemon": { "$ref": "#/$defs/level" },
+        "containment": { "$ref": "#/$defs/level" },
+        "rootHelper": { "$ref": "#/$defs/level" }
+      }
+    }
+  }
+}

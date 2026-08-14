@@ -9,6 +9,8 @@ import {
 
 const vector = (name: string): Uint8Array =>
   readFileSync(new URL(`../vectors/${name}`, import.meta.url));
+const protocolVector = (name: string): Uint8Array =>
+  readFileSync(new URL(`../../vectors/${name}`, import.meta.url));
 
 describe("tap operation v1", () => {
   it("comprehends the shared request and offer fields", () => {
@@ -20,6 +22,28 @@ describe("tap operation v1", () => {
     expect(offer.tap.connectionTrust).toBe("https-system-pki-same-origin/v1");
     const { schemaId: _schema, protocolVersion: _version, offerDigest: _digest, ...draft } = offer;
     expect(buildTapOperationOfferV1(draft)).toEqual(offer);
+  });
+
+  it("agrees with the shared public remote vectors", () => {
+    const corpus = JSON.parse(
+      new TextDecoder().decode(protocolVector("tap-public-remotes-v1.json")),
+    ) as {
+      id: string;
+      remote: string;
+      expected: "accept" | "reject";
+      reason: string;
+    }[];
+    const source = JSON.parse(
+      new TextDecoder().decode(vector("tap-operation-request-v1.json")),
+    ) as Record<string, unknown>;
+    for (const item of corpus) {
+      const tap = source.tap as Record<string, unknown>;
+      const request = { ...source, tap: { ...tap, gitRemoteURL: item.remote } };
+      const decode = () =>
+        decodeTapOperationRequestV1(new TextEncoder().encode(JSON.stringify(request)));
+      if (item.expected === "accept") expect(decode, `${item.id}: ${item.reason}`).not.toThrow();
+      else expect(decode, `${item.id}: ${item.reason}`).toThrow("invalid tap operation");
+    }
   });
 
   it.each([

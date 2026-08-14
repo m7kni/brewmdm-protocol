@@ -112,10 +112,12 @@ private func validateTapOfferDraftV1(_ draft: TapOperationOfferDraftV1) throws {
 }
 
 private func canonicalPublicTapRemoteV1(_ value: String) -> Bool {
-    guard value.hasPrefix("https://"), let slash = value.dropFirst(8).firstIndex(of: "/") else { return false }
+    guard value.utf8.allSatisfy({ $0 < 0x80 }), value.hasPrefix("https://"), let slash = value.dropFirst(8).firstIndex(of: "/") else { return false }
     let authority = value[value.index(value.startIndex, offsetBy: 8)..<slash]
-    guard !authority.contains("@"), !authority.contains(":"), let components = URLComponents(string: value), components.scheme == "https", components.user == nil, components.password == nil, components.port == nil, components.query == nil, components.fragment == nil, components.string == value, let host = components.host, host == host.lowercased(), !host.hasSuffix("."), host != "localhost", !host.hasSuffix(".local"), host.split(separator: ".").count >= 2, host.range(of: "^[0-9]+(?:\\.[0-9]+){3}$", options: .regularExpression) == nil else { return false }
-    for label in host.split(separator: ".") where String(label).range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) == nil { return false }
+    let labels = authority.split(separator: ".", omittingEmptySubsequences: false)
+    guard !authority.contains("@"), !authority.contains(":"), authority == authority.lowercased(), !authority.hasSuffix("."), authority != "localhost", !authority.hasSuffix(".local"), labels.count >= 2, authority.range(of: "^[0-9]+(?:\\.[0-9]+){3}$", options: .regularExpression) == nil else { return false }
+    for label in labels where String(label).range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) == nil { return false }
+    guard let components = URLComponents(string: value), components.scheme == "https", components.user == nil, components.password == nil, components.port == nil, components.query == nil, components.fragment == nil, components.string == value else { return false }
     let path = components.percentEncodedPath
     guard path.hasPrefix("/"), path != "/", !path.hasSuffix("/"), !path.contains("\\"), !path.contains("%") else { return false }
     return path.dropFirst().split(separator: "/", omittingEmptySubsequences: false).allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }

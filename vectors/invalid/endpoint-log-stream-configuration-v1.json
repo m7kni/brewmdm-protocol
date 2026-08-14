@@ -1,0 +1,43 @@
+{
+  "cases": [
+    {
+      "name": "unknown-configuration-field",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1",
+        "protocolVersion": 1,
+        "state": "enabled",
+        "issuedAt": 1786704000,
+        "expiresAt": 1786705800,
+        "retentionClass": "diagnostic",
+        "tenantId": "not-a-wire-field"
+      }
+    },
+    {
+      "name": "dynamic-configuration-destination",
+      "classification": "schema",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1",
+        "protocolVersion": 1,
+        "state": "enabled",
+        "issuedAt": 1786704000,
+        "expiresAt": 1786705800,
+        "retentionClass": "diagnostic",
+        "destination": "https://not-a-wire-field.invalid"
+      }
+    },
+    {
+      "name": "expired-configuration",
+      "classification": "strictDecoder",
+      "now": 1786705800,
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1",
+        "protocolVersion": 1,
+        "state": "enabled",
+        "issuedAt": 1786704000,
+        "expiresAt": 1786705800,
+        "retentionClass": "diagnostic"
+      }
+    }
+  ]
+}

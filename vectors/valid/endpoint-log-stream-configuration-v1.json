@@ -1,0 +1,8 @@
+{
+  "schemaId": "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1",
+  "protocolVersion": 1,
+  "state": "enabled",
+  "issuedAt": 1786704000,
+  "expiresAt": 1786705800,
+  "retentionClass": "diagnostic"
+}

@@ -1,0 +1,89 @@
+{
+  "fixtureOnly": {
+    "publicKey": "BEdDWcfOhL0fofqh0FA41_STSuXNDSzoN_17YqnHXoc_2OPqZmZATDuCA47cOR95OXZ2tocvhR7Z9KmA3CNCkE0"
+  },
+  "batch": {
+    "schemaId": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+    "protocolVersion": 1,
+    "batchId": "8f6c9d84-2b30-4bc8-9bea-7fd469625160",
+    "firstSequence": "41",
+    "lastSequence": "42",
+    "recordCount": "2",
+    "resourceLogs": [
+      {
+        "resource": {
+          "attributes": [
+            { "key": "service.name", "value": { "stringValue": "brewmdm.endpoint" } },
+            { "key": "service.namespace", "value": { "stringValue": "test-product-prefix" } },
+            { "key": "telemetry.sdk.name", "value": { "stringValue": "brewmdm" } },
+            { "key": "telemetry.sdk.language", "value": { "stringValue": "swift" } }
+          ]
+        },
+        "scopeLogs": [
+          {
+            "scope": {},
+            "logRecords": [
+              {
+                "timeUnixNano": "1786704000123456789",
+                "severityNumber": 9,
+                "severityText": "INFO",
+                "attributes": [
+                  { "key": "brewmdm.component", "value": { "stringValue": "daemon" } },
+                  { "key": "brewmdm.event", "value": { "stringValue": "daemon-started" } },
+                  { "key": "brewmdm.disposition", "value": { "stringValue": "available" } }
+                ]
+              },
+              {
+                "timeUnixNano": "1786704001123456789",
+                "severityNumber": 17,
+                "severityText": "ERROR",
+                "attributes": [
+                  { "key": "brewmdm.component", "value": { "stringValue": "containment" } },
+                  {
+                    "key": "brewmdm.event",
+                    "value": { "stringValue": "catalogue-request-failed" }
+                  },
+                  { "key": "brewmdm.stage", "value": { "stringValue": "admission" } },
+                  { "key": "brewmdm.cause", "value": { "stringValue": "http-503" } },
+                  { "key": "brewmdm.disposition", "value": { "stringValue": "failed" } }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "lossIntervals": [
+      {
+        "firstSequence": "35",
+        "lastSequence": "36",
+        "severity": "debug",
+        "reason": "buffer-pressure"
+      }
+    ],
+    "lossLedgerSha256": "3uv5wj7VOCWa81VxmWjqPvBk9BiSmOPKC8KbR0TwN5A",
+    "uncompressedPayloadSha256": "59Q_9mP6HL6QJbmiCiakQ8MNkWl0sWVLe4oVI_7Jsd4",
+    "signature": {
+      "purpose": "endpoint-log-batch-v1",
+      "domain": "brewmdm endpoint-log-batch v1",
+      "algorithm": "p256-sha256-p1363",
+      "value": "PI8cghAcJJ3crGUf6TNT5n3x8dzZ_OpHP26FObTqJ-hrW0FgkcCGe5dUkB9CXh_QcqKn_DljBmkeaPrwHwZrqw"
+    }
+  },
+  "signedEnvelope": {
+    "domain": "brewmdm endpoint-log-batch v1",
+    "signatureFrames": [
+      "75726e3a627265776d646d3a70726f746f636f6c3a656e64706f696e742d6c6f672d62617463683a7631",
+      "8f6c9d842b304bc89bea7fd469625160",
+      "0000000000000029",
+      "000000000000002a",
+      "0000000000000002",
+      "deebf9c23ed538259af355719968ea3ef064f4189298e3ca0bc29b4744f03790",
+      "e7d43ff663fa1cbe9025b9a20a26a443c30d916974b1654b7b8a1523fec9b1de"
+    ],
+    "signedBytesHex": "002a75726e3a627265776d646d3a70726f746f636f6c3a656e64706f696e742d6c6f672d62617463683a763100108f6c9d842b304bc89bea7fd469625160000800000000000000290008000000000000002a000800000000000000020020deebf9c23ed538259af355719968ea3ef064f4189298e3ca0bc29b4744f037900020e7d43ff663fa1cbe9025b9a20a26a443c30d916974b1654b7b8a1523fec9b1de",
+    "signedBytesSha256": "fANwghSq0eZRKaRzd0RgNG-ZvufQUMnJ_NwlkoeRMpw",
+    "uncompressedPayloadUtf8": "[{\"resource\":{\"attributes\":[{\"key\":\"service.name\",\"value\":{\"stringValue\":\"brewmdm.endpoint\"}},{\"key\":\"service.namespace\",\"value\":{\"stringValue\":\"test-product-prefix\"}},{\"key\":\"telemetry.sdk.name\",\"value\":{\"stringValue\":\"brewmdm\"}},{\"key\":\"telemetry.sdk.language\",\"value\":{\"stringValue\":\"swift\"}}]},\"scopeLogs\":[{\"scope\":{},\"logRecords\":[{\"timeUnixNano\":\"1786704000123456789\",\"severityNumber\":9,\"severityText\":\"INFO\",\"attributes\":[{\"key\":\"brewmdm.component\",\"value\":{\"stringValue\":\"daemon\"}},{\"key\":\"brewmdm.event\",\"value\":{\"stringValue\":\"daemon-started\"}},{\"key\":\"brewmdm.disposition\",\"value\":{\"stringValue\":\"available\"}}]},{\"timeUnixNano\":\"1786704001123456789\",\"severityNumber\":17,\"severityText\":\"ERROR\",\"attributes\":[{\"key\":\"brewmdm.component\",\"value\":{\"stringValue\":\"containment\"}},{\"key\":\"brewmdm.event\",\"value\":{\"stringValue\":\"catalogue-request-failed\"}},{\"key\":\"brewmdm.stage\",\"value\":{\"stringValue\":\"admission\"}},{\"key\":\"brewmdm.cause\",\"value\":{\"stringValue\":\"http-503\"}},{\"key\":\"brewmdm.disposition\",\"value\":{\"stringValue\":\"failed\"}}]}]}]}]",
+    "lossLedgerUtf8": "[{\"firstSequence\":\"35\",\"lastSequence\":\"36\",\"severity\":\"debug\",\"reason\":\"buffer-pressure\"}]"
+  }
+}

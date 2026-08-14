@@ -41,6 +41,54 @@ func TestTapOperationV1SharedVectorsAndOfferDigest(t *testing.T) {
 	}
 }
 
+func TestTapOperationV1SharedPublicRemoteVectors(t *testing.T) {
+	type remoteCase struct {
+		ID       string `json:"id"`
+		Remote   string `json:"remote"`
+		Expected string `json:"expected"`
+		Reason   string `json:"reason"`
+	}
+	corpusRaw, err := os.ReadFile("../../vectors/tap-public-remotes-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var corpus []remoteCase
+	if err := json.Unmarshal(corpusRaw, &corpus); err != nil {
+		t.Fatal(err)
+	}
+	requestRaw, err := os.ReadFile("../../vectors/valid/tap-operation-request-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var request map[string]any
+	if err := json.Unmarshal(requestRaw, &request); err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range corpus {
+		t.Run(item.ID, func(t *testing.T) {
+			tap := request["tap"].(map[string]any)
+			tap["gitRemoteURL"] = item.Remote
+			mutated, err := json.Marshal(request)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, decodeErr := DecodeTapOperationRequestV1(mutated)
+			switch item.Expected {
+			case "accept":
+				if decodeErr != nil {
+					t.Fatalf("expected accept (%s), got %v", item.Reason, decodeErr)
+				}
+			case "reject":
+				if decodeErr == nil {
+					t.Fatalf("expected reject (%s)", item.Reason)
+				}
+			default:
+				t.Fatalf("unknown expected verdict %q", item.Expected)
+			}
+		})
+	}
+}
+
 func TestTapOperationV1RejectsNonPublicOrNoncanonicalRemotes(t *testing.T) {
 	invalid := []string{
 		"http://github.com/brewmdm/homebrew-tools.git",

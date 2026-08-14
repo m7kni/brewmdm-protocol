@@ -63,6 +63,12 @@
     "./vectors/tap-operation-request-v1.json": "./vectors/tap-operation-request-v1.json",
     "./vectors/tap-operation-offer-v1.json": "./vectors/tap-operation-offer-v1.json",
     "./vectors/tap-operation-v1.json": "./vectors/tap-operation-v1.json",
+    "./vectors/endpoint-log-stream-configuration-v1.json": "./vectors/endpoint-log-stream-configuration-v1.json",
+    "./vectors/endpoint-log-stream-configuration-disabled-v1.json": "./vectors/endpoint-log-stream-configuration-disabled-v1.json",
+    "./vectors/endpoint-log-batch-v1.json": "./vectors/endpoint-log-batch-v1.json",
+    "./vectors/endpoint-log-batch-receipt-v1.json": "./vectors/endpoint-log-batch-receipt-v1.json",
+    "./vectors/endpoint-log-batch-refused-receipt-v1.json": "./vectors/endpoint-log-batch-refused-receipt-v1.json",
+    "./vectors/diagnostics-persistence-directive-v1.json": "./vectors/diagnostics-persistence-directive-v1.json",
     "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
     "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw"
   },
@@ -73,8 +79,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "generate": "node scripts/sync-operation-schema-limits.mjs && node --import tsx scripts/generate.mts && node --import tsx scripts/generate-policy-secrets.mts && node --import tsx scripts/generate-policy-application-acknowledgement.mts && node --import tsx scripts/generate-tap-operation.mts",
-    "generate:check": "node scripts/sync-operation-schema-limits.mjs --check && node --import tsx scripts/generate.mts --check && node --import tsx scripts/generate-policy-secrets.mts --check && node --import tsx scripts/generate-policy-application-acknowledgement.mts --check && node --import tsx scripts/generate-tap-operation.mts --check",
+    "generate": "node scripts/sync-operation-schema-limits.mjs && node --import tsx scripts/generate.mts && node --import tsx scripts/generate-policy-secrets.mts && node --import tsx scripts/generate-policy-application-acknowledgement.mts && node --import tsx scripts/generate-tap-operation.mts && node --import tsx scripts/generate-wave33-contracts.mts",
+    "generate:check": "node scripts/sync-operation-schema-limits.mjs --check && node --import tsx scripts/generate.mts --check && node --import tsx scripts/generate-policy-secrets.mts --check && node --import tsx scripts/generate-policy-application-acknowledgement.mts --check && node --import tsx scripts/generate-tap-operation.mts --check && node --import tsx scripts/generate-wave33-contracts.mts --check",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "pnpm generate:check && pnpm test && pnpm typecheck && pnpm build"

@@ -1,72 +1,7 @@
-export {
-  buildDeviceAuthenticationSignedBytesV1,
-  decodeCanonicalBase64urlV1,
-  decodeDeviceAuthenticationTransportV1,
-  decodeDeviceEnrollmentTransportV1,
-  deviceAuthenticationDomainV1,
-  DeviceAuthenticationProtocolError,
-  encodeCanonicalBase64urlV1,
-  isDeviceAuthenticationProofFreshV1,
-  parseDeviceAuthenticationSignedBytesV1,
-  validateP1363SignatureV1,
-  validateP256PublicKeyV1,
-  verifyDeviceAuthenticationSignatureV1,
-} from "./device-authentication.js";
-export type {
-  DeviceAuthenticationTransportV1,
-  DeviceAuthenticationProofKindV1,
-  DeviceAuthenticationSignedEnvelopeV1,
-  DeviceEnrollmentTransportV1,
-} from "./device-authentication.js";
-export {
-  buildDeviceAuthenticationSignedBytesV2,
-  decodeDeviceAuthenticationTransportV2,
-  decodeDeviceEnrollmentTransportV2,
-  deviceAuthenticationDomainV2,
-  DeviceAuthenticationV2ProtocolError,
-  parseDeviceAuthenticationSignedBytesV2,
-  verifyDeviceAuthenticationSignatureV2,
-} from "./device-authentication-v2.js";
-export type {
-  DeviceAuthenticationProofKindV2,
-  DeviceAuthenticationSignedEnvelopeV2,
-  DeviceAuthenticationTransportV2,
-  DeviceEnrollmentTransportV2,
-} from "./device-authentication-v2.js";
-export {
-  deviceAuthenticationLimitsV2,
-  endpointUpdateVariantsV1,
-} from "./device-authentication-v2-generated.js";
-export type { EndpointUpdateVariantV1 } from "./device-authentication-v2-generated.js";
-export {
-  deviceEnrollmentRecordSchemaIdV1,
-  deviceIdentityCustodyV1,
-} from "./device-enrollment-record-generated.js";
-export type { DeviceEnrollmentRecordV1 } from "./device-enrollment-record-generated.js";
-export * from "./device-enrollment-commitment.js";
-export * from "./homebrew-containment-report.js";
-export * from "./operation.js";
+export * from "./agent-diagnostics.js";
+export * from "./brew-command-telemetry.js";
+export * from "./brew-configuration.js";
 export { browserAuthLimitsV1 } from "./browser-auth-generated.js";
-export { emailLimitsV1 } from "./email-limits-v1-generated.js";
-export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
-export { emailMagicLinkV2LimitsV1 } from "./email-magic-link-v2-limits-v1-generated.js";
-export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
-export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
-export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
-export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runtime-limits-v1-generated.js";
-export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
-export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
-export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
-export { daemonRuntimeLimitsV1 } from "./daemon-runtime-limits-v1-generated.js";
-export { endpointUpdateApplyLimitsV1 } from "./endpoint-update-apply-limits-v1-generated.js";
-export { operationCampaignLimitsV1 } from "./operation-campaign-limits-v1-generated.js";
-export {
-  catalogueEntrySchemaIdV1,
-  catalogueLimitsV1,
-  catalogueRequestSchemaIdV1,
-  validateCatalogueEntryV1,
-  validateCatalogueRequestV1,
-} from "./catalogue-generated.js";
 export type {
   CatalogueEntryV1,
   CatalogueLocalMacOSUserV1,
@@ -75,33 +10,88 @@ export type {
   CatalogueRequestStateV1,
   CatalogueRequestV1,
 } from "./catalogue-generated.js";
-export { reportLimitsV1 } from "./report-limits-v1-generated.js";
-export * from "./agent-diagnostics.js";
-export * from "./brew-command-telemetry.js";
-export * from "./policy-application-acknowledgement.js";
-export * from "./brew-configuration.js";
-export * from "./endpoint-secret.js";
-export * from "./install-candidate-licence.js";
+export {
+  catalogueEntrySchemaIdV1,
+  catalogueLimitsV1,
+  catalogueRequestSchemaIdV1,
+  validateCatalogueEntryV1,
+  validateCatalogueRequestV1,
+} from "./catalogue-generated.js";
+export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
+export { daemonRuntimeLimitsV1 } from "./daemon-runtime-limits-v1-generated.js";
+export type {
+  DeviceAuthenticationProofKindV1,
+  DeviceAuthenticationSignedEnvelopeV1,
+  DeviceAuthenticationTransportV1,
+  DeviceEnrollmentTransportV1,
+} from "./device-authentication.js";
+export {
+  buildDeviceAuthenticationSignedBytesV1,
+  DeviceAuthenticationProtocolError,
+  decodeCanonicalBase64urlV1,
+  decodeDeviceAuthenticationTransportV1,
+  decodeDeviceEnrollmentTransportV1,
+  deviceAuthenticationDomainV1,
+  encodeCanonicalBase64urlV1,
+  isDeviceAuthenticationProofFreshV1,
+  parseDeviceAuthenticationSignedBytesV1,
+  validateP256PublicKeyV1,
+  validateP1363SignatureV1,
+  verifyDeviceAuthenticationSignatureV1,
+} from "./device-authentication.js";
+export type {
+  DeviceAuthenticationProofKindV2,
+  DeviceAuthenticationSignedEnvelopeV2,
+  DeviceAuthenticationTransportV2,
+  DeviceEnrollmentTransportV2,
+} from "./device-authentication-v2.js";
+export {
+  buildDeviceAuthenticationSignedBytesV2,
+  DeviceAuthenticationV2ProtocolError,
+  decodeDeviceAuthenticationTransportV2,
+  decodeDeviceEnrollmentTransportV2,
+  deviceAuthenticationDomainV2,
+  parseDeviceAuthenticationSignedBytesV2,
+  verifyDeviceAuthenticationSignatureV2,
+} from "./device-authentication-v2.js";
+export type { EndpointUpdateVariantV1 } from "./device-authentication-v2-generated.js";
+export {
+  deviceAuthenticationLimitsV2,
+  endpointUpdateVariantsV1,
+} from "./device-authentication-v2-generated.js";
+export * from "./device-enrollment-commitment.js";
+export type { DeviceEnrollmentRecordV1 } from "./device-enrollment-record-generated.js";
+export {
+  deviceEnrollmentRecordSchemaIdV1,
+  deviceIdentityCustodyV1,
+} from "./device-enrollment-record-generated.js";
+export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
 export * from "./device-inventory.js";
-export * from "./endpoint-update.js";
+export type {
+  DeviceLifecycleProofKindV1,
+  DeviceLifecycleSignedEnvelopeV1,
+} from "./device-lifecycle.js";
 export {
   buildDeviceLifecycleSignedBytesV1,
   computeDeviceLifecycleKeyFingerprintV1,
+  DeviceLifecycleProtocolError,
   decodeDeviceKeyRotationTransportV1,
   decodeDeviceReEnrollmentTransportV1,
   deviceLifecycleDomainV1,
-  DeviceLifecycleProtocolError,
   isDeviceLifecycleProofFreshV1,
   parseDeviceLifecycleSignedBytesV1,
   validateDeviceKeyRotationChallengePairV1,
   verifyDeviceLifecycleSignatureV1,
 } from "./device-lifecycle.js";
+export * from "./diagnostics-persistence-directive-generated.js";
 export * from "./effective-policy.js";
-export * from "./tap-operation.js";
-export type {
-  DeviceLifecycleProofKindV1,
-  DeviceLifecycleSignedEnvelopeV1,
-} from "./device-lifecycle.js";
+export { emailLimitsV1 } from "./email-limits-v1-generated.js";
+export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
+export { emailMagicLinkV2LimitsV1 } from "./email-magic-link-v2-limits-v1-generated.js";
+export * from "./endpoint-log-stream-generated.js";
+export * from "./endpoint-secret.js";
+export * from "./endpoint-update.js";
+export { endpointUpdateApplyLimitsV1 } from "./endpoint-update-apply-limits-v1-generated.js";
 export type {
   HomebrewInventoryProtocolErrorCategory,
   HomebrewInventoryProtocolLimit,
@@ -111,16 +101,16 @@ export type {
   HomebrewInventoryCaskIdentityV1,
   HomebrewInventoryCaskV1,
   HomebrewInventoryContentV1,
+  HomebrewInventoryContentV2,
   HomebrewInventoryFormulaIdentityV1,
   HomebrewInventoryFormulaV1,
+  HomebrewInventoryIdentityV1,
   HomebrewInventoryInstalledVersionV1,
   HomebrewInventoryMetadataV1,
-  HomebrewInventoryProtocolErrorCode,
-  HomebrewInventorySnapshotV1,
-  HomebrewInventoryContentV2,
-  HomebrewInventoryIdentityV1,
   HomebrewInventoryOutdatedProjectionV2,
   HomebrewInventoryOutdatedRecordV2,
+  HomebrewInventoryProtocolErrorCode,
+  HomebrewInventorySnapshotV1,
   HomebrewInventorySnapshotV2,
   HomebrewInventorySourceVersionsV1,
 } from "./generated.js";
@@ -135,19 +125,8 @@ export {
   homebrewInventoryProtocolSourceSha256,
   homebrewInventorySourceFormat,
 } from "./generated.js";
-export {
-  decodeHomebrewInventoryContentV1,
-  decodeHomebrewInventoryMetadataV1,
-  decodeHomebrewInventorySnapshotV1,
-  decodeHomebrewInventorySnapshotV2,
-} from "./ingress.js";
-export {
-  canonicalizeHomebrewInventoryContentV2,
-  createHomebrewInventorySnapshotV2,
-  hashHomebrewInventoryContentV2,
-  parseHomebrewInventoryContentV2,
-  verifyHomebrewInventorySnapshotV2,
-} from "./homebrew-inventory-v2.js";
+export * from "./homebrew-containment-report.js";
+export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runtime-limits-v1-generated.js";
 export {
   buildHomebrewDependencyPlanBytesV1,
   buildHomebrewDependencyPlanBytesV2,
@@ -157,6 +136,15 @@ export {
   hashHomebrewDependencyPlanV2,
   hashHomebrewDependencyPlanV3,
 } from "./homebrew-dependency-plan.js";
+export type {
+  HomebrewDependencyPlanTargetKindV1,
+  HomebrewDependencyPlanTargetV1,
+  HomebrewDependencyPlanV2,
+  HomebrewDependencyPlanV3,
+  HomebrewPackageKindV1,
+  HomebrewPackageReferenceV1,
+  HomebrewPolicyOperationV1,
+} from "./homebrew-dependency-plan-generated.js";
 export {
   homebrewDependencyPlanDomainV1,
   homebrewDependencyPlanProtocolVersionV1,
@@ -166,15 +154,26 @@ export {
   homebrewPackageKindsV1,
   homebrewPolicyOperationsV1,
 } from "./homebrew-dependency-plan-generated.js";
-export type {
-  HomebrewDependencyPlanV2,
-  HomebrewDependencyPlanV3,
-  HomebrewDependencyPlanTargetKindV1,
-  HomebrewDependencyPlanTargetV1,
-  HomebrewPackageKindV1,
-  HomebrewPackageReferenceV1,
-  HomebrewPolicyOperationV1,
-} from "./homebrew-dependency-plan-generated.js";
+export {
+  canonicalizeHomebrewInventoryContentV2,
+  createHomebrewInventorySnapshotV2,
+  hashHomebrewInventoryContentV2,
+  parseHomebrewInventoryContentV2,
+  verifyHomebrewInventorySnapshotV2,
+} from "./homebrew-inventory-v2.js";
+export {
+  decodeHomebrewInventoryContentV1,
+  decodeHomebrewInventoryMetadataV1,
+  decodeHomebrewInventorySnapshotV1,
+  decodeHomebrewInventorySnapshotV2,
+} from "./ingress.js";
+export * from "./install-candidate-licence.js";
+export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
+export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
+export * from "./operation.js";
+export { operationCampaignLimitsV1 } from "./operation-campaign-limits-v1-generated.js";
+export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
+export * from "./policy-application-acknowledgement.js";
 export {
   canonicalizeHomebrewInventoryContentV1,
   createHomebrewInventorySnapshotV1,
@@ -184,3 +183,6 @@ export {
   parseHomebrewInventorySnapshotV1,
   verifyHomebrewInventorySnapshotV1,
 } from "./reference.js";
+export { reportLimitsV1 } from "./report-limits-v1-generated.js";
+export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
+export * from "./tap-operation.js";

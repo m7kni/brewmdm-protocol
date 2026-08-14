@@ -1,0 +1,61 @@
+{
+  "formatVersion": 1,
+  "description": "Structural negatives only. Stateful authority refusals are in diagnostics-persistence-directive-refusals-v1.json and must remain schema-valid.",
+  "cases": [
+    {
+      "id": "missing-root-helper-level",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "info" },
+        "canonicalDirectiveSha256": "nzubiuusRgt3mUAg4Slon94F4yxk1CIqE90cRMi0glM",
+        "canonicalDirectiveLength": 94,
+        "signatures": []
+      }
+    },
+    {
+      "id": "unknown-directive-authority",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "info", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "nzubiuusRgt3mUAg4Slon94F4yxk1CIqE90cRMi0glM",
+        "canonicalDirectiveLength": 94,
+        "signatures": [],
+        "command": "persist"
+      }
+    },
+    {
+      "id": "level-outside-closed-vocabulary",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "notice", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "nzubiuusRgt3mUAg4Slon94F4yxk1CIqE90cRMi0glM",
+        "canonicalDirectiveLength": 94,
+        "signatures": []
+      }
+    }
+  ]
+}

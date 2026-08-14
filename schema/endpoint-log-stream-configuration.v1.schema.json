@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1",
+  "title": "BrewMDM endpoint log stream configuration v1",
+  "$comment": "Already-resolved authenticated transport state for one device. It controls collection and upload only; it is not privileged policy authority, cannot raise diagnostics levels, and cannot authorize system-log persistence. The endpoint applies expiresAt as absolute local authority and never extends it after a refresh failure. expiresAt > issuedAt and the configured maximum lifetime are strict-decoder rules using endpoint-log-stream-limits.v1.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "protocolVersion", "state", "issuedAt", "expiresAt", "retentionClass"],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1" },
+    "protocolVersion": { "const": 1 },
+    "state": { "enum": ["disabled", "enabled"] },
+    "issuedAt": { "$ref": "#/$defs/safeInteger" },
+    "expiresAt": { "$ref": "#/$defs/safeInteger" },
+    "retentionClass": { "enum": ["diagnostic", "audit"] }
+  },
+  "$defs": {
+    "safeInteger": { "type": "integer", "minimum": 0 }
+  }
+}

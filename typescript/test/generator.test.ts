@@ -1170,6 +1170,12 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/tap-operation-request-v1.json",
       "./vectors/tap-operation-offer-v1.json",
       "./vectors/tap-operation-v1.json",
+      "./vectors/endpoint-log-stream-configuration-v1.json",
+      "./vectors/endpoint-log-stream-configuration-disabled-v1.json",
+      "./vectors/endpoint-log-batch-v1.json",
+      "./vectors/endpoint-log-batch-receipt-v1.json",
+      "./vectors/endpoint-log-batch-refused-receipt-v1.json",
+      "./vectors/diagnostics-persistence-directive-v1.json",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
     ]);

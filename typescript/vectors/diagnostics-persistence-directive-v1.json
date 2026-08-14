@@ -1,0 +1,236 @@
+{
+  "formatVersion": 1,
+  "description": "Literal signed diagnostics-persistence directives. The test P-256 root is fixture-only and the private signing material is not retained.",
+  "domain": "brewmdm.diagnostics-persistence-directive",
+  "trustedAuthority": {
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "signingKeyEpoch": 3,
+    "policyRootPublicKey": "BGeMXNVRCU66Zo96s0pifhtRBCbXKcJUacGQMlN2JkBKNClwzf0Sl6FHTfL-S6iY2TyPQxcem_sJ8EMYnuWiiBI",
+    "policyRootFingerprint": "ye5HJwvGwM83rVOvAGdrgrTBHTaBnHDDox7DgYW48mQ"
+  },
+  "authorities": [
+    {
+      "id": "current",
+      "directive": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "info", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "nzubiuusRgt3mUAg4Slon94F4yxk1CIqE90cRMi0glM",
+        "canonicalDirectiveLength": 94,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "F9w1YvLIuKyzgjWvduswNZB8zNDNgPYyLa5A7xBJSiIO7rHBAzLvPQZarFYTXbGVmiP3BY3Rq3ggu0PN3L902A"
+          }
+        ]
+      },
+      "canonicalDirective": "{\"expiresAt\":1785757200,\"levels\":{\"containment\":\"info\",\"daemon\":\"debug\",\"rootHelper\":\"error\"}}",
+      "signatureFrames": [
+        "627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665",
+        "01",
+        "00112233445566778899aabbccddeeff",
+        "102132435465768798a9bacbdcedfe0f",
+        "0000000000000007",
+        "000000000000000b",
+        "0000000000000003",
+        "000000006a707000",
+        "9f3b9b8aebac460b77994020e129689fde05e32c64d4222a13dd1c44c8b48253",
+        "000000000000005e"
+      ],
+      "signedBytesHex": "0029627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665000101001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a70700000209f3b9b8aebac460b77994020e129689fde05e32c64d4222a13dd1c44c8b482530008000000000000005e"
+    },
+    {
+      "id": "stale-effective-revision",
+      "directive": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 10,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "info", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "nzubiuusRgt3mUAg4Slon94F4yxk1CIqE90cRMi0glM",
+        "canonicalDirectiveLength": 94,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "DCKkbCt7kJMWVZA_tgMHaX0Ru1iJtBUYQoASVutGh_4ek_PGdJy_GYp7AK31TUEEV4cqFs5xCJTaEJ7-9ZYO7g"
+          }
+        ]
+      },
+      "canonicalDirective": "{\"expiresAt\":1785757200,\"levels\":{\"containment\":\"info\",\"daemon\":\"debug\",\"rootHelper\":\"error\"}}",
+      "signatureFrames": [
+        "627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665",
+        "01",
+        "00112233445566778899aabbccddeeff",
+        "102132435465768798a9bacbdcedfe0f",
+        "0000000000000007",
+        "000000000000000a",
+        "0000000000000003",
+        "000000006a707000",
+        "9f3b9b8aebac460b77994020e129689fde05e32c64d4222a13dd1c44c8b48253",
+        "000000000000005e"
+      ],
+      "signedBytesHex": "0029627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665000101001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000a000800000000000000030008000000006a70700000209f3b9b8aebac460b77994020e129689fde05e32c64d4222a13dd1c44c8b482530008000000000000005e"
+    },
+    {
+      "id": "expired",
+      "directive": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753599,
+        "levels": { "daemon": "debug", "containment": "info", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "LPsPQhkMF4lDp4pYnIcyeNagNhqZ32x_dJEm7Xb27Vo",
+        "canonicalDirectiveLength": 94,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "wzxeRARktrrq2122TIbYO9J8r04n7zmOjpkFNqBd7G0IVxK0OygHMQBTXiCF3wjUvk-L8sYwcPBdCNtV_TzX3g"
+          }
+        ]
+      },
+      "canonicalDirective": "{\"expiresAt\":1785753599,\"levels\":{\"containment\":\"info\",\"daemon\":\"debug\",\"rootHelper\":\"error\"}}",
+      "signatureFrames": [
+        "627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665",
+        "01",
+        "00112233445566778899aabbccddeeff",
+        "102132435465768798a9bacbdcedfe0f",
+        "0000000000000007",
+        "000000000000000b",
+        "0000000000000003",
+        "000000006a707000",
+        "2cfb0f42190c178943a78a589c873278d6a0361a99df6c7f749126ed76f6ed5a",
+        "000000000000005e"
+      ],
+      "signedBytesHex": "0029627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665000101001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a70700000202cfb0f42190c178943a78a589c873278d6a0361a99df6c7f749126ed76f6ed5a0008000000000000005e"
+    },
+    {
+      "id": "revoked-signing-epoch",
+      "directive": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "info", "containment": "info", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "Are1cXP2i9g4Vr7v8KOVBvCNny8Q-Umbj04lmrsscWE",
+        "canonicalDirectiveLength": 93,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "q9QwWt2_pRJLe4q-xIRj36-DtZN8A9F4xTy65hC3XC8X4mQGjonp4v1z5wPRFN8eNZviAf-OFQ7dWHY9TAVTxg"
+          }
+        ]
+      },
+      "canonicalDirective": "{\"expiresAt\":1785757200,\"levels\":{\"containment\":\"info\",\"daemon\":\"info\",\"rootHelper\":\"error\"}}",
+      "signatureFrames": [
+        "627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665",
+        "01",
+        "00112233445566778899aabbccddeeff",
+        "102132435465768798a9bacbdcedfe0f",
+        "0000000000000007",
+        "000000000000000b",
+        "0000000000000003",
+        "000000006a707000",
+        "02b7b57173f68bd83856beeff0a39506f08d9f2f10f9499b8f4e259abb2c7161",
+        "000000000000005d"
+      ],
+      "signedBytesHex": "0029627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665000101001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a707000002002b7b57173f68bd83856beeff0a39506f08d9f2f10f9499b8f4e259abb2c71610008000000000000005d"
+    },
+    {
+      "id": "later-accepted-revision",
+      "directive": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 12,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "debug", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "QG5lCf-SyVt4dnWXL6V0LxM-PpD_IzdKs415AHDSOlI",
+        "canonicalDirectiveLength": 95,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "Sm7xCeWNLia15ElxmY_TW_694Ssq8XFAor0vdSUsIiFqR_kS-zne9ut7K9upL61CccmSmLX2RLLT64ysYxpXEQ"
+          }
+        ]
+      },
+      "canonicalDirective": "{\"expiresAt\":1785757200,\"levels\":{\"containment\":\"debug\",\"daemon\":\"debug\",\"rootHelper\":\"error\"}}",
+      "signatureFrames": [
+        "627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665",
+        "01",
+        "00112233445566778899aabbccddeeff",
+        "102132435465768798a9bacbdcedfe0f",
+        "0000000000000007",
+        "000000000000000c",
+        "0000000000000003",
+        "000000006a707000",
+        "406e6509ff92c95b787675972fa5742f133e3e90ff23374ab38d790070d23a52",
+        "000000000000005f"
+      ],
+      "signedBytesHex": "0029627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665000101001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000c000800000000000000030008000000006a7070000020406e6509ff92c95b787675972fa5742f133e3e90ff23374ab38d790070d23a520008000000000000005f"
+    },
+    {
+      "id": "endpoint-mismatch",
+      "directive": {
+        "schemaId": "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
+        "protocolVersion": 1,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "ffffffff-ffff-ffff-ffff-ffffffffffff",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "expiresAt": 1785757200,
+        "levels": { "daemon": "debug", "containment": "info", "rootHelper": "error" },
+        "canonicalDirectiveSha256": "nzubiuusRgt3mUAg4Slon94F4yxk1CIqE90cRMi0glM",
+        "canonicalDirectiveLength": 94,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "mxLt-oMf3dDJ82ZbYMO7XvZhTGTW7st3f2Lu1at4MqJGe9Yk4mxRTFv5l3i91SSZkAhRAhDKQ9qvkLxSqVZ-KQ"
+          }
+        ]
+      },
+      "canonicalDirective": "{\"expiresAt\":1785757200,\"levels\":{\"containment\":\"info\",\"daemon\":\"debug\",\"rootHelper\":\"error\"}}",
+      "signatureFrames": [
+        "627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665",
+        "01",
+        "00112233445566778899aabbccddeeff",
+        "ffffffffffffffffffffffffffffffff",
+        "0000000000000007",
+        "000000000000000b",
+        "0000000000000003",
+        "000000006a707000",
+        "9f3b9b8aebac460b77994020e129689fde05e32c64d4222a13dd1c44c8b48253",
+        "000000000000005e"
+      ],
+      "signedBytesHex": "0029627265776d646d2e646961676e6f73746963732d70657273697374656e63652d646972656374697665000101001000112233445566778899aabbccddeeff0010ffffffffffffffffffffffffffffffff000800000000000000070008000000000000000b000800000000000000030008000000006a70700000209f3b9b8aebac460b77994020e129689fde05e32c64d4222a13dd1c44c8b482530008000000000000005e"
+    }
+  ]
+}

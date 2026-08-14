@@ -50,6 +50,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/device-inventory.js",
     "package/dist/device-lifecycle.d.ts",
     "package/dist/device-lifecycle.js",
+    "package/dist/diagnostics-persistence-directive-generated.d.ts",
+    "package/dist/diagnostics-persistence-directive-generated.js",
     "package/dist/effective-policy-generated.d.ts",
     "package/dist/effective-policy-generated.js",
     "package/dist/effective-policy.d.ts",
@@ -58,6 +60,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/endpoint-secret-generated.js",
     "package/dist/endpoint-secret.d.ts",
     "package/dist/endpoint-secret.js",
+    "package/dist/endpoint-log-stream-generated.d.ts",
+    "package/dist/endpoint-log-stream-generated.js",
     "package/dist/email-limits-v1-generated.d.ts",
     "package/dist/email-limits-v1-generated.js",
     "package/dist/email-magic-link-limits-v1-generated.d.ts",
@@ -143,6 +147,12 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/endpoint-update-invalid-v1.json",
     "package/vectors/endpoint-update-package-size-boundaries.v1.json",
     "package/vectors/endpoint-update-v1.json",
+    "package/vectors/endpoint-log-stream-configuration-v1.json",
+    "package/vectors/endpoint-log-stream-configuration-disabled-v1.json",
+    "package/vectors/endpoint-log-batch-v1.json",
+    "package/vectors/endpoint-log-batch-receipt-v1.json",
+    "package/vectors/endpoint-log-batch-refused-receipt-v1.json",
+    "package/vectors/diagnostics-persistence-directive-v1.json",
     "package/vectors/homebrew-inventory-v1.json",
     "package/vectors/homebrew-inventory-v2.json",
     "package/vectors/homebrew-dependency-plan-v1.json",
@@ -231,6 +241,16 @@ export const expectedExports = {
   "./vectors/tap-operation-request-v1.json": "./vectors/tap-operation-request-v1.json",
   "./vectors/tap-operation-offer-v1.json": "./vectors/tap-operation-offer-v1.json",
   "./vectors/tap-operation-v1.json": "./vectors/tap-operation-v1.json",
+  "./vectors/endpoint-log-stream-configuration-v1.json":
+    "./vectors/endpoint-log-stream-configuration-v1.json",
+  "./vectors/endpoint-log-stream-configuration-disabled-v1.json":
+    "./vectors/endpoint-log-stream-configuration-disabled-v1.json",
+  "./vectors/endpoint-log-batch-v1.json": "./vectors/endpoint-log-batch-v1.json",
+  "./vectors/endpoint-log-batch-receipt-v1.json": "./vectors/endpoint-log-batch-receipt-v1.json",
+  "./vectors/endpoint-log-batch-refused-receipt-v1.json":
+    "./vectors/endpoint-log-batch-refused-receipt-v1.json",
+  "./vectors/diagnostics-persistence-directive-v1.json":
+    "./vectors/diagnostics-persistence-directive-v1.json",
   "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
   "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
 };

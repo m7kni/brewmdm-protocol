@@ -4,6 +4,13 @@ import XCTest
 @testable import BrewMDMProtocol
 
 final class TapOperationProtocolTests: XCTestCase {
+    private struct PublicRemoteCase: Decodable {
+        let id: String
+        let remote: String
+        let expected: String
+        let reason: String
+    }
+
     private var repositoryRoot: URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     }
@@ -17,6 +24,26 @@ final class TapOperationProtocolTests: XCTestCase {
         XCTAssertEqual(offer.tap.connectionTrust, tapConnectionTrustV1)
         let draft = TapOperationOfferDraftV1(operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, tap: offer.tap, policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
         XCTAssertEqual(try buildTapOperationOfferV1(draft), offer)
+    }
+
+    func testSharedPublicRemoteVectors() throws {
+        let corpus = try JSONDecoder().decode([PublicRemoteCase].self, from: Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/tap-public-remotes-v1.json")))
+        let source = try JSONSerialization.jsonObject(with: Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"))) as! [String: Any]
+        for item in corpus {
+            var request = source
+            var tap = request["tap"] as! [String: Any]
+            tap["gitRemoteURL"] = item.remote
+            request["tap"] = tap
+            let data = try JSONSerialization.data(withJSONObject: request)
+            switch item.expected {
+            case "accept":
+                XCTAssertNoThrow(try decodeTapOperationRequestV1(data), "\(item.id): \(item.reason)")
+            case "reject":
+                XCTAssertThrowsError(try decodeTapOperationRequestV1(data), "\(item.id): \(item.reason)")
+            default:
+                XCTFail("\(item.id): unknown expected verdict \(item.expected)")
+            }
+        }
     }
 
     func testRejectsCredentialMembersAndNonPublicRemoteShapes() throws {

@@ -1,0 +1,847 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:endpoint-log-batch:v1",
+  "title": "BrewMDM endpoint log batch, receipt, and delivery health v1",
+  "$comment": "The endpoint claims neither tenant nor device identity. The control plane derives custody from the authenticated device session, verifies the device-identity signature, recomputes both digests, validates this closed OTLP mapping, and atomically commits a complete batch and receipt. Retention is server-enforced by retentionClass: diagnostic data is deleted at diagnosticRetentionSeconds, audit data at auditRetentionSeconds. Owner queries are tenant- and device-scoped, require a bounded time range, use only this closed vocabulary as filters, and never create metrics labels from log attributes, identities, or timestamps. Numeric limits are exclusively in endpoint-log-stream-limits.v1.json.",
+  "oneOf": [
+    { "$ref": "#/$defs/endpointLogBatchEnvelope" },
+    { "$ref": "#/$defs/endpointLogBatchReceipt" },
+    { "$ref": "#/$defs/endpointLogDeliveryHealth" }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "safeInteger": { "type": "integer", "minimum": 0 },
+    "uint64Decimal": { "type": "string", "pattern": "^(?:0|[1-9][0-9]*)$" },
+    "base64url": { "type": "string", "pattern": "^[A-Za-z0-9_-]+$" },
+    "p1363Signature": { "$ref": "#/$defs/base64url" },
+    "stringValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stringValue"],
+      "properties": { "stringValue": { "type": "string" } }
+    },
+    "resourceAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": {
+          "enum": [
+            "service.name",
+            "service.namespace",
+            "telemetry.sdk.name",
+            "telemetry.sdk.language"
+          ]
+        },
+        "value": { "$ref": "#/$defs/stringValue" }
+      }
+    },
+    "serviceNameAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "service.name" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": { "stringValue": { "const": "brewmdm.endpoint" } }
+        }
+      }
+    },
+    "serviceNamespaceAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "service.namespace" },
+        "value": { "$ref": "#/$defs/stringValue" }
+      }
+    },
+    "sdkNameAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "telemetry.sdk.name" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": { "stringValue": { "const": "brewmdm" } }
+        }
+      }
+    },
+    "sdkLanguageAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "telemetry.sdk.language" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": { "stringValue": { "const": "swift" } }
+        }
+      }
+    },
+    "resource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attributes"],
+      "properties": {
+        "attributes": {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/serviceNameAttribute" },
+            { "$ref": "#/$defs/serviceNamespaceAttribute" },
+            { "$ref": "#/$defs/sdkNameAttribute" },
+            { "$ref": "#/$defs/sdkLanguageAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        }
+      }
+    },
+    "componentAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.component" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": { "stringValue": { "enum": ["daemon", "containment", "root-helper"] } }
+        }
+      }
+    },
+    "debugEventAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.event" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "enum": [
+                "enrollment-attempt",
+                "session-retry-scheduled",
+                "policy-reconciliation-attempt",
+                "catalogue-query-succeeded",
+                "root-helper-request-completed"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "infoEventAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.event" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "enum": [
+                "daemon-started",
+                "enrollment-challenge-presented",
+                "session-established",
+                "policy-converged",
+                "inventory-collection-triggered",
+                "inventory-published",
+                "operation-offer-websocket-received",
+                "operation-offer-long-poll-received",
+                "operation-offer-long-poll-fallback",
+                "operation-started",
+                "operation-terminal",
+                "catalogue-request-succeeded",
+                "self-install-request-succeeded",
+                "containment-started",
+                "containment-terminal",
+                "root-helper-started",
+                "device-identity-key-recovered",
+                "endpoint-update-trust-lineage",
+                "compiled-protocol-revision",
+                "enrollment-identity-provider",
+                "policy-trust-roots",
+                "endpoint-update-assessor",
+                "endpoint-update-target"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "errorEventAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.event" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "enum": [
+                "enrollment-refused",
+                "policy-reconciliation-refused",
+                "convergence-blocked",
+                "inventory-collection-failed",
+                "inventory-publication-failed",
+                "dependency-edges-publication-failed",
+                "custom-attribute-publication-failed",
+                "catalogue-query-failed",
+                "catalogue-request-failed",
+                "self-install-request-failed",
+                "root-helper-request-refused",
+                "endpoint-update-poll-failed"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "stageAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.stage" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "enum": [
+                "receipt-drain",
+                "terminal-reconcile",
+                "session",
+                "resolve",
+                "staging",
+                "staged-read",
+                "receipt-read",
+                "admission",
+                "download",
+                "assessment",
+                "stage-write",
+                "acknowledgement",
+                "rollback-authorization"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "causeAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.cause" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "concurrent-run",
+                    "binding-conflict",
+                    "key-unavailable",
+                    "enrollment-failed",
+                    "enrollment-invalid-input",
+                    "enrollment-terminal",
+                    "enrollment-retryable-preapproval",
+                    "enrollment-retryable-completion",
+                    "enrollment-preapproval-outcome-unknown",
+                    "enrollment-concurrent-action",
+                    "session-unavailable",
+                    "session-transient",
+                    "session-persistent",
+                    "session-terminal",
+                    "unavailable",
+                    "cancelled",
+                    "policy-trust-unavailable",
+                    "policy-authority-changed",
+                    "state-unavailable",
+                    "response-rejected",
+                    "invalid-report",
+                    "request-too-large",
+                    "terminal",
+                    "invalid-catalogue-formula-identities",
+                    "inventory-command-failed",
+                    "formula-metadata-command-failed",
+                    "outdated-command-failed",
+                    "version-command-failed",
+                    "invalid-inventory-source",
+                    "invalid-version-output",
+                    "invalid-snapshot",
+                    "denied",
+                    "conflict",
+                    "rate-limited",
+                    "transport-failure",
+                    "invalid-response",
+                    "invalid-request",
+                    "invalid-origin",
+                    "response-too-large",
+                    "custody-unavailable",
+                    "signing-failed",
+                    "device-identity-acl-refused",
+                    "persistence",
+                    "manifest-rejected",
+                    "manifest-expired",
+                    "rollback-floor",
+                    "package-rejected",
+                    "assessment-rejected",
+                    "staged-package-conflict",
+                    "receipt-conflict",
+                    "rollback-source-absent",
+                    "invalid-manifest-identifier",
+                    "manifest-undecodable",
+                    "trust-root-unknown",
+                    "signature-mismatch",
+                    "package-identifier-mismatch",
+                    "developer-team-mismatch",
+                    "agent-version-out-of-range",
+                    "macos-version-out-of-range",
+                    "rollback-directive-mismatch",
+                    "unclassified"
+                  ]
+                },
+                { "type": "string", "pattern": "^http-[1-5][0-9]{2}$" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "dispositionAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.disposition" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "enum": [
+                "succeeded",
+                "failed",
+                "cancelled",
+                "expired",
+                "denied",
+                "completed",
+                "prelaunch-failed",
+                "post-start-failed",
+                "report-pending",
+                "result-pending",
+                "target-denied",
+                "predicted-member-denied",
+                "executed-contained",
+                "executed-with-admitted-divergence",
+                "policy-unavailable-or-corrupt",
+                "prediction-unavailable-or-ambiguous",
+                "pre-state-changed",
+                "execution-failed-contained",
+                "containment-breach",
+                "containment-unknown",
+                "available",
+                "state-unavailable",
+                "required-cask-install-unavailable",
+                "operation-failed-closed"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "debugLogAttributes": {
+      "oneOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/causeAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/causeAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/causeAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/debugEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/causeAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 5,
+          "maxItems": 5,
+          "items": false
+        }
+      ]
+    },
+    "infoLogAttributes": {
+      "oneOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/causeAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/causeAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/causeAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/infoEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/causeAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 5,
+          "maxItems": 5,
+          "items": false
+        }
+      ]
+    },
+    "errorLogAttributes": {
+      "oneOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/causeAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 3,
+          "maxItems": 3,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/causeAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/causeAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/componentAttribute" },
+            { "$ref": "#/$defs/errorEventAttribute" },
+            { "$ref": "#/$defs/stageAttribute" },
+            { "$ref": "#/$defs/causeAttribute" },
+            { "$ref": "#/$defs/dispositionAttribute" }
+          ],
+          "minItems": 5,
+          "maxItems": 5,
+          "items": false
+        }
+      ]
+    },
+    "endpointLogRecord": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["timeUnixNano", "severityNumber", "severityText", "attributes"],
+          "properties": {
+            "timeUnixNano": { "$ref": "#/$defs/uint64Decimal" },
+            "severityNumber": { "const": 5 },
+            "severityText": { "const": "DEBUG" },
+            "attributes": { "$ref": "#/$defs/debugLogAttributes" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["timeUnixNano", "severityNumber", "severityText", "attributes"],
+          "properties": {
+            "timeUnixNano": { "$ref": "#/$defs/uint64Decimal" },
+            "severityNumber": { "const": 9 },
+            "severityText": { "const": "INFO" },
+            "attributes": { "$ref": "#/$defs/infoLogAttributes" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["timeUnixNano", "severityNumber", "severityText", "attributes"],
+          "properties": {
+            "timeUnixNano": { "$ref": "#/$defs/uint64Decimal" },
+            "severityNumber": { "const": 17 },
+            "severityText": { "const": "ERROR" },
+            "attributes": { "$ref": "#/$defs/errorLogAttributes" }
+          }
+        }
+      ]
+    },
+    "scopeLogs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "logRecords"],
+      "properties": {
+        "scope": { "type": "object", "additionalProperties": false },
+        "logRecords": { "type": "array", "items": { "$ref": "#/$defs/endpointLogRecord" } }
+      }
+    },
+    "resourceLogs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resource", "scopeLogs"],
+      "properties": {
+        "resource": { "$ref": "#/$defs/resource" },
+        "scopeLogs": {
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/scopeLogs" }],
+          "minItems": 1,
+          "maxItems": 1,
+          "items": false
+        }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["purpose", "domain", "algorithm", "value"],
+      "properties": {
+        "purpose": { "const": "endpoint-log-batch-v1" },
+        "domain": { "const": "brewmdm endpoint-log-batch v1" },
+        "algorithm": { "const": "p256-sha256-p1363" },
+        "value": { "$ref": "#/$defs/p1363Signature" }
+      }
+    },
+    "endpointLogLossInterval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["firstSequence", "lastSequence", "severity", "reason"],
+      "properties": {
+        "firstSequence": { "$ref": "#/$defs/uint64Decimal" },
+        "lastSequence": { "$ref": "#/$defs/uint64Decimal" },
+        "severity": { "enum": ["debug", "info", "error"] },
+        "reason": {
+          "enum": [
+            "buffer-pressure",
+            "record-invalid",
+            "record-oversize",
+            "batch-oversize",
+            "authorization-expired",
+            "batch-expired",
+            "signing-unavailable",
+            "server-refused"
+          ]
+        }
+      }
+    },
+    "endpointLogBatchEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "batchId",
+        "firstSequence",
+        "lastSequence",
+        "recordCount",
+        "resourceLogs",
+        "lossIntervals",
+        "lossLedgerSha256",
+        "uncompressedPayloadSha256",
+        "signature"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:endpoint-log-batch:v1" },
+        "protocolVersion": { "const": 1 },
+        "batchId": { "$ref": "#/$defs/uuid" },
+        "firstSequence": { "$ref": "#/$defs/uint64Decimal" },
+        "lastSequence": { "$ref": "#/$defs/uint64Decimal" },
+        "recordCount": { "$ref": "#/$defs/uint64Decimal" },
+        "resourceLogs": {
+          "type": "array",
+          "prefixItems": [{ "$ref": "#/$defs/resourceLogs" }],
+          "minItems": 1,
+          "maxItems": 1,
+          "items": false
+        },
+        "lossIntervals": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/endpointLogLossInterval" }
+        },
+        "lossLedgerSha256": { "$ref": "#/$defs/base64url" },
+        "uncompressedPayloadSha256": { "$ref": "#/$defs/base64url" },
+        "signature": { "$ref": "#/$defs/signature" }
+      }
+    },
+    "endpointLogBatchReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "batchId",
+        "firstSequence",
+        "lastSequence",
+        "receivedAt",
+        "streamReceiptId",
+        "disposition"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1" },
+        "protocolVersion": { "const": 1 },
+        "batchId": { "$ref": "#/$defs/uuid" },
+        "firstSequence": { "$ref": "#/$defs/uint64Decimal" },
+        "lastSequence": { "$ref": "#/$defs/uint64Decimal" },
+        "receivedAt": { "$ref": "#/$defs/safeInteger" },
+        "streamReceiptId": { "$ref": "#/$defs/uuid" },
+        "disposition": { "enum": ["accepted", "replayed", "refused"] }
+      }
+    },
+    "endpointLogDeliveryHealth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "lastAcknowledgedSequence"],
+      "properties": {
+        "state": {
+          "enum": [
+            "healthy",
+            "authentication-unavailable",
+            "transport-retrying",
+            "signing-unavailable",
+            "terminal-refusal",
+            "backpressure"
+          ]
+        },
+        "lastAcknowledgedSequence": { "$ref": "#/$defs/uint64Decimal" }
+      }
+    }
+  }
+}
