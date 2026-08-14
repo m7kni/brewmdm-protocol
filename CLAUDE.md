@@ -3,7 +3,13 @@
 JSON Schema plus generated Go, Swift and TypeScript, and hand-written strict decoders. **Immutable per
 revision** — both consumers pin it by SHA.
 
-Parent guidance is in `../CLAUDE.md` — the lockstep repin and its `rg --hidden` trap.
+The campaign model, standing constraints and wave procedures are the two board documents:
+`backlog doc list --plain`.
+
+**A change here is a change to two other codebases.** Neither consumer is repinned by anything in
+this repo, so a cut is not done until both are: control-plane carries a 12-character pseudo-version
+in `go.mod`, macos-agent the full 40-character SHA in 14 files. The counting traps that half-land
+that repin live in `macos-agent/CLAUDE.md`, where the pins are.
 
 ## Gate
 
