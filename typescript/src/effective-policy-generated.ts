@@ -31,6 +31,7 @@ export const effectivePolicyProtocolLimitsV2 = Object.freeze({ ...{
   forbiddenPackageEntries: 4096,
   allowedTapsEntries: 4096,
   allowedTapUTF8Bytes: 139,
+  administratorContactEmailUTF8Bytes: 254,
 } } as const);
 export const effectivePolicyProtocolVersionV2 = 2 as const;
 export const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: "urn:brewmdm:protocol:effective-policy:v2", trustBootstrap: "urn:brewmdm:protocol:policy-trust-bootstrap:v2", trustTransition: "urn:brewmdm:protocol:policy-trust-transition:v2" } as const);
@@ -42,6 +43,7 @@ export const effectivePolicyProtocolSchemaPatternsV2 = Object.freeze({
   effectivePolicyPackageIdentity: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$",
   effectivePolicySpdxLicenceIdentifier: "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$",
   effectivePolicyTapIdentity: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
+  effectivePolicyAdministratorContactEmail: "^[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
   policyTrustBootstrapUuid: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
   policyTrustBootstrapBase64url32: "^[A-Za-z0-9_-]{43}$",
   policyTrustBootstrapP256PublicKey: "^[A-Za-z0-9_-]{87}$",
@@ -67,6 +69,7 @@ export const effectivePolicyProtocolSchemaConstraintsV2 = Object.freeze({
   effectivePolicyForbiddenLicencesMaxItems: effectivePolicyProtocolLimitsV2.forbiddenLicenceEntries,
   effectivePolicyForbiddenPackagesMaxItems: effectivePolicyProtocolLimitsV2.forbiddenPackageEntries,
   effectivePolicyAllowedTapsMaxItems: effectivePolicyProtocolLimitsV2.allowedTapsEntries,
+  effectivePolicyAdministratorContactEmailMaxLength: effectivePolicyProtocolLimitsV2.administratorContactEmailUTF8Bytes,
   policyTrustBootstrapSafeIntegerMaximum: effectivePolicyProtocolLimitsV2.maximumSafeInteger,
   policyTrustBootstrapCanonicalOriginMaxLength: effectivePolicyProtocolLimitsV2.canonicalOriginUtf8Bytes,
   policyTrustTransitionSafeIntegerMaximum: effectivePolicyProtocolLimitsV2.maximumSafeInteger,
@@ -93,6 +96,12 @@ export type EffectivePolicyBundleV2SpdxLicenceIdentifier = string;
 
 export type EffectivePolicyBundleV2TapIdentity = string;
 
+export type EffectivePolicyBundleV2AdministratorContactEmail = string;
+
+export interface EffectivePolicyBundleV2AdministratorContact {
+  readonly email: EffectivePolicyBundleV2AdministratorContactEmail;
+}
+
 export type EffectivePolicyAdmissionV2 = "open" | "allowlist";
 
 export interface EffectivePolicySectionV2 {
@@ -109,6 +118,7 @@ export interface EffectivePolicyPayloadV2 {
   readonly forbiddenLicences?: readonly EffectivePolicyBundleV2SpdxLicenceIdentifier[];
   readonly forbiddenPackages?: readonly EffectivePolicyBundleV2PackageReference[];
   readonly allowedTaps?: readonly EffectivePolicyBundleV2TapIdentity[];
+  readonly administratorContact?: EffectivePolicyBundleV2AdministratorContact;
 }
 
 export interface EffectivePolicySignatureV2 {

@@ -28,5 +28,6 @@
   "forbiddenLicenceIdentifierUTF8Bytes": 255,
   "forbiddenPackageEntries": 4096,
   "allowedTapsEntries": 4096,
-  "allowedTapUTF8Bytes": 139
+  "allowedTapUTF8Bytes": 139,
+  "administratorContactEmailUTF8Bytes": 254
 }

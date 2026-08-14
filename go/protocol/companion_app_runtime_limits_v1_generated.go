@@ -3,6 +3,13 @@
 package protocol
 
 const (
-	CompanionAppRuntimeV1FormatVersion                uint64 = 1
-	CompanionAppRuntimeV1StatusRefreshIntervalSeconds uint64 = 60
+	CompanionAppRuntimeV1FormatVersion                       uint64 = 1
+	CompanionAppRuntimeV1StatusRefreshIntervalSeconds        uint64 = 60
+	CompanionAppRuntimeV1OperationHistoryEntryCount          uint64 = 100
+	CompanionAppRuntimeV1CatalogueSnapshotCacheEntries       uint64 = 1
+	CompanionAppRuntimeV1CatalogueSnapshotCacheMaxAgeSeconds uint64 = 900
+	CompanionAppRuntimeV1InstalledVersionEntryCount          uint64 = 20000
+	CompanionAppRuntimeV1InstalledVersionStringBytes         uint64 = 256
+	CompanionAppRuntimeV1StatusTransitionEntryCount          uint64 = 100
+	CompanionAppRuntimeV1StatusTransitionTextBytes           uint64 = 512
 )

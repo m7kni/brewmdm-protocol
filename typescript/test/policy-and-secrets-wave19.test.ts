@@ -27,6 +27,35 @@ describe("Wave 19 strict decoder contracts", () => {
       decodeAgentDiagnosticsConfigurationV1(vector("agent-diagnostics-level-v1.json")),
     ).toBeDefined();
   });
+  it("refuses every shared administrator-contact invalid payload", () => {
+    const corpus = JSON.parse(
+      readFileSync(
+        new URL("../../vectors/invalid/effective-policy-v2.json", import.meta.url),
+        "utf8",
+      ),
+    ) as {
+      cases: readonly { readonly id: string; readonly payload?: string }[];
+      payloads: Record<string, unknown>;
+    };
+    const names = corpus.cases
+      .filter((entry) => entry.id.startsWith("administrator-contact-"))
+      .map((entry) => entry.payload as string);
+    expect(names.length).toBe(6);
+    for (const name of names) {
+      expect(() =>
+        decodeEffectivePolicyPayloadV2(Buffer.from(JSON.stringify(corpus.payloads[name]))),
+      ).toThrow();
+    }
+  });
+  it("refuses an administrator contact carrying an unknown member", () => {
+    const payload = {
+      schemaRevision: "brewmdm.effective-policy/v2",
+      formulae: { admission: "open", allowed: [], required: [], prohibited: [] },
+      casks: { admission: "open", allowed: [], required: [], prohibited: [] },
+      administratorContact: { email: "it-support@example.com", displayName: "IT" },
+    };
+    expect(() => decodeEffectivePolicyPayloadV2(Buffer.from(JSON.stringify(payload)))).toThrow();
+  });
   it("makes endpoint filesystem locations and receipt values unrepresentable", () => {
     const base = {
       protocolVersion: 1,

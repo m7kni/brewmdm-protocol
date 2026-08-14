@@ -33,12 +33,14 @@ const (
 	effectivePolicyForbiddenPackageEntries             uint64 = 4096
 	effectivePolicyAllowedTapsEntries                  uint64 = 4096
 	effectivePolicyAllowedTapUTF8Bytes                 uint8  = 139
+	effectivePolicyAdministratorContactEmailUTF8Bytes  uint8  = 254
 	effectivePolicyUuidPattern                         string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 	effectivePolicyBase64url32Pattern                  string = "^[A-Za-z0-9_-]{43}$"
 	effectivePolicyP1363SignaturePattern               string = "^[A-Za-z0-9_-]{86}$"
 	effectivePolicyPackageIdentityPattern              string = "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
 	effectivePolicySpdxLicenceIdentifierPattern        string = "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$"
 	effectivePolicyTapIdentityPattern                  string = "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"
+	effectivePolicyAdministratorContactEmailPattern    string = "^[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
 	policyTrustBootstrapUuidPattern                    string = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 	policyTrustBootstrapBase64url32Pattern             string = "^[A-Za-z0-9_-]{43}$"
 	policyTrustBootstrapP256PublicKeyPattern           string = "^[A-Za-z0-9_-]{87}$"
@@ -61,6 +63,7 @@ const (
 	effectivePolicyForbiddenLicencesMaxItems                  = effectivePolicyForbiddenLicenceEntries
 	effectivePolicyForbiddenPackagesMaxItems                  = effectivePolicyForbiddenPackageEntries
 	effectivePolicyAllowedTapsMaxItems                        = effectivePolicyAllowedTapsEntries
+	effectivePolicyAdministratorContactEmailMaxLength         = effectivePolicyAdministratorContactEmailUTF8Bytes
 	policyTrustBootstrapSafeIntegerMaximum                    = effectivePolicyMaximumSafeInteger
 	policyTrustBootstrapCanonicalOriginMaxLength              = effectivePolicyCanonicalOriginUTF8Bytes
 	policyTrustTransitionSafeIntegerMaximum                   = effectivePolicyMaximumSafeInteger
@@ -86,6 +89,10 @@ type EffectivePolicyBundleV2PackageReference struct {
 	Identity string                                      `json:"identity"`
 }
 
+type EffectivePolicyBundleV2AdministratorContact struct {
+	Email string `json:"email"`
+}
+
 type EffectivePolicyAdmissionV2 string
 
 const (
@@ -101,12 +108,13 @@ type EffectivePolicySectionV2 struct {
 }
 
 type EffectivePolicyPayloadV2 struct {
-	SchemaRevision    string                                     `json:"schemaRevision"`
-	Formulae          EffectivePolicySectionV2                   `json:"formulae"`
-	Casks             EffectivePolicySectionV2                   `json:"casks"`
-	ForbiddenLicences *[]string                                  `json:"forbiddenLicences,omitempty"`
-	ForbiddenPackages *[]EffectivePolicyBundleV2PackageReference `json:"forbiddenPackages,omitempty"`
-	AllowedTaps       *[]string                                  `json:"allowedTaps,omitempty"`
+	SchemaRevision       string                                       `json:"schemaRevision"`
+	Formulae             EffectivePolicySectionV2                     `json:"formulae"`
+	Casks                EffectivePolicySectionV2                     `json:"casks"`
+	ForbiddenLicences    *[]string                                    `json:"forbiddenLicences,omitempty"`
+	ForbiddenPackages    *[]EffectivePolicyBundleV2PackageReference   `json:"forbiddenPackages,omitempty"`
+	AllowedTaps          *[]string                                    `json:"allowedTaps,omitempty"`
+	AdministratorContact *EffectivePolicyBundleV2AdministratorContact `json:"administratorContact,omitempty"`
 }
 
 type EffectivePolicySignatureV2 struct {

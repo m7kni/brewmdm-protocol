@@ -25,8 +25,15 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			name:   "companion app runtime",
 			source: "companion-app-runtime-limits.v1.json",
 			generated: map[string]any{
-				"formatVersion":                CompanionAppRuntimeV1FormatVersion,
-				"statusRefreshIntervalSeconds": CompanionAppRuntimeV1StatusRefreshIntervalSeconds,
+				"formatVersion":                       CompanionAppRuntimeV1FormatVersion,
+				"statusRefreshIntervalSeconds":        CompanionAppRuntimeV1StatusRefreshIntervalSeconds,
+				"operationHistoryEntryCount":          CompanionAppRuntimeV1OperationHistoryEntryCount,
+				"catalogueSnapshotCacheEntries":       CompanionAppRuntimeV1CatalogueSnapshotCacheEntries,
+				"catalogueSnapshotCacheMaxAgeSeconds": CompanionAppRuntimeV1CatalogueSnapshotCacheMaxAgeSeconds,
+				"installedVersionEntryCount":          CompanionAppRuntimeV1InstalledVersionEntryCount,
+				"installedVersionStringBytes":         CompanionAppRuntimeV1InstalledVersionStringBytes,
+				"statusTransitionEntryCount":          CompanionAppRuntimeV1StatusTransitionEntryCount,
+				"statusTransitionTextBytes":           CompanionAppRuntimeV1StatusTransitionTextBytes,
 			},
 		},
 		{

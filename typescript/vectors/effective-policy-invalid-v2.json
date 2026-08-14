@@ -89,6 +89,42 @@
       "expectedError": "invalid-policy"
     },
     {
+      "id": "administrator-contact-empty-email",
+      "operation": "validate-payload",
+      "payload": "administrator-contact-empty-email",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "administrator-contact-uppercase-domain",
+      "operation": "validate-payload",
+      "payload": "administrator-contact-uppercase-domain",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "administrator-contact-single-label-host",
+      "operation": "validate-payload",
+      "payload": "administrator-contact-single-label-host",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "administrator-contact-trailing-dot",
+      "operation": "validate-payload",
+      "payload": "administrator-contact-trailing-dot",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "administrator-contact-display-name",
+      "operation": "validate-payload",
+      "payload": "administrator-contact-display-name",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "administrator-contact-over-byte-cap",
+      "operation": "validate-payload",
+      "payload": "administrator-contact-over-byte-cap",
+      "expectedError": "invalid-policy"
+    },
+    {
       "id": "wrong-instance",
       "operation": "substitute-bundle",
       "field": "instanceId",
@@ -439,6 +475,44 @@
     }
   ],
   "payloads": {
+    "administrator-contact-empty-email": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "administratorContact": { "email": "" }
+    },
+    "administrator-contact-uppercase-domain": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "administratorContact": { "email": "it-support@Example.com" }
+    },
+    "administrator-contact-single-label-host": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "administratorContact": { "email": "it-support@localhost" }
+    },
+    "administrator-contact-trailing-dot": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "administratorContact": { "email": "it-support@example.com." }
+    },
+    "administrator-contact-display-name": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "administratorContact": { "email": "IT Support <it-support@example.com>" }
+    },
+    "administrator-contact-over-byte-cap": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "casks": { "admission": "open", "allowed": [], "required": [], "prohibited": [] },
+      "administratorContact": {
+        "email": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+      }
+    },
     "open-open": {
       "schemaRevision": "brewmdm.effective-policy/v2",
       "formulae": {

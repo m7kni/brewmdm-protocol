@@ -32,6 +32,30 @@ final class PolicyAndSecretsWave19Tests: XCTestCase {
     XCTAssertThrowsError(try EffectivePolicyProtocolV2.decodePayload(from: Data(expression.utf8)))
   }
 
+  func testAdministratorContactRefusalsFromSharedCorpus() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let data = try Data(contentsOf: root.appendingPathComponent("vectors/invalid/effective-policy-v2.json"))
+    guard let corpus = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+      let cases = corpus["cases"] as? [[String: Any]],
+      let payloads = corpus["payloads"] as? [String: Any]
+    else { return XCTFail("invalid corpus shape") }
+    let names = cases.compactMap { entry -> String? in
+      guard let id = entry["id"] as? String, id.hasPrefix("administrator-contact-") else { return nil }
+      return entry["payload"] as? String
+    }
+    XCTAssertEqual(names.count, 6)
+    for name in names {
+      guard let payload = payloads[name] else { return XCTFail("missing payload \(name)") }
+      let encoded = try JSONSerialization.data(withJSONObject: payload)
+      XCTAssertThrowsError(try EffectivePolicyProtocolV2.decodePayload(from: encoded), name)
+    }
+  }
+
+  func testAdministratorContactRejectsUnknownMember() throws {
+    let raw = #"{"schemaRevision":"brewmdm.effective-policy/v2","formulae":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"casks":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"administratorContact":{"email":"it-support@example.com","displayName":"IT"}}"#
+    XCTAssertThrowsError(try EffectivePolicyProtocolV2.decodePayload(from: Data(raw.utf8)))
+  }
+
   func testDiagnosticsVocabularyBoundAndClosedContent() throws {
     XCTAssertEqual(
       AgentDiagnosticsLevelV1.allCases.count,

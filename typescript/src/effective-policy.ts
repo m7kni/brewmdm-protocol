@@ -162,6 +162,9 @@ const effectivePolicyTapIdentityPattern = new RegExp(
 const policyTrustBootstrapCanonicalOriginPattern = new RegExp(
   effectivePolicyProtocolSchemaPatternsV2.policyTrustBootstrapCanonicalOrigin,
 );
+const effectivePolicyAdministratorContactEmailPattern = new RegExp(
+  effectivePolicyProtocolSchemaPatternsV2.effectivePolicyAdministratorContactEmail,
+);
 
 export function canonicalizeEffectivePolicyPayloadV2(
   payload: EffectivePolicyPayloadV2,
@@ -615,7 +618,7 @@ function validatePayload(value: unknown): asserts value is EffectivePolicyPayloa
   exactOptionalKeys(
     value,
     ["schemaRevision", "formulae", "casks"],
-    ["forbiddenLicences", "forbiddenPackages", "allowedTaps"],
+    ["forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact"],
   );
   if (value.schemaRevision !== "brewmdm.effective-policy/v2") fail("invalid-payload");
   validateSection(value.formulae);
@@ -623,6 +626,21 @@ function validatePayload(value: unknown): asserts value is EffectivePolicyPayloa
   if (Object.hasOwn(value, "forbiddenLicences")) forbiddenLicenceList(value.forbiddenLicences);
   if (Object.hasOwn(value, "forbiddenPackages")) forbiddenPackageList(value.forbiddenPackages);
   if (Object.hasOwn(value, "allowedTaps")) allowedTapList(value.allowedTaps);
+  if (Object.hasOwn(value, "administratorContact"))
+    administratorContact(value.administratorContact);
+}
+
+function administratorContact(value: unknown): void {
+  if (!isRecord(value)) fail("invalid-payload");
+  exactKeys(value, ["email"], "invalid-payload");
+  const email = value.email;
+  if (
+    typeof email !== "string" ||
+    encoder.encode(email).byteLength >
+      effectivePolicyProtocolSchemaConstraintsV2.effectivePolicyAdministratorContactEmailMaxLength ||
+    !effectivePolicyAdministratorContactEmailPattern.test(email)
+  )
+    fail("invalid-payload");
 }
 
 function forbiddenLicenceList(value: unknown): void {

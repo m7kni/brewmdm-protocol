@@ -32,6 +32,7 @@ public enum EffectivePolicyV2Generated {
   public static let forbiddenPackageEntries = 4_096
   public static let allowedTapsEntries = 4_096
   public static let allowedTapUTF8Bytes = 139
+  public static let administratorContactEmailUTF8Bytes = 254
 }
 
 public extension EffectivePolicyProtocolV2 {
@@ -49,6 +50,8 @@ public enum EffectivePolicyV2SchemaV2 {
     "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$"
   public static let effectivePolicyTapIdentityPattern =
     "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"
+  public static let effectivePolicyAdministratorContactEmailPattern =
+    "^[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
   public static let policyTrustBootstrapUuidPattern =
     "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
   public static let policyTrustBootstrapBase64url32Pattern = "^[A-Za-z0-9_-]{43}$"
@@ -85,6 +88,8 @@ public enum EffectivePolicyV2SchemaV2 {
     .forbiddenPackageEntries
   public static let effectivePolicyAllowedTapsMaxItems = EffectivePolicyV2Generated
     .allowedTapsEntries
+  public static let effectivePolicyAdministratorContactEmailMaxLength = EffectivePolicyV2Generated
+    .administratorContactEmailUTF8Bytes
   public static let policyTrustBootstrapSafeIntegerMaximum = EffectivePolicyV2Generated
     .maximumSafeInteger
   public static let policyTrustBootstrapCanonicalOriginMaxLength = EffectivePolicyV2Generated
@@ -130,6 +135,22 @@ public typealias EffectivePolicyEnvelopeV2SpdxLicenceIdentifier = String
 
 public typealias EffectivePolicyEnvelopeV2TapIdentity = String
 
+public typealias EffectivePolicyEnvelopeV2AdministratorContactEmail = String
+
+public struct EffectivePolicyEnvelopeV2AdministratorContact: Codable, Equatable, Sendable {
+  public var email: EffectivePolicyEnvelopeV2AdministratorContactEmail
+
+  public init(
+    email: EffectivePolicyEnvelopeV2AdministratorContactEmail
+  ) {
+    self.email = email
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case email = "email"
+  }
+}
+
 public enum PolicyAdmissionV2: String, Codable, Equatable, Sendable {
   case open = "open"
   case allowlist = "allowlist"
@@ -168,6 +189,7 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
   public var forbiddenLicences: [EffectivePolicyEnvelopeV2SpdxLicenceIdentifier]?
   public var forbiddenPackages: [EffectivePolicyEnvelopeV2PackageReference]?
   public var allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]?
+  public var administratorContact: EffectivePolicyEnvelopeV2AdministratorContact?
 
   public init(
     schemaRevision: String = "brewmdm.effective-policy/v2",
@@ -175,7 +197,8 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
     casks: EffectivePolicyRulesV2,
     forbiddenLicences: [EffectivePolicyEnvelopeV2SpdxLicenceIdentifier]? = nil,
     forbiddenPackages: [EffectivePolicyEnvelopeV2PackageReference]? = nil,
-    allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]? = nil
+    allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]? = nil,
+    administratorContact: EffectivePolicyEnvelopeV2AdministratorContact? = nil
   ) {
     self.schemaRevision = schemaRevision
     self.formulae = formulae
@@ -183,6 +206,7 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
     self.forbiddenLicences = forbiddenLicences
     self.forbiddenPackages = forbiddenPackages
     self.allowedTaps = allowedTaps
+    self.administratorContact = administratorContact
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -192,6 +216,7 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
     case forbiddenLicences = "forbiddenLicences"
     case forbiddenPackages = "forbiddenPackages"
     case allowedTaps = "allowedTaps"
+    case administratorContact = "administratorContact"
   }
 }
 

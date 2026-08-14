@@ -14,5 +14,6 @@
   },
   "forbiddenLicences": ["GPL-3.0-only"],
   "forbiddenPackages": [{ "kind": "formula", "identity": "homebrew/core/example-formula" }],
-  "allowedTaps": ["homebrew/core"]
+  "allowedTaps": ["homebrew/core"],
+  "administratorContact": { "email": "it-support@example.com" }
 }

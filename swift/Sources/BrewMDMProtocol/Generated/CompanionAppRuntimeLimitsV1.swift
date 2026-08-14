@@ -4,4 +4,11 @@ import Foundation
 public enum CompanionAppRuntimeLimitsV1 {
   public static let formatVersion = 1
   public static let statusRefreshIntervalSeconds = 60
+  public static let operationHistoryEntryCount = 100
+  public static let catalogueSnapshotCacheEntries = 1
+  public static let catalogueSnapshotCacheMaxAgeSeconds = 900
+  public static let installedVersionEntryCount = 20_000
+  public static let installedVersionStringBytes = 256
+  public static let statusTransitionEntryCount = 100
+  public static let statusTransitionTextBytes = 512
 }

@@ -946,6 +946,11 @@ const policyPatternSpecs: readonly PolicyPatternSpec[] = [
     path: ["$defs", "tapIdentity"],
     name: "effectivePolicyTapIdentity",
   },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "administratorContactEmail"],
+    name: "effectivePolicyAdministratorContactEmail",
+  },
   { schema: "trustBootstrap", path: ["$defs", "uuid"], name: "policyTrustBootstrapUuid" },
   {
     schema: "trustBootstrap",
@@ -1076,6 +1081,13 @@ const policyConstraintSpecs: readonly PolicyConstraintSpec[] = [
     name: "effectivePolicyAllowedTapsMaxItems",
     keyword: "maxItems",
     limit: "allowedTapsEntries",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "administratorContactEmail"],
+    name: "effectivePolicyAdministratorContactEmailMaxLength",
+    keyword: "maxLength",
+    limit: "administratorContactEmailUTF8Bytes",
   },
   {
     schema: "trustBootstrap",

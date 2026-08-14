@@ -23,9 +23,10 @@ import (
 const effectivePolicyDomainV2 = "brewmdm.effective-policy"
 
 var (
-	identityPattern    = regexp.MustCompile(effectivePolicyPackageIdentityPattern)
-	spdxLicencePattern = regexp.MustCompile(effectivePolicySpdxLicenceIdentifierPattern)
-	tapIdentityPattern = regexp.MustCompile(effectivePolicyTapIdentityPattern)
+	identityPattern             = regexp.MustCompile(effectivePolicyPackageIdentityPattern)
+	spdxLicencePattern          = regexp.MustCompile(effectivePolicySpdxLicenceIdentifierPattern)
+	tapIdentityPattern          = regexp.MustCompile(effectivePolicyTapIdentityPattern)
+	administratorEmailPattern   = regexp.MustCompile(effectivePolicyAdministratorContactEmailPattern)
 )
 
 type EffectivePolicySignedEnvelopeV2 struct {
@@ -198,6 +199,9 @@ func requireJSONShape(raw []byte, target any) error {
 				return ErrInvalidProtocol
 			}
 		}
+		if err := validAdministratorContactRawKeys(payload); err != nil {
+			return err
+		}
 		var signatures []json.RawMessage
 		if err := json.Unmarshal(object["signatures"], &signatures); err != nil {
 			return ErrInvalidProtocol
@@ -218,6 +222,9 @@ func requireJSONShape(raw []byte, target any) error {
 				return ErrInvalidProtocol
 			}
 		}
+		if err := validAdministratorContactRawKeys(object); err != nil {
+			return err
+		}
 	case *PolicyTrustBootstrapV2:
 		if !exactRawKeys(object, "schemaId", "protocolVersion", "instanceId", "deviceId", "deviceKeyFingerprint", "deviceAuthorityVersion", "canonicalOrigin", "policyKeyEpoch", "policyRootPublicKey", "policyRootFingerprint", "signature") {
 			return ErrInvalidProtocol
@@ -237,12 +244,23 @@ func validPayloadRawKeys(object map[string]json.RawMessage) bool {
 	}
 	for key := range object {
 		switch key {
-		case "schemaRevision", "formulae", "casks", "forbiddenLicences", "forbiddenPackages", "allowedTaps":
+		case "schemaRevision", "formulae", "casks", "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact":
 		default:
 			return false
 		}
 	}
 	return true
+}
+func validAdministratorContactRawKeys(payload map[string]json.RawMessage) error {
+	raw, ok := payload["administratorContact"]
+	if !ok {
+		return nil
+	}
+	var contact map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &contact); err != nil || !exactRawKeys(contact, "email") {
+		return ErrInvalidProtocol
+	}
+	return nil
 }
 func exactRawKeys(object map[string]json.RawMessage, expected ...string) bool {
 	if len(object) != len(expected) {
@@ -260,7 +278,10 @@ func CanonicalizeEffectivePolicyPayloadV2(payload EffectivePolicyPayloadV2) ([]b
 	if !validPayload(payload) {
 		return nil, ErrInvalidProtocol
 	}
-	fields := make([]string, 0, 6)
+	fields := make([]string, 0, 7)
+	if payload.AdministratorContact != nil {
+		fields = append(fields, "\"administratorContact\":"+canonicalAdministratorContact(*payload.AdministratorContact))
+	}
 	if payload.AllowedTaps != nil {
 		fields = append(fields, "\"allowedTaps\":"+canonicalStrings(*payload.AllowedTaps))
 	}
@@ -278,6 +299,10 @@ func CanonicalizeEffectivePolicyPayloadV2(payload EffectivePolicyPayloadV2) ([]b
 	}
 	return []byte(encoded), nil
 }
+func canonicalAdministratorContact(contact EffectivePolicyBundleV2AdministratorContact) string {
+	return "{\"email\":" + quoteJSON(contact.Email) + "}"
+}
+
 func canonicalPackageReferences(values []EffectivePolicyBundleV2PackageReference) string {
 	parts := make([]string, len(values))
 	for i, value := range values {
@@ -386,7 +411,12 @@ func validPayload(value EffectivePolicyPayloadV2) bool {
 	return value.SchemaRevision == effectivePolicyPayloadSchemaRevisionV2 && validSection(value.Formulae) && validSection(value.Casks) &&
 		(value.ForbiddenLicences == nil || validForbiddenLicences(*value.ForbiddenLicences)) &&
 		(value.ForbiddenPackages == nil || validForbiddenPackages(*value.ForbiddenPackages)) &&
-		(value.AllowedTaps == nil || validAllowedTaps(*value.AllowedTaps))
+		(value.AllowedTaps == nil || validAllowedTaps(*value.AllowedTaps)) &&
+		(value.AdministratorContact == nil || validAdministratorContact(*value.AdministratorContact))
+}
+func validAdministratorContact(contact EffectivePolicyBundleV2AdministratorContact) bool {
+	return uint64(len(contact.Email)) <= uint64(effectivePolicyAdministratorContactEmailMaxLength) &&
+		administratorEmailPattern.MatchString(contact.Email)
 }
 func validForbiddenLicences(values []string) bool {
 	if len(values) > int(effectivePolicyForbiddenLicencesMaxItems) {

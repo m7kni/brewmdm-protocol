@@ -3,4 +3,11 @@
 export const companionAppRuntimeLimitsV1 = Object.freeze({
   formatVersion: 1,
   statusRefreshIntervalSeconds: 60,
+  operationHistoryEntryCount: 100,
+  catalogueSnapshotCacheEntries: 1,
+  catalogueSnapshotCacheMaxAgeSeconds: 900,
+  installedVersionEntryCount: 20000,
+  installedVersionStringBytes: 256,
+  statusTransitionEntryCount: 100,
+  statusTransitionTextBytes: 512,
 } as const);

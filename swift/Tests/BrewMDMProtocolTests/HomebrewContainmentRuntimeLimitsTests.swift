@@ -18,6 +18,14 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 [
                     "formatVersion": CompanionAppRuntimeLimitsV1.formatVersion,
                     "statusRefreshIntervalSeconds": CompanionAppRuntimeLimitsV1.statusRefreshIntervalSeconds,
+                    "operationHistoryEntryCount": CompanionAppRuntimeLimitsV1.operationHistoryEntryCount,
+                    "catalogueSnapshotCacheEntries": CompanionAppRuntimeLimitsV1.catalogueSnapshotCacheEntries,
+                    "catalogueSnapshotCacheMaxAgeSeconds": CompanionAppRuntimeLimitsV1
+                        .catalogueSnapshotCacheMaxAgeSeconds,
+                    "installedVersionEntryCount": CompanionAppRuntimeLimitsV1.installedVersionEntryCount,
+                    "installedVersionStringBytes": CompanionAppRuntimeLimitsV1.installedVersionStringBytes,
+                    "statusTransitionEntryCount": CompanionAppRuntimeLimitsV1.statusTransitionEntryCount,
+                    "statusTransitionTextBytes": CompanionAppRuntimeLimitsV1.statusTransitionTextBytes,
                 ]
             ),
             (

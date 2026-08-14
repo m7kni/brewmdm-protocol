@@ -182,6 +182,9 @@ public enum EffectivePolicyProtocolV2 {
     try validate(payload.casks)
     try validatePolicyTerms(payload)
     var fields: [String] = []
+    if let contact = payload.administratorContact {
+      fields.append("\"administratorContact\":\(canonicalAdministratorContact(contact))")
+    }
     if let taps = payload.allowedTaps { fields.append("\"allowedTaps\":\(canonicalStrings(taps))") }
     fields.append("\"casks\":\(canonicalRules(payload.casks))")
     if let licences = payload.forbiddenLicences { fields.append("\"forbiddenLicences\":\(canonicalStrings(licences))") }
@@ -421,7 +424,8 @@ public enum EffectivePolicyProtocolV2 {
       schemaRevision: try string(root["schemaRevision"]), formulae: formulae, casks: casks,
       forbiddenLicences: try optionalStrings(root["forbiddenLicences"]),
       forbiddenPackages: try decodePackageReferences(root["forbiddenPackages"]),
-      allowedTaps: try optionalStrings(root["allowedTaps"]))
+      allowedTaps: try optionalStrings(root["allowedTaps"]),
+      administratorContact: try decodeAdministratorContact(root["administratorContact"]))
     try validate(payload)
     return payload
   }
@@ -553,12 +557,35 @@ public enum EffectivePolicyProtocolV2 {
         taps.allSatisfy({ $0.utf8.count <= EffectivePolicyV2Generated.allowedTapUTF8Bytes && matchesSchemaPattern($0, EffectivePolicyV2SchemaV2.effectivePolicyTapIdentityPattern) })
       else { throw invalidPolicy() }
     }
+    if let contact = payload.administratorContact {
+      guard contact.email.utf8.count <= EffectivePolicyV2Generated.administratorContactEmailUTF8Bytes,
+        matchesSchemaPattern(contact.email, EffectivePolicyV2SchemaV2.effectivePolicyAdministratorContactEmailPattern)
+      else { throw invalidPolicy() }
+    }
   }
 
   private static func validPayloadKeys(_ keys: Set<String>) -> Bool {
     let required: Set<String> = ["schemaRevision", "formulae", "casks"]
-    let allowed = required.union(["forbiddenLicences", "forbiddenPackages", "allowedTaps"])
+    let allowed = required.union([
+      "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact",
+    ])
     return required.isSubset(of: keys) && keys.isSubset(of: allowed)
+  }
+
+  private static func canonicalAdministratorContact(
+    _ contact: EffectivePolicyEnvelopeV2AdministratorContact
+  ) -> String {
+    "{\"email\":\"\(contact.email)\"}"
+  }
+
+  private static func decodeAdministratorContact(_ value: Any?) throws
+    -> EffectivePolicyEnvelopeV2AdministratorContact?
+  {
+    guard let value else { return nil }
+    guard let entry = value as? [String: Any], Set(entry.keys) == ["email"] else {
+      throw invalidPolicy()
+    }
+    return EffectivePolicyEnvelopeV2AdministratorContact(email: try string(entry["email"]))
   }
 
   private static func decodePackageReferences(_ value: Any?) throws -> [EffectivePolicyEnvelopeV2PackageReference]? {
