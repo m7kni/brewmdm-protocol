@@ -15,6 +15,7 @@ import {
 import { renderAgentDiagnosticsBindings } from "./generate-agent-diagnostics.mjs";
 import { renderBrewCommandTelemetryBindings } from "./generate-brew-command-telemetry.mjs";
 import { renderBrewConfigurationBindings } from "./generate-brew-configuration.mjs";
+import { renderHomebrewMirrorConfigurationBindings } from "./generate-homebrew-mirror-configuration.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -101,6 +102,15 @@ const sourcePaths = {
   ),
   brewConfigurationLimits: resolve(repositoryRoot, "schema/brew-configuration-limits.v1.json"),
   brewConfigurationSchema: resolve(repositoryRoot, "schema/brew-configuration.v1.schema.json"),
+  homebrewMirrorConfigurationLimits: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-configuration-limits.v1.json",
+  ),
+  homebrewMirrorConfigurationSchema: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-configuration.v1.schema.json",
+  ),
+  tapOperationLimits: resolve(repositoryRoot, "schema/tap-operation-limits.v1.json"),
   endpointUpdateRolloutLimits: resolve(
     repositoryRoot,
     "schema/endpoint-update-rollout-limits.v1.json",
@@ -152,6 +162,18 @@ const sourcePaths = {
   ),
   deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(repositoryRoot, "vectors/valid/device-authentication-v2.json"),
+  homebrewMirrorConfiguration: resolve(
+    repositoryRoot,
+    "vectors/valid/homebrew-mirror-configuration-v1.json",
+  ),
+  homebrewMirrorConfigurationInvalid: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-configuration-v1.json",
+  ),
+  homebrewMirrorConfigurationDuplicate: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-configuration-duplicate-key.raw",
+  ),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
   deviceAuthenticationInvalid: resolve(
     repositoryRoot,
@@ -321,6 +343,14 @@ const brewConfigurationOutputs = {
   ),
   go: resolve(repositoryRoot, "go/protocol/brew_configuration_generated.go"),
 } as const;
+const homebrewMirrorConfigurationOutputs = {
+  typescript: resolve(typescriptRoot, "src/homebrew-mirror-configuration-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/HomebrewMirrorConfigurationV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/homebrew_mirror_configuration_generated.go"),
+} as const;
 const endpointUpdatePublishedTestVectorsSwiftOutput = resolve(
   repositoryRoot,
   "swift/Sources/BrewMDMProtocolTestTrust/Generated/EndpointUpdatePublishedTestVectorsV1.swift",
@@ -418,6 +448,18 @@ const vectorOutputs = {
   deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(typescriptRoot, "vectors/device-authentication-v2.json"),
   invalid: resolve(typescriptRoot, "vectors/invalid-manifest.json"),
+  homebrewMirrorConfiguration: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-configuration-v1.json",
+  ),
+  homebrewMirrorConfigurationInvalid: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-configuration-invalid-v1.json",
+  ),
+  homebrewMirrorConfigurationDuplicate: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-configuration-duplicate-key.raw",
+  ),
   deviceAuthenticationInvalid: resolve(
     typescriptRoot,
     "vectors/device-authentication-invalid-v1.json",
@@ -2298,6 +2340,11 @@ const generatedBrewConfiguration = renderBrewConfigurationBindings(
   readSource(sourcePaths.brewConfigurationLimits).json,
   readSource(sourcePaths.brewConfigurationSchema).json,
 );
+const generatedHomebrewMirrorConfiguration = renderHomebrewMirrorConfigurationBindings(
+  readSource(sourcePaths.homebrewMirrorConfigurationLimits).json,
+  readSource(sourcePaths.homebrewMirrorConfigurationSchema).json,
+  readSource(sourcePaths.tapOperationLimits).json,
+);
 const generatedEndpointUpdatePublishedTestVectorsSwift =
   renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
@@ -2344,6 +2391,15 @@ const vectorCopies = {
   ),
   [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
   [vectorOutputs.deviceAuthenticationV2]: readFileSync(sourcePaths.deviceAuthenticationV2),
+  [vectorOutputs.homebrewMirrorConfiguration]: readFileSync(
+    sourcePaths.homebrewMirrorConfiguration,
+  ),
+  [vectorOutputs.homebrewMirrorConfigurationInvalid]: readFileSync(
+    sourcePaths.homebrewMirrorConfigurationInvalid,
+  ),
+  [vectorOutputs.homebrewMirrorConfigurationDuplicate]: readFileSync(
+    sourcePaths.homebrewMirrorConfigurationDuplicate,
+  ),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
   [vectorOutputs.deviceAuthenticationInvalid]: readFileSync(
     sourcePaths.deviceAuthenticationInvalid,
@@ -2494,6 +2550,21 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated brew configuration source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(homebrewMirrorConfigurationOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], {
+            input: generatedHomebrewMirrorConfiguration.go,
+          }).toString("utf8")
+        : generatedHomebrewMirrorConfiguration[
+            language as keyof typeof generatedHomebrewMirrorConfiguration
+          ];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated homebrew mirror configuration source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
   if (
     readFileSync(endpointUpdatePublishedTestVectorsSwiftOutput, "utf8") !==
     generatedEndpointUpdatePublishedTestVectorsSwift
@@ -2639,6 +2710,16 @@ if (invokedAsScript && process.argv.includes("--check")) {
     writeFileSync(
       path,
       generatedBrewConfiguration[language as keyof typeof generatedBrewConfiguration],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(homebrewMirrorConfigurationOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedHomebrewMirrorConfiguration[
+        language as keyof typeof generatedHomebrewMirrorConfiguration
+      ],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }

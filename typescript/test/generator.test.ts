@@ -1041,6 +1041,18 @@ describe("deterministic TypeScript generation", () => {
         "vectors/endpoint-update-package-size-boundaries.v1.json",
       ],
       ["vectors/valid/device-authentication-v2.json", "vectors/device-authentication-v2.json"],
+      [
+        "vectors/valid/homebrew-mirror-configuration-v1.json",
+        "vectors/homebrew-mirror-configuration-v1.json",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-configuration-v1.json",
+        "vectors/homebrew-mirror-configuration-invalid-v1.json",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-configuration-duplicate-key.raw",
+        "vectors/homebrew-mirror-configuration-duplicate-key.raw",
+      ],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
       [
         "vectors/invalid/device-authentication-v1.json",
@@ -1142,6 +1154,9 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/endpoint-update-package-size-boundaries.v1.json",
       "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json",
+      "./vectors/homebrew-mirror-configuration-v1.json",
+      "./vectors/homebrew-mirror-configuration-invalid-v1.json",
+      "./vectors/homebrew-mirror-configuration-duplicate-key.raw",
       "./vectors/invalid-manifest.json",
       "./vectors/device-authentication-invalid-v1.json",
       "./vectors/device-authentication-invalid-v2.json",

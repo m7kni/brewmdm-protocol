@@ -1,0 +1,9 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "ingressBytes": 65536,
+  "nestingDepth": 12,
+  "aggregateJsonNodes": 8192,
+  "apiBaseURLUTF8Bytes": 2048,
+  "artifactBaseURLUTF8Bytes": 2048
+}

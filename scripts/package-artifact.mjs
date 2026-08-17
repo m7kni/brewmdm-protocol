@@ -86,6 +86,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/homebrew-dependency-plan-generated.js",
     "package/dist/homebrew-dependency-plan.d.ts",
     "package/dist/homebrew-dependency-plan.js",
+    "package/dist/homebrew-mirror-configuration-generated.d.ts",
+    "package/dist/homebrew-mirror-configuration-generated.js",
+    "package/dist/homebrew-mirror-configuration.d.ts",
+    "package/dist/homebrew-mirror-configuration.js",
     "package/dist/homebrew-inventory-v2.d.ts",
     "package/dist/homebrew-inventory-v2.js",
     "package/dist/index.d.ts",
@@ -160,6 +164,9 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/homebrew-dependency-plan-v3.json",
     "package/vectors/homebrew-containment-report-v1.json",
     "package/vectors/install-candidate-licence-evidence-v1.json",
+    "package/vectors/homebrew-mirror-configuration-v1.json",
+    "package/vectors/homebrew-mirror-configuration-invalid-v1.json",
+    "package/vectors/homebrew-mirror-configuration-duplicate-key.raw",
     "package/vectors/invalid-manifest.json",
     "package/vectors/operation-offer-v1.json",
     "package/vectors/command-result-v1.json",
@@ -200,6 +207,12 @@ export const expectedExports = {
     "./vectors/endpoint-update-package-size-boundaries.v1.json",
   "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
   "./vectors/device-authentication-v2.json": "./vectors/device-authentication-v2.json",
+  "./vectors/homebrew-mirror-configuration-v1.json":
+    "./vectors/homebrew-mirror-configuration-v1.json",
+  "./vectors/homebrew-mirror-configuration-invalid-v1.json":
+    "./vectors/homebrew-mirror-configuration-invalid-v1.json",
+  "./vectors/homebrew-mirror-configuration-duplicate-key.raw":
+    "./vectors/homebrew-mirror-configuration-duplicate-key.raw",
   "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
   "./vectors/device-authentication-invalid-v1.json":
     "./vectors/device-authentication-invalid-v1.json",

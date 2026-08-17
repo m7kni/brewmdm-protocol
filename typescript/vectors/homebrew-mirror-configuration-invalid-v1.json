@@ -1,0 +1,773 @@
+{
+  "cases": [
+    {
+      "name": "missing-schema-id",
+      "value": {
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-protocol-version",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-api-coordinate",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-artifact-coordinate",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-package-kind",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-artifact-no-fallback",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-api-fallback",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-public-egress",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "missing-source-build-fallback",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden"
+      }
+    },
+    {
+      "name": "unknown-member",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden",
+        "registry": "mirror.internal.example"
+      }
+    },
+    {
+      "name": "wrong-schema-id",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:other:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "wrong-protocol-version",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 2,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "cask-package-kind",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "cask",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "mixed-package-scope",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden",
+        "packageKinds": ["formula", "cask"]
+      }
+    },
+    {
+      "name": "artifact-fallback-allowed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": false,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-fallback-allowed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "allowed",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "public-egress-allowed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "allowed",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "source-build-allowed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "allowed"
+      }
+    },
+    {
+      "name": "api-template-coordinate",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/{path}",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-template-coordinate",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/{repository}",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-credentials",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror-user:secret@mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-credentials",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror-user:secret@mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "non-https-scheme",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "http://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "query-text",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api?token=x",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "fragment-text",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2#manifest",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "percent-escape",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/%61pi",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "backslash",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew\\api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "empty-path-segment",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew//api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "dot-segment",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/./api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "dot-dot-segment",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/../api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "trailing-slash",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api/",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "non-canonical-host-serialisation",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://Mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-two-component",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://127.1/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-two-component",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://127.1/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-leading-octal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://0177.0.0.1/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-leading-octal",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://0177.0.0.1/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-decimal-integer",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://2130706433/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-decimal-integer",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://2130706433/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-hex-integer",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://0x7f000001/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-hex-integer",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://0x7f000001/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-mixed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://0x7f.1/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-mixed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://0x7f.1/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-empty-hex",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://0x/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-empty-hex",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://0x/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-legacy-ipv4-empty-hex-mixed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://0x.1/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-legacy-ipv4-empty-hex-mixed",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://0x.1/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-explicit-https-port",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example:443/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-explicit-https-port",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example:443/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-zero-port",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example:0/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-zero-port",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example:0/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-port-above-maximum",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example:65536/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-port-above-maximum",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example:65536/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-singleton-ipv6-compression",
+      "classification": "strictDecoder",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://[2001:db8::1:1:1:1:1]/homebrew/api",
+        "artifactBaseURL": "https://mirror.internal.example/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "artifact-singleton-ipv6-compression",
+      "classification": "strictDecoder",
+      "value": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+        "protocolVersion": 1,
+        "apiBaseURL": "https://mirror.internal.example/homebrew/api",
+        "artifactBaseURL": "https://[2001:db8::1:1:1:1:1]/homebrew/v2",
+        "packageKind": "formula",
+        "artifactDomainNoFallback": true,
+        "publicAPIFallback": "forbidden",
+        "publicEgress": "forbidden",
+        "sourceBuildFallback": "forbidden"
+      }
+    },
+    {
+      "name": "api-url-byte-bound",
+      "recipe": {
+        "field": "apiBaseURL",
+        "path": "https://mirror.internal.example/",
+        "repeat": "a",
+        "count": 2022
+      }
+    },
+    {
+      "name": "artifact-url-byte-bound",
+      "recipe": {
+        "field": "artifactBaseURL",
+        "path": "https://mirror.internal.example/",
+        "repeat": "a",
+        "count": 2022
+      }
+    }
+  ]
+}

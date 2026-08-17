@@ -1,0 +1,1 @@
+{"schemaId":"urn:brewmdm:protocol:homebrew-mirror-configuration:v1","protocolVersion":1,"apiBaseURL":"https://mirror.internal.example/homebrew/api","artifactBaseURL":"https://mirror.internal.example/homebrew/v2","packageKind":"formula","artifactDomainNoFallback":true,"publicAPIFallback":"forbidden","publicEgress":"forbidden","sourceBuildFallback":"forbidden","packageKind":"cask"}
