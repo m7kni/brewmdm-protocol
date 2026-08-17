@@ -1,0 +1,63 @@
+---
+id: BMP-0007
+title: Stop one over-long licence expression discarding a whole inventory snapshot
+status: To Do
+assignee: []
+created_date: '2026-08-17 09:14'
+labels:
+  - v2
+  - bug
+milestone: m-0
+dependencies: []
+type: bug
+ordinal: 7000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Live defect on macOS today, independent of Linux. **Phase 0 — prerequisite for the v2 Linux programme (BMC-0044) but must land regardless.**
+
+## Measured 2026-08-17
+
+`protocol-limits.v1.json` sets `licenseExpressionUtf8Bytes: 255`. The `krb5` formula declares a 340-byte SPDX expression:
+
+```
+BSD-2-Clause AND BSD-2-Clause-first-lines AND BSD-3-Clause AND BSD-4-Clause AND
+Brian-Gladman-2-Clause AND CMU-Mach-nodoc AND FSFULLRWD AND HPND AND HPND-export2-US AND
+HPND-export-US AND HPND-export-US-acknowledgement AND HPND-export-US-modify AND ISC AND MIT
+AND MIT-CMU AND OLDAP-2.8 AND OpenVision AND (BSD-2-Clause OR GPL-2.0-or-later)
+```
+
+Verified 340 bytes on **both** platforms — measured through the operator local `brew` on macOS and through Homebrew 6.0.18 on Linux. This is not a Linux-only condition.
+
+## Why it is severe
+
+`HomebrewInventorySourceV2.decodeAndProject` throws, and `HomebrewInventoryCollector.collect` maps any projection failure to `.invalidInventorySource` and rethrows. **There is no per-record skip, so a single over-long licence anywhere in the list discards the entire snapshot** and the endpoint reports no inventory at all. It fails silently, which is worse than failing loudly.
+
+`krb5` is a common transitive dependency — it arrived unrequested on the test box via `curl` and `openldap`, so any macOS endpoint with either is affected.
+
+The masked error is `.invalidProjectedContent`; the underlying conformance error is `Homebrew inventory limit-exceeded at formulae.13.license`, only visible by unwrapping.
+
+## Settled approach (D11, Rob 2026-08-17)
+
+Keep a bound as a DoS guard, but make failure per-record: **drop the offending field and flag the record**, never fail the batch. Raising the bound alone was rejected because it guesses at a ceiling, the next long expression reproduces the outage, and it leaves the fail-whole-batch behaviour — the actual bug — intact.
+
+This is a protocol change, so the batch document in `docs/` comes first per the repo cut order, and both consumers need repinning. The macos-agent collector side is tracked separately.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A batch document in docs/ is written and frozen before any schema file changes, stating the exact records, bounds and hash-revision consequences
+- [ ] #2 An inventory batch containing one over-length licence expression still projects successfully, with that one record flagged rather than the batch rejected
+- [ ] #3 The per-record truncation signal is on the wire and is a required part of the contract, not an optional field consumers may ignore
+- [ ] #4 The bound remains enforced and its value lives only in a *-limits.v1.json file; a test asserts the limits value is what all three languages actually apply
+- [ ] #5 A conformance vector built from the real krb5 340-byte expression is committed and passes
+- [ ] #6 Both consumers are repinned and green, and the report states which contracts are proven read versus only proven compiled
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 pnpm check
+- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+<!-- DOD:END -->

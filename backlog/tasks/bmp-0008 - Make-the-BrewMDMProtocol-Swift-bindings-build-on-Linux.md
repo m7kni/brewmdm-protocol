@@ -1,0 +1,53 @@
+---
+id: BMP-0008
+title: Make the BrewMDMProtocol Swift bindings build on Linux
+status: To Do
+assignee: []
+created_date: '2026-08-17 09:14'
+labels:
+  - v2
+milestone: m-0
+dependencies: []
+type: feature
+ordinal: 8000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Phase 1 of the v2 Linux programme (BMC-0044). Ships value on macOS alone: it makes the shared contract layer Linux-buildable and lets CI prove it stays that way, before any Linux agent exists.
+
+## Already proven, with the exact edits
+
+A 2026-08-17 spike compiled this package natively on Linux (Swift 6.1 container, Ubuntu) and ran the unmodified `BrewMDMInventoryCore` projector against live Homebrew 6.0.18 output. It produced a conformant `HomebrewInventoryContentV2` and a stable content hash. Every build failure was mechanical and all were resolved. **This task is to do it properly, not to discover whether it is possible.**
+
+Four things block the build:
+
+**1. CryptoKit is Darwin-only — 10 files import it.** Add `swift-crypto` and a `#if canImport(CryptoKit) / #else import Crypto / #endif` shim. The package only uses `SHA256.hash` (19 sites), `P256.Signing.PublicKey` (9) and `P256.Signing.ECDSASignature` (7), all API-identical in swift-crypto.
+
+**2. Six references are module-qualified as `CryptoKit.SHA256`, and that qualification is deliberate.** This package ships its *own* pure-Swift `SHA256` in `swift/Sources/BrewMDMProtocol/SHA256.swift` with signature `hash(_ data: Data) -> [UInt8]` — no argument label. **A blanket find-and-replace of `CryptoKit.SHA256` to `SHA256` silently binds to the in-package type and fails to compile with "extraneous argument label data:". This was hit in the spike.** It needs a declared alias in exactly one file; declaring it in several is a module-scope redeclaration error, which was also hit.
+
+Sites: `HomebrewContainmentReport.swift`, `TapOperationProtocol.swift`, `HomebrewDependencyPlan.swift` (3 refs), `DeviceLifecycleProtocol.swift`.
+
+**3. Four CoreFoundation call sites in three files are unavailable on Linux.** `CFGetTypeID` / `CFBooleanGetTypeID` in `AgentDiagnosticsProtocol.swift`, `TapOperationProtocol.swift` and `OperationProtocol.swift`, plus `CFNumberIsFloatType` in the first.
+
+**These do a security-relevant job: telling JSON `true` apart from the number `1` during strict decoding.** The spike used a throwaway `objCType` check purely to get a build; **that is not a proposed implementation.** Linux `NSNumber` under swift-corelibs-foundation behaves differently enough that this needs a designed, tested replacement with vectors proving bool-vs-number discrimination holds identically on both platforms. Getting it wrong silently accepts `1` where `true` is required.
+
+**4. `platforms:` in Package.swift declares macOS only.** SwiftPM ignores it on Linux so it is intent rather than a blocker, but it should reflect reality once Linux is supported.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A batch document in docs/ is written and frozen first, stating that this changes no schema, no bound and no hash revision
+- [ ] #2 swift build succeeds on Linux for BrewMDMProtocol and BrewMDMProtocolTestTrust, and the full pnpm check still passes on macOS
+- [ ] #3 The CryptoKit/Crypto alias is declared in exactly one file and the in-package SHA256 type is still reachable and still used where it was before
+- [ ] #4 The CoreFoundation strict-decode replacement is a designed implementation, not a compile-only shim, and conformance vectors prove JSON true and the number 1 are discriminated identically on macOS and Linux
+- [ ] #5 A CI job builds this package on Linux and is required rather than advisory, so a future Darwin-only API cannot land unnoticed
+- [ ] #6 Generated bindings for all three languages are regenerated and drift-checked
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 pnpm check
+- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+<!-- DOD:END -->
