@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 #
 # NOT a file to paste into the UI. Commit this as `.coderabbit.yaml` at the ROOT
-# of m7kni/protocol ONLY.
+# of m7kni/brewmdm-protocol ONLY.
 #
 # This is the inverse of protocol-consumers.coderabbit.yaml: inside the contract
 # repo itself, link the CONSUMERS, so a schema change is reviewed against the
@@ -14,17 +14,17 @@ inheritance: true
 
 knowledge_base:
   linked_repositories:
-    - repository: m7kni/control-plane
+    - repository: m7kni/brewmdm-control-plane
       instructions: >-
         Server side of this contract. A schema change here must leave this service able to
         accept the previous wire format from agents that have not yet updated. Flag a change
         that would require a synchronised deploy of server and fleet.
-    - repository: m7kni/macos-agent
+    - repository: m7kni/brewmdm-macos-agent
       instructions: >-
         Swift consumer of the generated bindings, deployed on endpoints that update on their
         own schedule. Check the change against what an older installed agent would do on
         receiving the new shape.
-    - repository: m7kni/linux-agent
+    - repository: m7kni/brewmdm-linux-agent
       instructions: >-
         Consumer of the generated bindings, deployed on endpoints that update on their own
         schedule. Check the change against what an older installed agent would do on receiving
