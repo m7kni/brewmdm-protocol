@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	catalogue "github.com/brewmdm/protocol/go/catalogue"
+	catalogue "github.com/m7kni/brewmdm-protocol/go/catalogue"
 )
 
 // DecodeHomebrewInventorySnapshotV2 is the strict wire-ingress entry point.

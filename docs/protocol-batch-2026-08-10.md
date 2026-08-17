@@ -677,7 +677,7 @@ Three facts settle it:
    `internal/httpapi/router.go:1322`, and hand-validated in the agent at
    `Sources/BrewMDMMacOSProcess/HomebrewContainmentReportLatch.swift`. Widening it from
    `{executionId, acceptedAt, complianceStatus}` to add `complianceOutcome` is a control-plane HTTP
-   contract change in two repositories and touches `brewmdm/protocol` not at all.
+   contract change in two repositories and touches `m7kni/brewmdm-protocol` not at all.
 
 **Trap, and the reason ask 4 cannot be done daemon-locally.** The daemon holds `report.outcome` for
 the report it just submitted, so it looks like the reason is already in hand. It is not:
@@ -787,7 +787,7 @@ the assignment row and on traces; anything fleet-sized aggregates by cause and r
 ## 6. Order of work
 
 1. **This document.** Frozen before any consumer code exists.
-2. **`brewmdm/protocol`, one cut**: schemas, limits, generator, regenerated Go/Swift/TypeScript,
+2. **`m7kni/brewmdm-protocol`, one cut**: schemas, limits, generator, regenerated Go/Swift/TypeScript,
    hand-written codecs, conformance tests, `docs/`. Then `pnpm package:prepare` and
    `pnpm release:prepare` — **the release archive covers `docs/` and `schema/`, so a change here that
    skips those goes red on the stale `release/v1.0.0/SHA256SUMS` check, and only `pnpm check:node`

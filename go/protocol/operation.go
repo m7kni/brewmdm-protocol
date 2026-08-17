@@ -10,7 +10,7 @@ import (
 	"regexp"
 	"sort"
 
-	catalogueprotocol "github.com/brewmdm/protocol/go/catalogue"
+	catalogueprotocol "github.com/m7kni/brewmdm-protocol/go/catalogue"
 )
 
 const OperationDomainV1 = "brewmdm.operation"

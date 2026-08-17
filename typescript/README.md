@@ -2,7 +2,7 @@
 
 TypeScript bindings and the reference implementation for the BrewMDM v1.0.0
 protocol surface. JSON Schema 2020-12 and the language-neutral rules in the
-[`brewmdm/protocol`](https://github.com/brewmdm/protocol) repository are
+[`m7kni/brewmdm-protocol`](https://github.com/m7kni/brewmdm-protocol) repository are
 authoritative.
 
 The root export includes the v0.1 Homebrew inventory decoders, parsers,

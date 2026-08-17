@@ -10,7 +10,7 @@ deterministically generated consumer bindings.
 The dependency direction is deliberately one way:
 
 ```text
-brewmdm/protocol
+m7kni/brewmdm-protocol
        ↑
 brewmdm/control-plane     brewmdm/macos-agent
 ```

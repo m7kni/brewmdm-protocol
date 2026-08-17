@@ -106,7 +106,7 @@ discovery metadata, not dependency authority. See
 
 TypeScript consumers install the committed
 `artifacts/brewmdm-protocol-1.0.0.tgz` through a
-`raw.githubusercontent.com/brewmdm/protocol/<full-commit>/...` URL. The
+`raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-commit>/...` URL. The
 package's root export provides inventory and strict device transport/
 authentication APIs; its fixed vector subpaths are listed in
 [`typescript/README.md`](typescript/README.md). SwiftPM consumers use this

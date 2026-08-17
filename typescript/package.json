@@ -6,12 +6,12 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/brewmdm/protocol.git",
+    "url": "git+https://github.com/m7kni/brewmdm-protocol.git",
     "directory": "typescript"
   },
-  "homepage": "https://github.com/brewmdm/protocol#readme",
+  "homepage": "https://github.com/m7kni/brewmdm-protocol#readme",
   "bugs": {
-    "url": "https://github.com/brewmdm/protocol/security"
+    "url": "https://github.com/m7kni/brewmdm-protocol/security"
   },
   "exports": {
     ".": {
