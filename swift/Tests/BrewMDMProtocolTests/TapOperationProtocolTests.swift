@@ -64,8 +64,41 @@ final class TapOperationProtocolTests: XCTestCase {
 
     func testRejectsNoncanonicalUnsignedIntegerTokens() throws {
         let raw = try String(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"), encoding: .utf8)
-        for malformed in [raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": 1.0"#), raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": 1e0"#), raw.replacingOccurrences(of: #""createdAt": 1770768000"#, with: #""createdAt": 1770768000.0"#)] {
+        for malformed in [
+            raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": true"#),
+            raw.replacingOccurrences(of: #""createdAt": 1770768000"#, with: #""createdAt": true"#),
+            raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": 1.0"#),
+            raw.replacingOccurrences(of: #""protocolVersion": 1"#, with: #""protocolVersion": 1e0"#),
+            raw.replacingOccurrences(of: #""createdAt": 1770768000"#, with: #""createdAt": 1770768000.0"#),
+        ] {
+            XCTAssertNotEqual(malformed, raw)
             XCTAssertThrowsError(try decodeTapOperationRequestV1(Data(malformed.utf8)))
         }
+    }
+
+    func testNestedCreatorNumbersRejectBooleansWithoutTighteningNumberSyntax() throws {
+        var request = try JSONSerialization.jsonObject(
+            with: Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"))
+        ) as! [String: Any]
+        request["creator"] = [
+            "kind": "device-self-service",
+            "deviceId": "33333333-3333-4333-8333-333333333333",
+            "localUser": [
+                "kind": "local-macos-user",
+                "uid": 501,
+                "auditSessionId": 7,
+            ],
+        ]
+        let data = try JSONSerialization.data(withJSONObject: request, options: [.sortedKeys])
+        let raw = String(decoding: data, as: UTF8.self)
+        XCTAssertNoThrow(try decodeTapOperationRequestV1(data))
+
+        let fractional = raw.replacingOccurrences(of: #""uid":501"#, with: #""uid":501.0"#)
+        XCTAssertNotEqual(fractional, raw)
+        XCTAssertNoThrow(try decodeTapOperationRequestV1(Data(fractional.utf8)))
+
+        let boolean = raw.replacingOccurrences(of: #""uid":501"#, with: #""uid":true"#)
+        XCTAssertNotEqual(boolean, raw)
+        XCTAssertThrowsError(try decodeTapOperationRequestV1(Data(boolean.utf8)))
     }
 }

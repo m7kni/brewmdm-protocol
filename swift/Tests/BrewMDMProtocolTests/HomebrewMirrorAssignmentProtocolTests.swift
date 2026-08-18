@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 import XCTest
 
@@ -57,7 +61,7 @@ final class HomebrewMirrorAssignmentProtocolTests: XCTestCase {
   }
 
   private func digest(_ data: Data) -> String {
-    Data(CryptoKit.SHA256.hash(data: data))
+    Data(BrewMDMCryptoSHA256.hash(data: data))
       .base64EncodedString()
       .replacingOccurrences(of: "+", with: "-")
       .replacingOccurrences(of: "/", with: "_")

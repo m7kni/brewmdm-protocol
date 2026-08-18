@@ -1,9 +1,11 @@
 ---
 id: BMP-0008
 title: Make the BrewMDMProtocol Swift bindings build on Linux
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-08-17 09:14'
+updated_date: '2026-08-18 20:22'
 labels:
   - v2
 milestone: m-0
@@ -51,3 +53,20 @@ Sites: `HomebrewContainmentReport.swift`, `TapOperationProtocol.swift`, `Homebre
 - [ ] #1 pnpm check
 - [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 46 implementation:
+1. Map the four CoreFoundation strict-decoder sites, CryptoKit-qualified calls, SwiftPM manifest, Linux CI seam, and existing conformance-vector machinery.
+2. Write and freeze the docs-first no-schema/no-bound/no-hash-revision batch document before source edits.
+3. TDD the public strict decoders: capture REDs for JSON true versus number 1 and numeric kind handling, then implement one cross-platform classification helper and the single Crypto alias.
+4. Add required Linux Swift build CI, regenerate drift-checked bindings/release artifacts, run focused macOS tests and a real Linux build, then pnpm check.
+5. Run CodeRabbit because the decoder/helper and workflow contain branching; repair Critical/Warning findings, rerun affected checks, and obtain a final bounded correctness review before landing.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 46 design freeze: docs/protocol-batch-2026-08-18-linux-swift-bindings.md was written before source edits. It freezes a no-cut change: no schema, bound, generated contract or hash revision changes. Strict integer classification is from original JSON tokens in StrictJSONPreflight, not Foundation NSNumber runtime type identity; CryptoKit/Crypto compatibility has one alias and preserves the package-local SHA256.
+<!-- SECTION:NOTES:END -->

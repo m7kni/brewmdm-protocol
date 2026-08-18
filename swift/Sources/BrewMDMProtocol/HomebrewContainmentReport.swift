@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 public enum HomebrewContainmentOutcomeV1: String, Codable, Equatable, Sendable {
@@ -184,7 +188,7 @@ public func buildHomebrewContainmentReportBytesV1(
 public func hashHomebrewContainmentReportV1(
     _ report: HomebrewContainmentReportV1
 ) throws -> Data {
-    Data(CryptoKit.SHA256.hash(data: try buildHomebrewContainmentReportBytesV1(report)))
+    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewContainmentReportBytesV1(report)))
 }
 
 public func verifyHomebrewContainmentReportV1(

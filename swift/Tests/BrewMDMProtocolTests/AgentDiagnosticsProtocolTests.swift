@@ -100,4 +100,28 @@ final class AgentDiagnosticsProtocolTests: XCTestCase {
     )
     XCTAssertThrowsError(try AgentDiagnosticsProtocolV1.decodeConfiguration(oversized))
   }
+
+  func testStrictIntegerTokensDistinguishBooleanAndNumber() throws {
+    let schemaId = AgentDiagnosticsConfigurationV1Constants.schemaId
+    let levels = #"{"daemon":"info","containment":"info","rootHelper":"info"}"#
+    func body(protocolVersion: String = "1", issuedAt: String = "1") -> Data {
+      Data(
+        "{\"schemaId\":\"\(schemaId)\",\"protocolVersion\":\(protocolVersion),\"levels\":\(levels),\"issuedAt\":\(issuedAt),\"expiresAt\":2}".utf8
+      )
+    }
+
+    XCTAssertNoThrow(try AgentDiagnosticsProtocolV1.decodeConfiguration(body()))
+    XCTAssertThrowsError(
+      try AgentDiagnosticsProtocolV1.decodeConfiguration(body(protocolVersion: "true"))
+    )
+    XCTAssertThrowsError(
+      try AgentDiagnosticsProtocolV1.decodeConfiguration(body(issuedAt: "true"))
+    )
+    XCTAssertThrowsError(
+      try AgentDiagnosticsProtocolV1.decodeConfiguration(body(issuedAt: "1.0"))
+    )
+    XCTAssertThrowsError(
+      try AgentDiagnosticsProtocolV1.decodeConfiguration(body(issuedAt: "1e0"))
+    )
+  }
 }

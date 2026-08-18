@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 public func buildHomebrewDependencyPlanBytesV1(
@@ -40,7 +44,7 @@ public func hashHomebrewDependencyPlanV1(
     target: String,
     identities: [String]
 ) throws -> Data {
-    Data(CryptoKit.SHA256.hash(data: try buildHomebrewDependencyPlanBytesV1(
+    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewDependencyPlanBytesV1(
         operation: operation,
         target: target,
         identities: identities
@@ -93,7 +97,7 @@ public func hashHomebrewDependencyPlanV2(
     target: HomebrewPackageReferenceV1,
     references: [HomebrewPackageReferenceV1]
 ) throws -> Data {
-    Data(CryptoKit.SHA256.hash(data: try buildHomebrewDependencyPlanBytesV2(
+    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewDependencyPlanBytesV2(
         operation: operation, target: target, references: references
     )))
 }
@@ -138,7 +142,7 @@ public func hashHomebrewDependencyPlanV3(
     target: HomebrewDependencyPlanTargetV1,
     references: [HomebrewPackageReferenceV1]
 ) throws -> Data {
-    Data(CryptoKit.SHA256.hash(data: try buildHomebrewDependencyPlanBytesV3(
+    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewDependencyPlanBytesV3(
         operation: operation, target: target, references: references
     )))
 }

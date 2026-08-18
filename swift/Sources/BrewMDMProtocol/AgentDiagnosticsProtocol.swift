@@ -39,7 +39,12 @@ public enum AgentDiagnosticsProtocolV1 {
         data,
         maximumBytes: Int(AgentDiagnosticsLimitsV1.outerIngressBytes),
         maximumNestingDepth: Int(AgentDiagnosticsLimitsV1.nestingDepth),
-        maximumNodes: Int(AgentDiagnosticsLimitsV1.aggregateJsonNodes)
+        maximumNodes: Int(AgentDiagnosticsLimitsV1.aggregateJsonNodes),
+        canonicalUnsignedIntegerMemberNames: [
+          Data("protocolVersion".utf8),
+          Data("issuedAt".utf8),
+          Data("expiresAt".utf8),
+        ]
       )
       guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
             exactKeys(object, ["schemaId", "protocolVersion", "levels", "issuedAt", "expiresAt"]),
@@ -84,11 +89,10 @@ public enum AgentDiagnosticsProtocolV1 {
 
   private static func integer(_ value: Any?) -> UInt64 {
     guard let number = value as? NSNumber,
-          CFNumberIsFloatType(number) == false,
-          CFGetTypeID(number) != CFBooleanGetTypeID(),
-          case let candidate = number.int64Value,
-          candidate >= 0
+          number.doubleValue >= 0,
+          number.doubleValue.rounded(.towardZero) == number.doubleValue,
+          number.doubleValue <= Double(AgentDiagnosticsLimitsV1.maximumSafeInteger)
     else { return UInt64.max }
-    return UInt64(candidate)
+    return number.uint64Value
   }
 }

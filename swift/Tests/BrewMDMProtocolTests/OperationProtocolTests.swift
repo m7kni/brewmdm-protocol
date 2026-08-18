@@ -55,6 +55,37 @@ final class OperationProtocolTests: XCTestCase {
         XCTAssertThrowsError(try decodeOperationOfferV1(data))
     }
 
+    func testStrictIntegerTokensDistinguishBooleanAndNumber() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        let canonical = try JSONSerialization.data(
+            withJSONObject: root["caskUninstallRequest"]!,
+            options: [.sortedKeys]
+        )
+        let raw = String(decoding: canonical, as: UTF8.self)
+        let createdAt = (root["caskUninstallRequest"] as! [String: Any])["createdAt"] as! NSNumber
+        XCTAssertNoThrow(try decodeOperationRequestV1(canonical))
+        for alternativeNumber in [
+            raw.replacingOccurrences(of: #""protocolVersion":1"#, with: #""protocolVersion":1.0"#),
+            raw.replacingOccurrences(of: #""protocolVersion":1"#, with: #""protocolVersion":1e0"#),
+        ] {
+            XCTAssertNotEqual(alternativeNumber, raw)
+            XCTAssertNoThrow(try decodeOperationRequestV1(Data(alternativeNumber.utf8)))
+        }
+        for malformed in [
+            raw.replacingOccurrences(of: #""protocolVersion":1"#, with: #""protocolVersion":true"#),
+            raw.replacingOccurrences(
+                of: "\"createdAt\":\(createdAt)",
+                with: "\"createdAt\":true"
+            ),
+        ] {
+            XCTAssertNotEqual(malformed, raw)
+            XCTAssertThrowsError(try decodeOperationRequestV1(Data(malformed.utf8)), malformed)
+        }
+    }
+
     func testCommandResultVectorsRejectContainmentEvidenceAndEnforceGeneratedExitStatusBound() throws {
         let rootURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()

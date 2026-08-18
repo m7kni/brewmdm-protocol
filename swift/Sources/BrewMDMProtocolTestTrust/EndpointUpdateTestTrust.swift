@@ -1,5 +1,9 @@
 import BrewMDMProtocol
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 /// Optional verification entry points for protocol vectors signed by roots marked `test-only`.

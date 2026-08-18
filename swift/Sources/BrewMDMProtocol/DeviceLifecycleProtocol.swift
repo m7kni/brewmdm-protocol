@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 public enum DeviceLifecycleProofKindV1: String, Sendable {
@@ -160,7 +164,7 @@ public enum DeviceLifecycleProtocolV1 {
   public static func computeKeyFingerprint(publicKey: String) throws -> String {
     let bytes = try DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey)
     return DeviceAuthenticationProtocolV1.encodeCanonicalBase64URL(
-      Data(CryptoKit.SHA256.hash(data: bytes))
+      Data(BrewMDMCryptoSHA256.hash(data: bytes))
     )
   }
 

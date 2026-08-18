@@ -1,4 +1,8 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 public enum HomebrewMirrorAssignmentProtocolError: Error, Equatable, Sendable {
@@ -283,7 +287,7 @@ public enum HomebrewMirrorAssignmentProtocolV1 {
   /// Hashes the exact supplied assignment response bytes. The input is not
   /// decoded, normalized, or re-encoded.
   public static func assignmentBodySHA256Base64URL(_ body: Data) -> String {
-    let digest = Data(CryptoKit.SHA256.hash(data: body))
+    let digest = Data(BrewMDMCryptoSHA256.hash(data: body))
     return DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(digest)
   }
 

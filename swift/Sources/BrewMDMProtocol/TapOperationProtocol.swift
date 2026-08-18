@@ -1,5 +1,8 @@
-import CoreFoundation
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
 
 public let tapOperationDomainV1 = "brewmdm.tap-operation"
@@ -32,7 +35,7 @@ public struct TapOperationOfferDraftV1: Equatable, Sendable {
 
 public func decodeTapOperationRequestV1(_ data: Data) throws -> TapOperationRequestV1 {
     do {
-        let object = try tapOperationObjectV1(data, schema: TapOperationSchemaIDsV1.request, keys: ["schemaId", "protocolVersion", "operationId", "tap", "targetSnapshotDigest", "creator", "createdAt"], integers: ["protocolVersion", "createdAt"])
+        let object = try tapOperationObjectV1(data, schema: TapOperationSchemaIDsV1.request, keys: ["schemaId", "protocolVersion", "operationId", "tap", "targetSnapshotDigest", "creator", "createdAt"], integers: ["protocolVersion", "createdAt"], numbers: ["uid", "auditSessionId"])
         try validateTapNestedV1(object)
         let value = try JSONDecoder().decode(TapOperationRequestV1.self, from: data)
         guard isTapUUIDV1(value.operationId), isTapDigestV1(value.targetSnapshotDigest), value.createdAt <= CommandLimitsV1.maximumSafeInteger else { throw TapOperationProtocolError.invalidProtocol }
@@ -73,7 +76,7 @@ public func hashTapOperationOfferV1(_ draft: TapOperationOfferDraftV1) throws ->
         "leaseExpiresAt": draft.leaseExpiresAt,
     ]
     let canonical = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys, .withoutEscapingSlashes])
-    return Data(CryptoKit.SHA256.hash(data: try frameTapOperationV1([Data(tapOperationDomainV1.utf8), Data(TapOperationSchemaIDsV1.offer.utf8), canonical])))
+    return Data(BrewMDMCryptoSHA256.hash(data: try frameTapOperationV1([Data(tapOperationDomainV1.utf8), Data(TapOperationSchemaIDsV1.offer.utf8), canonical])))
 }
 
 public func verifyTapOperationOfferDigestV1(_ value: TapOperationOfferV1) -> Bool {
@@ -83,8 +86,8 @@ public func verifyTapOperationOfferDigestV1(_ value: TapOperationOfferV1) -> Boo
     return Base64URL.encode(Array(digest)) == value.offerDigest
 }
 
-private func tapOperationObjectV1(_ data: Data, schema: String, keys: [String], integers: [String]) throws -> [String: Any] {
-    try StrictJSONPreflight.validate(data, maximumBytes: Int(TapOperationLimitsV1.outerIngressBytes), maximumNestingDepth: Int(TapOperationLimitsV1.nestingDepth), maximumNodes: Int(TapOperationLimitsV1.aggregateJsonNodes), canonicalUnsignedIntegerMemberNames: Set(integers.map { Data($0.utf8) }))
+private func tapOperationObjectV1(_ data: Data, schema: String, keys: [String], integers: [String], numbers: [String] = []) throws -> [String: Any] {
+    try StrictJSONPreflight.validate(data, maximumBytes: Int(TapOperationLimitsV1.outerIngressBytes), maximumNestingDepth: Int(TapOperationLimitsV1.nestingDepth), maximumNodes: Int(TapOperationLimitsV1.aggregateJsonNodes), canonicalUnsignedIntegerMemberNames: Set(integers.map { Data($0.utf8) }), jsonNumberMemberNames: Set(numbers.map { Data($0.utf8) }))
     guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any], Set(object.keys) == Set(keys), object["schemaId"] as? String == schema, tapIntegerV1(object["protocolVersion"]) == TapOperationLimitsV1.protocolVersion else { throw TapOperationProtocolError.invalidProtocol }
     return object
 }
@@ -125,6 +128,6 @@ private func canonicalPublicTapRemoteV1(_ value: String) -> Bool {
 
 private func isTapUUIDV1(_ value: String?) -> Bool { value?.range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", options: .regularExpression) != nil }
 private func isTapDigestV1(_ value: String?) -> Bool { guard let value else { return false }; return (try? DeviceAuthenticationProtocolV2.decodeCanonicalBase64URL(value, expectedByteCount: Int(CommandLimitsV1.digestBytes))) != nil }
-private func tapIntegerV1(_ value: Any?) -> UInt64? { guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(), number.doubleValue >= 0, number.doubleValue.rounded(.towardZero) == number.doubleValue, number.doubleValue <= Double(CommandLimitsV1.maximumSafeInteger) else { return nil }; return number.uint64Value }
+private func tapIntegerV1(_ value: Any?) -> UInt64? { guard let number = value as? NSNumber, number.doubleValue >= 0, number.doubleValue.rounded(.towardZero) == number.doubleValue, number.doubleValue <= Double(CommandLimitsV1.maximumSafeInteger) else { return nil }; return number.uint64Value }
 private func jsonObjectV1<T: Encodable>(_ value: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) }
 private func frameTapOperationV1(_ values: [Data]) throws -> Data { var result = Data(); for value in values { var length = UInt64(value.count); var prefix = Data(repeating: 0, count: Int(CommandLimitsV1.frameLengthBytes)); for index in prefix.indices.reversed() { prefix[index] = UInt8(truncatingIfNeeded: length); length >>= 8 }; guard length == 0 else { throw TapOperationProtocolError.invalidProtocol }; result.append(prefix); result.append(value) }; return result }
