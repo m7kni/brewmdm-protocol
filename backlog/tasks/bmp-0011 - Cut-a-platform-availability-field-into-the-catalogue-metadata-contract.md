@@ -4,7 +4,7 @@ title: Cut a platform availability field into the catalogue metadata contract
 status: Parked
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-18 22:47'
+updated_date: '2026-08-18 23:03'
 labels:
   - v2
 milestone: m-0
@@ -62,4 +62,6 @@ Homebrew serves a **platform-filtered** API feed (`packages.x86_64_linux.jws.jso
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 46 landed the protocol half in batched revision 1b8999d. Real captured Linux/macOS feed custody, mas/wget vectors, per-platform/per-architecture states, schema/generator checks, pnpm check and release preparation passed; exact-head protocol CI run 32191031759 succeeded. The macOS WIP derives the field through the existing formulaMetadata command and focused tests passed, but it is coupled to the security-blocked BMP-0009 repin and was not committed. AC #5 and #6 remain unchecked. Concrete resume boundary: resolve BMP-0009's authority BLOCK, land the counted consumers, prove no new Homebrew command in committed product code, and obtain exact-head CI plus read-versus-compile evidence.
+
+2026-08-19 (assistant, wave 47 preflight): the endpoint work this task's remaining criteria depend on is now owned by macos-agent task BMA-0038, 'Implement authority-grade macOS enrolment binding for the immutable platform and prefix contract'. Until 2026-08-19 that work existed only as prose in these implementation notes and NO task owned it, so three parked protocol items plus BMA-0032 and both consumer repins were queued behind untracked work. Backlog.md cannot encode a cross-repository dependency, so the edge is recorded here rather than in the dependencies field.
 <!-- SECTION:NOTES:END -->

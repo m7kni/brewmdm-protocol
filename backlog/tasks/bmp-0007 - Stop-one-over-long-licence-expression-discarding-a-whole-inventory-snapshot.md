@@ -4,7 +4,7 @@ title: Stop one over-long licence expression discarding a whole inventory snapsh
 status: Parked
 assignee: []
 created_date: '2026-08-17 09:14'
-updated_date: '2026-08-18 22:47'
+updated_date: '2026-08-18 23:03'
 labels:
   - v2
   - bug
@@ -71,4 +71,6 @@ Wave 45 compared this task with BMA-0032 before implementation. They are the sam
 Wave 45 authorises protocol cuts only for Tier 2 Cut 3, while BMP-0007 AC #1-#6 explicitly require a new batch document, schema/generated artifacts, both consumer repins, and green CI. That is a direct goal/task contradiction. Unattended decision: PARK before schema or batch-document changes; do not invent a consumer-only skip because it would not put the required signal on the wire and would weaken strict conformance. Concrete resume boundary: authorise one dedicated BMP-0007 protocol cut in a later wave, freeze its batch document, implement the bounded per-record signal and real vector, then repin both consumers and immediately complete BMA-0032 against that exact revision.
 
 Wave 46 landed the protocol half in batched revision 1b8999d. The docs-first contract, required per-record truncation signal, retained bound, real krb5 340-byte vector, generation, pnpm check and release preparation all passed. Exact-head protocol CI run 32191031759 succeeded. The consumer repin and BMA-0032 implementation remain uncommitted: macos-agent's combined WIP received a security BLOCK C0/H2/M1 because BMP-0009 enrollment authority is incomplete. Concrete resume boundary: complete and security-review the canonical proposal/topology/binding implementation, then land the counted macOS repin with BMA-0032 and the control-plane repin; require exact-head CI in both consumers and record read-versus-compile evidence. AC #6 remains unchecked.
+
+2026-08-19 (assistant, wave 47 preflight): the endpoint work this task's remaining criteria depend on is now owned by macos-agent task BMA-0038, 'Implement authority-grade macOS enrolment binding for the immutable platform and prefix contract'. Until 2026-08-19 that work existed only as prose in these implementation notes and NO task owned it, so three parked protocol items plus BMA-0032 and both consumer repins were queued behind untracked work. Backlog.md cannot encode a cross-repository dependency, so the edge is recorded here rather than in the dependencies field.
 <!-- SECTION:NOTES:END -->

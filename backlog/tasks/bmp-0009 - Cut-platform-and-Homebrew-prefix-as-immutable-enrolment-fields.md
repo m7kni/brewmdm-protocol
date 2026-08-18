@@ -4,7 +4,7 @@ title: Cut platform and Homebrew prefix as immutable enrolment fields
 status: Parked
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-18 22:47'
+updated_date: '2026-08-18 23:03'
 labels:
   - v2
 milestone: m-0
@@ -60,4 +60,6 @@ Deriving platform from the device-facts jsonb. `db/schema/102_device_facts.sql` 
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 46 landed the protocol contract in batched revision 1b8999d and exact-head protocol CI run 32191031759 succeeded. The frozen design and strict bindings prove the closed platform vocabulary and signed platform/prefix fields. AC #4 and #5 deliberately remain unchecked because the macOS consumer review found the authority-grade enrollment implementation incomplete: the request still binds literal {}, no descriptor-relative no-follow topology validation/recheck exists, and the committed pair is not persisted in immutable local binding state. Security verdict: BLOCK C0/H2/M1/L0. Concrete resume boundary: implement canonical strict proposal bytes; stable descriptor/device/inode validation and immediate recheck; exact challenge/body/pair equality; immutable binding/replay equality; real symlink and substitution tests; then obtain a fresh security PASS and land both counted consumer repins with exact-head CI. The signing-only root-helper boundary remains preserved.
+
+2026-08-19 (assistant, wave 47 preflight): the endpoint work this task's remaining criteria depend on is now owned by macos-agent task BMA-0038, 'Implement authority-grade macOS enrolment binding for the immutable platform and prefix contract'. Until 2026-08-19 that work existed only as prose in these implementation notes and NO task owned it, so three parked protocol items plus BMA-0032 and both consumer repins were queued behind untracked work. Backlog.md cannot encode a cross-repository dependency, so the edge is recorded here rather than in the dependencies field.
 <!-- SECTION:NOTES:END -->

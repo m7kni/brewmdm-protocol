@@ -4,6 +4,7 @@ title: Cut platform-discriminated device identity custody
 status: Parked
 assignee: []
 created_date: '2026-08-18 21:10'
+updated_date: '2026-08-18 23:03'
 labels:
   - v2
   - security
@@ -40,4 +41,6 @@ The current device-enrollment-record:v1 custody constant is macOS-specific: syst
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 46 discovered this missing authority during BMP-0009 adversarial review. Backlog.md cannot encode a cross-repository dependency, so BMA-0034 is named in the description and this note rather than in dependencies. Concrete resume boundary: complete BMA-0034, design the Linux key-custody implementation from the supported distro matrix, obtain a fresh security PASS, then authorize a dedicated protocol cut. Until it lands, BMP-0009 challenge/completion must refuse platform=linux before enrollment mutation.
+
+2026-08-19 (assistant, wave 47 preflight): the Definition of Done is DUPLICATED - items #3 and #4 repeat #1 (pnpm check) and #2 (pnpm release:prepare) exactly. Satisfying #1 and #2 satisfies #3 and #4; do not treat the pair as two separate gates or run the release preparation twice.
 <!-- SECTION:NOTES:END -->

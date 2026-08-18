@@ -4,11 +4,12 @@ title: Cut the device-facts security block as a platform-keyed discriminated uni
 status: To Do
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-18 22:47'
+updated_date: '2026-08-18 23:03'
 labels:
   - v2
 milestone: m-0
-dependencies: []
+dependencies:
+  - BMP-0012
 type: feature
 ordinal: 10000
 ---
