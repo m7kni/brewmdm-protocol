@@ -21,8 +21,41 @@ const { renderEndpointUpdateBindings } = await import(
 const { renderOperationBindings } = await import(
   new URL("../scripts/generate-operation.mts", import.meta.url).href
 );
+const { renderHomebrewMirrorAssignmentBindings } = await import(
+  new URL("../scripts/generate-homebrew-mirror-assignment.mts", import.meta.url).href
+);
 
 describe("deterministic TypeScript generation", () => {
+  it("asserts every homebrew mirror assignment limit and closed schema member", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const limits = readSchema("homebrew-mirror-assignment-limits.v1.json");
+    const assignment = readSchema("homebrew-mirror-assignment.v1.schema.json");
+    const receipt = readSchema("homebrew-mirror-assignment-receipt.v1.schema.json");
+    const report = readSchema("homebrew-mirror-effective-report.v1.schema.json");
+    const baseline = renderHomebrewMirrorAssignmentBindings(limits, assignment, receipt, report);
+    expect(baseline.typescript).toContain('"assignmentAggregateJsonNodes": 8202');
+    expect(baseline.swift).toContain("reportIngressBytes: UInt64 = 4_096");
+    expect(baseline.go).toContain("HomebrewMirrorAssignmentV1MaximumSafeInteger");
+    for (const key of Object.keys(limits)) {
+      const changed = structuredClone(limits) as Record<string, number>;
+      changed[key] = (changed[key] ?? Number.NaN) + 1;
+      expect(() =>
+        renderHomebrewMirrorAssignmentBindings(changed, assignment, receipt, report),
+      ).toThrow();
+    }
+    const changedReport = structuredClone(report) as {
+      properties: { effectiveState: { enum: string[] } };
+    };
+    changedReport.properties.effectiveState.enum = ["selected"];
+    expect(() =>
+      renderHomebrewMirrorAssignmentBindings(limits, assignment, receipt, changedReport),
+    ).toThrow("unsupported homebrew mirror effective report members");
+  });
+
   it("binds the catalogue package-identity limit into all generated validators", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
@@ -1053,6 +1086,34 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/homebrew-mirror-configuration-duplicate-key.raw",
         "vectors/homebrew-mirror-configuration-duplicate-key.raw",
       ],
+      [
+        "vectors/valid/homebrew-mirror-assignment-lifecycle-v1.json",
+        "vectors/homebrew-mirror-assignment-lifecycle-v1.json",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-assignment-lifecycle-v1.json",
+        "vectors/homebrew-mirror-assignment-lifecycle-invalid-v1.json",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-assignment-duplicate-key.raw",
+        "vectors/homebrew-mirror-assignment-duplicate-key.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-assignment-nested-duplicate-key.raw",
+        "vectors/homebrew-mirror-assignment-nested-duplicate-key.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-assignment-fractional-revision.raw",
+        "vectors/homebrew-mirror-assignment-fractional-revision.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-assignment-exponent-revision.raw",
+        "vectors/homebrew-mirror-assignment-exponent-revision.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-assignment-signed-revision.raw",
+        "vectors/homebrew-mirror-assignment-signed-revision.raw",
+      ],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
       [
         "vectors/invalid/device-authentication-v1.json",
@@ -1157,6 +1218,13 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-mirror-configuration-v1.json",
       "./vectors/homebrew-mirror-configuration-invalid-v1.json",
       "./vectors/homebrew-mirror-configuration-duplicate-key.raw",
+      "./vectors/homebrew-mirror-assignment-lifecycle-v1.json",
+      "./vectors/homebrew-mirror-assignment-lifecycle-invalid-v1.json",
+      "./vectors/homebrew-mirror-assignment-duplicate-key.raw",
+      "./vectors/homebrew-mirror-assignment-nested-duplicate-key.raw",
+      "./vectors/homebrew-mirror-assignment-fractional-revision.raw",
+      "./vectors/homebrew-mirror-assignment-exponent-revision.raw",
+      "./vectors/homebrew-mirror-assignment-signed-revision.raw",
       "./vectors/invalid-manifest.json",
       "./vectors/device-authentication-invalid-v1.json",
       "./vectors/device-authentication-invalid-v2.json",

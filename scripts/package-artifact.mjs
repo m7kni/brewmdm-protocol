@@ -90,6 +90,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/homebrew-mirror-configuration-generated.js",
     "package/dist/homebrew-mirror-configuration.d.ts",
     "package/dist/homebrew-mirror-configuration.js",
+    "package/dist/homebrew-mirror-assignment-generated.d.ts",
+    "package/dist/homebrew-mirror-assignment-generated.js",
+    "package/dist/homebrew-mirror-assignment.d.ts",
+    "package/dist/homebrew-mirror-assignment.js",
     "package/dist/homebrew-inventory-v2.d.ts",
     "package/dist/homebrew-inventory-v2.js",
     "package/dist/index.d.ts",
@@ -167,6 +171,13 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/homebrew-mirror-configuration-v1.json",
     "package/vectors/homebrew-mirror-configuration-invalid-v1.json",
     "package/vectors/homebrew-mirror-configuration-duplicate-key.raw",
+    "package/vectors/homebrew-mirror-assignment-lifecycle-v1.json",
+    "package/vectors/homebrew-mirror-assignment-lifecycle-invalid-v1.json",
+    "package/vectors/homebrew-mirror-assignment-duplicate-key.raw",
+    "package/vectors/homebrew-mirror-assignment-nested-duplicate-key.raw",
+    "package/vectors/homebrew-mirror-assignment-fractional-revision.raw",
+    "package/vectors/homebrew-mirror-assignment-exponent-revision.raw",
+    "package/vectors/homebrew-mirror-assignment-signed-revision.raw",
     "package/vectors/invalid-manifest.json",
     "package/vectors/operation-offer-v1.json",
     "package/vectors/command-result-v1.json",
@@ -213,6 +224,20 @@ export const expectedExports = {
     "./vectors/homebrew-mirror-configuration-invalid-v1.json",
   "./vectors/homebrew-mirror-configuration-duplicate-key.raw":
     "./vectors/homebrew-mirror-configuration-duplicate-key.raw",
+  "./vectors/homebrew-mirror-assignment-lifecycle-v1.json":
+    "./vectors/homebrew-mirror-assignment-lifecycle-v1.json",
+  "./vectors/homebrew-mirror-assignment-lifecycle-invalid-v1.json":
+    "./vectors/homebrew-mirror-assignment-lifecycle-invalid-v1.json",
+  "./vectors/homebrew-mirror-assignment-duplicate-key.raw":
+    "./vectors/homebrew-mirror-assignment-duplicate-key.raw",
+  "./vectors/homebrew-mirror-assignment-nested-duplicate-key.raw":
+    "./vectors/homebrew-mirror-assignment-nested-duplicate-key.raw",
+  "./vectors/homebrew-mirror-assignment-fractional-revision.raw":
+    "./vectors/homebrew-mirror-assignment-fractional-revision.raw",
+  "./vectors/homebrew-mirror-assignment-exponent-revision.raw":
+    "./vectors/homebrew-mirror-assignment-exponent-revision.raw",
+  "./vectors/homebrew-mirror-assignment-signed-revision.raw":
+    "./vectors/homebrew-mirror-assignment-signed-revision.raw",
   "./vectors/invalid-manifest.json": "./vectors/invalid-manifest.json",
   "./vectors/device-authentication-invalid-v1.json":
     "./vectors/device-authentication-invalid-v1.json",

@@ -1,0 +1,204 @@
+{
+  "assignmentRequiredMembers": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "assignmentId",
+    "assignmentRevision",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "configuration"
+  ],
+  "receiptRequiredMembers": [
+    "schemaId",
+    "protocolVersion",
+    "receiptId",
+    "instanceId",
+    "deviceId",
+    "assignmentId",
+    "assignmentRevision",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "assignmentDigest",
+    "retainedAt"
+  ],
+  "reportRequiredMembers": [
+    "schemaId",
+    "protocolVersion",
+    "reportId",
+    "instanceId",
+    "deviceId",
+    "effectiveState",
+    "assignmentId",
+    "assignmentRevision",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "assignmentDigest",
+    "transitionedAt"
+  ],
+  "cases": [
+    {
+      "id": "wrong-assignment-schema-id",
+      "record": "assignment",
+      "mutation": { "schemaId": "urn:brewmdm:protocol:homebrew-mirror-assignment:v2" }
+    },
+    {
+      "id": "wrong-assignment-protocol-version",
+      "record": "assignment",
+      "mutation": { "protocolVersion": 2 }
+    },
+    {
+      "id": "unknown-assignment-member",
+      "record": "assignment",
+      "mutation": { "unknown": "unexpected" }
+    },
+    {
+      "id": "unknown-receipt-member",
+      "record": "receipt",
+      "mutation": { "unknown": "unexpected" }
+    },
+    { "id": "unknown-report-member", "record": "report", "mutation": { "unknown": "unexpected" } },
+    { "id": "zero-revision", "record": "assignment", "mutation": { "assignmentRevision": 0 } },
+    {
+      "id": "unsafe-revision",
+      "record": "assignment",
+      "mutation": { "assignmentRevision": 9007199254740992 }
+    },
+    {
+      "id": "uppercase-instance-id",
+      "record": "assignment",
+      "mutation": { "instanceId": "00112233-4455-6677-8899-AABBCCDDEEFF" }
+    },
+    { "id": "malformed-device-id", "record": "receipt", "mutation": { "deviceId": "not-a-uuid" } },
+    {
+      "id": "short-plan-digest",
+      "record": "assignment",
+      "mutation": { "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7" }
+    },
+    {
+      "id": "long-assignment-digest",
+      "record": "receipt",
+      "mutation": { "assignmentDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7MM" }
+    },
+    {
+      "id": "padded-assignment-digest",
+      "record": "report",
+      "mutation": { "assignmentDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7=" }
+    },
+    {
+      "id": "noncanonical-assignment-digest-pad-bits",
+      "record": "receipt",
+      "mutation": { "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Th" }
+    },
+    {
+      "id": "non-base64url-plan-digest",
+      "record": "assignment",
+      "mutation": { "materialisationPlanDigest": "uQgbRg2H75v55+0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M" }
+    },
+    {
+      "id": "invalid-retained-at",
+      "record": "receipt",
+      "mutation": { "retainedAt": "2026-08-18 06:30:00" }
+    },
+    {
+      "id": "invalid-transitioned-at",
+      "record": "report",
+      "mutation": { "transitionedAt": "2026-02-30T06:30:00Z" }
+    },
+    {
+      "id": "lowercase-retained-at-zone",
+      "record": "receipt",
+      "mutation": { "retainedAt": "2026-08-18T06:30:00z" }
+    },
+    {
+      "id": "leap-second-transitioned-at",
+      "record": "report",
+      "mutation": { "transitionedAt": "2026-08-18T06:30:60Z" }
+    },
+    {
+      "id": "invalid-effective-state",
+      "record": "report",
+      "mutation": { "effectiveState": "retained" }
+    },
+    {
+      "id": "invalid-nested-configuration",
+      "record": "assignment",
+      "mutation": { "configuration.publicEgress": "allowed" }
+    },
+    {
+      "id": "unknown-nested-configuration-member",
+      "record": "assignment",
+      "mutation": { "configuration.unknown": "unexpected" }
+    },
+    {
+      "id": "receipt-instance-mismatch",
+      "record": "receipt",
+      "mutation": { "instanceId": "11112233-4455-6677-8899-aabbccddeeff" }
+    },
+    {
+      "id": "receipt-device-mismatch",
+      "record": "receipt",
+      "mutation": { "deviceId": "11112233-4455-6778-899a-bbccddeeff00" }
+    },
+    {
+      "id": "receipt-assignment-mismatch",
+      "record": "receipt",
+      "mutation": { "assignmentId": "018f3f66-2bd9-7b70-8000-000000000102" }
+    },
+    {
+      "id": "receipt-plan-mismatch",
+      "record": "receipt",
+      "mutation": { "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000202" }
+    },
+    {
+      "id": "receipt-revision-mismatch",
+      "record": "receipt",
+      "mutation": { "assignmentRevision": 43 }
+    },
+    {
+      "id": "receipt-plan-digest-mismatch",
+      "record": "receipt",
+      "mutation": { "materialisationPlanDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }
+    },
+    {
+      "id": "receipt-assignment-digest-mismatch",
+      "record": "receipt",
+      "mutation": { "assignmentDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }
+    },
+    {
+      "id": "report-instance-mismatch",
+      "record": "report",
+      "mutation": { "instanceId": "11112233-4455-6677-8899-aabbccddeeff" }
+    },
+    {
+      "id": "report-device-mismatch",
+      "record": "report",
+      "mutation": { "deviceId": "11112233-4455-6778-899a-bbccddeeff00" }
+    },
+    {
+      "id": "report-assignment-mismatch",
+      "record": "report",
+      "mutation": { "assignmentId": "018f3f66-2bd9-7b70-8000-000000000102" }
+    },
+    {
+      "id": "report-plan-mismatch",
+      "record": "report",
+      "mutation": { "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000202" }
+    },
+    {
+      "id": "report-revision-mismatch",
+      "record": "report",
+      "mutation": { "assignmentRevision": 43 }
+    },
+    {
+      "id": "report-plan-digest-mismatch",
+      "record": "report",
+      "mutation": { "materialisationPlanDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }
+    },
+    {
+      "id": "report-assignment-digest-mismatch",
+      "record": "report",
+      "mutation": { "assignmentDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }
+    }
+  ]
+}

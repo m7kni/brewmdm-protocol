@@ -16,6 +16,7 @@ import { renderAgentDiagnosticsBindings } from "./generate-agent-diagnostics.mjs
 import { renderBrewCommandTelemetryBindings } from "./generate-brew-command-telemetry.mjs";
 import { renderBrewConfigurationBindings } from "./generate-brew-configuration.mjs";
 import { renderHomebrewMirrorConfigurationBindings } from "./generate-homebrew-mirror-configuration.mjs";
+import { renderHomebrewMirrorAssignmentBindings } from "./generate-homebrew-mirror-assignment.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -110,6 +111,22 @@ const sourcePaths = {
     repositoryRoot,
     "schema/homebrew-mirror-configuration.v1.schema.json",
   ),
+  homebrewMirrorAssignmentLimits: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-assignment-limits.v1.json",
+  ),
+  homebrewMirrorAssignmentSchema: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-assignment.v1.schema.json",
+  ),
+  homebrewMirrorAssignmentReceiptSchema: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-assignment-receipt.v1.schema.json",
+  ),
+  homebrewMirrorEffectiveReportSchema: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-effective-report.v1.schema.json",
+  ),
   tapOperationLimits: resolve(repositoryRoot, "schema/tap-operation-limits.v1.json"),
   endpointUpdateRolloutLimits: resolve(
     repositoryRoot,
@@ -173,6 +190,34 @@ const sourcePaths = {
   homebrewMirrorConfigurationDuplicate: resolve(
     repositoryRoot,
     "vectors/invalid/homebrew-mirror-configuration-duplicate-key.raw",
+  ),
+  homebrewMirrorAssignmentLifecycle: resolve(
+    repositoryRoot,
+    "vectors/valid/homebrew-mirror-assignment-lifecycle-v1.json",
+  ),
+  homebrewMirrorAssignmentLifecycleInvalid: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-assignment-lifecycle-v1.json",
+  ),
+  homebrewMirrorAssignmentDuplicate: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-assignment-duplicate-key.raw",
+  ),
+  homebrewMirrorAssignmentNestedDuplicate: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-assignment-nested-duplicate-key.raw",
+  ),
+  homebrewMirrorAssignmentFractionalRevision: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-assignment-fractional-revision.raw",
+  ),
+  homebrewMirrorAssignmentExponentRevision: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-assignment-exponent-revision.raw",
+  ),
+  homebrewMirrorAssignmentSignedRevision: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-assignment-signed-revision.raw",
   ),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
   deviceAuthenticationInvalid: resolve(
@@ -351,6 +396,14 @@ const homebrewMirrorConfigurationOutputs = {
   ),
   go: resolve(repositoryRoot, "go/protocol/homebrew_mirror_configuration_generated.go"),
 } as const;
+const homebrewMirrorAssignmentOutputs = {
+  typescript: resolve(typescriptRoot, "src/homebrew-mirror-assignment-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/HomebrewMirrorAssignmentV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/homebrew_mirror_assignment_generated.go"),
+} as const;
 const endpointUpdatePublishedTestVectorsSwiftOutput = resolve(
   repositoryRoot,
   "swift/Sources/BrewMDMProtocolTestTrust/Generated/EndpointUpdatePublishedTestVectorsV1.swift",
@@ -459,6 +512,34 @@ const vectorOutputs = {
   homebrewMirrorConfigurationDuplicate: resolve(
     typescriptRoot,
     "vectors/homebrew-mirror-configuration-duplicate-key.raw",
+  ),
+  homebrewMirrorAssignmentLifecycle: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-lifecycle-v1.json",
+  ),
+  homebrewMirrorAssignmentLifecycleInvalid: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-lifecycle-invalid-v1.json",
+  ),
+  homebrewMirrorAssignmentDuplicate: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-duplicate-key.raw",
+  ),
+  homebrewMirrorAssignmentNestedDuplicate: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-nested-duplicate-key.raw",
+  ),
+  homebrewMirrorAssignmentFractionalRevision: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-fractional-revision.raw",
+  ),
+  homebrewMirrorAssignmentExponentRevision: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-exponent-revision.raw",
+  ),
+  homebrewMirrorAssignmentSignedRevision: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-assignment-signed-revision.raw",
   ),
   deviceAuthenticationInvalid: resolve(
     typescriptRoot,
@@ -2345,6 +2426,12 @@ const generatedHomebrewMirrorConfiguration = renderHomebrewMirrorConfigurationBi
   readSource(sourcePaths.homebrewMirrorConfigurationSchema).json,
   readSource(sourcePaths.tapOperationLimits).json,
 );
+const generatedHomebrewMirrorAssignment = renderHomebrewMirrorAssignmentBindings(
+  readSource(sourcePaths.homebrewMirrorAssignmentLimits).json,
+  readSource(sourcePaths.homebrewMirrorAssignmentSchema).json,
+  readSource(sourcePaths.homebrewMirrorAssignmentReceiptSchema).json,
+  readSource(sourcePaths.homebrewMirrorEffectiveReportSchema).json,
+);
 const generatedEndpointUpdatePublishedTestVectorsSwift =
   renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
@@ -2399,6 +2486,27 @@ const vectorCopies = {
   ),
   [vectorOutputs.homebrewMirrorConfigurationDuplicate]: readFileSync(
     sourcePaths.homebrewMirrorConfigurationDuplicate,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentLifecycle]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentLifecycle,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentLifecycleInvalid]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentLifecycleInvalid,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentDuplicate]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentDuplicate,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentNestedDuplicate]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentNestedDuplicate,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentFractionalRevision]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentFractionalRevision,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentExponentRevision]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentExponentRevision,
+  ),
+  [vectorOutputs.homebrewMirrorAssignmentSignedRevision]: readFileSync(
+    sourcePaths.homebrewMirrorAssignmentSignedRevision,
   ),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
   [vectorOutputs.deviceAuthenticationInvalid]: readFileSync(
@@ -2565,6 +2673,21 @@ if (invokedAsScript && process.argv.includes("--check")) {
       );
     }
   }
+  for (const [language, path] of Object.entries(homebrewMirrorAssignmentOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedHomebrewMirrorAssignment.go }).toString(
+            "utf8",
+          )
+        : generatedHomebrewMirrorAssignment[
+            language as keyof typeof generatedHomebrewMirrorAssignment
+          ];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated homebrew mirror assignment source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
   if (
     readFileSync(endpointUpdatePublishedTestVectorsSwiftOutput, "utf8") !==
     generatedEndpointUpdatePublishedTestVectorsSwift
@@ -2720,6 +2843,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
       generatedHomebrewMirrorConfiguration[
         language as keyof typeof generatedHomebrewMirrorConfiguration
       ],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(homebrewMirrorAssignmentOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedHomebrewMirrorAssignment[language as keyof typeof generatedHomebrewMirrorAssignment],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }

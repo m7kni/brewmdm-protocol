@@ -1,0 +1,12 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "assignmentIngressBytes": 65536,
+  "reportIngressBytes": 4096,
+  "nestingDepth": 13,
+  "assignmentAggregateJsonNodes": 8202,
+  "reportAggregateJsonNodes": 16,
+  "maximumSafeInteger": 9007199254740991,
+  "uuidUTF8Bytes": 36,
+  "sha256Base64URLUTF8Bytes": 43
+}

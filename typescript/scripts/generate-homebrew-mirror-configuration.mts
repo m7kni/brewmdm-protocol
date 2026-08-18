@@ -129,6 +129,7 @@ const deepFreeze = <T>(value: T): T => {
 };
 
 export const homebrewMirrorConfigurationLimitsV1 = deepFreeze(${JSON.stringify(limits, null, 2)} as const);
+export const homebrewMirrorConfigurationFieldsV1 = Object.freeze(${JSON.stringify(FIELDS)} as const);
 export const homebrewMirrorConfigurationSchemaIdV1 = ${JSON.stringify(SCHEMA_ID)} as const;
 export const homebrewMirrorConfigurationPackageKindV1 = ${JSON.stringify(PACKAGE_KIND)} as const;
 export const homebrewMirrorConfigurationArtifactDomainNoFallbackV1 = ${JSON.stringify(ARTIFACT_DOMAIN_NO_FALLBACK)} as const;

@@ -1,0 +1,95 @@
+{
+  "assignmentBodyUTF8": "{\"schemaId\":\"urn:brewmdm:protocol:homebrew-mirror-assignment:v1\",\"protocolVersion\":1,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"assignmentId\":\"018f3f66-2bd9-7b70-8000-000000000101\",\"assignmentRevision\":42,\"materialisationPlanId\":\"018f3f66-2bd9-7b70-8000-000000000201\",\"materialisationPlanDigest\":\"uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M\",\"configuration\":{\"schemaId\":\"urn:brewmdm:protocol:homebrew-mirror-configuration:v1\",\"protocolVersion\":1,\"apiBaseURL\":\"https://mirror.internal.example:8443/homebrew/api\",\"artifactBaseURL\":\"https://10.20.30.40/homebrew/v2\",\"packageKind\":\"formula\",\"artifactDomainNoFallback\":true,\"publicAPIFallback\":\"forbidden\",\"publicEgress\":\"forbidden\",\"sourceBuildFallback\":\"forbidden\"}}",
+  "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Tg",
+  "assignment": {
+    "schemaId": "urn:brewmdm:protocol:homebrew-mirror-assignment:v1",
+    "protocolVersion": 1,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "assignmentId": "018f3f66-2bd9-7b70-8000-000000000101",
+    "assignmentRevision": 42,
+    "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000201",
+    "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M",
+    "configuration": {
+      "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+      "protocolVersion": 1,
+      "apiBaseURL": "https://mirror.internal.example:8443/homebrew/api",
+      "artifactBaseURL": "https://10.20.30.40/homebrew/v2",
+      "packageKind": "formula",
+      "artifactDomainNoFallback": true,
+      "publicAPIFallback": "forbidden",
+      "publicEgress": "forbidden",
+      "sourceBuildFallback": "forbidden"
+    }
+  },
+  "receipt": {
+    "schemaId": "urn:brewmdm:protocol:homebrew-mirror-assignment-receipt:v1",
+    "protocolVersion": 1,
+    "receiptId": "018f3f66-2bd9-7b70-8000-000000000301",
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10112233-4455-6778-899a-bbccddeeff00",
+    "assignmentId": "018f3f66-2bd9-7b70-8000-000000000101",
+    "assignmentRevision": 42,
+    "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000201",
+    "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M",
+    "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Tg",
+    "retainedAt": "2026-08-18T06:30:00Z"
+  },
+  "selectedReport": {
+    "schemaId": "urn:brewmdm:protocol:homebrew-mirror-effective-report:v1",
+    "protocolVersion": 1,
+    "reportId": "018f3f66-2bd9-7b70-8000-000000000401",
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10112233-4455-6778-899a-bbccddeeff00",
+    "effectiveState": "selected",
+    "assignmentId": "018f3f66-2bd9-7b70-8000-000000000101",
+    "assignmentRevision": 42,
+    "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000201",
+    "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M",
+    "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Tg",
+    "transitionedAt": "2026-08-18T06:30:01Z"
+  },
+  "clearedReport": {
+    "schemaId": "urn:brewmdm:protocol:homebrew-mirror-effective-report:v1",
+    "protocolVersion": 1,
+    "reportId": "018f3f66-2bd9-7b70-8000-000000000402",
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10112233-4455-6778-899a-bbccddeeff00",
+    "effectiveState": "cleared",
+    "assignmentId": "018f3f66-2bd9-7b70-8000-000000000101",
+    "assignmentRevision": 42,
+    "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000201",
+    "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M",
+    "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Tg",
+    "transitionedAt": "2026-08-18T06:30:02Z"
+  },
+  "rollbackAssignmentBodyUTF8": "{\"schemaId\":\"urn:brewmdm:protocol:homebrew-mirror-assignment:v1\",\"protocolVersion\":1,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"assignmentId\":\"018f3f66-2bd9-7b70-8000-000000000102\",\"assignmentRevision\":43,\"materialisationPlanId\":\"018f3f66-2bd9-7b70-8000-000000000201\",\"materialisationPlanDigest\":\"uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M\",\"configuration\":{\"schemaId\":\"urn:brewmdm:protocol:homebrew-mirror-configuration:v1\",\"protocolVersion\":1,\"apiBaseURL\":\"https://mirror.internal.example:8443/homebrew/api\",\"artifactBaseURL\":\"https://10.20.30.40/homebrew/v2\",\"packageKind\":\"formula\",\"artifactDomainNoFallback\":true,\"publicAPIFallback\":\"forbidden\",\"publicEgress\":\"forbidden\",\"sourceBuildFallback\":\"forbidden\"}}",
+  "rollbackAssignment": {
+    "schemaId": "urn:brewmdm:protocol:homebrew-mirror-assignment:v1",
+    "protocolVersion": 1,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "assignmentId": "018f3f66-2bd9-7b70-8000-000000000102",
+    "assignmentRevision": 43,
+    "materialisationPlanId": "018f3f66-2bd9-7b70-8000-000000000201",
+    "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M",
+    "configuration": {
+      "schemaId": "urn:brewmdm:protocol:homebrew-mirror-configuration:v1",
+      "protocolVersion": 1,
+      "apiBaseURL": "https://mirror.internal.example:8443/homebrew/api",
+      "artifactBaseURL": "https://10.20.30.40/homebrew/v2",
+      "packageKind": "formula",
+      "artifactDomainNoFallback": true,
+      "publicAPIFallback": "forbidden",
+      "publicEgress": "forbidden",
+      "sourceBuildFallback": "forbidden"
+    }
+  },
+  "rollbackAssignmentDigest": "4GIh49zH3RoSPCKB9zXiPF-ktViooHNAiFrB0x5cKqU",
+  "legalEventOrders": [
+    ["receipt", "selected", "cleared"],
+    ["receipt", "cleared", "selected"],
+    ["selected", "receipt", "cleared"],
+    ["selected", "cleared", "receipt"],
+    ["cleared", "receipt", "selected"],
+    ["cleared", "selected", "receipt"]
+  ]
+}

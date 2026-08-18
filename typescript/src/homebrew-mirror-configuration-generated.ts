@@ -19,6 +19,7 @@ export const homebrewMirrorConfigurationLimitsV1 = deepFreeze({
   "apiBaseURLUTF8Bytes": 2048,
   "artifactBaseURLUTF8Bytes": 2048
 } as const);
+export const homebrewMirrorConfigurationFieldsV1 = Object.freeze(["schemaId","protocolVersion","apiBaseURL","artifactBaseURL","packageKind","artifactDomainNoFallback","publicAPIFallback","publicEgress","sourceBuildFallback"] as const);
 export const homebrewMirrorConfigurationSchemaIdV1 = "urn:brewmdm:protocol:homebrew-mirror-configuration:v1" as const;
 export const homebrewMirrorConfigurationPackageKindV1 = "formula" as const;
 export const homebrewMirrorConfigurationArtifactDomainNoFallbackV1 = true as const;
