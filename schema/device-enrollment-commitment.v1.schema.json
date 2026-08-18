@@ -12,6 +12,13 @@
     "unixSeconds": { "type": "integer", "minimum": 0, "maximum": 253402300799 },
     "base64url32": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
     "base64url64": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" },
+    "platform": { "type": "string", "enum": ["macos", "linux"] },
+    "homebrewPrefix": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 1024,
+      "pattern": "^/(?!/)(?!\\.{1,2}(?:/|$))(?!.*//)(?!.*(?:/)\\.{1,2}(?:/|$))(?!.*[\\u0000-\\u001f\\u007f-\\u009f])[^/]+(?:/[^/]+)*$"
+    },
     "challenge": {
       "type": "object",
       "additionalProperties": false,
@@ -26,6 +33,8 @@
         "keyId",
         "deviceAuthorityVersion",
         "expectedPolicyKeyEpoch",
+        "platform",
+        "homebrewPrefix",
         "method",
         "registeredRoute",
         "issuedAt",
@@ -45,12 +54,15 @@
         "expectedPolicyKeyEpoch": {
           "oneOf": [{ "$ref": "#/$defs/safePositiveInteger" }, { "type": "null" }]
         },
+        "platform": { "$ref": "#/$defs/platform" },
+        "homebrewPrefix": { "$ref": "#/$defs/homebrewPrefix" },
         "method": { "const": "POST" },
         "registeredRoute": { "const": "/agent/v1/enrollment/complete" },
         "issuedAt": { "$ref": "#/$defs/unixSeconds" },
         "expiresAt": { "$ref": "#/$defs/unixSeconds" },
         "bodyDigest": { "$ref": "#/$defs/base64url32" }
-      }
+      },
+      "allOf": [{ "$ref": "#/$defs/platformPrefixPolicy" }]
     },
     "submission": {
       "type": "object",
@@ -64,6 +76,8 @@
         "keyId",
         "deviceAuthorityVersion",
         "expectedPolicyKeyEpoch",
+        "platform",
+        "homebrewPrefix",
         "bodyDigest",
         "signature"
       ],
@@ -78,9 +92,31 @@
         "expectedPolicyKeyEpoch": {
           "oneOf": [{ "$ref": "#/$defs/safePositiveInteger" }, { "type": "null" }]
         },
+        "platform": { "$ref": "#/$defs/platform" },
+        "homebrewPrefix": { "$ref": "#/$defs/homebrewPrefix" },
         "bodyDigest": { "$ref": "#/$defs/base64url32" },
         "signature": { "$ref": "#/$defs/base64url64" }
-      }
+      },
+      "allOf": [{ "$ref": "#/$defs/platformPrefixPolicy" }]
+    },
+    "platformPrefixPolicy": {
+      "type": "object",
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "platform": { "const": "macos" } } },
+          "then": {
+            "type": "object",
+            "properties": { "homebrewPrefix": { "const": "/opt/homebrew" } }
+          }
+        },
+        {
+          "if": { "type": "object", "properties": { "platform": { "const": "linux" } } },
+          "then": {
+            "type": "object",
+            "properties": { "homebrewPrefix": { "not": { "const": "/opt/homebrew" } } }
+          }
+        }
+      ]
     }
   }
 }

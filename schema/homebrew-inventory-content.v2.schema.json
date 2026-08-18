@@ -7,7 +7,7 @@
   "required": ["hashRevision", "installed", "outdated", "catalogueMetadata"],
   "properties": {
     "hashRevision": {
-      "const": "brewmdm.homebrew-inventory-content/v2.1"
+      "const": "brewmdm.homebrew-inventory-content/v2.2"
     },
     "installed": {
       "$ref": "urn:brewmdm:protocol:homebrew-inventory-content:v1"
@@ -125,7 +125,8 @@
         "displayName",
         "description",
         "homepage",
-        "availableVersion"
+        "availableVersion",
+        "availability"
       ],
       "properties": {
         "kind": { "oneOf": [{ "const": "formula" }, { "const": "cask" }] },
@@ -136,8 +137,124 @@
         "displayName": { "type": "string" },
         "description": { "type": ["string", "null"] },
         "homepage": { "type": ["string", "null"] },
-        "availableVersion": { "type": ["string", "null"] }
+        "availableVersion": { "type": ["string", "null"] },
+        "availability": {
+          "type": "object",
+          "required": ["platform", "architecture", "status", "bottleTag"],
+          "properties": {
+            "platform": { "enum": ["macos", "linux"] },
+            "architecture": { "enum": ["arm64", "x86_64"] },
+            "status": { "enum": ["bottle", "no-bottle", "hard-refused"] },
+            "bottleTag": {
+              "type": ["string", "null"],
+              "enum": ["arm64_tahoe", "x86_64_tahoe", "arm64_linux", "x86_64_linux", null]
+            }
+          },
+          "allOf": [
+            {
+              "if": { "type": "object", "properties": { "status": { "const": "bottle" } } },
+              "then": {
+                "type": "object",
+                "required": ["bottleTag"],
+                "not": { "type": "object", "properties": { "bottleTag": { "const": null } } }
+              }
+            },
+            {
+              "if": { "type": "object", "properties": { "status": { "const": "no-bottle" } } },
+              "then": { "type": "object", "properties": { "bottleTag": { "const": null } } }
+            },
+            {
+              "if": { "type": "object", "properties": { "status": { "const": "hard-refused" } } },
+              "then": {
+                "type": "object",
+                "properties": { "platform": { "const": "linux" }, "bottleTag": { "const": null } }
+              }
+            },
+            {
+              "if": { "type": "object", "properties": { "bottleTag": { "const": "arm64_tahoe" } } },
+              "then": {
+                "type": "object",
+                "properties": {
+                  "platform": { "const": "macos" },
+                  "architecture": { "const": "arm64" }
+                }
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": { "bottleTag": { "const": "x86_64_tahoe" } }
+              },
+              "then": {
+                "type": "object",
+                "properties": {
+                  "platform": { "const": "macos" },
+                  "architecture": { "const": "x86_64" }
+                }
+              }
+            },
+            {
+              "if": { "type": "object", "properties": { "bottleTag": { "const": "arm64_linux" } } },
+              "then": {
+                "type": "object",
+                "properties": {
+                  "platform": { "const": "linux" },
+                  "architecture": { "const": "arm64" }
+                }
+              }
+            },
+            {
+              "if": {
+                "type": "object",
+                "properties": { "bottleTag": { "const": "x86_64_linux" } }
+              },
+              "then": {
+                "type": "object",
+                "properties": {
+                  "platform": { "const": "linux" },
+                  "architecture": { "const": "x86_64" }
+                }
+              }
+            }
+          ],
+          "additionalProperties": false
+        }
       },
+      "allOf": [
+        {
+          "if": { "type": "object", "properties": { "kind": { "const": "formula" } } },
+          "then": {
+            "type": "object",
+            "properties": {
+              "availability": {
+                "type": "object",
+                "not": { "type": "object", "properties": { "status": { "const": "hard-refused" } } }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "kind": { "const": "cask" },
+              "availability": {
+                "type": "object",
+                "properties": { "platform": { "const": "linux" } }
+              }
+            }
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "availability": {
+                "type": "object",
+                "properties": { "status": { "const": "hard-refused" } }
+              }
+            }
+          }
+        }
+      ],
       "additionalProperties": false
     }
   },

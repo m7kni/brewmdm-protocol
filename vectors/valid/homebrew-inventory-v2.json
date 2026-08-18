@@ -1,23 +1,37 @@
 {
   "content": {
-    "hashRevision": "brewmdm.homebrew-inventory-content/v2.1",
+    "hashRevision": "brewmdm.homebrew-inventory-content/v2.2",
     "installed": {
-      "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
+      "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
       "sourceFormat": "homebrew-info-json-v2",
       "formulae": [
         {
-          "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
-          "installed": [{ "version": "5.5.0", "installedOnRequest": true }],
+          "identity": {
+            "kind": "formula",
+            "tap": "homebrew/core",
+            "token": "lua"
+          },
+          "installed": [
+            {
+              "version": "5.5.0",
+              "installedOnRequest": true
+            }
+          ],
           "linkedVersion": "5.5.0",
           "kegOnly": false,
           "pinned": false,
           "outdated": true,
-          "license": null
+          "license": null,
+          "licenseTruncated": false
         }
       ],
       "casks": [
         {
-          "identity": { "kind": "cask", "tap": null, "token": "terminal" },
+          "identity": {
+            "kind": "cask",
+            "tap": null,
+            "token": "terminal"
+          },
           "installedVersion": "1.0",
           "pinned": false,
           "pinnedVersion": null,
@@ -30,7 +44,11 @@
       "sourceFormat": "homebrew-outdated-json-v2",
       "formulae": [
         {
-          "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
+          "identity": {
+            "kind": "formula",
+            "tap": "homebrew/core",
+            "token": "lua"
+          },
           "installedVersions": ["5.5.0"],
           "currentVersion": "5.5.1",
           "pinned": false,
@@ -46,7 +64,13 @@
         "displayName": "Terminal",
         "description": "A terminal",
         "homepage": null,
-        "availableVersion": "1.0"
+        "availableVersion": "1.0",
+        "availability": {
+          "platform": "macos",
+          "architecture": "arm64",
+          "status": "bottle",
+          "bottleTag": "arm64_tahoe"
+        }
       },
       {
         "kind": "formula",
@@ -54,37 +78,60 @@
         "displayName": "Lua",
         "description": "Powerful lightweight programming language",
         "homepage": "https://www.lua.org/",
-        "availableVersion": "5.5.1"
+        "availableVersion": "5.5.1",
+        "availability": {
+          "platform": "macos",
+          "architecture": "arm64",
+          "status": "bottle",
+          "bottleTag": "arm64_tahoe"
+        }
       }
     ]
   },
-  "canonicalContent": "{\"catalogueMetadata\":[{\"availableVersion\":\"1.0\",\"description\":\"A terminal\",\"displayName\":\"Terminal\",\"homepage\":null,\"identity\":\"homebrew/cask/terminal\",\"kind\":\"cask\"},{\"availableVersion\":\"5.5.1\",\"description\":\"Powerful lightweight programming language\",\"displayName\":\"Lua\",\"homepage\":\"https://www.lua.org/\",\"identity\":\"homebrew/core/lua\",\"kind\":\"formula\"}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v2.1\",\"installed\":{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"terminal\"},\"installedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"5.5.0\"}],\"kegOnly\":false,\"license\":null,\"linkedVersion\":\"5.5.0\",\"outdated\":true,\"pinned\":false}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1.1\",\"sourceFormat\":\"homebrew-info-json-v2\"},\"outdated\":{\"casks\":[],\"formulae\":[{\"currentVersion\":\"5.5.1\",\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installedVersions\":[\"5.5.0\"],\"pinned\":false,\"pinnedVersion\":null}],\"sourceFormat\":\"homebrew-outdated-json-v2\"}}",
-  "canonicalContentUtf8Bytes": 1156,
-  "sha256Base64url": "x2astUiNRjLOEOwIMuOcACWPhOa0bdVzWZsfCA_ZBz4",
+  "canonicalContent": "{\"catalogueMetadata\":[{\"availability\":{\"architecture\":\"arm64\",\"bottleTag\":\"arm64_tahoe\",\"platform\":\"macos\",\"status\":\"bottle\"},\"availableVersion\":\"1.0\",\"description\":\"A terminal\",\"displayName\":\"Terminal\",\"homepage\":null,\"identity\":\"homebrew/cask/terminal\",\"kind\":\"cask\"},{\"availability\":{\"architecture\":\"arm64\",\"bottleTag\":\"arm64_tahoe\",\"platform\":\"macos\",\"status\":\"bottle\"},\"availableVersion\":\"5.5.1\",\"description\":\"Powerful lightweight programming language\",\"displayName\":\"Lua\",\"homepage\":\"https://www.lua.org/\",\"identity\":\"homebrew/core/lua\",\"kind\":\"formula\"}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v2.2\",\"installed\":{\"casks\":[{\"autoUpdates\":null,\"identity\":{\"kind\":\"cask\",\"tap\":null,\"token\":\"terminal\"},\"installedVersion\":\"1.0\",\"outdated\":false,\"pinned\":false,\"pinnedVersion\":null}],\"formulae\":[{\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installed\":[{\"installedOnRequest\":true,\"version\":\"5.5.0\"}],\"kegOnly\":false,\"license\":null,\"licenseTruncated\":false,\"linkedVersion\":\"5.5.0\",\"outdated\":true,\"pinned\":false}],\"hashRevision\":\"brewmdm.homebrew-inventory-content/v1.2\",\"sourceFormat\":\"homebrew-info-json-v2\"},\"outdated\":{\"casks\":[],\"formulae\":[{\"currentVersion\":\"5.5.1\",\"identity\":{\"kind\":\"formula\",\"tap\":\"homebrew/core\",\"token\":\"lua\"},\"installedVersions\":[\"5.5.0\"],\"pinned\":false,\"pinnedVersion\":null}],\"sourceFormat\":\"homebrew-outdated-json-v2\"}}",
+  "canonicalContentUtf8Bytes": 1387,
+  "sha256Base64url": "RST56T0T98q9QRgxyvjKcCDQWPRZRX8sbllb2mamv-8",
   "snapshot": {
     "collectedAt": "2026-08-04T20:00:00.000Z",
     "agentVersion": "1.0.0",
     "endpointUpdateVariant": "test",
-    "sourceVersions": { "homebrewVersion": "6.0.14", "workbrewVersion": null },
+    "sourceVersions": {
+      "homebrewVersion": "6.0.14",
+      "workbrewVersion": null
+    },
     "content": {
-      "hashRevision": "brewmdm.homebrew-inventory-content/v2.1",
+      "hashRevision": "brewmdm.homebrew-inventory-content/v2.2",
       "installed": {
-        "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
+        "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
         "sourceFormat": "homebrew-info-json-v2",
         "formulae": [
           {
-            "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
-            "installed": [{ "version": "5.5.0", "installedOnRequest": true }],
+            "identity": {
+              "kind": "formula",
+              "tap": "homebrew/core",
+              "token": "lua"
+            },
+            "installed": [
+              {
+                "version": "5.5.0",
+                "installedOnRequest": true
+              }
+            ],
             "linkedVersion": "5.5.0",
             "kegOnly": false,
             "pinned": false,
             "outdated": true,
-            "license": null
+            "license": null,
+            "licenseTruncated": false
           }
         ],
         "casks": [
           {
-            "identity": { "kind": "cask", "tap": null, "token": "terminal" },
+            "identity": {
+              "kind": "cask",
+              "tap": null,
+              "token": "terminal"
+            },
             "installedVersion": "1.0",
             "pinned": false,
             "pinnedVersion": null,
@@ -97,7 +144,11 @@
         "sourceFormat": "homebrew-outdated-json-v2",
         "formulae": [
           {
-            "identity": { "kind": "formula", "tap": "homebrew/core", "token": "lua" },
+            "identity": {
+              "kind": "formula",
+              "tap": "homebrew/core",
+              "token": "lua"
+            },
             "installedVersions": ["5.5.0"],
             "currentVersion": "5.5.1",
             "pinned": false,
@@ -113,7 +164,13 @@
           "displayName": "Terminal",
           "description": "A terminal",
           "homepage": null,
-          "availableVersion": "1.0"
+          "availableVersion": "1.0",
+          "availability": {
+            "platform": "macos",
+            "architecture": "arm64",
+            "status": "bottle",
+            "bottleTag": "arm64_tahoe"
+          }
         },
         {
           "kind": "formula",
@@ -121,10 +178,16 @@
           "displayName": "Lua",
           "description": "Powerful lightweight programming language",
           "homepage": "https://www.lua.org/",
-          "availableVersion": "5.5.1"
+          "availableVersion": "5.5.1",
+          "availability": {
+            "platform": "macos",
+            "architecture": "arm64",
+            "status": "bottle",
+            "bottleTag": "arm64_tahoe"
+          }
         }
       ]
     },
-    "contentHash": "x2astUiNRjLOEOwIMuOcACWPhOa0bdVzWZsfCA_ZBz4"
+    "contentHash": "RST56T0T98q9QRgxyvjKcCDQWPRZRX8sbllb2mamv-8"
   }
 }

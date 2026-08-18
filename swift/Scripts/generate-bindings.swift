@@ -41,6 +41,7 @@ let models = [
         .init("pinned", "Bool"),
         .init("outdated", "Bool"),
         .init("license", "String?", decodedType: "String", nullable: true, defaultValue: "nil"),
+        .init("licenseTruncated", "Bool", defaultValue: "false"),
     ]),
     Model(name: "HomebrewInventoryCaskV1", properties: [
         .init("identity", "HomebrewInventoryIdentityV1"),
@@ -91,6 +92,13 @@ let models = [
         .init("description", "String?", decodedType: "String", nullable: true),
         .init("homepage", "String?", decodedType: "String", nullable: true),
         .init("availableVersion", "String?", decodedType: "String", nullable: true),
+        .init("availability", "HomebrewInventoryCatalogueAvailabilityV2"),
+    ]),
+    Model(name: "HomebrewInventoryCatalogueAvailabilityV2", properties: [
+        .init("platform", "String"),
+        .init("architecture", "String"),
+        .init("status", "String"),
+        .init("bottleTag", "String?", decodedType: "String", nullable: true),
     ]),
     Model(name: "HomebrewInventoryContentV2", properties: [
         .init("hashRevision", "String"),
@@ -222,7 +230,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
 
     guard let contentProperties = schemas[0]["properties"] as? [String: Any],
           let hashRevision = contentProperties["hashRevision"] as? [String: Any],
-          hashRevision["const"] as? String == "brewmdm.homebrew-inventory-content/v1.1",
+          hashRevision["const"] as? String == "brewmdm.homebrew-inventory-content/v1.2",
           let sourceFormat = contentProperties["sourceFormat"] as? [String: Any],
           sourceFormat["const"] as? String == "homebrew-info-json-v2"
     else {
@@ -236,7 +244,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         "formulaIdentity": ["kind", "tap", "token"],
         "caskIdentity": ["kind", "tap", "token"],
         "installedVersion": ["version", "installedOnRequest"],
-        "formula": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license"],
+        "formula": ["identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license", "licenseTruncated"],
         "cask": ["identity", "installedVersion", "pinned", "pinnedVersion", "autoUpdates", "outdated"],
     ]
     for (name, expected) in expectedDefinitions {
@@ -248,6 +256,29 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
         else {
             fatalError("unsupported schema definition: \(name)")
         }
+    }
+
+    guard let contentV2Definitions = schemas[3]["$defs"] as? [String: Any],
+          let catalogueMetadata = contentV2Definitions["catalogueMetadataEntry"] as? [String: Any],
+          let catalogueProperties = catalogueMetadata["properties"] as? [String: Any],
+          Set(catalogueProperties.keys) == ["kind", "identity", "displayName", "description", "homepage", "availableVersion", "availability"],
+          Set(catalogueMetadata["required"] as? [String] ?? []) == Set(catalogueProperties.keys),
+          catalogueMetadata["additionalProperties"] as? Bool == false,
+          let availability = catalogueProperties["availability"] as? [String: Any],
+          let availabilityProperties = availability["properties"] as? [String: Any],
+          Set(availabilityProperties.keys) == ["platform", "architecture", "status", "bottleTag"],
+          Set(availability["required"] as? [String] ?? []) == Set(availabilityProperties.keys),
+          availability["additionalProperties"] as? Bool == false,
+          (availabilityProperties["platform"] as? [String: Any])?["enum"] as? [String] == ["macos", "linux"],
+          (availabilityProperties["architecture"] as? [String: Any])?["enum"] as? [String] == ["arm64", "x86_64"],
+          (availabilityProperties["status"] as? [String: Any])?["enum"] as? [String] == ["bottle", "no-bottle", "hard-refused"],
+          (availabilityProperties["bottleTag"] as? [String: Any])?["type"] as? [String] == ["string", "null"],
+          let bottleTags = (availabilityProperties["bottleTag"] as? [String: Any])?["enum"] as? [Any],
+          bottleTags.count == 5,
+          bottleTags.compactMap({ $0 as? String }) == ["arm64_tahoe", "x86_64_tahoe", "arm64_linux", "x86_64_linux"],
+          bottleTags.last is NSNull
+    else {
+        fatalError("unsupported catalogue availability schema")
     }
 }
 
@@ -356,6 +387,7 @@ func renderConstants(
 ) throws -> String {
     guard let stringBytes = limits["stringUtf8Bytes"] as? Int,
           let licenseExpressionBytes = limits["licenseExpressionUtf8Bytes"] as? Int,
+          let bottleTagBytes = limits["bottleTagAsciiBytes"] as? Int,
           let packages = limits["packageRecords"] as? Int,
           let perFormula = limits["installedVersionsPerFormula"] as? Int,
           let installed = limits["installedVersionRecords"] as? Int,
@@ -422,6 +454,7 @@ func renderConstants(
         public static let maximumJSONNodes = \(nodes)
         public static let maximumStringUTF8Bytes = \(stringBytes)
         public static let maximumLicenseExpressionUTF8Bytes = \(licenseExpressionBytes)
+        public static let maximumBottleTagAsciiBytes = \(bottleTagBytes)
         public static let maximumPackageRecords = \(packages)
         public static let maximumInstalledVersionsPerFormula = \(perFormula)
         public static let maximumInstalledVersionRecords = \(installed)

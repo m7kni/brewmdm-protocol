@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -67,14 +68,21 @@ func TestSignedFrameSubstitutionsFailVerification(t *testing.T) {
 	value := readVector(t)
 	item := value.Cases[0]
 	epoch := *item.Envelope.ExpectedPolicyKeyEpoch + 1
-	substitutions := []func(*SignedEnvelope){func(v *SignedEnvelope) { v.InstanceID = "10112233-4455-6677-8899-aabbccddeeff" }, func(v *SignedEnvelope) { v.Challenge = "AQECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" }, func(v *SignedEnvelope) { v.ChallengeID = "21223344-5566-7788-99aa-bbccddeeff00" }, func(v *SignedEnvelope) { v.DeviceID = "32334455-6677-8899-aabb-ccddeeff0011" }, func(v *SignedEnvelope) { v.KeyID = "43445566-7788-99aa-bbcc-ddeeff001122" }, func(v *SignedEnvelope) { v.DeviceAuthorityVersion++ }, func(v *SignedEnvelope) { v.ExpectedPolicyKeyEpoch = &epoch }, func(v *SignedEnvelope) { v.ExpectedPolicyKeyEpoch = nil }, func(v *SignedEnvelope) { v.IssuedAt++ }, func(v *SignedEnvelope) { v.ExpiresAt++ }, func(v *SignedEnvelope) { v.BodyDigest = "MCEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8" }}
+	substitutions := []func(*SignedEnvelope){func(v *SignedEnvelope) { v.InstanceID = "10112233-4455-6677-8899-aabbccddeeff" }, func(v *SignedEnvelope) { v.Challenge = "AQECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8" }, func(v *SignedEnvelope) { v.ChallengeID = "21223344-5566-7788-99aa-bbccddeeff00" }, func(v *SignedEnvelope) { v.DeviceID = "32334455-6677-8899-aabb-ccddeeff0011" }, func(v *SignedEnvelope) { v.KeyID = "43445566-7788-99aa-bbcc-ddeeff001122" }, func(v *SignedEnvelope) { v.DeviceAuthorityVersion++ }, func(v *SignedEnvelope) { v.ExpectedPolicyKeyEpoch = &epoch }, func(v *SignedEnvelope) { v.ExpectedPolicyKeyEpoch = nil }, func(v *SignedEnvelope) { v.Platform = "linux"; v.HomebrewPrefix = "/home/linuxbrew/.linuxbrew" }, func(v *SignedEnvelope) { v.IssuedAt++ }, func(v *SignedEnvelope) { v.ExpiresAt++ }, func(v *SignedEnvelope) { v.BodyDigest = "MCEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8" }}
 	for index, substitute := range substitutions {
 		changed := item.Envelope
 		substitute(&changed)
-		verified, _ := VerifySignature(value.PublicKey, item.Signature, changed)
-		if verified {
-			t.Fatalf("substitution %d verified", index)
+		verified, err := VerifySignature(value.PublicKey, item.Signature, changed)
+		if err != nil || verified {
+			t.Fatalf("substitution %d verified=%t err=%v", index, verified, err)
 		}
+	}
+	linuxItem := value.Cases[1]
+	changed := linuxItem.Envelope
+	changed.HomebrewPrefix = "/home/linuxbrew/alternative"
+	verified, err := VerifySignature(value.PublicKey, linuxItem.Signature, changed)
+	if err != nil || verified {
+		t.Fatalf("valid Linux prefix substitution verified=%t err=%v", verified, err)
 	}
 }
 
@@ -88,7 +96,7 @@ func TestStrictSubmissionRejectsDuplicateAndInvalidNull(t *testing.T) {
 	}
 	value := readVector(t)
 	item := value.Cases[1]
-	submission := Submission{MessageType: "enrollment-commitment-submission", ProtocolVersion: 1, Challenge: item.Envelope.Challenge, ChallengeID: item.Envelope.ChallengeID, DeviceID: item.Envelope.DeviceID, KeyID: item.Envelope.KeyID, DeviceAuthorityVersion: item.Envelope.DeviceAuthorityVersion, ExpectedPolicyKeyEpoch: nil, BodyDigest: item.Envelope.BodyDigest, Signature: item.Signature}
+	submission := Submission{MessageType: "enrollment-commitment-submission", ProtocolVersion: 1, Challenge: item.Envelope.Challenge, ChallengeID: item.Envelope.ChallengeID, DeviceID: item.Envelope.DeviceID, KeyID: item.Envelope.KeyID, DeviceAuthorityVersion: item.Envelope.DeviceAuthorityVersion, ExpectedPolicyKeyEpoch: nil, Platform: item.Envelope.Platform, HomebrewPrefix: item.Envelope.HomebrewPrefix, BodyDigest: item.Envelope.BodyDigest, Signature: item.Signature}
 	encoded, err := json.Marshal(submission)
 	if err != nil {
 		t.Fatal(err)
@@ -102,5 +110,47 @@ func TestStrictSubmissionRejectsDuplicateAndInvalidNull(t *testing.T) {
 	encoded, _ = json.Marshal(submission)
 	if _, err := DecodeSubmissionTransport(encoded); err == nil {
 		t.Fatal("accepted zero epoch")
+	}
+	for name, mutate := range map[string]func(*Submission){
+		"unknown platform": func(value *Submission) { value.Platform = "other" },
+		"relative prefix":  func(value *Submission) { value.HomebrewPrefix = "opt/homebrew" },
+	} {
+		invalid := submission
+		invalid.ExpectedPolicyKeyEpoch = nil
+		mutate(&invalid)
+		encoded, _ = json.Marshal(invalid)
+		if _, err := DecodeSubmissionTransport(encoded); err == nil {
+			t.Fatalf("accepted %s", name)
+		}
+	}
+}
+
+func TestPlatformPrefixProposalVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "device-enrollment-platform-prefix-proposal-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors struct {
+		Valid   []PlatformPrefixProposal `json:"valid"`
+		Invalid []json.RawMessage        `json:"invalid"`
+	}
+	if json.Unmarshal(raw, &vectors) != nil {
+		t.Fatal("decode proposal vectors")
+	}
+	for _, value := range vectors.Valid {
+		encoded, _ := json.Marshal(value)
+		decoded, err := DecodePlatformPrefixProposal(encoded)
+		if err != nil || !reflect.DeepEqual(decoded, value) {
+			t.Fatalf("decode=%#v err=%v", decoded, err)
+		}
+	}
+	for _, value := range vectors.Invalid {
+		if decoded, err := DecodePlatformPrefixProposal(value); err == nil {
+			t.Fatalf("accepted invalid proposal %#v", decoded)
+		}
+	}
+	overBound, _ := json.Marshal(PlatformPrefixProposal{Platform: "linux", HomebrewPrefix: "/home/" + strings.Repeat("é", 510)})
+	if _, err := DecodePlatformPrefixProposal(overBound); err == nil {
+		t.Fatal("accepted UTF-8 byte-over-bound prefix")
 	}
 }

@@ -19,10 +19,11 @@ import (
 var ErrInvalidProtocol = errors.New("invalid BrewMDM device enrollment commitment")
 
 const (
-	DeviceEnrollmentCommitmentV1Domain          = "brewmdm.device-enrollment-commitment"
-	DeviceEnrollmentCommitmentV1ProofKind       = "enrollment-commitment"
-	DeviceEnrollmentCommitmentV1Method          = "POST"
-	DeviceEnrollmentCommitmentV1RegisteredRoute = "/agent/v1/enrollment/complete"
+	DeviceEnrollmentCommitmentV1Domain               = "brewmdm.device-enrollment-commitment"
+	DeviceEnrollmentCommitmentV1ProofKind            = "enrollment-commitment"
+	DeviceEnrollmentCommitmentV1Method               = "POST"
+	DeviceEnrollmentCommitmentV1RegisteredRoute      = "/agent/v1/enrollment/complete"
+	DeviceEnrollmentPlatformPrefixProposalV1SchemaID = "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v1"
 )
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
@@ -37,6 +38,8 @@ type SignedEnvelope struct {
 	KeyID                  string  `json:"keyId"`
 	DeviceAuthorityVersion uint64  `json:"deviceAuthorityVersion"`
 	ExpectedPolicyKeyEpoch *uint64 `json:"expectedPolicyKeyEpoch"`
+	Platform               string  `json:"platform"`
+	HomebrewPrefix         string  `json:"homebrewPrefix"`
 	Method                 string  `json:"method"`
 	RegisteredRoute        string  `json:"registeredRoute"`
 	IssuedAt               uint64  `json:"issuedAt"`
@@ -58,8 +61,28 @@ type Submission struct {
 	KeyID                  string  `json:"keyId"`
 	DeviceAuthorityVersion uint64  `json:"deviceAuthorityVersion"`
 	ExpectedPolicyKeyEpoch *uint64 `json:"expectedPolicyKeyEpoch"`
+	Platform               string  `json:"platform"`
+	HomebrewPrefix         string  `json:"homebrewPrefix"`
 	BodyDigest             string  `json:"bodyDigest"`
 	Signature              string  `json:"signature"`
+}
+
+type PlatformPrefixProposal struct {
+	Platform       string `json:"platform"`
+	HomebrewPrefix string `json:"homebrewPrefix"`
+}
+
+func DecodePlatformPrefixProposal(raw []byte) (PlatformPrefixProposal, error) {
+	object, err := strictObject(raw)
+	if err != nil || !exactKeys(object, "platform", "homebrewPrefix") {
+		return PlatformPrefixProposal{}, ErrInvalidProtocol
+	}
+	encoded, _ := json.Marshal(object)
+	var value PlatformPrefixProposal
+	if json.Unmarshal(encoded, &value) != nil || !validPlatformPrefix(value.Platform, value.HomebrewPrefix) {
+		return PlatformPrefixProposal{}, ErrInvalidProtocol
+	}
+	return value, nil
 }
 
 func BuildSignedBytes(value SignedEnvelope) ([]byte, error) {
@@ -79,7 +102,7 @@ func BuildSignedBytes(value SignedEnvelope) ([]byte, error) {
 		epoch, _ = unsigned64(*value.ExpectedPolicyKeyEpoch)
 	}
 	digest, _ := decodeBase64(value.BodyDigest, DeviceEnrollmentCommitmentV1DigestBytes)
-	return frame([][]byte{[]byte(DeviceEnrollmentCommitmentV1Domain), {value.ProtocolVersion}, instance, []byte(value.ProofKind), challenge, challengeID, deviceID, keyID, authority, epoch, []byte(value.Method), []byte(value.RegisteredRoute), issued, expires, digest})
+	return frame([][]byte{[]byte(DeviceEnrollmentCommitmentV1Domain), {value.ProtocolVersion}, instance, []byte(value.ProofKind), challenge, challengeID, deviceID, keyID, authority, epoch, []byte(value.Platform), []byte(value.HomebrewPrefix), []byte(value.Method), []byte(value.RegisteredRoute), issued, expires, digest})
 }
 
 func ParseSignedBytes(raw []byte) (SignedEnvelope, error) {
@@ -93,9 +116,9 @@ func ParseSignedBytes(raw []byte) (SignedEnvelope, error) {
 	deviceID, e4 := encodeUUID(values[6])
 	keyID, e5 := encodeUUID(values[7])
 	authority, e6 := readUnsigned64(values[8])
-	issued, e7 := readUnsigned64(values[12])
-	expires, e8 := readUnsigned64(values[13])
-	digest, e9 := encodeBase64(values[14], DeviceEnrollmentCommitmentV1DigestBytes)
+	issued, e7 := readUnsigned64(values[14])
+	expires, e8 := readUnsigned64(values[15])
+	digest, e9 := encodeBase64(values[16], DeviceEnrollmentCommitmentV1DigestBytes)
 	if errors.Join(e1, e2, e3, e4, e5, e6, e7, e8, e9) != nil {
 		return SignedEnvelope{}, ErrInvalidProtocol
 	}
@@ -107,7 +130,7 @@ func ParseSignedBytes(raw []byte) (SignedEnvelope, error) {
 		}
 		epoch = &decoded
 	}
-	value := SignedEnvelope{ProtocolVersion: values[1][0], InstanceID: instance, ProofKind: string(values[3]), Challenge: challenge, ChallengeID: challengeID, DeviceID: deviceID, KeyID: keyID, DeviceAuthorityVersion: authority, ExpectedPolicyKeyEpoch: epoch, Method: string(values[10]), RegisteredRoute: string(values[11]), IssuedAt: issued, ExpiresAt: expires, BodyDigest: digest}
+	value := SignedEnvelope{ProtocolVersion: values[1][0], InstanceID: instance, ProofKind: string(values[3]), Challenge: challenge, ChallengeID: challengeID, DeviceID: deviceID, KeyID: keyID, DeviceAuthorityVersion: authority, ExpectedPolicyKeyEpoch: epoch, Platform: string(values[10]), HomebrewPrefix: string(values[11]), Method: string(values[12]), RegisteredRoute: string(values[13]), IssuedAt: issued, ExpiresAt: expires, BodyDigest: digest}
 	if !validEnvelope(value) {
 		return SignedEnvelope{}, ErrInvalidProtocol
 	}
@@ -137,7 +160,7 @@ func VerifySignature(publicKey, signature string, envelope SignedEnvelope) (bool
 
 func DecodeChallengeTransport(raw []byte) (Challenge, error) {
 	object, err := strictObject(raw)
-	if err != nil || !exactKeys(object, "messageType", "protocolVersion", "instanceId", "proofKind", "challenge", "challengeId", "deviceId", "keyId", "deviceAuthorityVersion", "expectedPolicyKeyEpoch", "method", "registeredRoute", "issuedAt", "expiresAt", "bodyDigest") {
+	if err != nil || !exactKeys(object, "messageType", "protocolVersion", "instanceId", "proofKind", "challenge", "challengeId", "deviceId", "keyId", "deviceAuthorityVersion", "expectedPolicyKeyEpoch", "platform", "homebrewPrefix", "method", "registeredRoute", "issuedAt", "expiresAt", "bodyDigest") {
 		return Challenge{}, ErrInvalidProtocol
 	}
 	encoded, _ := json.Marshal(object)
@@ -153,12 +176,12 @@ func DecodeChallengeTransport(raw []byte) (Challenge, error) {
 
 func DecodeSubmissionTransport(raw []byte) (Submission, error) {
 	object, err := strictObject(raw)
-	if err != nil || !exactKeys(object, "messageType", "protocolVersion", "challenge", "challengeId", "deviceId", "keyId", "deviceAuthorityVersion", "expectedPolicyKeyEpoch", "bodyDigest", "signature") {
+	if err != nil || !exactKeys(object, "messageType", "protocolVersion", "challenge", "challengeId", "deviceId", "keyId", "deviceAuthorityVersion", "expectedPolicyKeyEpoch", "platform", "homebrewPrefix", "bodyDigest", "signature") {
 		return Submission{}, ErrInvalidProtocol
 	}
 	encoded, _ := json.Marshal(object)
 	var value Submission
-	if json.Unmarshal(encoded, &value) != nil || value.MessageType != "enrollment-commitment-submission" || uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger {
+	if json.Unmarshal(encoded, &value) != nil || value.MessageType != "enrollment-commitment-submission" || uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger || !validPlatformPrefix(value.Platform, value.HomebrewPrefix) {
 		return Submission{}, ErrInvalidProtocol
 	}
 	if value.ExpectedPolicyKeyEpoch != nil && (*value.ExpectedPolicyKeyEpoch < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || *value.ExpectedPolicyKeyEpoch > DeviceEnrollmentCommitmentV1MaximumSafeInteger) {
@@ -182,7 +205,7 @@ func DecodeSubmissionTransport(raw []byte) (Submission, error) {
 }
 
 func validEnvelope(value SignedEnvelope) bool {
-	if uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || value.ProofKind != DeviceEnrollmentCommitmentV1ProofKind || value.Method != DeviceEnrollmentCommitmentV1Method || value.RegisteredRoute != DeviceEnrollmentCommitmentV1RegisteredRoute || uint64(len(value.Method)) > DeviceEnrollmentCommitmentV1MethodAsciiBytes || uint64(len(value.RegisteredRoute)) > DeviceEnrollmentCommitmentV1RegisteredRouteUtf8Bytes || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger || value.IssuedAt < DeviceEnrollmentCommitmentV1MinimumUnixSeconds || value.ExpiresAt <= value.IssuedAt || value.ExpiresAt > DeviceEnrollmentCommitmentV1MaximumUnixSeconds {
+	if uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || value.ProofKind != DeviceEnrollmentCommitmentV1ProofKind || value.Method != DeviceEnrollmentCommitmentV1Method || value.RegisteredRoute != DeviceEnrollmentCommitmentV1RegisteredRoute || uint64(len(value.Method)) > DeviceEnrollmentCommitmentV1MethodAsciiBytes || uint64(len(value.RegisteredRoute)) > DeviceEnrollmentCommitmentV1RegisteredRouteUtf8Bytes || !validPlatformPrefix(value.Platform, value.HomebrewPrefix) || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger || value.IssuedAt < DeviceEnrollmentCommitmentV1MinimumUnixSeconds || value.ExpiresAt <= value.IssuedAt || value.ExpiresAt > DeviceEnrollmentCommitmentV1MaximumUnixSeconds {
 		return false
 	}
 	if value.ExpectedPolicyKeyEpoch != nil && (*value.ExpectedPolicyKeyEpoch < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || *value.ExpectedPolicyKeyEpoch > DeviceEnrollmentCommitmentV1MaximumSafeInteger) {
@@ -198,6 +221,26 @@ func validEnvelope(value SignedEnvelope) bool {
 	}
 	_, err := decodeBase64(value.BodyDigest, DeviceEnrollmentCommitmentV1DigestBytes)
 	return err == nil
+}
+
+func validPlatformPrefix(platform, prefix string) bool {
+	if (platform != "macos" && platform != "linux") || !utf8.ValidString(prefix) || uint64(len(prefix)) > DeviceEnrollmentCommitmentV1HomebrewPrefixUtf8Bytes || len(prefix) < 2 || prefix[0] != '/' || strings.HasSuffix(prefix, "/") || strings.Contains(prefix, "//") {
+		return false
+	}
+	if (platform == "macos" && prefix != "/opt/homebrew") || (platform == "linux" && prefix == "/opt/homebrew") {
+		return false
+	}
+	for _, component := range strings.Split(prefix[1:], "/") {
+		if component == "" || component == "." || component == ".." {
+			return false
+		}
+		for _, r := range component {
+			if r == 0 || r < 0x20 || (r >= 0x7f && r <= 0x9f) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func decodeSignature(value string) (*big.Int, *big.Int, error) {

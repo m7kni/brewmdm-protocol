@@ -3,6 +3,42 @@ import XCTest
 @testable import BrewMDMProtocol
 
 final class HomebrewInventoryV2Tests: XCTestCase {
+    func testCatalogueAvailabilityTupleIsRequiredAndValidated() throws {
+        let raw = #"{"hashRevision":"brewmdm.homebrew-inventory-content/v2.2","installed":{"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]},"outdated":{"sourceFormat":"homebrew-outdated-json-v2","formulae":[],"casks":[]},"catalogueMetadata":[{"kind":"formula","identity":"homebrew/core/wget","displayName":"wget","description":null,"homepage":null,"availableVersion":"1.0","availability":{"platform":"linux","architecture":"x86_64","status":"bottle","bottleTag":"x86_64_linux"}}]}"#
+        var decoded = try JSONDecoder().decode(HomebrewInventoryContentV2.self, from: Data(raw.utf8))
+        XCTAssertEqual(decoded.catalogueMetadata[0].availability.status, "bottle")
+        XCTAssertNoThrow(try HomebrewInventoryConformance.validate(decoded))
+
+        decoded.catalogueMetadata[0].availability.bottleTag = "arm64_linux"
+        XCTAssertThrowsError(try HomebrewInventoryConformance.validate(decoded))
+        decoded.catalogueMetadata[0].availability.bottleTag = "x86_64_linux"
+        decoded.catalogueMetadata[0].availability.status = "no-bottle"
+        XCTAssertThrowsError(try HomebrewInventoryConformance.validate(decoded))
+    }
+
+    func testCaptureDerivedCatalogueAvailabilityVectorsUseStrictBindings() throws {
+        let vector = try catalogueAvailabilityVector()
+        let captures = try XCTUnwrap(vector["captures"] as? [[String: Any]])
+        for capture in captures {
+            let entries = try XCTUnwrap(capture["entries"] as? [[String: Any]])
+            let content = try JSONDecoder().decode(
+                HomebrewInventoryContentV2.self,
+                from: try JSONSerialization.data(withJSONObject: contentWith(entries: entries))
+            )
+            XCTAssertNoThrow(try HomebrewInventoryConformance.validate(content))
+        }
+        let invalidEntries = try XCTUnwrap(vector["invalidEntries"] as? [[String: Any]])
+        for invalid in invalidEntries {
+            let entry = try XCTUnwrap(invalid["entry"] as? [String: Any])
+            do {
+                let content = try JSONDecoder().decode(
+                    HomebrewInventoryContentV2.self,
+                    from: JSONSerialization.data(withJSONObject: contentWith(entries: [entry]))
+                )
+                XCTAssertThrowsError(try HomebrewInventoryConformance.validate(content))
+            } catch {}
+        }
+    }
     func testRepositoryVectorMatchesCanonicalBytesDigestAndStrictIngress() throws {
         let vector = try repositoryVector()
         let contentValue = try XCTUnwrap(vector["content"])
@@ -107,6 +143,36 @@ final class HomebrewInventoryV2Tests: XCTestCase {
             )
         )
     }
+}
+
+private func contentWith(entries: [[String: Any]]) -> [String: Any] {
+    [
+        "hashRevision": "brewmdm.homebrew-inventory-content/v2.2",
+        "installed": [
+            "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
+            "sourceFormat": "homebrew-info-json-v2",
+            "formulae": [],
+            "casks": [],
+        ],
+        "outdated": [
+            "sourceFormat": "homebrew-outdated-json-v2",
+            "formulae": [],
+            "casks": [],
+        ],
+        "catalogueMetadata": entries,
+    ]
+}
+
+private func catalogueAvailabilityVector() throws -> [String: Any] {
+    let source = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .deletingLastPathComponent()
+        .appendingPathComponent("vectors/valid/homebrew-catalogue-availability-v2.json")
+    return try XCTUnwrap(
+        JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any]
+    )
 }
 
 private func repositoryVector() throws -> [String: Any] {

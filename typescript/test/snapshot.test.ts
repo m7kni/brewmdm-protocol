@@ -13,7 +13,7 @@ import {
 
 const encoder = new TextEncoder();
 const content = {
-  hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
+  hashRevision: "brewmdm.homebrew-inventory-content/v1.2",
   sourceFormat: "homebrew-info-json-v2",
   formulae: [],
   casks: [],
@@ -82,7 +82,7 @@ describe("metadata and snapshots", () => {
     const snapshot = await createHomebrewInventorySnapshotV1(metadata, content);
     expect(parseHomebrewInventorySnapshotV1(snapshot)).toEqual(snapshot);
     const expectedCanonical =
-      '{"casks":[],"formulae":[],"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2"}';
+      '{"casks":[],"formulae":[],"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2"}';
     expect(snapshot.contentHash).toBe(
       createHash("sha256").update(expectedCanonical, "utf8").digest("base64url"),
     );

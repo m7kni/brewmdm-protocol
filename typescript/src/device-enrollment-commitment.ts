@@ -6,13 +6,12 @@ import {
   validateP256PublicKeyV1,
 } from "./device-authentication.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
-import {
-  deviceEnrollmentCommitmentLimitsV1 as limits,
-  deviceEnrollmentCommitmentSchemaIdV1,
-} from "./device-enrollment-commitment-generated.js";
+import { deviceEnrollmentCommitmentLimitsV1 as limits } from "./device-enrollment-commitment-generated.js";
 
 export const deviceEnrollmentCommitmentDomainV1 = "brewmdm.device-enrollment-commitment";
 export const deviceEnrollmentCommitmentProofKindV1 = "enrollment-commitment";
+export const deviceEnrollmentPlatformPrefixProposalSchemaIdV1 =
+  "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v1";
 
 export interface DeviceEnrollmentCommitmentSignedEnvelopeV1 {
   readonly protocolVersion: 1;
@@ -24,11 +23,18 @@ export interface DeviceEnrollmentCommitmentSignedEnvelopeV1 {
   readonly keyId: string;
   readonly deviceAuthorityVersion: number;
   readonly expectedPolicyKeyEpoch: number | null;
+  readonly platform: "macos" | "linux";
+  readonly homebrewPrefix: string;
   readonly method: "POST";
   readonly registeredRoute: "/agent/v1/enrollment/complete";
   readonly issuedAt: number;
   readonly expiresAt: number;
   readonly bodyDigest: string;
+}
+
+export interface DeviceEnrollmentPlatformPrefixProposalV1 {
+  readonly platform: "macos" | "linux";
+  readonly homebrewPrefix: string;
 }
 
 export class DeviceEnrollmentCommitmentProtocolError extends Error {
@@ -62,6 +68,8 @@ export function buildDeviceEnrollmentCommitmentSignedBytesV1(
     envelope.expectedPolicyKeyEpoch === null
       ? new Uint8Array()
       : uint64(envelope.expectedPolicyKeyEpoch),
+    encoder.encode(envelope.platform),
+    encoder.encode(envelope.homebrewPrefix),
     encoder.encode(envelope.method),
     encoder.encode(envelope.registeredRoute),
     uint64(envelope.issuedAt),
@@ -93,11 +101,13 @@ export function parseDeviceEnrollmentCommitmentSignedBytesV1(
     keyId: encodeUUID(at(7)),
     deviceAuthorityVersion: readUint64(at(8)),
     expectedPolicyKeyEpoch: epochFrame.length === 0 ? null : readUint64(epochFrame),
-    method: ascii(at(10)) as "POST",
-    registeredRoute: ascii(at(11)) as "/agent/v1/enrollment/complete",
-    issuedAt: readUint64(at(12)),
-    expiresAt: readUint64(at(13)),
-    bodyDigest: fixed(at(14), limits.digestBytes),
+    platform: ascii(at(10)) as "macos" | "linux",
+    homebrewPrefix: decoder.decode(at(11)),
+    method: ascii(at(12)) as "POST",
+    registeredRoute: ascii(at(13)) as "/agent/v1/enrollment/complete",
+    issuedAt: readUint64(at(14)),
+    expiresAt: readUint64(at(15)),
+    bodyDigest: fixed(at(16), limits.digestBytes),
   };
   validateEnvelope(envelope);
   return envelope;
@@ -144,6 +154,26 @@ export function decodeDeviceEnrollmentCommitmentSubmissionV1(
   return decodeTransport(bytes, false);
 }
 
+export function decodeDeviceEnrollmentPlatformPrefixProposalV1(
+  bytes: Uint8Array,
+): DeviceEnrollmentPlatformPrefixProposalV1 {
+  try {
+    const value = decodeStrictProtocolJSONObject(
+      bytes,
+      limits.ingressBytes,
+      limits.nestingDepth,
+      limits.aggregateJsonNodes,
+    );
+    if (!exactKeys(value, ["platform", "homebrewPrefix"])) invalid();
+    const platform = text(value, "platform");
+    const homebrewPrefix = text(value, "homebrewPrefix");
+    validatePlatformPrefix(platform, homebrewPrefix);
+    return { platform: platform as "macos" | "linux", homebrewPrefix };
+  } catch {
+    return invalid();
+  }
+}
+
 function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, unknown> {
   try {
     const value = decodeStrictProtocolJSONObject(
@@ -164,6 +194,8 @@ function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, 
           "keyId",
           "deviceAuthorityVersion",
           "expectedPolicyKeyEpoch",
+          "platform",
+          "homebrewPrefix",
           "method",
           "registeredRoute",
           "issuedAt",
@@ -179,6 +211,8 @@ function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, 
           "keyId",
           "deviceAuthorityVersion",
           "expectedPolicyKeyEpoch",
+          "platform",
+          "homebrewPrefix",
           "bodyDigest",
           "signature",
         ];
@@ -194,6 +228,7 @@ function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, 
       decodeCanonicalBase64urlV1(text(value, "bodyDigest"), limits.digestBytes);
       validatePositive(value.deviceAuthorityVersion);
       validateNullablePositive(value.expectedPolicyKeyEpoch);
+      validatePlatformPrefix(text(value, "platform"), text(value, "homebrewPrefix"));
       validateP1363SignatureV1(text(value, "signature"));
     }
     return value;
@@ -215,6 +250,8 @@ function envelopeFromObject(
     keyId: text(value, "keyId"),
     deviceAuthorityVersion: number(value, "deviceAuthorityVersion"),
     expectedPolicyKeyEpoch: nullableNumber(value, "expectedPolicyKeyEpoch"),
+    platform: text(value, "platform") as "macos" | "linux",
+    homebrewPrefix: text(value, "homebrewPrefix"),
     method: text(value, "method") as "POST",
     registeredRoute: text(value, "registeredRoute") as "/agent/v1/enrollment/complete",
     issuedAt: number(value, "issuedAt"),
@@ -239,12 +276,44 @@ function validateEnvelope(value: DeviceEnrollmentCommitmentSignedEnvelopeV1): vo
   decodeCanonicalBase64urlV1(value.bodyDigest, limits.digestBytes);
   validatePositive(value.deviceAuthorityVersion);
   validateNullablePositive(value.expectedPolicyKeyEpoch);
+  validatePlatformPrefix(value.platform, value.homebrewPrefix);
   if (
     !validUnixSeconds(value.issuedAt) ||
     !validUnixSeconds(value.expiresAt) ||
     value.expiresAt <= value.issuedAt ||
     encoder.encode(value.method).length > limits.methodAsciiBytes ||
     encoder.encode(value.registeredRoute).length > limits.registeredRouteUtf8Bytes
+  )
+    invalid();
+}
+
+function validatePlatformPrefix(platform: string, prefix: string): void {
+  if (
+    (platform !== "macos" && platform !== "linux") ||
+    encoder.encode(prefix).length > limits.homebrewPrefixUtf8Bytes ||
+    prefix.length < 2 ||
+    !prefix.startsWith("/") ||
+    prefix.endsWith("/") ||
+    prefix.includes("//")
+  )
+    invalid();
+  if (
+    (platform === "macos" && prefix !== "/opt/homebrew") ||
+    (platform === "linux" && prefix === "/opt/homebrew")
+  )
+    invalid();
+  const components = prefix.slice(1).split("/");
+  if (
+    components.some(
+      (component) =>
+        component.length === 0 ||
+        component === "." ||
+        component === ".." ||
+        [...component].some((character) => {
+          const code = character.codePointAt(0) ?? 0;
+          return code === 0 || code < 0x20 || (code >= 0x7f && code <= 0x9f);
+        }),
+    )
   )
     invalid();
 }

@@ -1,0 +1,21 @@
+{
+  "schemaId": "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v1",
+  "valid": [
+    { "platform": "macos", "homebrewPrefix": "/opt/homebrew" },
+    { "platform": "linux", "homebrewPrefix": "/home/linuxbrew/.linuxbrew" },
+    { "platform": "linux", "homebrewPrefix": "/home/équipe/homebrew" }
+  ],
+  "invalid": [
+    { "platform": "windows", "homebrewPrefix": "/opt/homebrew" },
+    { "platform": "macos", "homebrewPrefix": "/home/linuxbrew/.linuxbrew" },
+    { "platform": "linux", "homebrewPrefix": "/opt/homebrew" },
+    { "platform": "macos", "homebrewPrefix": "opt/homebrew" },
+    { "platform": "macos", "homebrewPrefix": "/." },
+    { "platform": "macos", "homebrewPrefix": "/.." },
+    { "platform": "macos", "homebrewPrefix": "/./homebrew" },
+    { "platform": "macos", "homebrewPrefix": "/opt/../homebrew" },
+    { "platform": "linux", "homebrewPrefix": "/home//homebrew" },
+    { "platform": "linux", "homebrewPrefix": "/home/linuxbrew/" },
+    { "platform": "macos", "homebrewPrefix": "/opt/homebrew", "unknown": true }
+  ]
+}

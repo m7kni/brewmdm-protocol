@@ -123,6 +123,23 @@
       }
     },
     {
+      "id": "license-truncated-null",
+      "document": "content",
+      "phase": "schema",
+      "expectedError": "invalid-content",
+      "source": {
+        "kind": "patched",
+        "base": "content",
+        "operations": [
+          {
+            "op": "replace",
+            "path": "/formulae/0/licenseTruncated",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
       "id": "formula-order",
       "document": "content",
       "phase": "semantic",

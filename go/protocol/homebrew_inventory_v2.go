@@ -88,6 +88,14 @@ func ValidateHomebrewInventoryContentV2(v HomebrewInventoryContentV2) error {
 }
 
 var catalogueIdentityV2 = regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$")
+var catalogueBottleTagV2 = regexp.MustCompile("^[a-z0-9]+(?:_[a-z0-9]+)*$")
+
+var catalogueBottleTagPlatformArchitectureV2 = map[string][2]string{
+	"arm64_tahoe":  {"macos", "arm64"},
+	"x86_64_tahoe": {"macos", "x86_64"},
+	"arm64_linux":  {"linux", "arm64"},
+	"x86_64_linux": {"linux", "x86_64"},
+}
 
 func validCatalogueMetadata(records []HomebrewInventoryCatalogueMetadataEntryV2) bool {
 	if len(records) > int(homebrewInventoryPackageRecords) {
@@ -95,6 +103,9 @@ func validCatalogueMetadata(records []HomebrewInventoryCatalogueMetadataEntryV2)
 	}
 	previous := ""
 	for _, record := range records {
+		if !validAvailability(record.Kind, record.Availability) {
+			return false
+		}
 		if (record.Kind != HomebrewInventoryPackageKindV1Formula && record.Kind != HomebrewInventoryPackageKindV1Cask) || !catalogueIdentityV2.MatchString(record.Identity) || uint64(len(record.Identity)) > 229 || !catalogueTextV2(record.DisplayName, catalogue.CatalogueV1DisplayNameUTF8BytesMaximum) || !catalogueOptionalTextV2(record.Description, catalogue.CatalogueV1DescriptionUTF8BytesMaximum) || !catalogueOptionalTextV2(record.Homepage, catalogue.CatalogueV1HomepageUTF8BytesMaximum) || !catalogueOptionalTextV2(record.AvailableVersion, catalogue.CatalogueV1AvailableVersionUTF8BytesMaximum) {
 			return false
 		}
@@ -105,6 +116,27 @@ func validCatalogueMetadata(records []HomebrewInventoryCatalogueMetadataEntryV2)
 		previous = order
 	}
 	return true
+}
+func validAvailability(kind HomebrewInventoryPackageKindV1, value HomebrewInventoryCatalogueAvailabilityV2) bool {
+	if (value.Platform != "macos" && value.Platform != "linux") || (value.Architecture != "arm64" && value.Architecture != "x86_64") || (value.Status != "bottle" && value.Status != "no-bottle" && value.Status != "hard-refused") {
+		return false
+	}
+	if value.BottleTag != nil && (uint64(len(*value.BottleTag)) > homebrewInventoryBottleTagASCIIBytes || !catalogueBottleTagV2.MatchString(*value.BottleTag)) {
+		return false
+	}
+	if value.BottleTag != nil {
+		p, ok := catalogueBottleTagPlatformArchitectureV2[*value.BottleTag]
+		if !ok || p[0] != value.Platform || p[1] != value.Architecture {
+			return false
+		}
+	}
+	if (value.Status == "bottle") != (value.BottleTag != nil) {
+		return false
+	}
+	if value.Status == "hard-refused" {
+		return kind == HomebrewInventoryPackageKindV1Cask && value.Platform == "linux" && value.BottleTag == nil
+	}
+	return !(kind == HomebrewInventoryPackageKindV1Cask && value.Platform == "linux")
 }
 func catalogueTextV2(value string, maximum uint64) bool {
 	return value != "" && utf8.ValidString(value) && uint64(len(value)) <= maximum
@@ -173,6 +205,9 @@ func validContentV1(v HomebrewInventoryContentV1) bool {
 			if !validText(x.Version) || (j > 0 && compareText(f.Installed[j-1].Version, x.Version) >= 0) {
 				return false
 			}
+		}
+		if f.LicenseTruncated && f.License != nil {
+			return false
 		}
 		if f.License != nil && (!validScalarText(*f.License) || uint64(len(*f.License)) > homebrewInventoryLicenseExpressionUTF8Bytes) {
 			return false
@@ -312,6 +347,26 @@ func requireHomebrewSnapshotV2Shape(raw []byte) error {
 			return err
 		}
 	}
+	if err := requireCatalogueMetadataShape(c["catalogueMetadata"]); err != nil {
+		return err
+	}
+	return nil
+}
+
+func requireCatalogueMetadataShape(raw json.RawMessage) error {
+	var values []json.RawMessage
+	if json.Unmarshal(raw, &values) != nil || values == nil {
+		return ErrInvalidProtocol
+	}
+	for _, value := range values {
+		var entry map[string]json.RawMessage
+		if json.Unmarshal(value, &entry) != nil || !exactRawKeys(entry, "kind", "identity", "displayName", "description", "homepage", "availableVersion", "availability") {
+			return ErrInvalidProtocol
+		}
+		if err := requireExactObject(entry["availability"], "platform", "architecture", "status", "bottleTag"); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -339,11 +394,18 @@ func requireHomebrewContentV1Shape(raw json.RawMessage) error {
 }
 func requireFormulaShape(raw json.RawMessage) error {
 	var object map[string]json.RawMessage
-	if json.Unmarshal(raw, &object) != nil || !exactRawKeys(object, "identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license") {
+	if json.Unmarshal(raw, &object) != nil || !exactRawKeys(object, "identity", "installed", "linkedVersion", "kegOnly", "pinned", "outdated", "license", "licenseTruncated") {
 		return ErrInvalidProtocol
 	}
 	if err := requireIdentityShape(object["identity"]); err != nil {
 		return err
+	}
+	var licenseTruncated any
+	if json.Unmarshal(object["licenseTruncated"], &licenseTruncated) != nil {
+		return ErrInvalidProtocol
+	}
+	if _, ok := licenseTruncated.(bool); !ok {
+		return ErrInvalidProtocol
 	}
 	var installed []json.RawMessage
 	if json.Unmarshal(object["installed"], &installed) != nil {

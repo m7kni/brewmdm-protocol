@@ -63,7 +63,9 @@ private struct CanonicalJSONWriter {
         try append("[")
         for (index, record) in records.enumerated() {
             if index > 0 { try append(",") }
-            try append(#"{"availableVersion":"#)
+            try append(#"{"availability":"#)
+            try write(record.availability)
+            try append(#","availableVersion":"#)
             try write(record.availableVersion)
             try append(#","description":"#)
             try write(record.description)
@@ -120,6 +122,8 @@ private struct CanonicalJSONWriter {
             try write(formula.kegOnly)
             try append(",\"license\":")
             try write(formula.license)
+            try append(",\"licenseTruncated\":")
+            try write(formula.licenseTruncated)
             try append(",\"linkedVersion\":")
             try write(formula.linkedVersion)
             try append(",\"outdated\":")
@@ -159,6 +163,18 @@ private struct CanonicalJSONWriter {
         try write(identity.tap)
         try append(",\"token\":")
         try write(identity.token)
+        try append("}")
+    }
+
+    private mutating func write(_ availability: HomebrewInventoryCatalogueAvailabilityV2) throws {
+        try append(#"{"architecture":"#)
+        try write(availability.architecture)
+        try append(",\"bottleTag\":")
+        try write(availability.bottleTag)
+        try append(",\"platform\":")
+        try write(availability.platform)
+        try append(",\"status\":")
+        try write(availability.status)
         try append("}")
     }
 

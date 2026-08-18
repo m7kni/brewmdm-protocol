@@ -1,0 +1,40 @@
+{
+  "captures": [
+    {
+      "file": "linux-x86_64.json",
+      "command": "brew info --json=v2 --formula wget mas",
+      "capturedAt": "2026-08-18T21:01:49Z",
+      "host": "ghcr.io/homebrew/brew:latest",
+      "imageDigest": "sha256:d5e95b4fe27ce67f628d29ef3b03c9333ff6bb702f148216ac5675133fbd36a7",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "homebrewVersion": "6.0.18",
+      "bytes": 6023,
+      "sha256": "2ca6f6f67a519ccd50cec75effcd1abfe116a8e5b886df470fd7d8bb41604495"
+    },
+    {
+      "file": "macos-arm64-tahoe.json",
+      "command": "brew info --json=v2 --formula wget mas",
+      "capturedAt": "2026-08-18T21:01:46Z",
+      "host": "macOS 27 Tahoe arm64",
+      "platform": "macos",
+      "architecture": "arm64",
+      "homebrewVersion": "6.0.18-27-g62a8784",
+      "bytes": 7994,
+      "sha256": "e3a7398188017fe633920a62900765a0dfcd6216cb3c2f5d1068fd8c852feda1"
+    },
+    {
+      "file": "linux-x86_64-firefox-cask.json",
+      "command": "brew info --json=v2 --cask firefox",
+      "capturedAt": "2026-08-18T21:09:30Z",
+      "host": "ghcr.io/homebrew/brew:latest",
+      "imageDigest": "sha256:d5e95b4fe27ce67f628d29ef3b03c9333ff6bb702f148216ac5675133fbd36a7",
+      "platform": "linux",
+      "architecture": "x86_64",
+      "homebrewVersion": "6.0.18",
+      "bytes": 5204,
+      "sha256": "e4e24081241396db838e12d2f4f456bd0221c6cfd6b80ca6bffce886a0de08be"
+    }
+  ],
+  "source": "complete production-shaped brew JSON captures; checker derives mappings from versions.bottle and bottle.stable.files"
+}

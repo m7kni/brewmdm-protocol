@@ -10,6 +10,7 @@
   "digestBytes": 32,
   "methodAsciiBytes": 16,
   "registeredRouteUtf8Bytes": 128,
+  "homebrewPrefixUtf8Bytes": 1024,
   "minimumPositiveInteger": 1,
   "minimumUnixSeconds": 0,
   "maximumSafeInteger": 9007199254740991,
@@ -17,5 +18,5 @@
   "ingressBytes": 8192,
   "nestingDepth": 8,
   "aggregateJsonNodes": 4096,
-  "signedFrames": 15
+  "signedFrames": 17
 }

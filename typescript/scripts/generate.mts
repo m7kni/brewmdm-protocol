@@ -650,6 +650,10 @@ function schemaType(
   }
   if (Object.hasOwn(schema, "const")) return JSON.stringify(schema.const);
   if (Array.isArray(schema.allOf)) {
+    if (schema.type === "object") {
+      const { allOf: _ignored, ...base } = schema;
+      return schemaType(base, definitions, referenceNames, indent);
+    }
     return [
       ...new Set(schema.allOf.map((part) => schemaType(part, definitions, referenceNames, indent))),
     ].join(" & ");

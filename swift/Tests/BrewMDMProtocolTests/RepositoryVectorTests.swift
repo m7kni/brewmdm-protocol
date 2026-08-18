@@ -22,15 +22,15 @@ final class RepositoryVectorTests: XCTestCase {
 
         let canonical = try HomebrewInventoryConformance.canonicalBytes(for: content)
         XCTAssertEqual(canonical, Data(expectedCanonical.utf8))
-        XCTAssertEqual(canonical.count, 1_218)
-        XCTAssertEqual(try requiredInteger(golden, "canonicalContentUtf8Bytes"), 1_218)
+        XCTAssertEqual(canonical.count, 1_268)
+        XCTAssertEqual(try requiredInteger(golden, "canonicalContentUtf8Bytes"), 1_268)
         XCTAssertEqual(
             try HomebrewInventoryConformance.contentHash(for: content),
-            "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M"
+            "acacdP-g_uIuOGu0j7ClRp40gbLXIWyct3XfHnhPj0Y"
         )
         XCTAssertEqual(
             try requiredString(golden, "sha256Base64url"),
-            "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M"
+            "acacdP-g_uIuOGu0j7ClRp40gbLXIWyct3XfHnhPj0Y"
         )
         XCTAssertEqual(metadata.collectedAt, "2026-08-01T18:42:36.086Z")
         XCTAssertEqual(
@@ -60,6 +60,7 @@ final class RepositoryVectorTests: XCTestCase {
             "aggregate-json-node-limit": .limitExceeded,
             "unknown-content-field": .invalidContent,
             "unknown-nested-field": .invalidContent,
+            "license-truncated-null": .invalidContent,
             "formula-order": .invalidContent,
             "formula-duplicate": .invalidContent,
             "cask-order": .invalidContent,

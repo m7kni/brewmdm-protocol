@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v1",
+  "title": "BrewMDM device enrollment platform and Homebrew prefix proposal v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["platform", "homebrewPrefix"],
+  "properties": {
+    "platform": { "type": "string", "enum": ["macos", "linux"] },
+    "homebrewPrefix": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 1024,
+      "pattern": "^/(?!/)(?!\\.{1,2}(?:/|$))(?!.*//)(?!.*(?:/)\\.{1,2}(?:/|$))(?!.*[\\u0000-\\u001f\\u007f-\\u009f])[^/]+(?:/[^/]+)*$"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "type": "object", "properties": { "platform": { "const": "macos" } } },
+      "then": {
+        "type": "object",
+        "properties": { "homebrewPrefix": { "const": "/opt/homebrew" } }
+      }
+    },
+    {
+      "if": { "type": "object", "properties": { "platform": { "const": "linux" } } },
+      "then": {
+        "type": "object",
+        "properties": { "homebrewPrefix": { "not": { "const": "/opt/homebrew" } } }
+      }
+    }
+  ]
+}

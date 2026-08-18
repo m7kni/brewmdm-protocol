@@ -7,7 +7,7 @@
   "required": ["hashRevision", "sourceFormat", "formulae", "casks"],
   "properties": {
     "hashRevision": {
-      "const": "brewmdm.homebrew-inventory-content/v1.1"
+      "const": "brewmdm.homebrew-inventory-content/v1.2"
     },
     "sourceFormat": {
       "const": "homebrew-info-json-v2"
@@ -135,7 +135,8 @@
         "kegOnly",
         "pinned",
         "outdated",
-        "license"
+        "license",
+        "licenseTruncated"
       ],
       "properties": {
         "identity": {
@@ -170,8 +171,23 @@
         },
         "license": {
           "oneOf": [{ "$ref": "#/$defs/scalarText" }, { "type": "null" }]
+        },
+        "licenseTruncated": {
+          "type": "boolean"
         }
       },
+      "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": { "licenseTruncated": { "const": true } }
+          },
+          "then": {
+            "type": "object",
+            "properties": { "license": { "const": null } }
+          }
+        }
+      ],
       "additionalProperties": false
     },
     "cask": {

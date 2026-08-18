@@ -117,6 +117,9 @@ enum HomebrewInventoryValidator {
                     throw invalid(path: ["formulae", String(index), "linkedVersion"])
                 }
             }
+            if formula.licenseTruncated && formula.license != nil {
+                throw invalid(path: ["formulae", String(index), "licenseTruncated"])
+            }
             if let license = formula.license {
                 try validateLicense(license, path: ["formulae", String(index), "license"])
             }
@@ -239,12 +242,31 @@ enum HomebrewInventoryValidator {
                   record.displayName.utf8.count <= CatalogueLimitsV1.displayNameUtf8BytesMaximum,
                   record.description.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.descriptionUtf8BytesMaximum }) ?? true,
                   record.homepage.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.homepageUtf8BytesMaximum }) ?? true,
-                  record.availableVersion.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.availableVersionUtf8BytesMaximum }) ?? true
+                  record.availableVersion.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.availableVersionUtf8BytesMaximum }) ?? true,
+                  ["macos", "linux"].contains(record.availability.platform),
+                  ["arm64", "x86_64"].contains(record.availability.architecture),
+                  ["bottle", "no-bottle", "hard-refused"].contains(record.availability.status),
+                  record.availability.bottleTag == nil || (record.availability.bottleTag!.utf8.count <= HomebrewInventoryLimits.maximumBottleTagAsciiBytes && record.availability.bottleTag!.range(of: "^[a-z0-9]+(?:_[a-z0-9]+)*$", options: .regularExpression) != nil),
+                  record.availability.bottleTag == nil || availabilityTagMatches(record.availability),
+                  (record.availability.status == "bottle") == (record.availability.bottleTag != nil),
+                  record.availability.status != "hard-refused" || (record.kind == .cask && record.availability.platform == "linux" && record.availability.bottleTag == nil),
+                  !(record.kind == .formula && record.availability.status == "hard-refused"),
+                  !(record.kind == .cask && record.availability.platform == "linux" && record.availability.status != "hard-refused")
             else { throw invalid(path: ["catalogueMetadata", String(index)]) }
             let order = record.kind.rawValue + "\u{0}" + record.identity
             guard order > previous else { throw invalid(path: ["catalogueMetadata", String(index)]) }
             previous = order
         }
+    }
+
+    private static func availabilityTagMatches(_ availability: HomebrewInventoryCatalogueAvailabilityV2) -> Bool {
+        guard let tag = availability.bottleTag else { return true }
+        return [
+            "arm64_tahoe": ("macos", "arm64"),
+            "x86_64_tahoe": ("macos", "x86_64"),
+            "arm64_linux": ("linux", "arm64"),
+            "x86_64_linux": ("linux", "x86_64"),
+        ][tag].map { $0.0 == availability.platform && $0.1 == availability.architecture } ?? false
     }
 
     private static func sameIdentity(

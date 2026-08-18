@@ -26,8 +26,8 @@ const licenseVectors = readJson("vectors/homebrew-inventory-license.v1.json") as
 const encoder = new TextEncoder();
 
 const expectedCanonical =
-  '{"casks":[{"autoUpdates":null,"identity":{"kind":"cask","tap":null,"token":"shared"},"installedVersion":"1.0,build","outdated":true,"pinned":false,"pinnedVersion":null},{"autoUpdates":false,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"2.0","outdated":false,"pinned":true,"pinnedVersion":"2.0"},{"autoUpdates":true,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"3.0","outdated":true,"pinned":false,"pinnedVersion":null}],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"shared"},"installed":[{"installedOnRequest":true,"version":"1.0"}],"kegOnly":false,"license":"MIT","linkedVersion":"1.0","outdated":false,"pinned":false},{"identity":{"kind":"formula","tap":"homebrew/core","token":"vector"},"installed":[{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":"quote\\"backslash\\\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":"Apache-2.0 OR MIT","linkedVersion":"é","outdated":false,"pinned":true}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2"}';
-const expectedDigest = "LRGK_Sj0_6VVRo6JF7n3EE8EsrB1NQ7F5or6L7bq11M";
+  '{"casks":[{"autoUpdates":null,"identity":{"kind":"cask","tap":null,"token":"shared"},"installedVersion":"1.0,build","outdated":true,"pinned":false,"pinnedVersion":null},{"autoUpdates":false,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"2.0","outdated":false,"pinned":true,"pinnedVersion":"2.0"},{"autoUpdates":true,"identity":{"kind":"cask","tap":"z/tap","token":"é"},"installedVersion":"3.0","outdated":true,"pinned":false,"pinnedVersion":null}],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"shared"},"installed":[{"installedOnRequest":true,"version":"1.0"}],"kegOnly":false,"license":"MIT","licenseTruncated":false,"linkedVersion":"1.0","outdated":false,"pinned":false},{"identity":{"kind":"formula","tap":"homebrew/core","token":"vector"},"installed":[{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":"quote\\"backslash\\\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":"Apache-2.0 OR MIT","licenseTruncated":false,"linkedVersion":"é","outdated":false,"pinned":true}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2"}';
+const expectedDigest = "acacdP-g_uIuOGu0j7ClRp40gbLXIWyct3XfHnhPj0Y";
 
 const expectedErrors: Readonly<Record<string, readonly [string, string?]>> = {
   "invalid-utf8": ["invalid-json"],
@@ -39,6 +39,7 @@ const expectedErrors: Readonly<Record<string, readonly [string, string?]>> = {
   "aggregate-json-node-limit": ["limit-exceeded", "aggregateJsonNodes"],
   "unknown-content-field": ["invalid-content"],
   "unknown-nested-field": ["invalid-content"],
+  "license-truncated-null": ["invalid-content"],
   "formula-order": ["invalid-content"],
   "formula-duplicate": ["invalid-content"],
   "cask-order": ["invalid-content"],
@@ -250,7 +251,7 @@ describe("language-neutral vectors", () => {
 
   it("reproduces the independently fixed golden canonical bytes and digest", async () => {
     expect(golden.canonicalContent).toBe(expectedCanonical);
-    expect(golden.canonicalContentUtf8Bytes).toBe(1_218);
+    expect(golden.canonicalContentUtf8Bytes).toBe(1_268);
     expect(golden.sha256Base64url).toBe(expectedDigest);
     expect(canonicalizeHomebrewInventoryContentV1(golden.content)).toBe(expectedCanonical);
     expect(await hashHomebrewInventoryContentV1(golden.content)).toBe(expectedDigest);

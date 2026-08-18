@@ -157,6 +157,7 @@ function parseCatalogueMetadata(
         "description",
         "homepage",
         "availableVersion",
+        "availability",
       ])
     )
       fail(["catalogueMetadata", index]);
@@ -173,6 +174,59 @@ function parseCatalogueMetadata(
         catalogueLimitsV1.displayNameUtf8BytesMaximum
     )
       fail(["catalogueMetadata", index]);
+    if (
+      !object(value.availability) ||
+      !exactKeys(value.availability, ["platform", "architecture", "status", "bottleTag"])
+    )
+      fail(["catalogueMetadata", index, "availability"]);
+    if (value.availability.platform !== "macos" && value.availability.platform !== "linux")
+      fail(["catalogueMetadata", index, "availability", "platform"]);
+    if (value.availability.architecture !== "arm64" && value.availability.architecture !== "x86_64")
+      fail(["catalogueMetadata", index, "availability", "architecture"]);
+    if (!["bottle", "no-bottle", "hard-refused"].includes(String(value.availability.status)))
+      fail(["catalogueMetadata", index, "availability", "status"]);
+    if (
+      value.availability.bottleTag !== null &&
+      (typeof value.availability.bottleTag !== "string" ||
+        !/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(value.availability.bottleTag) ||
+        new TextEncoder().encode(value.availability.bottleTag).length >
+          homebrewInventoryProtocolLimits.bottleTagAsciiBytes)
+    )
+      fail(["catalogueMetadata", index, "availability", "bottleTag"]);
+    if (value.availability.bottleTag !== null) {
+      const expected = (
+        {
+          arm64_tahoe: ["macos", "arm64"],
+          x86_64_tahoe: ["macos", "x86_64"],
+          arm64_linux: ["linux", "arm64"],
+          x86_64_linux: ["linux", "x86_64"],
+        } as Record<string, string[]>
+      )[value.availability.bottleTag];
+      if (
+        expected?.[0] !== value.availability.platform ||
+        expected?.[1] !== value.availability.architecture
+      )
+        fail(["catalogueMetadata", index, "availability", "bottleTag"]);
+    }
+    if ((value.availability.status === "bottle") !== (value.availability.bottleTag !== null))
+      fail(["catalogueMetadata", index, "availability"]);
+    if (
+      value.availability.status === "hard-refused" &&
+      !(
+        value.kind === "cask" &&
+        value.availability.platform === "linux" &&
+        value.availability.bottleTag === null
+      )
+    )
+      fail(["catalogueMetadata", index, "availability"]);
+    if (value.kind === "formula" && value.availability.status === "hard-refused")
+      fail(["catalogueMetadata", index, "availability"]);
+    if (
+      value.kind === "cask" &&
+      value.availability.platform === "linux" &&
+      value.availability.status !== "hard-refused"
+    )
+      fail(["catalogueMetadata", index, "availability"]);
     for (const [name, maximum] of [
       ["description", catalogueLimitsV1.descriptionUtf8BytesMaximum],
       ["homepage", catalogueLimitsV1.homepageUtf8BytesMaximum],
@@ -270,7 +324,8 @@ function canonicalRecord(record: HomebrewInventoryOutdatedRecordV2): string {
 }
 
 function canonicalCatalogueMetadata(record: HomebrewInventoryCatalogueMetadataEntryV2): string {
-  return `{"availableVersion":${record.availableVersion === null ? "null" : JSON.stringify(record.availableVersion)},"description":${record.description === null ? "null" : JSON.stringify(record.description)},"displayName":${JSON.stringify(record.displayName)},"homepage":${record.homepage === null ? "null" : JSON.stringify(record.homepage)},"identity":${JSON.stringify(record.identity)},"kind":${JSON.stringify(record.kind)}}`;
+  const availability = `{"architecture":${JSON.stringify(record.availability.architecture)},"bottleTag":${record.availability.bottleTag === null ? "null" : JSON.stringify(record.availability.bottleTag)},"platform":${JSON.stringify(record.availability.platform)},"status":${JSON.stringify(record.availability.status)}}`;
+  return `{"availability":${availability},"availableVersion":${record.availableVersion === null ? "null" : JSON.stringify(record.availableVersion)},"description":${record.description === null ? "null" : JSON.stringify(record.description)},"displayName":${JSON.stringify(record.displayName)},"homepage":${record.homepage === null ? "null" : JSON.stringify(record.homepage)},"identity":${JSON.stringify(record.identity)},"kind":${JSON.stringify(record.kind)}}`;
 }
 
 export function canonicalizeHomebrewInventoryContentV2(input: unknown): string {

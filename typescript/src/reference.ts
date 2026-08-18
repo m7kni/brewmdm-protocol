@@ -111,6 +111,7 @@ function validateFormula(
       "pinned",
       "outdated",
       "license",
+      "licenseTruncated",
     ])
   ) {
     failSchema(path);
@@ -134,6 +135,8 @@ function validateFormula(
   if (typeof value.kegOnly !== "boolean") failSchema([...path, "kegOnly"]);
   if (typeof value.pinned !== "boolean") failSchema([...path, "pinned"]);
   if (typeof value.outdated !== "boolean") failSchema([...path, "outdated"]);
+  if (typeof value.licenseTruncated !== "boolean") failSchema([...path, "licenseTruncated"]);
+  if (value.licenseTruncated && value.license !== null) failSchema([...path, "licenseTruncated"]);
   if (value.license !== null) {
     if (typeof value.license !== "string" || !isScalarText(value.license)) {
       failSchema([...path, "license"]);

@@ -37,6 +37,61 @@ func TestHomebrewInventoryV2GoldenVector(t *testing.T) {
 	}
 }
 
+func TestHomebrewCatalogueAvailabilityCaptureVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "homebrew-catalogue-availability-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Captures []struct {
+			File    string          `json:"file"`
+			Entries json.RawMessage `json:"entries"`
+		} `json:"captures"`
+		InvalidEntries []struct {
+			ID    string          `json:"id"`
+			Entry json.RawMessage `json:"entry"`
+		} `json:"invalidEntries"`
+		InvalidCatalogueMetadata []struct {
+			ID    string          `json:"id"`
+			Value json.RawMessage `json:"value"`
+		} `json:"invalidCatalogueMetadata"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	for _, capture := range vector.Captures {
+		if err := requireCatalogueMetadataShape(capture.Entries); err != nil {
+			t.Fatalf("%s shape: %v", capture.File, err)
+		}
+		var entries []HomebrewInventoryCatalogueMetadataEntryV2
+		if err := json.Unmarshal(capture.Entries, &entries); err != nil || !validCatalogueMetadata(entries) {
+			t.Fatalf("%s semantics: %v", capture.File, err)
+		}
+	}
+	for _, invalid := range vector.InvalidEntries {
+		entries := append([]byte{'['}, invalid.Entry...)
+		entries = append(entries, ']')
+		if err := requireCatalogueMetadataShape(entries); err != nil {
+			if !errors.Is(err, ErrInvalidProtocol) {
+				t.Fatalf("%s returned unexpected error: %v", invalid.ID, err)
+			}
+			continue
+		}
+		var decoded []HomebrewInventoryCatalogueMetadataEntryV2
+		if err := json.Unmarshal(entries, &decoded); err != nil {
+			continue
+		}
+		if validCatalogueMetadata(decoded) {
+			t.Fatalf("%s was accepted", invalid.ID)
+		}
+	}
+	for _, invalid := range vector.InvalidCatalogueMetadata {
+		if err := requireCatalogueMetadataShape(invalid.Value); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("%s was accepted: %v", invalid.ID, err)
+		}
+	}
+}
+
 func TestHomebrewInventoryLicenseVectorsV1(t *testing.T) {
 	fixtureRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "homebrew-inventory-license.v1.json"))
 	if err != nil {
@@ -80,6 +135,12 @@ func TestHomebrewInventoryLicenseVectorsV1(t *testing.T) {
 			installed := content["installed"].(map[string]any)
 			formula := installed["formulae"].([]any)[0].(map[string]any)
 			delete(formula, "license")
+		},
+		func(snapshot map[string]any) {
+			content := snapshot["content"].(map[string]any)
+			installed := content["installed"].(map[string]any)
+			formula := installed["formulae"].([]any)[0].(map[string]any)
+			formula["licenseTruncated"] = nil
 		},
 	} {
 		var vector struct {

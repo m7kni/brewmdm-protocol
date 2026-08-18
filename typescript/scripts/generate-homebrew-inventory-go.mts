@@ -77,6 +77,7 @@ const (
 	HomebrewInventorySnapshotV2IngressBytes uint64 = ${integer(ingress.snapshotV2, "ingressBytes.snapshotV2")}
 	homebrewInventoryStringUTF8Bytes uint64 = ${integer(limits.stringUtf8Bytes, "stringUtf8Bytes")}
 	homebrewInventoryLicenseExpressionUTF8Bytes uint64 = ${integer(limits.licenseExpressionUtf8Bytes, "licenseExpressionUtf8Bytes")}
+	homebrewInventoryBottleTagASCIIBytes uint64 = ${integer(limits.bottleTagAsciiBytes, "bottleTagAsciiBytes")}
 	homebrewInventoryPackageRecords uint64 = ${integer(limits.packageRecords, "packageRecords")}
 	homebrewInventoryInstalledVersionsPerFormula uint64 = ${integer(limits.installedVersionsPerFormula, "installedVersionsPerFormula")}
 	homebrewInventoryInstalledVersionRecords uint64 = ${integer(limits.installedVersionRecords, "installedVersionRecords")}
@@ -125,6 +126,7 @@ type HomebrewInventoryFormulaV1 struct {
 	Pinned bool \`json:"pinned"\`
 	Outdated bool \`json:"outdated"\`
 	License *string \`json:"license"\`
+	LicenseTruncated bool \`json:"licenseTruncated"\`
 }
 
 type HomebrewInventoryCaskV1 struct {
@@ -169,6 +171,14 @@ type HomebrewInventoryCatalogueMetadataEntryV2 struct {
 	Description *string \`json:"description"\`
 	Homepage *string \`json:"homepage"\`
 	AvailableVersion *string \`json:"availableVersion"\`
+	Availability HomebrewInventoryCatalogueAvailabilityV2 \`json:"availability"\`
+}
+
+type HomebrewInventoryCatalogueAvailabilityV2 struct {
+	Platform string \`json:"platform"\`
+	Architecture string \`json:"architecture"\`
+	Status string \`json:"status"\`
+	BottleTag *string \`json:"bottleTag"\`
 }
 
 type HomebrewInventoryContentV2 struct {

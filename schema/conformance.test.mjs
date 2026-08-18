@@ -456,6 +456,7 @@ test("the protocol limits remain exact language-neutral data", () => {
   const { snapshotV2, ...v1IngressBytes } = ingressBytes;
   assert.deepEqual(Object.keys(v1Limits).sort(), [
     "aggregateJsonNodes",
+    "bottleTagAsciiBytes",
     "canonicalContentBytes",
     "formatVersion",
     "installedVersionRecords",
@@ -475,6 +476,54 @@ test("the protocol limits remain exact language-neutral data", () => {
     assert.equal(Number.isSafeInteger(generatedLimit), true);
     assert.equal(generatedLimit > 0, true);
   }
+});
+
+test("the real 340-byte krb5 expression projects as bounded per-record truncation", () => {
+  const vector = JSON.parse(
+    readFileSync(
+      resolve(root, "vectors/valid/homebrew-inventory-license-truncation-v1.json"),
+      "utf8",
+    ),
+  );
+  const { limits, contentSchema } = loadSources();
+  assert.equal(Buffer.byteLength(vector.sourceFormula.license, "utf8"), 340);
+  assert.equal(vector.sourceFormula.licenseUtf8Bytes, 340);
+  assert.equal(
+    Buffer.byteLength(vector.sourceFormula.license, "utf8") > limits.licenseExpressionUtf8Bytes,
+    true,
+  );
+  const content = {
+    hashRevision: contentSchema.properties.hashRevision.const,
+    sourceFormat: contentSchema.properties.sourceFormat.const,
+    formulae: [vector.projectedFormula],
+    casks: [],
+  };
+  const validate = validators(loadSources()).content;
+  assert.equal(validate(content), true, JSON.stringify(validate.errors));
+  assert.equal(
+    validate({ ...content, formulae: [{ ...vector.projectedFormula, licenseTruncated: false }] }),
+    true,
+  );
+  assert.equal(
+    validate({
+      ...content,
+      formulae: [
+        {
+          ...vector.projectedFormula,
+          license: vector.sourceFormula.license,
+          licenseTruncated: false,
+        },
+      ],
+    }),
+    true,
+  );
+  assert.equal(
+    validate({
+      ...content,
+      formulae: [{ ...vector.projectedFormula, license: "MIT", licenseTruncated: true }],
+    }),
+    false,
+  );
 });
 
 test("the golden data validates and fixes independently stored canonical bytes and digest", () => {

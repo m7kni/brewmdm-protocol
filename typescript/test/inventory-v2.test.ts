@@ -16,6 +16,17 @@ type Golden = {
   readonly snapshot: unknown;
 };
 
+type AvailabilityVector = {
+  readonly captures: ReadonlyArray<{
+    readonly file: string;
+    readonly entries: readonly unknown[];
+  }>;
+  readonly invalidEntries: ReadonlyArray<{
+    readonly id: string;
+    readonly entry: unknown;
+  }>;
+};
+
 async function golden(): Promise<Golden> {
   return JSON.parse(
     await readFile(
@@ -25,7 +36,42 @@ async function golden(): Promise<Golden> {
   ) as Golden;
 }
 
+async function availabilityVector(): Promise<AvailabilityVector> {
+  return JSON.parse(
+    await readFile(
+      new URL("../../vectors/valid/homebrew-catalogue-availability-v2.json", import.meta.url),
+      "utf8",
+    ),
+  ) as AvailabilityVector;
+}
+
+function contentWith(entries: readonly unknown[]): unknown {
+  return {
+    hashRevision: "brewmdm.homebrew-inventory-content/v2.2",
+    installed: {
+      hashRevision: "brewmdm.homebrew-inventory-content/v1.2",
+      sourceFormat: "homebrew-info-json-v2",
+      formulae: [],
+      casks: [],
+    },
+    outdated: { sourceFormat: "homebrew-outdated-json-v2", formulae: [], casks: [] },
+    catalogueMetadata: entries,
+  };
+}
+
 describe("Homebrew inventory v2", () => {
+  it("strictly decodes the capture-derived catalogue availability vectors", async () => {
+    const vector = await availabilityVector();
+    for (const capture of vector.captures) {
+      expect(() => parseHomebrewInventoryContentV2(contentWith(capture.entries))).not.toThrow();
+    }
+    for (const invalid of vector.invalidEntries) {
+      expect(() => parseHomebrewInventoryContentV2(contentWith([invalid.entry]))).toThrow(
+        expect.objectContaining({ code: "invalid-content" }),
+      );
+    }
+  });
+
   it("matches the repository canonical bytes, digest, creation, and strict ingress vector", async () => {
     const vector = await golden();
     const content = parseHomebrewInventoryContentV2(vector.content);
@@ -135,8 +181,8 @@ describe("Homebrew inventory v2", () => {
   it("rejects duplicate JSON members before decode", async () => {
     const vector = await golden();
     const raw = JSON.stringify(vector.snapshot).replace(
-      '"hashRevision":"brewmdm.homebrew-inventory-content/v2.1"',
-      '"hashRevision":"brewmdm.homebrew-inventory-content/v2.1","hashRevision":"brewmdm.homebrew-inventory-content/v2.1"',
+      '"hashRevision":"brewmdm.homebrew-inventory-content/v2.2"',
+      '"hashRevision":"brewmdm.homebrew-inventory-content/v2.2","hashRevision":"brewmdm.homebrew-inventory-content/v2.2"',
     );
     await expect(
       decodeHomebrewInventorySnapshotV2(new TextEncoder().encode(raw)),

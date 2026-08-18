@@ -3,7 +3,13 @@ import XCTest
 @testable import BrewMDMProtocol
 
 final class HomebrewInventoryProtocolTests: XCTestCase {
-    private let canonicalComplexContent = #"{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"vector"},"installed":[{"installedOnRequest":true,"version":"é"},{"installedOnRequest":false,"version":"quote\"backslash\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":null,"linkedVersion":"é","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2"}"#
+    func testLicenseTruncationMarkerIsRequiredAndPreservesBoundedSemantics() throws {
+        let raw = #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2","formulae":[{"identity":{"kind":"formula","tap":"homebrew/core","token":"krb5"},"installed":[{"version":"1.0","installedOnRequest":false}],"linkedVersion":null,"kegOnly":false,"pinned":false,"outdated":false,"license":null,"licenseTruncated":true}],"casks":[]}"#
+        let decoded = try HomebrewInventoryConformance.decodeContent(from: Data(raw.utf8))
+        XCTAssertTrue(decoded.formulae[0].licenseTruncated)
+        XCTAssertNil(decoded.formulae[0].license)
+    }
+    private let canonicalComplexContent = #"{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"vector"},"installed":[{"installedOnRequest":true,"version":"é"},{"installedOnRequest":false,"version":"quote\"backslash\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":null,"licenseTruncated":false,"linkedVersion":"é","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2"}"#
 
     func testDecodesReorderedContentAndProducesIndependentCanonicalDigest() throws {
         let input = #"""
@@ -15,6 +21,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
               "linkedVersion": "é",
               "kegOnly": false,
               "license": null,
+              "licenseTruncated": false,
               "installed": [
                 {"version":"é","installedOnRequest":true},
                 {"installedOnRequest":false,"version":"quote\"backslash\\slash/"},
@@ -24,7 +31,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
               ],
               "identity": {"token":"vector","tap":null,"kind":"formula"}
             }],
-            "hashRevision": "brewmdm.homebrew-inventory-content/v1.1",
+            "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
             "casks": []
           }
           """#
@@ -44,7 +51,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         )
         XCTAssertEqual(
             try HomebrewInventoryConformance.contentHash(for: content),
-            "YcQcReZ1jLFRkIcB68mneqrW5OEgqyhT7bMkDyPjCUk"
+            "CWM106DsahIhOJ0qKkFyxkKfRjvY4Q7cXfsa6rdjfw8"
         )
     }
 
@@ -279,7 +286,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         let first = minimalFormula(token: "a")
         let second = minimalFormula(token: "b")
         let content = HomebrewInventoryContentV1(
-            hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
+            hashRevision: "brewmdm.homebrew-inventory-content/v1.2",
             sourceFormat: "homebrew-info-json-v2",
             formulae: [second, first],
             casks: []
@@ -293,7 +300,7 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
 
     func testValidationUsesUnsignedUTF8OrderAndNullTapFirst() throws {
         let content = HomebrewInventoryContentV1(
-            hashRevision: "brewmdm.homebrew-inventory-content/v1.1",
+            hashRevision: "brewmdm.homebrew-inventory-content/v1.2",
             sourceFormat: "homebrew-info-json-v2",
             formulae: [
                 minimalFormula(token: "local", tap: nil),
@@ -508,7 +515,7 @@ private func repositoryRoot() -> URL {
 }
 
 private func minimalContent(
-    hashRevision: String = "brewmdm.homebrew-inventory-content/v1.1",
+    hashRevision: String = "brewmdm.homebrew-inventory-content/v1.2",
     sourceFormat: String = "homebrew-info-json-v2",
     formulaToken: String = "formula"
 ) -> HomebrewInventoryContentV1 {
@@ -521,7 +528,7 @@ private func minimalContent(
 }
 
 private func content(
-    hashRevision: String = "brewmdm.homebrew-inventory-content/v1.1",
+    hashRevision: String = "brewmdm.homebrew-inventory-content/v1.2",
     sourceFormat: String = "homebrew-info-json-v2",
     formulae: [HomebrewInventoryFormulaV1],
     casks: [HomebrewInventoryCaskV1] = []
@@ -548,7 +555,8 @@ private func minimalFormula(
         linkedVersion: linkedVersion,
         kegOnly: false,
         pinned: false,
-        outdated: false
+        outdated: false,
+        licenseTruncated: false
     )
 }
 

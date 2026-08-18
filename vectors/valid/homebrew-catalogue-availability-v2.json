@@ -1,0 +1,217 @@
+{
+  "schemaId": "urn:brewmdm:protocol:homebrew-catalogue-availability:v2",
+  "captures": [
+    {
+      "file": "linux-x86_64.json",
+      "entries": [
+        {
+          "kind": "formula",
+          "identity": "homebrew/core/mas",
+          "displayName": "mas",
+          "description": "Mac App Store command-line interface",
+          "homepage": "https://github.com/mas-cli/mas",
+          "availableVersion": "7.0.0",
+          "availability": {
+            "platform": "linux",
+            "architecture": "x86_64",
+            "status": "no-bottle",
+            "bottleTag": null
+          }
+        },
+        {
+          "kind": "formula",
+          "identity": "homebrew/core/wget",
+          "displayName": "wget",
+          "description": "Internet file retriever",
+          "homepage": "https://www.gnu.org/software/wget/",
+          "availableVersion": "1.25.0",
+          "availability": {
+            "platform": "linux",
+            "architecture": "x86_64",
+            "status": "bottle",
+            "bottleTag": "x86_64_linux"
+          }
+        }
+      ]
+    },
+    {
+      "file": "macos-arm64-tahoe.json",
+      "entries": [
+        {
+          "kind": "formula",
+          "identity": "homebrew/core/mas",
+          "displayName": "mas",
+          "description": "Mac App Store command-line interface",
+          "homepage": "https://github.com/mas-cli/mas",
+          "availableVersion": "7.0.0",
+          "availability": {
+            "platform": "macos",
+            "architecture": "arm64",
+            "status": "bottle",
+            "bottleTag": "arm64_tahoe"
+          }
+        },
+        {
+          "kind": "formula",
+          "identity": "homebrew/core/wget",
+          "displayName": "wget",
+          "description": "Internet file retriever",
+          "homepage": "https://www.gnu.org/software/wget/",
+          "availableVersion": "1.25.0",
+          "availability": {
+            "platform": "macos",
+            "architecture": "arm64",
+            "status": "bottle",
+            "bottleTag": "arm64_tahoe"
+          }
+        }
+      ]
+    },
+    {
+      "file": "linux-x86_64-firefox-cask.json",
+      "entries": [
+        {
+          "kind": "cask",
+          "identity": "homebrew/cask/firefox",
+          "displayName": "Mozilla Firefox",
+          "description": "Web browser",
+          "homepage": "https://www.mozilla.org/firefox/",
+          "availableVersion": "154.0",
+          "availability": {
+            "platform": "linux",
+            "architecture": "x86_64",
+            "status": "hard-refused",
+            "bottleTag": null
+          }
+        }
+      ]
+    }
+  ],
+  "invalidEntries": [
+    {
+      "id": "missing-bottle-tag",
+      "entry": {
+        "kind": "formula",
+        "identity": "homebrew/core/mas",
+        "displayName": "mas",
+        "description": "Mac App Store command-line interface",
+        "homepage": "https://github.com/mas-cli/mas",
+        "availableVersion": "7.0.0",
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "no-bottle"
+        }
+      }
+    },
+    {
+      "id": "unknown-availability-member",
+      "entry": {
+        "kind": "formula",
+        "identity": "homebrew/core/mas",
+        "displayName": "mas",
+        "description": "Mac App Store command-line interface",
+        "homepage": "https://github.com/mas-cli/mas",
+        "availableVersion": "7.0.0",
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "no-bottle",
+          "bottleTag": null,
+          "unknown": true
+        }
+      }
+    },
+    {
+      "id": "linux-cask-bottle",
+      "entry": {
+        "kind": "cask",
+        "identity": "homebrew/cask/firefox",
+        "displayName": "Mozilla Firefox",
+        "description": "Web browser",
+        "homepage": "https://www.mozilla.org/firefox/",
+        "availableVersion": "154.0",
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "bottle",
+          "bottleTag": "x86_64_linux"
+        }
+      }
+    },
+    {
+      "id": "linux-cask-no-bottle",
+      "entry": {
+        "kind": "cask",
+        "identity": "homebrew/cask/firefox",
+        "displayName": "Mozilla Firefox",
+        "description": "Web browser",
+        "homepage": "https://www.mozilla.org/firefox/",
+        "availableVersion": "154.0",
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "no-bottle",
+          "bottleTag": null
+        }
+      }
+    },
+    {
+      "id": "formula-hard-refused",
+      "entry": {
+        "kind": "formula",
+        "identity": "homebrew/core/mas",
+        "displayName": "mas",
+        "description": "Mac App Store command-line interface",
+        "homepage": "https://github.com/mas-cli/mas",
+        "availableVersion": "7.0.0",
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "hard-refused",
+          "bottleTag": null
+        }
+      }
+    },
+    {
+      "id": "unknown-status",
+      "entry": {
+        "kind": "formula",
+        "identity": "homebrew/core/mas",
+        "displayName": "mas",
+        "description": null,
+        "homepage": null,
+        "availableVersion": null,
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "unknown",
+          "bottleTag": null
+        }
+      }
+    },
+    {
+      "id": "non-string-identity",
+      "entry": {
+        "kind": "formula",
+        "identity": 1,
+        "displayName": "mas",
+        "description": null,
+        "homepage": null,
+        "availableVersion": null,
+        "availability": {
+          "platform": "linux",
+          "architecture": "x86_64",
+          "status": "no-bottle",
+          "bottleTag": null
+        }
+      }
+    }
+  ],
+  "invalidCatalogueMetadata": [
+    {
+      "id": "null-catalogue-metadata",
+      "value": null
+    }
+  ]
+}
