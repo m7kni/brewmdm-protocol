@@ -1,11 +1,11 @@
 ---
 id: BMP-0008
 title: Make the BrewMDMProtocol Swift bindings build on Linux
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-08-17 09:14'
-updated_date: '2026-08-18 20:22'
+updated_date: '2026-08-18 20:41'
 labels:
   - v2
 milestone: m-0
@@ -40,18 +40,18 @@ Sites: `HomebrewContainmentReport.swift`, `TapOperationProtocol.swift`, `Homebre
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A batch document in docs/ is written and frozen first, stating that this changes no schema, no bound and no hash revision
-- [ ] #2 swift build succeeds on Linux for BrewMDMProtocol and BrewMDMProtocolTestTrust, and the full pnpm check still passes on macOS
-- [ ] #3 The CryptoKit/Crypto alias is declared in exactly one file and the in-package SHA256 type is still reachable and still used where it was before
-- [ ] #4 The CoreFoundation strict-decode replacement is a designed implementation, not a compile-only shim, and conformance vectors prove JSON true and the number 1 are discriminated identically on macOS and Linux
-- [ ] #5 A CI job builds this package on Linux and is required rather than advisory, so a future Darwin-only API cannot land unnoticed
-- [ ] #6 Generated bindings for all three languages are regenerated and drift-checked
+- [x] #1 A batch document in docs/ is written and frozen first, stating that this changes no schema, no bound and no hash revision
+- [x] #2 swift build succeeds on Linux for BrewMDMProtocol and BrewMDMProtocolTestTrust, and the full pnpm check still passes on macOS
+- [x] #3 The CryptoKit/Crypto alias is declared in exactly one file and the in-package SHA256 type is still reachable and still used where it was before
+- [x] #4 The CoreFoundation strict-decode replacement is a designed implementation, not a compile-only shim, and conformance vectors prove JSON true and the number 1 are discriminated identically on macOS and Linux
+- [x] #5 A CI job builds this package on Linux and is required rather than advisory, so a future Darwin-only API cannot land unnoticed
+- [x] #6 Generated bindings for all three languages are regenerated and drift-checked
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -70,3 +70,9 @@ Wave 46 implementation:
 <!-- SECTION:NOTES:BEGIN -->
 Wave 46 design freeze: docs/protocol-batch-2026-08-18-linux-swift-bindings.md was written before source edits. It freezes a no-cut change: no schema, bound, generated contract or hash revision changes. Strict integer classification is from original JSON tokens in StrictJSONPreflight, not Foundation NSNumber runtime type identity; CryptoKit/Crypto compatibility has one alias and preserves the package-local SHA256.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wave 46 landed BMP-0008 in f675edd. The frozen docs-first batch changes no schema, bound, generated contract or hash revision. Swift Crypto 4.5.1 is resolved for Linux; conditional imports and the single-file BrewMDMCryptoSHA256 alias preserve the package-local SHA256. Raw-token preflight now rejects booleans before Foundation bridging while retaining each decoder's prior numeric syntax. macOS and Linux public-decoder parity vectors pass. Linux built BrewMDMProtocol and BrewMDMProtocolTestTrust and passed 132 XCTest plus 14 Swift Testing cases; pnpm check and the Linux gate both ended EXIT=0. The required Swift conformance context is a fail-closed aggregator over macOS and Linux. CodeRabbit used the m7kni plan with no Critical/Warning findings. Security review first blocked C0/H1/M0/L0 on advisory Linux CI; after the required-context repair the fresh verdict was PASS C0/H0/M0/L0. Exact-head Actions evidence is pending push.
+<!-- SECTION:FINAL_SUMMARY:END -->
