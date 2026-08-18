@@ -1,9 +1,10 @@
 ---
 id: BMP-0011
 title: Cut a platform availability field into the catalogue metadata contract
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-17 09:15'
+updated_date: '2026-08-18 22:47'
 labels:
   - v2
 milestone: m-0
@@ -43,16 +44,22 @@ Homebrew serves a **platform-filtered** API feed (`packages.x86_64_linux.jws.jso
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A batch document in docs/ is written and frozen first, and states explicitly that bottle-absence means no prebuilt binary rather than cannot-install
-- [ ] #2 The availability field is added to the existing catalogue metadata record and is expressed per platform and architecture, not as a single boolean
-- [ ] #3 The field distinguishes at least: available with a bottle, no bottle for this platform, and hard-refused (casks off macOS)
-- [ ] #4 Conformance vectors are built from real captured feed output for both a Linux and a macOS platform tag, including the mas and wget cases above
+- [x] #1 A batch document in docs/ is written and frozen first, and states explicitly that bottle-absence means no prebuilt binary rather than cannot-install
+- [x] #2 The availability field is added to the existing catalogue metadata record and is expressed per platform and architecture, not as a single boolean
+- [x] #3 The field distinguishes at least: available with a bottle, no bottle for this platform, and hard-refused (casks off macOS)
+- [x] #4 Conformance vectors are built from real captured feed output for both a Linux and a macOS platform tag, including the mas and wget cases above
 - [ ] #5 No new Homebrew command is introduced; the value is projected from the existing formulaMetadata boundary
 - [ ] #6 Both consumers are repinned and green, and the report states which contracts are proven read versus only proven compiled
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 46 landed the protocol half in batched revision 1b8999d. Real captured Linux/macOS feed custody, mas/wget vectors, per-platform/per-architecture states, schema/generator checks, pnpm check and release preparation passed; exact-head protocol CI run 32191031759 succeeded. The macOS WIP derives the field through the existing formulaMetadata command and focused tests passed, but it is coupled to the security-blocked BMP-0009 repin and was not committed. AC #5 and #6 remain unchecked. Concrete resume boundary: resolve BMP-0009's authority BLOCK, land the counted consumers, prove no new Homebrew command in committed product code, and obtain exact-head CI plus read-versus-compile evidence.
+<!-- SECTION:NOTES:END -->

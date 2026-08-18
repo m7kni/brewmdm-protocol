@@ -4,7 +4,7 @@ title: Stop one over-long licence expression discarding a whole inventory snapsh
 status: Parked
 assignee: []
 created_date: '2026-08-17 09:14'
-updated_date: '2026-08-18 19:07'
+updated_date: '2026-08-18 22:47'
 labels:
   - v2
   - bug
@@ -49,18 +49,18 @@ This is a protocol change, so the batch document in `docs/` comes first per the 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A batch document in docs/ is written and frozen before any schema file changes, stating the exact records, bounds and hash-revision consequences
-- [ ] #2 An inventory batch containing one over-length licence expression still projects successfully, with that one record flagged rather than the batch rejected
-- [ ] #3 The per-record truncation signal is on the wire and is a required part of the contract, not an optional field consumers may ignore
-- [ ] #4 The bound remains enforced and its value lives only in a *-limits.v1.json file; a test asserts the limits value is what all three languages actually apply
-- [ ] #5 A conformance vector built from the real krb5 340-byte expression is committed and passes
+- [x] #1 A batch document in docs/ is written and frozen before any schema file changes, stating the exact records, bounds and hash-revision consequences
+- [x] #2 An inventory batch containing one over-length licence expression still projects successfully, with that one record flagged rather than the batch rejected
+- [x] #3 The per-record truncation signal is on the wire and is a required part of the contract, not an optional field consumers may ignore
+- [x] #4 The bound remains enforced and its value lives only in a *-limits.v1.json file; a test asserts the limits value is what all three languages actually apply
+- [x] #5 A conformance vector built from the real krb5 340-byte expression is committed and passes
 - [ ] #6 Both consumers are repinned and green, and the report states which contracts are proven read versus only proven compiled
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -69,4 +69,6 @@ This is a protocol change, so the batch document in `docs/` comes first per the 
 Wave 45 compared this task with BMA-0032 before implementation. They are the same live defect split at the protocol producer/conformance boundary and the macOS consumer boundary: BMP-0007 defines the required on-wire per-record truncation signal and real 340-byte krb5 vector; BMA-0032 consumes that signal, preserves genuine batch failures, and exposes diagnostics. Neither can close the other alone.
 
 Wave 45 authorises protocol cuts only for Tier 2 Cut 3, while BMP-0007 AC #1-#6 explicitly require a new batch document, schema/generated artifacts, both consumer repins, and green CI. That is a direct goal/task contradiction. Unattended decision: PARK before schema or batch-document changes; do not invent a consumer-only skip because it would not put the required signal on the wire and would weaken strict conformance. Concrete resume boundary: authorise one dedicated BMP-0007 protocol cut in a later wave, freeze its batch document, implement the bounded per-record signal and real vector, then repin both consumers and immediately complete BMA-0032 against that exact revision.
+
+Wave 46 landed the protocol half in batched revision 1b8999d. The docs-first contract, required per-record truncation signal, retained bound, real krb5 340-byte vector, generation, pnpm check and release preparation all passed. Exact-head protocol CI run 32191031759 succeeded. The consumer repin and BMA-0032 implementation remain uncommitted: macos-agent's combined WIP received a security BLOCK C0/H2/M1 because BMP-0009 enrollment authority is incomplete. Concrete resume boundary: complete and security-review the canonical proposal/topology/binding implementation, then land the counted macOS repin with BMA-0032 and the control-plane repin; require exact-head CI in both consumers and record read-versus-compile evidence. AC #6 remains unchecked.
 <!-- SECTION:NOTES:END -->

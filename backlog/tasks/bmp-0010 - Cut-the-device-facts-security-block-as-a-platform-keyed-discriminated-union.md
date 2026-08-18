@@ -4,6 +4,7 @@ title: Cut the device-facts security block as a platform-keyed discriminated uni
 status: To Do
 assignee: []
 created_date: '2026-08-17 09:15'
+updated_date: '2026-08-18 22:47'
 labels:
   - v2
 milestone: m-0
@@ -62,3 +63,9 @@ Facts are stored as `jsonb`, so there are no per-platform columns to migrate on 
 - [ ] #1 pnpm check
 - [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 46 unattended dependency decision 2(b): do not cut this contract. BMA-0034 is now Parked after partial live matrix evidence; it established RHEL 10.2/glibc 2.39 as the candidate floor and that current CI forces arm64, but native RHEL/Fedora Swift builds and the eight-cell two-architecture execution remain unproven. This task is blocked on BMA-0034's completed matrix and on the Linux identity-custody design tracked by BMP-0012. Resume only after those produce real collectability evidence; do not design the Linux security variant by analogy.
+<!-- SECTION:NOTES:END -->

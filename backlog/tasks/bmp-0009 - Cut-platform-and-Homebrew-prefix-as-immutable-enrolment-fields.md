@@ -1,9 +1,10 @@
 ---
 id: BMP-0009
 title: Cut platform and Homebrew prefix as immutable enrolment fields
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-17 09:15'
+updated_date: '2026-08-18 22:47'
 labels:
   - v2
 milestone: m-0
@@ -41,9 +42,9 @@ Deriving platform from the device-facts jsonb. `db/schema/102_device_facts.sql` 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A batch document in docs/ is written and frozen first, naming the exact records, the enum vocabulary and the hash-revision consequences
-- [ ] #2 Platform is a closed enum in the schema and the strict decoders reject an out-of-vocabulary value rather than defaulting it
-- [ ] #3 Both fields are carried in the signed enrolment record so their value is attested rather than self-reported after the fact
+- [x] #1 A batch document in docs/ is written and frozen first, naming the exact records, the enum vocabulary and the hash-revision consequences
+- [x] #2 Platform is a closed enum in the schema and the strict decoders reject an out-of-vocabulary value rather than defaulting it
+- [x] #3 Both fields are carried in the signed enrolment record so their value is attested rather than self-reported after the fact
 - [ ] #4 The prefix field is validated at enrolment as an absolute, non-symlink path, and a test proves a relative or symlinked value is rejected
 - [ ] #5 Attempting to change either field after enrolment is refused, proven by a test exercising the real decoder rather than a permissive double
 - [ ] #6 Both consumers are repinned and green, and the report states which contracts are proven read versus only proven compiled
@@ -51,6 +52,12 @@ Deriving platform from the device-facts jsonb. `db/schema/102_device_facts.sql` 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 46 landed the protocol contract in batched revision 1b8999d and exact-head protocol CI run 32191031759 succeeded. The frozen design and strict bindings prove the closed platform vocabulary and signed platform/prefix fields. AC #4 and #5 deliberately remain unchecked because the macOS consumer review found the authority-grade enrollment implementation incomplete: the request still binds literal {}, no descriptor-relative no-follow topology validation/recheck exists, and the committed pair is not persisted in immutable local binding state. Security verdict: BLOCK C0/H2/M1/L0. Concrete resume boundary: implement canonical strict proposal bytes; stable descriptor/device/inode validation and immediate recheck; exact challenge/body/pair equality; immutable binding/replay equality; real symlink and substitution tests; then obtain a fresh security PASS and land both counted consumer repins with exact-head CI. The signing-only root-helper boundary remains preserved.
+<!-- SECTION:NOTES:END -->

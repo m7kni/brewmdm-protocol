@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@codex'
 created_date: '2026-08-17 09:14'
-updated_date: '2026-08-18 20:41'
+updated_date: '2026-08-18 22:47'
 labels:
   - v2
 milestone: m-0
@@ -75,4 +75,6 @@ Wave 46 design freeze: docs/protocol-batch-2026-08-18-linux-swift-bindings.md wa
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Wave 46 landed BMP-0008 in f675edd. The frozen docs-first batch changes no schema, bound, generated contract or hash revision. Swift Crypto 4.5.1 is resolved for Linux; conditional imports and the single-file BrewMDMCryptoSHA256 alias preserve the package-local SHA256. Raw-token preflight now rejects booleans before Foundation bridging while retaining each decoder's prior numeric syntax. macOS and Linux public-decoder parity vectors pass. Linux built BrewMDMProtocol and BrewMDMProtocolTestTrust and passed 132 XCTest plus 14 Swift Testing cases; pnpm check and the Linux gate both ended EXIT=0. The required Swift conformance context is a fail-closed aggregator over macOS and Linux. CodeRabbit used the m7kni plan with no Critical/Warning findings. Security review first blocked C0/H1/M0/L0 on advisory Linux CI; after the required-context repair the fresh verdict was PASS C0/H0/M0/L0. Exact-head Actions evidence is pending push.
+
+Follow-up exact-head evidence: protocol head 94ef8f5 completed CI run 32183753594 successfully; the implementation-only commit f675edd had no standalone Actions run and was covered by that tracker head.
 <!-- SECTION:FINAL_SUMMARY:END -->
