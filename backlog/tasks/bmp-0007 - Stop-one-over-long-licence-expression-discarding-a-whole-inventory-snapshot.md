@@ -1,9 +1,10 @@
 ---
 id: BMP-0007
 title: Stop one over-long licence expression discarding a whole inventory snapshot
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-17 09:14'
+updated_date: '2026-08-18 19:07'
 labels:
   - v2
   - bug
@@ -61,3 +62,11 @@ This is a protocol change, so the batch document in `docs/` comes first per the 
 - [ ] #1 pnpm check
 - [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 45 compared this task with BMA-0032 before implementation. They are the same live defect split at the protocol producer/conformance boundary and the macOS consumer boundary: BMP-0007 defines the required on-wire per-record truncation signal and real 340-byte krb5 vector; BMA-0032 consumes that signal, preserves genuine batch failures, and exposes diagnostics. Neither can close the other alone.
+
+Wave 45 authorises protocol cuts only for Tier 2 Cut 3, while BMP-0007 AC #1-#6 explicitly require a new batch document, schema/generated artifacts, both consumer repins, and green CI. That is a direct goal/task contradiction. Unattended decision: PARK before schema or batch-document changes; do not invent a consumer-only skip because it would not put the required signal on the wire and would weaken strict conformance. Concrete resume boundary: authorise one dedicated BMP-0007 protocol cut in a later wave, freeze its batch document, implement the bounded per-record signal and real vector, then repin both consumers and immediately complete BMA-0032 against that exact revision.
+<!-- SECTION:NOTES:END -->
