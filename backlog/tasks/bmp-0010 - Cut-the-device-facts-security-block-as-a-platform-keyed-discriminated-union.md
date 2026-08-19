@@ -4,7 +4,7 @@ title: Cut the device-facts security block as a platform-keyed discriminated uni
 status: Parked
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-19 07:26'
+updated_date: '2026-08-19 08:20'
 labels:
   - v2
 milestone: m-0
@@ -79,4 +79,6 @@ Cross-repository dependency reconciliation: control-plane BMC-0044.03 is the con
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Parked because the first Wave 47 conditional-cut gate failed: BMA-0034 did not produce the exact native eight-cell matrix, so the Linux security union cannot be designed from complete collectability evidence. Tier 1 repins were green, but both conditions were required.
+
+Resume boundary made explicit (assistant, 2026-08-19): the park reason above says why but not what unblocks it. This task resumes when BMA-0034 has produced the exact native eight-cell glibc/toolchain matrix WITH the host rung named for each cell, because the union's collectability evidence is only as strong as the weakest cell and an emulated cell is not native proof. Nothing in this task can start earlier; there is no partial slice, since a union cut from incomplete evidence would have to be recut. BMP-0012 is gated the same way and the two were conditionally paired in the wave 47 contract.
 <!-- SECTION:FINAL_SUMMARY:END -->
