@@ -1,10 +1,10 @@
 ---
 id: BMP-0010
 title: Cut the device-facts security block as a platform-keyed discriminated union
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-18 23:03'
+updated_date: '2026-08-19 07:18'
 labels:
   - v2
 milestone: m-0
@@ -69,4 +69,12 @@ Facts are stored as `jsonb`, so there are no per-platform columns to migrate on 
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 46 unattended dependency decision 2(b): do not cut this contract. BMA-0034 is now Parked after partial live matrix evidence; it established RHEL 10.2/glibc 2.39 as the candidate floor and that current CI forces arm64, but native RHEL/Fedora Swift builds and the eight-cell two-architecture execution remain unproven. This task is blocked on BMA-0034's completed matrix and on the Linux identity-custody design tracked by BMP-0012. Resume only after those produce real collectability evidence; do not design the Linux security variant by analogy.
+
+Wave 47 checked both conditional-cut gates in goal section 8.2. Tier 1 repins landed green in both consumers, but BMA-0034 did not produce the required exact native eight-cell matrix: exact RHEL 10.2 remained unavailable, arm64 evidence came from local OrbStack containers, and the x86 UBI 10.2 emulation failed its x86-64-v3 requirement. BMP-0012 therefore also lacks a truthful Linux custody design derived from complete native evidence. The batch was not cut and no protocol bytes changed. Resume only after BMA-0034 produces actual binaries executed across the exact supported cells with host rungs named and BMP-0012 freezes a reviewed custody variant; then batch BMP-0010 and BMP-0012 into one revision and repin each consumer once.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Parked because the first Wave 47 conditional-cut gate failed: BMA-0034 did not produce the exact native eight-cell matrix, so the Linux security union cannot be designed from complete collectability evidence. Tier 1 repins were green, but both conditions were required.
+<!-- SECTION:FINAL_SUMMARY:END -->

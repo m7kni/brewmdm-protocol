@@ -1,10 +1,10 @@
 ---
 id: BMP-0009
 title: Cut platform and Homebrew prefix as immutable enrolment fields
-status: Parked
+status: Done
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-18 23:03'
+updated_date: '2026-08-19 02:59'
 labels:
   - v2
 milestone: m-0
@@ -45,9 +45,9 @@ Deriving platform from the device-facts jsonb. `db/schema/102_device_facts.sql` 
 - [x] #1 A batch document in docs/ is written and frozen first, naming the exact records, the enum vocabulary and the hash-revision consequences
 - [x] #2 Platform is a closed enum in the schema and the strict decoders reject an out-of-vocabulary value rather than defaulting it
 - [x] #3 Both fields are carried in the signed enrolment record so their value is attested rather than self-reported after the fact
-- [ ] #4 The prefix field is validated at enrolment as an absolute, non-symlink path, and a test proves a relative or symlinked value is rejected
-- [ ] #5 Attempting to change either field after enrolment is refused, proven by a test exercising the real decoder rather than a permissive double
-- [ ] #6 Both consumers are repinned and green, and the report states which contracts are proven read versus only proven compiled
+- [x] #4 The prefix field is validated at enrolment as an absolute, non-symlink path, and a test proves a relative or symlinked value is rejected
+- [x] #5 Attempting to change either field after enrolment is refused, proven by a test exercising the real decoder rather than a permissive double
+- [x] #6 Both consumers are repinned and green, and the report states which contracts are proven read versus only proven compiled
 <!-- AC:END -->
 
 ## Definition of Done
@@ -62,4 +62,12 @@ Deriving platform from the device-facts jsonb. `db/schema/102_device_facts.sql` 
 Wave 46 landed the protocol contract in batched revision 1b8999d and exact-head protocol CI run 32191031759 succeeded. The frozen design and strict bindings prove the closed platform vocabulary and signed platform/prefix fields. AC #4 and #5 deliberately remain unchecked because the macOS consumer review found the authority-grade enrollment implementation incomplete: the request still binds literal {}, no descriptor-relative no-follow topology validation/recheck exists, and the committed pair is not persisted in immutable local binding state. Security verdict: BLOCK C0/H2/M1/L0. Concrete resume boundary: implement canonical strict proposal bytes; stable descriptor/device/inode validation and immediate recheck; exact challenge/body/pair equality; immutable binding/replay equality; real symlink and substitution tests; then obtain a fresh security PASS and land both counted consumer repins with exact-head CI. The signing-only root-helper boundary remains preserved.
 
 2026-08-19 (assistant, wave 47 preflight): the endpoint work this task's remaining criteria depend on is now owned by macos-agent task BMA-0038, 'Implement authority-grade macOS enrolment binding for the immutable platform and prefix contract'. Until 2026-08-19 that work existed only as prose in these implementation notes and NO task owned it, so three parked protocol items plus BMA-0032 and both consumer repins were queued behind untracked work. Backlog.md cannot encode a cross-repository dependency, so the edge is recorded here rather than in the dependencies field.
+
+Wave 47 BMA-0038 security PASS established descriptor-relative no-follow absolute-prefix validation with real symlink/substitution rejection, exact signed proposal/challenge/body/platform/prefix equality, immutable local binding, and replay refusal. Control-plane migration 144 stores the signed pair and real authenticated transport proves application-role store updates are refused. Both consumers repinned to 1b8999d and exact-head CI is green: macos-agent eb5ef50a91ab8a1df9b99de4c576aa202fad6614 run 32206136059; control-plane 7ead1ca3a9792327a255cd535d125f71b5195587 run 32209576686. The proposal decoder and commitment fields are runtime-read; unrelated contracts in the batch are compile/test-fixture-only.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wave 47 closed the endpoint authority gap behind the protocol cut. The macOS consumer validates and immutably binds the signed platform/prefix pair; the control plane stores it transactionally and refuses mutation at the real application-role boundary. Both consumers are repinned and exact-head green.
+<!-- SECTION:FINAL_SUMMARY:END -->
