@@ -4,7 +4,7 @@ title: Cut platform and Homebrew prefix as immutable enrolment fields
 status: Done
 assignee: []
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-19 02:59'
+updated_date: '2026-08-19 07:26'
 labels:
   - v2
 milestone: m-0
@@ -64,6 +64,8 @@ Wave 46 landed the protocol contract in batched revision 1b8999d and exact-head 
 2026-08-19 (assistant, wave 47 preflight): the endpoint work this task's remaining criteria depend on is now owned by macos-agent task BMA-0038, 'Implement authority-grade macOS enrolment binding for the immutable platform and prefix contract'. Until 2026-08-19 that work existed only as prose in these implementation notes and NO task owned it, so three parked protocol items plus BMA-0032 and both consumer repins were queued behind untracked work. Backlog.md cannot encode a cross-repository dependency, so the edge is recorded here rather than in the dependencies field.
 
 Wave 47 BMA-0038 security PASS established descriptor-relative no-follow absolute-prefix validation with real symlink/substitution rejection, exact signed proposal/challenge/body/platform/prefix equality, immutable local binding, and replay refusal. Control-plane migration 144 stores the signed pair and real authenticated transport proves application-role store updates are refused. Both consumers repinned to 1b8999d and exact-head CI is green: macos-agent eb5ef50a91ab8a1df9b99de4c576aa202fad6614 run 32206136059; control-plane 7ead1ca3a9792327a255cd535d125f71b5195587 run 32209576686. The proposal decoder and commitment fields are runtime-read; unrelated contracts in the batch are compile/test-fixture-only.
+
+Cross-repository dependency reconciliation: control-plane BMC-0044.02 is the consumer seam for persisting and refusing mutation of the signed platform/prefix pair. Backlog cannot encode the cross-board edge; BMC-0044.02 records the reciprocal note.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
