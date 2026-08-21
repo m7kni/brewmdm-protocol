@@ -2,9 +2,10 @@
 id: BMP-0012
 title: Cut platform-discriminated device identity custody
 status: Parked
-assignee: []
+assignee:
+  - '@codex'
 created_date: '2026-08-18 21:10'
-updated_date: '2026-08-18 23:03'
+updated_date: '2026-08-21 17:33'
 labels:
   - v2
   - security
@@ -31,11 +32,17 @@ The current device-enrollment-record:v1 custody constant is macOS-specific: syst
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
-- [ ] #3 pnpm check
-- [ ] #4 pnpm release:prepare
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #3 pnpm check
+- [x] #4 pnpm release:prepare
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 56 conditional document-only slice: feed the combined BMP-0010/BMP-0012 batch document with a separately reviewed truthful Linux custody variant derived from the completed D4 matrix, while preserving macOS system-keychain-root-helper/v1. Cut no schema, bindings or consumer pin.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -43,4 +50,12 @@ The current device-enrollment-record:v1 custody constant is macOS-specific: syst
 Wave 46 discovered this missing authority during BMP-0009 adversarial review. Backlog.md cannot encode a cross-repository dependency, so BMA-0034 is named in the description and this note rather than in dependencies. Concrete resume boundary: complete BMA-0034, design the Linux key-custody implementation from the supported distro matrix, obtain a fresh security PASS, then authorize a dedicated protocol cut. Until it lands, BMP-0009 challenge/completion must refuse platform=linux before enrollment mutation.
 
 2026-08-19 (assistant, wave 47 preflight): the Definition of Done is DUPLICATED - items #3 and #4 repeat #1 (pnpm check) and #2 (pnpm release:prepare) exactly. Satisfying #1 and #2 satisfies #3 and #4; do not treat the pair as two separate gates or run the release preparation twice.
+
+WAVE 56 DOCUMENT-FIRST PARK. The combined batch document preserves macOS system-keychain-root-helper/v1 and freezes the complete future equality, commitment, receipt, replay, persistence, consumer and exclusion obligations, but it does not manufacture a Linux custody identifier. BMA-0034 proved only probe/toolchain portability; the reserved Linux agent has no key implementation. pnpm release:prepare and pnpm check passed after the document; no schema, binding, generator, vector, consumer pin or wire file changed. Resume only after an implemented reboot-persistent Linux P-256 custody path is proven on supported host/full-VM D4 cells, passes the named filesystem/replacement/privilege adversarial cases, and receives a fresh SECURITY PASS with a reviewed identifier; BMP-0010's host security collector evidence must also exist before the paired cut.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wave 56 completed and gated the document-first assessment, then parked because no truthful Linux custody identifier exists. Resume at the implemented eight-cell host/full-VM custody path and fresh SECURITY PASS; do not copy the macOS identifier or infer custody from the compatibility matrix.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -2,9 +2,10 @@
 id: BMP-0010
 title: Cut the device-facts security block as a platform-keyed discriminated union
 status: Parked
-assignee: []
+assignee:
+  - '@codex'
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-19 08:20'
+updated_date: '2026-08-21 17:33'
 labels:
   - v2
 milestone: m-0
@@ -51,7 +52,7 @@ Facts are stored as `jsonb`, so there are no per-platform columns to migrate on 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A batch document in docs/ is written and frozen first, naming every record, the platform enum, and what is deliberately NOT in the batch
+- [x] #1 A batch document in docs/ is written and frozen first, naming every record, the platform enum, and what is deliberately NOT in the batch
 - [ ] #2 operatingSystem.name is a closed enum and the strict decoders reject an out-of-vocabulary platform rather than defaulting it
 - [ ] #3 The security block is a discriminated union: a macOS-only field cannot be expressed on a Linux device record, proven by a decoder test rather than by inspection
 - [ ] #4 The Linux security variant is designed from what is actually collectable on the D4 distro matrix, not by analogy to the macOS field names
@@ -61,9 +62,15 @@ Facts are stored as `jsonb`, so there are no per-platform columns to migrate on 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 56 conditional document-only slice: after BMA-0034 AC1 closes, freeze one combined BMP-0010/BMP-0012 batch document naming every planned record, closed platform and custody vocabularies, D4-derived Linux security/custody collectability, hash/version consequences and exclusions. Cut nothing; run pnpm release:prepare and docs-relevant checks only.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -73,6 +80,8 @@ Wave 46 unattended dependency decision 2(b): do not cut this contract. BMA-0034 
 Wave 47 checked both conditional-cut gates in goal section 8.2. Tier 1 repins landed green in both consumers, but BMA-0034 did not produce the required exact native eight-cell matrix: exact RHEL 10.2 remained unavailable, arm64 evidence came from local OrbStack containers, and the x86 UBI 10.2 emulation failed its x86-64-v3 requirement. BMP-0012 therefore also lacks a truthful Linux custody design derived from complete native evidence. The batch was not cut and no protocol bytes changed. Resume only after BMA-0034 produces actual binaries executed across the exact supported cells with host rungs named and BMP-0012 freezes a reviewed custody variant; then batch BMP-0010 and BMP-0012 into one revision and repin each consumer once.
 
 Cross-repository dependency reconciliation: control-plane BMC-0044.03 is the consumer implementation blocked on this platform-keyed device-facts union. Backlog cannot encode the cross-board edge; BMC-0044.03 records the reciprocal note.
+
+WAVE 56 DOCUMENT-FIRST PARK. docs/protocol-batch-2026-08-21-linux-device-security-and-custody.md freezes every planned record, the closed macos|linux platform enum, the exact existing macOS security/custody shapes, all consumer dispositions, hash/vector consequences and exclusions. It deliberately does not invent a Linux security vocabulary from BMA-0034's container compatibility proof. pnpm release:prepare and pnpm check passed after the document; no schema, binding, generator, vector, consumer pin or wire file changed. Resume only after an eight-cell host/full-VM Linux security collector assessment freezes exact uniformly truthful fields and closed values, and BMP-0012's separately reviewed Linux custody implementation also exists; then supersede the document before the first schema edit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -81,4 +90,6 @@ Cross-repository dependency reconciliation: control-plane BMC-0044.03 is the con
 Parked because the first Wave 47 conditional-cut gate failed: BMA-0034 did not produce the exact native eight-cell matrix, so the Linux security union cannot be designed from complete collectability evidence. Tier 1 repins were green, but both conditions were required.
 
 Resume boundary made explicit (assistant, 2026-08-19): the park reason above says why but not what unblocks it. This task resumes when BMA-0034 has produced the exact native eight-cell glibc/toolchain matrix WITH the host rung named for each cell, because the union's collectability evidence is only as strong as the weakest cell and an emulated cell is not native proof. Nothing in this task can start earlier; there is no partial slice, since a union cut from incomplete evidence would have to be recut. BMP-0012 is gated the same way and the two were conditionally paired in the wave 47 contract.
+
+Wave 56 completed and gated the required document-first slice, then parked the protocol cut truthfully. Resume at the host/full-VM Linux security collector assessment plus BMP-0012 custody SECURITY PASS; the existing container matrix is compatibility evidence, not host-security evidence.
 <!-- SECTION:FINAL_SUMMARY:END -->
