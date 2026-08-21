@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@codex'
 created_date: '2026-08-18 21:10'
-updated_date: '2026-08-21 17:33'
+updated_date: '2026-08-21 19:27'
 labels:
   - v2
   - security
@@ -52,6 +52,8 @@ Wave 46 discovered this missing authority during BMP-0009 adversarial review. Ba
 2026-08-19 (assistant, wave 47 preflight): the Definition of Done is DUPLICATED - items #3 and #4 repeat #1 (pnpm check) and #2 (pnpm release:prepare) exactly. Satisfying #1 and #2 satisfies #3 and #4; do not treat the pair as two separate gates or run the release preparation twice.
 
 WAVE 56 DOCUMENT-FIRST PARK. The combined batch document preserves macOS system-keychain-root-helper/v1 and freezes the complete future equality, commitment, receipt, replay, persistence, consumer and exclusion obligations, but it does not manufacture a Linux custody identifier. BMA-0034 proved only probe/toolchain portability; the reserved Linux agent has no key implementation. pnpm release:prepare and pnpm check passed after the document; no schema, binding, generator, vector, consumer pin or wire file changed. Resume only after an implemented reboot-persistent Linux P-256 custody path is proven on supported host/full-VM D4 cells, passes the named filesystem/replacement/privilege adversarial cases, and receives a fresh SECURITY PASS with a reviewed identifier; BMP-0010's host security collector evidence must also exist before the paired cut.
+
+WAVE 57 HOST/FULL-VM CELL SPECIFICATION CREATED. macOS-agent docs/linux-device-security-and-custody-cell-specification.md defines the same eight native non-container cells and the required reboot-persistent P-256 custody properties, storage/replacement/peer-authentication/privilege/secret-exposure adversarial evidence, per-cell bundle layout and all-eight-cells weakest-cell rule. It assigns no Linux custody identifier: only implemented evidence plus a fresh SECURITY PASS may name one. Documentation-only: no provisioning, schema, binding, generated output, test, CodeRabbit or consumer pin changed. Resume after the custody implementation passes every cell and adversarial case and receives fresh SECURITY PASS; then the paired protocol batch may proceed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

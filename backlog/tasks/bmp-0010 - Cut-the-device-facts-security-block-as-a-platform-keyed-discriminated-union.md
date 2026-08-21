@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@codex'
 created_date: '2026-08-17 09:15'
-updated_date: '2026-08-21 17:33'
+updated_date: '2026-08-21 19:27'
 labels:
   - v2
 milestone: m-0
@@ -82,6 +82,8 @@ Wave 47 checked both conditional-cut gates in goal section 8.2. Tier 1 repins la
 Cross-repository dependency reconciliation: control-plane BMC-0044.03 is the consumer implementation blocked on this platform-keyed device-facts union. Backlog cannot encode the cross-board edge; BMC-0044.03 records the reciprocal note.
 
 WAVE 56 DOCUMENT-FIRST PARK. docs/protocol-batch-2026-08-21-linux-device-security-and-custody.md freezes every planned record, the closed macos|linux platform enum, the exact existing macOS security/custody shapes, all consumer dispositions, hash/vector consequences and exclusions. It deliberately does not invent a Linux security vocabulary from BMA-0034's container compatibility proof. pnpm release:prepare and pnpm check passed after the document; no schema, binding, generator, vector, consumer pin or wire file changed. Resume only after an eight-cell host/full-VM Linux security collector assessment freezes exact uniformly truthful fields and closed values, and BMP-0012's separately reviewed Linux custody implementation also exists; then supersede the document before the first schema edit.
+
+WAVE 57 HOST/FULL-VM CELL SPECIFICATION CREATED. macOS-agent docs/linux-device-security-and-custody-cell-specification.md defines the eight required Ubuntu 26.04, Debian 13, Rocky 10.x and Fedora 44 cells across native x86_64/aarch64, requires a dedicated host or full VM and mechanically rejects containers/emulation, names collector surface/read-authority/provenance evidence, and makes the Linux union the intersection of semantics truthful in every cell. It deliberately invents no Linux security field vocabulary. Documentation-only: no provisioning, protocol schema/binding/generated output, test, CodeRabbit or consumer pin changed. Resume after all eight evidence bundles exist and their weakest-cell intersection freezes exact fields/closed values; then supersede the batch document before schema edits.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
