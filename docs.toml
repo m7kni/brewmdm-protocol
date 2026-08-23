@@ -1,0 +1,44 @@
+[site]
+name = "BrewMDM Protocol"
+description = "Immutable, language-neutral wire contracts, canonicalization rules, proofs, and generated bindings for BrewMDM consumers."
+author = "Rob Knight"
+keywords = [
+    "protocol",
+    "JSON Schema",
+    "canonical JSON",
+    "device enrollment",
+    "device lifecycle",
+    "effective policy",
+    "Homebrew inventory",
+]
+# Batch notes and the issue archive are repository history, not the public
+# reference surface. Keep them committed for maintainers without building
+# them into the child site.
+exclude = [
+    "history/**",
+    "protocol-batch-*.md",
+]
+
+[[site.nav]]
+Home = "index.md"
+
+[[site.nav]]
+Foundations = [
+    { Architecture = "architecture.md" },
+    { Compatibility = "compatibility.md" },
+    { "Canonicalization and validation" = "canonicalization.md" },
+]
+
+[[site.nav]]
+"Protocol reference" = [
+    { "Device lifecycle v1" = "device-lifecycle-v1.md" },
+    { "Operation v1" = "operation-v1.md" },
+    { "Effective policy v2" = "policy-v2.md" },
+    { "Policy application acknowledgement v1" = "policy-application-acknowledgement-v1.md" },
+]
+
+[[site.nav]]
+"Trust and release" = [
+    { "Endpoint update trust model" = "endpoint-update-trust-model.md" },
+    { Releases = "releases.md" },
+]
