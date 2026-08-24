@@ -4,7 +4,7 @@ title: Resolve pnpm action setup v6 workflow startup failure
 status: Parked
 assignee: []
 created_date: '2026-08-24 09:34'
-updated_date: '2026-08-24 16:33'
+updated_date: '2026-08-24 17:47'
 labels: []
 dependencies: []
 references:
@@ -75,6 +75,48 @@ so PR 19 is a digest re-pin rather than a version bump. Whatever the outcome, re
 v6.0.9 is meant to be.
 
 WAVE 65 DECISIVE RETRY, 2026-08-24. PR 22 was closed and reopened once without changing head 9e64ff3489e1d8106049fca827ca1001f01ae1f1. Exact-head pull_request run 32751351730 immediately repeated startup_failure with zero jobs; gh run view --log returns log not found. Prior exact-head run 32731799981 has the same zero-job startup_failure. This makes the failure reproducible. PRs 19 and 22 remain open, blocked and unmerged; protocol main remains 0e120ea33b10a2463b9e71f47d56ca320d83ba6a. v6.0.9 is reconciled: 008330803749db0355799c700092d9a85fd074e9 is the signed annotated tag object, dereferencing to intended commit 0ebf47130e4866e96fce0953f49152a61190b271. AC1/AC2 remain unproven because no workflow job starts. Concrete resume boundary: obtain GitHub Actions raw setup diagnostics for run 32751351730; do not rerun unchanged heads again and do not merge merely to shorten the queue. No cancelled runs occurred.
+
+## ROOT CAUSE FOUND, 2026-08-24 post-wave-65 verification
+
+**This is not a pnpm problem and never was. The repository's GitHub Actions allow-list denies the
+action by policy, and a policy denial is raised before job creation — which is exactly why the run
+shows `startup_failure`, zero jobs and no logs.**
+
+`brewmdm-protocol` has `allowed_actions: "selected"` with `sha_pinning_required: true`, and
+its `patterns_allowed` list pins one exact SHA:
+
+    pnpm/action-setup@008330803749db0355799c700092d9a85fd074e9
+    tailscale/github-action@780049a30b6ff5c378a9e7b389d15ece7a204888
+    rknightion/.github/.github/actions/broker-token@*
+    peter-evans/repository-dispatch@28959ce8df70de7be546dd1250a005dd32156697
+
+Read live with `gh api repos/m7kni/brewmdm-protocol/actions/permissions/selected-actions`.
+
+The evidence lines up exactly, and explains the detail that made the earlier theories fail:
+
+| Pin | Object type | In allow-list | Result |
+|---|---|---|---|
+| `00833080` (main) | **annotated tag object** for v6.0.9, dereferences to commit `0ebf4713` | yes, exact match | works |
+| `0ebf4713` (PR 19) | the **commit** that same tag points to | no | `startup_failure`, 0 jobs |
+| `0977fd99` (PR 22) | the **commit** v6.0.10 points to | no | `startup_failure`, 0 jobs |
+
+`action.yml` is **byte-identical at all three** (sha256 `7903b0a83562cd93…`, 1329 bytes), which is
+why no version-level explanation could ever fit. The only variable is allow-list membership. Note the
+working pin is a tag object rather than a commit — a detail that reads like a mismatch and is not one.
+
+**The structural trap, which is the part worth keeping:** Renovate can open a pull request but cannot
+edit repository settings. So **every** future bump of an exact-pinned action in this repo fails this
+same silent way until the allow-list entry is updated in the same change. Nothing in the PR, the diff
+or the logs says so.
+
+**Same trap is armed in `brewmdm-macos-agent`** — also `selected` + `sha_pinning_required`, with
+exact pins on `tailscale/github-action@780049a3` and
+`peter-evans/repository-dispatch@28959ce8`. A Renovate bump of either will fail identically. The
+other six BrewMDM repos are `allowed_actions: "all"` and are unaffected.
+
+**Do not spend another rerun.** The fix is an allow-list change, and which shape it takes is Rob's
+call — recorded as D2 in the wave 65 read-out. No repository setting was changed while establishing
+this.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
