@@ -4,7 +4,7 @@ title: Resolve pnpm action setup v6 workflow startup failure
 status: Parked
 assignee: []
 created_date: '2026-08-24 09:34'
-updated_date: '2026-08-24 15:13'
+updated_date: '2026-08-24 16:33'
 labels: []
 dependencies: []
 references:
@@ -73,4 +73,12 @@ result. Green means this was transient and PRs 19 and 22 merge as normal. A seco
 Note PR 19 pins `0ebf4713` and labels it v6.0.9 while main pins `00833080` for the same version,
 so PR 19 is a digest re-pin rather than a version bump. Whatever the outcome, reconcile which SHA
 v6.0.9 is meant to be.
+
+WAVE 65 DECISIVE RETRY, 2026-08-24. PR 22 was closed and reopened once without changing head 9e64ff3489e1d8106049fca827ca1001f01ae1f1. Exact-head pull_request run 32751351730 immediately repeated startup_failure with zero jobs; gh run view --log returns log not found. Prior exact-head run 32731799981 has the same zero-job startup_failure. This makes the failure reproducible. PRs 19 and 22 remain open, blocked and unmerged; protocol main remains 0e120ea33b10a2463b9e71f47d56ca320d83ba6a. v6.0.9 is reconciled: 008330803749db0355799c700092d9a85fd074e9 is the signed annotated tag object, dereferencing to intended commit 0ebf47130e4866e96fce0953f49152a61190b271. AC1/AC2 remain unproven because no workflow job starts. Concrete resume boundary: obtain GitHub Actions raw setup diagnostics for run 32751351730; do not rerun unchanged heads again and do not merge merely to shorten the queue. No cancelled runs occurred.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wave 65 reproduced the zero-job startup failure on unchanged PR 22 head with run 32751351730. PRs 19/22 remain open and unmerged; resume at GitHub raw setup diagnostics. v6.0.9 tag-object versus commit identity is reconciled.
+<!-- SECTION:FINAL_SUMMARY:END -->
