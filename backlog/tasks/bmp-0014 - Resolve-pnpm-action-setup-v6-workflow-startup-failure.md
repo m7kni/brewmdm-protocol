@@ -1,9 +1,10 @@
 ---
 id: BMP-0014
 title: Resolve pnpm action setup v6 workflow startup failure
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-24 09:34'
+updated_date: '2026-08-24 15:13'
 labels: []
 dependencies: []
 references:
@@ -31,3 +32,45 @@ After a clean rebase, the pnpm action setup v6 update triggered CI run 327122478
 - [ ] #1 pnpm check
 - [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 64 attempted the intended pnpm/action-setup v6.0.10 pin in all workflow uses. Exact-head run 32730758113 failed at workflow startup with no jobs. The pin was reverted to known-working v6.0.9; successor head 82c5e22702f95cf72d5963c47d52c81766d51843 passed run 32731111532. Resume when the intended v6.0.10 action revision can start a real protocol workflow; do not treat the v6.0.9 restoration as satisfying AC1 or AC2.
+
+## Root-cause correction, 2026-08-24 post-wave-64 verification
+
+**Wave 64's stated root cause is NOT established, and the pin it blames is correct.** The park
+boundary "resumes when v6.0.10 can start a real workflow" rests on a premise that does not survive
+checking. Verified live against the GitHub API:
+
+1. **The pin is right.** `v6.0.10` is an ANNOTATED tag: the ref resolves to tag object
+   `ff378ebe6b225b0680b81c1ad4498ae0d1d3a5e3`, which dereferences to commit
+   `0977fd99725f1db4007ccb2928dbb4e90d06cc86` — exactly what Renovate pinned. A ref-vs-commit
+   comparison that skips the dereference step reports a false mismatch here.
+2. **The action's interface did not change.** `compare/v6.0.9...v6.0.10` touches only
+   `README.md`, `.github/workflows/pr-check.yaml`, `src/cache-restore/run.ts`,
+   `dist/index.js` and two bootstrap lockfiles. **`action.yml` is not in the diff at all.**
+3. **The failing commit changed nothing structural.** `8b84d503` edits `.github/workflows/ci.yml`
+   in exactly six places, each an identical one-line pin bump. No key, job, input or YAML shape moved.
+4. **All three SHAs resolve to a valid action.** `00833080` (v6.0.9, current main), `0ebf4713`
+   (PR 19) and `0977fd99` (v6.0.10, PR 22) each serve an `action.yml` of 1329 bytes.
+5. **Timing is not the cause.** v6.0.10 was tagged 2026-08-03T12:04:11Z, three weeks before the
+   2026-08-24 run, so the ref was long resolvable.
+
+A `startup_failure` with zero jobs is raised at workflow-parse/setup time, before any action is
+fetched or executed. Since the YAML did not change shape and every referenced action resolves, a
+pnpm-version incompatibility cannot be the mechanism. The remaining candidate is a transient
+GitHub-side setup failure, which would mean the pin simply needs re-triggering.
+
+**Do not re-derive the above.** Next step is the cheap decisive test, not more analysis: re-trigger
+CI on the v6.0.10 pin — close/reopen PR 22 or push the pin to a scratch branch — and read the
+result. Green means this was transient and PRs 19 and 22 merge as normal. A second identical
+`startup_failure` makes it reproducible, and only then is it worth requesting the raw setup log
+(the run's log was already unavailable: `gh run view --log` returns `log not found` for
+32730758113, which is normal for startup_failure).
+
+Note PR 19 pins `0ebf4713` and labels it v6.0.9 while main pins `00833080` for the same version,
+so PR 19 is a digest re-pin rather than a version bump. Whatever the outcome, reconcile which SHA
+v6.0.9 is meant to be.
+<!-- SECTION:NOTES:END -->
