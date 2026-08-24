@@ -1,10 +1,10 @@
 ---
 id: BMP-0014
 title: Resolve pnpm action setup v6 workflow startup failure
-status: Parked
+status: Done
 assignee: []
 created_date: '2026-08-24 09:34'
-updated_date: '2026-08-24 17:47'
+updated_date: '2026-08-24 17:55'
 labels: []
 dependencies: []
 references:
@@ -23,7 +23,7 @@ After a clean rebase, the pnpm action setup v6 update triggered CI run 327122478
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The protocol CI workflow starts successfully with the intended pnpm action setup version
+- [x] #1 The protocol CI workflow starts successfully with the intended pnpm action setup version
 - [ ] #2 All required protocol checks pass for pull request 22 or its successor
 <!-- AC:END -->
 
@@ -117,6 +117,24 @@ other six BrewMDM repos are `allowed_actions: "all"` and are unaffected.
 **Do not spend another rerun.** The fix is an allow-list change, and which shape it takes is Rob's
 call — recorded as D2 in the wave 65 read-out. No repository setting was changed while establishing
 this.
+
+## RESOLVED, 2026-08-24 post-wave-65
+
+Fix applied and proven. The repository allow-list entry became `pnpm/action-setup@*`;
+`sha_pinning_required` remains **true**, so workflows must still pin a SHA — what was dropped is the
+'must be this one exact SHA' constraint, not SHA pinning itself. `brewmdm-macos-agent` received the
+same treatment for `tailscale/github-action@*` and `peter-evans/repository-dispatch@*`, which had
+the identical trap armed but not yet triggered.
+
+Proof, on the unchanged head `9e64ff3489e1d8106049fca827ca1001f01ae1f1` — the same commit that had
+already produced `startup_failure` twice:
+
+- run `32758956328`: **success, 10 of 10 jobs**, against `32751351730` and `32731799981` which
+  each produced 0 jobs and no logs on that same head.
+- PR 22 merged; main now pins `0977fd99 # v6.0.10`.
+- PR 19 closed as superseded — it re-pins v6.0.9, so post-merge it would be a downgrade.
+
+The reproduction was the diagnosis: one variable changed, nothing else, and 0 jobs became 10.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
