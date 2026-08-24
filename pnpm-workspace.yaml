@@ -2,7 +2,7 @@ packages:
   - typescript
 
 overrides:
-  nanoid: 3.3.18
+  nanoid: 6.0.1
 
 allowBuilds:
   esbuild: true
