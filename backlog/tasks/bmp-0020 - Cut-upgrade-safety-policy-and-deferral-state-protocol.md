@@ -1,10 +1,11 @@
 ---
 id: BMP-0020
 title: Cut upgrade-safety policy and deferral state protocol
-status: Parked
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-27 06:47'
+updated_date: '2026-08-27 08:53'
 labels:
   - policy
   - protocol
@@ -37,6 +38,12 @@ Wave 70 cut. Freeze the batch document first. Add optional closed effective-poli
 - [ ] #1 pnpm check
 - [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 71 Lane K: resolve every wave-70 BLOCK finding in the exact upgrade-safety design, obtain a fresh independent verdict, and only on ALLOW cut one revision with generated bindings and consumer repins in the frozen dependency order.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

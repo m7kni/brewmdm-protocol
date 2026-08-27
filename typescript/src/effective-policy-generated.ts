@@ -32,6 +32,13 @@ export const effectivePolicyProtocolLimitsV2 = Object.freeze({ ...{
   allowedTapsEntries: 4096,
   allowedTapUTF8Bytes: 139,
   administratorContactEmailUTF8Bytes: 254,
+  upgradeSafetyPackageEntries: 1024,
+  upgradeSafetyTargetVersionUtf8Bytes: 8192,
+  upgradeSafetyMinuteOfDayMaximum: 1439,
+  blockingProcessIdentifiersPerPackage: 32,
+  blockingProcessIdentifierUtf8Bytes: 255,
+  notifyThenProceedGraceSeconds: 900,
+  maximumUpgradeDeadlineHorizonSeconds: 2592000,
 } } as const);
 export const effectivePolicyProtocolVersionV2 = 2 as const;
 export const effectivePolicyProtocolSchemaIdsV2 = Object.freeze({ effectivePolicy: "urn:brewmdm:protocol:effective-policy:v2", trustBootstrap: "urn:brewmdm:protocol:policy-trust-bootstrap:v2", trustTransition: "urn:brewmdm:protocol:policy-trust-transition:v2" } as const);
@@ -44,6 +51,8 @@ export const effectivePolicyProtocolSchemaPatternsV2 = Object.freeze({
   effectivePolicySpdxLicenceIdentifier: "^[A-Za-z0-9][A-Za-z0-9.+-]{0,254}$",
   effectivePolicyTapIdentity: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
   effectivePolicyAdministratorContactEmail: "^[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$",
+  effectivePolicyUpgradeSafetyBlockingProcessIdentifier: "^[A-Za-z0-9][A-Za-z0-9.-]{0,254}$",
+  effectivePolicyUpgradeSafetyTimeZone: "^[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)+$",
   policyTrustBootstrapUuid: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
   policyTrustBootstrapBase64url32: "^[A-Za-z0-9_-]{43}$",
   policyTrustBootstrapP256PublicKey: "^[A-Za-z0-9_-]{87}$",
@@ -70,6 +79,12 @@ export const effectivePolicyProtocolSchemaConstraintsV2 = Object.freeze({
   effectivePolicyForbiddenPackagesMaxItems: effectivePolicyProtocolLimitsV2.forbiddenPackageEntries,
   effectivePolicyAllowedTapsMaxItems: effectivePolicyProtocolLimitsV2.allowedTapsEntries,
   effectivePolicyAdministratorContactEmailMaxLength: effectivePolicyProtocolLimitsV2.administratorContactEmailUTF8Bytes,
+  effectivePolicyUpgradeSafetyBlockingProcessIdentifierMaxLength: effectivePolicyProtocolLimitsV2.blockingProcessIdentifierUtf8Bytes,
+  effectivePolicyUpgradeSafetyTargetVersionMaxLength: effectivePolicyProtocolLimitsV2.upgradeSafetyTargetVersionUtf8Bytes,
+  effectivePolicyUpgradeSafetyBlockingProcessesMaxItems: effectivePolicyProtocolLimitsV2.blockingProcessIdentifiersPerPackage,
+  effectivePolicyUpgradeSafetyStartMinuteMaximum: effectivePolicyProtocolLimitsV2.upgradeSafetyMinuteOfDayMaximum,
+  effectivePolicyUpgradeSafetyEndMinuteMaximum: effectivePolicyProtocolLimitsV2.upgradeSafetyMinuteOfDayMaximum,
+  effectivePolicyUpgradeSafetyPackagesMaxItems: effectivePolicyProtocolLimitsV2.upgradeSafetyPackageEntries,
   policyTrustBootstrapSafeIntegerMaximum: effectivePolicyProtocolLimitsV2.maximumSafeInteger,
   policyTrustBootstrapCanonicalOriginMaxLength: effectivePolicyProtocolLimitsV2.canonicalOriginUtf8Bytes,
   policyTrustTransitionSafeIntegerMaximum: effectivePolicyProtocolLimitsV2.maximumSafeInteger,
@@ -102,6 +117,33 @@ export interface EffectivePolicyBundleV2AdministratorContact {
   readonly email: EffectivePolicyBundleV2AdministratorContactEmail;
 }
 
+export interface EffectivePolicyBundleV2UpgradeSafetyBlockingProcess {
+  readonly kind: "bundle-identifier";
+  readonly value: string;
+}
+
+export type EffectivePolicyBundleV2UpgradeSafetyPackageBlockingBehavior = "defer" | "notify-then-proceed" | "proceed";
+
+export interface EffectivePolicyBundleV2UpgradeSafetyPackage {
+  readonly package: EffectivePolicyBundleV2PackageReference;
+  readonly targetVersion: string;
+  readonly upgradeRequirementId: EffectivePolicyUUIDV2;
+  readonly deadlineAt: EffectivePolicySafeIntegerV2 | null;
+  readonly blockingBehavior: EffectivePolicyBundleV2UpgradeSafetyPackageBlockingBehavior;
+  readonly blockingProcesses: readonly EffectivePolicyBundleV2UpgradeSafetyBlockingProcess[];
+}
+
+export interface EffectivePolicyBundleV2UpgradeSafetyQuietHours {
+  readonly startMinute: number;
+  readonly endMinute: number;
+  readonly timeZone: string;
+}
+
+export interface EffectivePolicyBundleV2UpgradeSafety {
+  readonly quietHours: EffectivePolicyBundleV2UpgradeSafetyQuietHours;
+  readonly packages: readonly EffectivePolicyBundleV2UpgradeSafetyPackage[];
+}
+
 export type EffectivePolicyAdmissionV2 = "open" | "allowlist";
 
 export interface EffectivePolicySectionV2 {
@@ -119,6 +161,7 @@ export interface EffectivePolicyPayloadV2 {
   readonly forbiddenPackages?: readonly EffectivePolicyBundleV2PackageReference[];
   readonly allowedTaps?: readonly EffectivePolicyBundleV2TapIdentity[];
   readonly administratorContact?: EffectivePolicyBundleV2AdministratorContact;
+  readonly upgradeSafety?: EffectivePolicyBundleV2UpgradeSafety;
 }
 
 export interface EffectivePolicySignatureV2 {

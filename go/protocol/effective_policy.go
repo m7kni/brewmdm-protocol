@@ -23,10 +23,12 @@ import (
 const effectivePolicyDomainV2 = "brewmdm.effective-policy"
 
 var (
-	identityPattern             = regexp.MustCompile(effectivePolicyPackageIdentityPattern)
-	spdxLicencePattern          = regexp.MustCompile(effectivePolicySpdxLicenceIdentifierPattern)
-	tapIdentityPattern          = regexp.MustCompile(effectivePolicyTapIdentityPattern)
-	administratorEmailPattern   = regexp.MustCompile(effectivePolicyAdministratorContactEmailPattern)
+	identityPattern              = regexp.MustCompile(effectivePolicyPackageIdentityPattern)
+	spdxLicencePattern           = regexp.MustCompile(effectivePolicySpdxLicenceIdentifierPattern)
+	tapIdentityPattern           = regexp.MustCompile(effectivePolicyTapIdentityPattern)
+	administratorEmailPattern    = regexp.MustCompile(effectivePolicyAdministratorContactEmailPattern)
+	upgradeSafetyBlockerPattern  = regexp.MustCompile(effectivePolicyUpgradeSafetyBlockingProcessIdentifierPattern)
+	upgradeSafetyTimeZonePattern = regexp.MustCompile(effectivePolicyUpgradeSafetyTimeZonePattern)
 )
 
 type EffectivePolicySignedEnvelopeV2 struct {
@@ -202,6 +204,9 @@ func requireJSONShape(raw []byte, target any) error {
 		if err := validAdministratorContactRawKeys(payload); err != nil {
 			return err
 		}
+		if err := validUpgradeSafetyRawKeys(payload); err != nil {
+			return err
+		}
 		var signatures []json.RawMessage
 		if err := json.Unmarshal(object["signatures"], &signatures); err != nil {
 			return ErrInvalidProtocol
@@ -225,6 +230,9 @@ func requireJSONShape(raw []byte, target any) error {
 		if err := validAdministratorContactRawKeys(object); err != nil {
 			return err
 		}
+		if err := validUpgradeSafetyRawKeys(object); err != nil {
+			return err
+		}
 	case *PolicyTrustBootstrapV2:
 		if !exactRawKeys(object, "schemaId", "protocolVersion", "instanceId", "deviceId", "deviceKeyFingerprint", "deviceAuthorityVersion", "canonicalOrigin", "policyKeyEpoch", "policyRootPublicKey", "policyRootFingerprint", "signature") {
 			return ErrInvalidProtocol
@@ -244,12 +252,51 @@ func validPayloadRawKeys(object map[string]json.RawMessage) bool {
 	}
 	for key := range object {
 		switch key {
-		case "schemaRevision", "formulae", "casks", "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact":
+		case "schemaRevision", "formulae", "casks", "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact", "upgradeSafety":
 		default:
 			return false
 		}
 	}
 	return true
+}
+func validUpgradeSafetyRawKeys(payload map[string]json.RawMessage) error {
+	raw, ok := payload["upgradeSafety"]
+	if !ok {
+		return nil
+	}
+	var value map[string]json.RawMessage
+	if json.Unmarshal(raw, &value) != nil || !exactRawKeys(value, "quietHours", "packages") {
+		return ErrInvalidProtocol
+	}
+	var quiet map[string]json.RawMessage
+	if json.Unmarshal(value["quietHours"], &quiet) != nil || !exactRawKeys(quiet, "startMinute", "endMinute", "timeZone") {
+		return ErrInvalidProtocol
+	}
+	var packages []json.RawMessage
+	if bytes.Equal(bytes.TrimSpace(value["packages"]), []byte("null")) || json.Unmarshal(value["packages"], &packages) != nil {
+		return ErrInvalidProtocol
+	}
+	for _, rawPackage := range packages {
+		var entry map[string]json.RawMessage
+		if json.Unmarshal(rawPackage, &entry) != nil || !exactRawKeys(entry, "package", "targetVersion", "upgradeRequirementId", "deadlineAt", "blockingBehavior", "blockingProcesses") {
+			return ErrInvalidProtocol
+		}
+		var pkg map[string]json.RawMessage
+		if json.Unmarshal(entry["package"], &pkg) != nil || !exactRawKeys(pkg, "kind", "identity") {
+			return ErrInvalidProtocol
+		}
+		var processes []json.RawMessage
+		if bytes.Equal(bytes.TrimSpace(entry["blockingProcesses"]), []byte("null")) || json.Unmarshal(entry["blockingProcesses"], &processes) != nil {
+			return ErrInvalidProtocol
+		}
+		for _, rawProcess := range processes {
+			var process map[string]json.RawMessage
+			if json.Unmarshal(rawProcess, &process) != nil || !exactRawKeys(process, "kind", "value") {
+				return ErrInvalidProtocol
+			}
+		}
+	}
+	return nil
 }
 func validAdministratorContactRawKeys(payload map[string]json.RawMessage) error {
 	raw, ok := payload["administratorContact"]
@@ -293,11 +340,29 @@ func CanonicalizeEffectivePolicyPayloadV2(payload EffectivePolicyPayloadV2) ([]b
 		fields = append(fields, "\"forbiddenPackages\":"+canonicalPackageReferences(*payload.ForbiddenPackages))
 	}
 	fields = append(fields, "\"formulae\":"+canonicalSection(payload.Formulae), "\"schemaRevision\":"+quoteJSON(payload.SchemaRevision))
+	if payload.UpgradeSafety != nil {
+		fields = append(fields, "\"upgradeSafety\":"+canonicalUpgradeSafety(*payload.UpgradeSafety))
+	}
 	encoded := "{" + strings.Join(fields, ",") + "}"
 	if uint64(len(encoded)) > effectivePolicyCanonicalPayloadBytes {
 		return nil, ErrInvalidProtocol
 	}
 	return []byte(encoded), nil
+}
+func canonicalUpgradeSafety(value EffectivePolicyBundleV2UpgradeSafety) string {
+	packages := make([]string, len(value.Packages))
+	for index, entry := range value.Packages {
+		processes := make([]string, len(entry.BlockingProcesses))
+		for i, process := range entry.BlockingProcesses {
+			processes[i] = "{\"kind\":" + quoteJSON(process.Kind) + ",\"value\":" + quoteJSON(process.Value) + "}"
+		}
+		deadline := "null"
+		if entry.DeadlineAt != nil {
+			deadline = strconv.FormatUint(*entry.DeadlineAt, 10)
+		}
+		packages[index] = "{\"blockingBehavior\":" + quoteJSON(string(entry.BlockingBehavior)) + ",\"blockingProcesses\":[" + strings.Join(processes, ",") + "],\"deadlineAt\":" + deadline + ",\"package\":{\"identity\":" + quoteJSON(entry.Package.Identity) + ",\"kind\":" + quoteJSON(string(entry.Package.Kind)) + "},\"targetVersion\":" + quoteJSON(entry.TargetVersion) + ",\"upgradeRequirementId\":" + quoteJSON(entry.UpgradeRequirementID) + "}"
+	}
+	return "{\"packages\":[" + strings.Join(packages, ",") + "],\"quietHours\":{\"endMinute\":" + strconv.FormatUint(value.QuietHours.EndMinute, 10) + ",\"startMinute\":" + strconv.FormatUint(value.QuietHours.StartMinute, 10) + ",\"timeZone\":" + quoteJSON(value.QuietHours.TimeZone) + "}}"
 }
 func canonicalAdministratorContact(contact EffectivePolicyBundleV2AdministratorContact) string {
 	return "{\"email\":" + quoteJSON(contact.Email) + "}"
@@ -412,7 +477,41 @@ func validPayload(value EffectivePolicyPayloadV2) bool {
 		(value.ForbiddenLicences == nil || validForbiddenLicences(*value.ForbiddenLicences)) &&
 		(value.ForbiddenPackages == nil || validForbiddenPackages(*value.ForbiddenPackages)) &&
 		(value.AllowedTaps == nil || validAllowedTaps(*value.AllowedTaps)) &&
-		(value.AdministratorContact == nil || validAdministratorContact(*value.AdministratorContact))
+		(value.AdministratorContact == nil || validAdministratorContact(*value.AdministratorContact)) &&
+		(value.UpgradeSafety == nil || validUpgradeSafety(*value.UpgradeSafety))
+}
+func validUpgradeSafety(value EffectivePolicyBundleV2UpgradeSafety) bool {
+	if value.QuietHours.StartMinute > effectivePolicyUpgradeSafetyMinuteOfDayMaximum || value.QuietHours.EndMinute > effectivePolicyUpgradeSafetyMinuteOfDayMaximum || !upgradeSafetyTimeZonePattern.MatchString(value.QuietHours.TimeZone) || len(value.Packages) > int(effectivePolicyUpgradeSafetyPackageEntries) {
+		return false
+	}
+	previous := ""
+	for _, entry := range value.Packages {
+		key := string(entry.Package.Kind) + "\x00" + entry.Package.Identity
+		if (entry.Package.Kind != EffectivePolicyBundleV2PackageReferenceKindFormula && entry.Package.Kind != EffectivePolicyBundleV2PackageReferenceKindCask) || !validIdentity(entry.Package.Identity) || key <= previous || len(entry.TargetVersion) == 0 || uint64(len(entry.TargetVersion)) > effectivePolicyUpgradeSafetyTargetVersionUTF8Bytes {
+			return false
+		}
+		if _, err := decodeUUID(entry.UpgradeRequirementID); err != nil {
+			return false
+		}
+		if entry.DeadlineAt != nil && !safe(*entry.DeadlineAt) {
+			return false
+		}
+		if entry.BlockingBehavior != EffectivePolicyBundleV2UpgradeSafetyPackageBlockingBehaviorDefer && entry.BlockingBehavior != EffectivePolicyBundleV2UpgradeSafetyPackageBlockingBehaviorNotifyThenProceed && entry.BlockingBehavior != EffectivePolicyBundleV2UpgradeSafetyPackageBlockingBehaviorProceed {
+			return false
+		}
+		if len(entry.BlockingProcesses) > int(effectivePolicyBlockingProcessIdentifiersPerPackage) || entry.BlockingBehavior == EffectivePolicyBundleV2UpgradeSafetyPackageBlockingBehaviorDefer && len(entry.BlockingProcesses) == 0 {
+			return false
+		}
+		processPrevious := ""
+		for _, process := range entry.BlockingProcesses {
+			if process.Kind != effectivePolicyUpgradeSafetyBlockingProcessKindV2 || len(process.Value) == 0 || uint64(len(process.Value)) > uint64(effectivePolicyBlockingProcessIdentifierUTF8Bytes) || !upgradeSafetyBlockerPattern.MatchString(process.Value) || process.Value <= processPrevious {
+				return false
+			}
+			processPrevious = process.Value
+		}
+		previous = key
+	}
+	return true
 }
 func validAdministratorContact(contact EffectivePolicyBundleV2AdministratorContact) bool {
 	return uint64(len(contact.Email)) <= uint64(effectivePolicyAdministratorContactEmailMaxLength) &&

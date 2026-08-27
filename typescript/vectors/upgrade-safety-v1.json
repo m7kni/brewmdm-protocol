@@ -1,0 +1,75 @@
+{
+  "status": {
+    "schemaId": "urn:brewmdm:protocol:upgrade-safety-status:v1",
+    "protocolVersion": 1,
+    "deferralId": "11111111-1111-4111-8111-111111111111",
+    "sequence": 0,
+    "previousStatusDigest": null,
+    "instanceId": "22222222-2222-4222-8222-222222222222",
+    "deviceId": "33333333-3333-4333-8333-333333333333",
+    "operationId": "44444444-4444-4444-8444-444444444444",
+    "deliveryAttemptId": "55555555-5555-4555-8555-555555555555",
+    "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "policyIdentity": {
+      "effectiveRevision": 7,
+      "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "package": { "kind": "cask", "identity": "homebrew/cask/example" },
+    "targetVersion": "2.0",
+    "upgradeRequirementId": "66666666-6666-4666-8666-666666666666",
+    "deadlineAt": null,
+    "deadlineDisposition": "not-reached",
+    "state": "evaluating",
+    "deferralCount": 0,
+    "observedBlockingProcesses": null,
+    "observedBlockingProcessCount": null,
+    "observedAt": 1787820000,
+    "nextEvaluationAt": null,
+    "notificationGraceStartedAt": null,
+    "operationStartReceiptAcceptedAt": null,
+    "statusDigest": "k6CeU5MQ8EMPbqfHJ0MErNab1j7SGxolbLN1QQBMpio"
+  },
+  "receipt": {
+    "schemaId": "urn:brewmdm:protocol:upgrade-safety-receipt:v1",
+    "protocolVersion": 1,
+    "deferralId": "11111111-1111-4111-8111-111111111111",
+    "sequence": 0,
+    "statusDigest": "k6CeU5MQ8EMPbqfHJ0MErNab1j7SGxolbLN1QQBMpio",
+    "acceptedState": "evaluating",
+    "acceptedAt": 1787820001,
+    "receiptDigest": "JCMqSmXMFUvMrQOOrkeE15bcUhQugD5T6O10UFbftFI"
+  },
+  "statusPreimage": "{\"deadlineAt\":null,\"deadlineDisposition\":\"not-reached\",\"deferralCount\":0,\"deferralId\":\"11111111-1111-4111-8111-111111111111\",\"deliveryAttemptId\":\"55555555-5555-4555-8555-555555555555\",\"deviceId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"22222222-2222-4222-8222-222222222222\",\"nextEvaluationAt\":null,\"notificationGraceStartedAt\":null,\"observedAt\":1787820000,\"observedBlockingProcessCount\":null,\"observedBlockingProcesses\":null,\"offerDigest\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"operationId\":\"44444444-4444-4444-8444-444444444444\",\"operationStartReceiptAcceptedAt\":null,\"package\":{\"identity\":\"homebrew/cask/example\",\"kind\":\"cask\"},\"policyIdentity\":{\"authenticatedEnvelopeDigest\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"effectiveRevision\":7},\"previousStatusDigest\":null,\"protocolVersion\":1,\"schemaId\":\"urn:brewmdm:protocol:upgrade-safety-status:v1\",\"sequence\":0,\"state\":\"evaluating\",\"targetVersion\":\"2.0\",\"upgradeRequirementId\":\"66666666-6666-4666-8666-666666666666\"}",
+  "receiptPreimage": "{\"acceptedAt\":1787820001,\"acceptedState\":\"evaluating\",\"deferralId\":\"11111111-1111-4111-8111-111111111111\",\"protocolVersion\":1,\"schemaId\":\"urn:brewmdm:protocol:upgrade-safety-receipt:v1\",\"sequence\":0,\"statusDigest\":\"k6CeU5MQ8EMPbqfHJ0MErNab1j7SGxolbLN1QQBMpio\"}",
+  "escapingStatus": {
+    "schemaId": "urn:brewmdm:protocol:upgrade-safety-status:v1",
+    "protocolVersion": 1,
+    "deferralId": "11111111-1111-4111-8111-111111111111",
+    "sequence": 0,
+    "previousStatusDigest": null,
+    "instanceId": "22222222-2222-4222-8222-222222222222",
+    "deviceId": "33333333-3333-4333-8333-333333333333",
+    "operationId": "44444444-4444-4444-8444-444444444444",
+    "deliveryAttemptId": "55555555-5555-4555-8555-555555555555",
+    "offerDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "policyIdentity": {
+      "effectiveRevision": 7,
+      "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "package": { "kind": "cask", "identity": "homebrew/cask/example" },
+    "targetVersion": "actual:<>&   literal:\\u003c|\\u003e|\\u0026|\\u2028|\\u2029",
+    "upgradeRequirementId": "66666666-6666-4666-8666-666666666666",
+    "deadlineAt": null,
+    "deadlineDisposition": "not-reached",
+    "state": "evaluating",
+    "deferralCount": 0,
+    "observedBlockingProcesses": null,
+    "observedBlockingProcessCount": null,
+    "observedAt": 1787820000,
+    "nextEvaluationAt": null,
+    "notificationGraceStartedAt": null,
+    "operationStartReceiptAcceptedAt": null,
+    "statusDigest": "ZALLSLPwsxJ-Q-RBG9-jD_Pff7ZNuiogOYy4X0IihyQ"
+  },
+  "escapingStatusPreimage": "{\"deadlineAt\":null,\"deadlineDisposition\":\"not-reached\",\"deferralCount\":0,\"deferralId\":\"11111111-1111-4111-8111-111111111111\",\"deliveryAttemptId\":\"55555555-5555-4555-8555-555555555555\",\"deviceId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"22222222-2222-4222-8222-222222222222\",\"nextEvaluationAt\":null,\"notificationGraceStartedAt\":null,\"observedAt\":1787820000,\"observedBlockingProcessCount\":null,\"observedBlockingProcesses\":null,\"offerDigest\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"operationId\":\"44444444-4444-4444-8444-444444444444\",\"operationStartReceiptAcceptedAt\":null,\"package\":{\"identity\":\"homebrew/cask/example\",\"kind\":\"cask\"},\"policyIdentity\":{\"authenticatedEnvelopeDigest\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"effectiveRevision\":7},\"previousStatusDigest\":null,\"protocolVersion\":1,\"schemaId\":\"urn:brewmdm:protocol:upgrade-safety-status:v1\",\"sequence\":0,\"state\":\"evaluating\",\"targetVersion\":\"actual:<>&   literal:\\\\u003c|\\\\u003e|\\\\u0026|\\\\u2028|\\\\u2029\",\"upgradeRequirementId\":\"66666666-6666-4666-8666-666666666666\"}"
+}

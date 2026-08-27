@@ -1241,6 +1241,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/effective-policy-v2.json",
       "./vectors/effective-policy-invalid-v2.json",
       "./vectors/effective-policy-policy-terms-v2.json",
+      "./vectors/upgrade-safety-v1.json",
       "./vectors/endpoint-secret-delivery-v1.json",
       "./vectors/install-candidate-licence-evidence-v1.json",
       "./vectors/agent-diagnostics-level-v1.json",

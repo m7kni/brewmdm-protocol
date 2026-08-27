@@ -20,6 +20,12 @@ type repositoryVectorV2 struct {
 	Transition        PolicyTrustTransitionV2 `json:"transition"`
 	RootPublicKey     string                  `json:"rootPublicKey"`
 	NextRootPublicKey string                  `json:"nextRootPublicKey"`
+	UpgradeSafetyCanonicalization struct {
+		Payload                EffectivePolicyPayloadV2 `json:"payload"`
+		CanonicalPayload       string                   `json:"canonicalPayload"`
+		CanonicalPayloadSHA256 string                   `json:"canonicalPayloadSha256"`
+		CanonicalPayloadLength uint64                   `json:"canonicalPayloadLength"`
+	} `json:"upgradeSafetyCanonicalization"`
 }
 
 type invalidVectorCorpusV2 struct {
@@ -50,6 +56,46 @@ func loadRepositoryVectorV2(t *testing.T) repositoryVectorV2 {
 		t.Fatal(err)
 	}
 	return vector
+}
+
+func TestEffectivePolicyUpgradeSafetySharedCanonicalization(t *testing.T) {
+	vector := loadRepositoryVectorV2(t).UpgradeSafetyCanonicalization
+	encoded, err := CanonicalizeEffectivePolicyPayloadV2(vector.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(encoded) != vector.CanonicalPayload {
+		t.Fatalf("canonical payload differs\nwant %s\ngot  %s", vector.CanonicalPayload, encoded)
+	}
+	if uint64(len(encoded)) != vector.CanonicalPayloadLength {
+		t.Fatalf("canonical payload length differs: want %d, got %d", vector.CanonicalPayloadLength, len(encoded))
+	}
+	digest := sha256.Sum256(encoded)
+	if encodeBase64URL(digest[:]) != vector.CanonicalPayloadSHA256 {
+		t.Fatalf("canonical payload digest differs")
+	}
+
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "invalid", "effective-policy-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var invalid invalidVectorCorpusV2
+	if err := json.Unmarshal(raw, &invalid); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{
+		"upgrade-safety-blocking-behavior-unknown",
+		"upgrade-safety-packages-null",
+		"upgrade-safety-blocking-processes-null",
+	} {
+		negative, ok := invalid.Payloads[name]
+		if !ok {
+			t.Fatalf("missing shared upgrade-safety negative payload %s", name)
+		}
+		if _, err := DecodeEffectivePolicyPayloadV2(negative); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("accepted invalid shared upgrade-safety payload %s: %v", name, err)
+		}
+	}
 }
 
 func TestEffectivePolicyV2MatchesRepositoryVector(t *testing.T) {
@@ -583,12 +629,12 @@ func TestEffectivePolicyV2ExecutesInvalidCorpus(t *testing.T) {
 				excluded = append(excluded, entry.ID)
 				return
 			case "validate-payload":
-				var payload EffectivePolicyPayloadV2
-				if err := json.Unmarshal(corpus.Payloads[entry.Payload], &payload); err != nil {
-					t.Fatal(err)
+				payload, ok := corpus.Payloads[entry.Payload]
+				if !ok {
+					t.Fatalf("missing invalid payload %q", entry.Payload)
 				}
-				if _, err := CanonicalizeEffectivePolicyPayloadV2(payload); !errors.Is(err, ErrInvalidProtocol) {
-					t.Fatalf("canonicalizer accepted invalid payload: %v", err)
+				if _, err := DecodeEffectivePolicyPayloadV2(payload); !errors.Is(err, ErrInvalidProtocol) {
+					t.Fatalf("decoder accepted invalid payload: %v", err)
 				}
 			case "substitute-bundle":
 				assertBundleSubstitutionRejected(t, vector, entry)

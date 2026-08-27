@@ -120,6 +120,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/tap-operation-generated.js",
     "package/dist/tap-operation.d.ts",
     "package/dist/tap-operation.js",
+    "package/dist/upgrade-safety-generated.d.ts",
+    "package/dist/upgrade-safety-generated.js",
+    "package/dist/upgrade-safety.d.ts",
+    "package/dist/upgrade-safety.js",
     "package/dist/policy-application-acknowledgement-generated.d.ts",
     "package/dist/policy-application-acknowledgement-generated.js",
     "package/dist/policy-application-acknowledgement.d.ts",
@@ -151,6 +155,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/effective-policy-invalid-v2.json",
     "package/vectors/effective-policy-policy-terms-v2.json",
     "package/vectors/effective-policy-v2.json",
+    "package/vectors/upgrade-safety-v1.json",
     "package/vectors/endpoint-secret-delivery-v1.json",
     "package/vectors/endpoint-update-invalid-v1.json",
     "package/vectors/endpoint-update-package-size-boundaries.v1.json",
@@ -260,6 +265,7 @@ export const expectedExports = {
   "./vectors/effective-policy-invalid-v2.json": "./vectors/effective-policy-invalid-v2.json",
   "./vectors/effective-policy-policy-terms-v2.json":
     "./vectors/effective-policy-policy-terms-v2.json",
+  "./vectors/upgrade-safety-v1.json": "./vectors/upgrade-safety-v1.json",
   "./vectors/endpoint-secret-delivery-v1.json": "./vectors/endpoint-secret-delivery-v1.json",
   "./vectors/install-candidate-licence-evidence-v1.json":
     "./vectors/install-candidate-licence-evidence-v1.json",

@@ -15,6 +15,97 @@ final class EffectivePolicyProtocolTests: XCTestCase {
         )
     }
 
+    func testCanonicalUpgradeSafetyEscapesTargetVersionAsJSONString() throws {
+        var payload = policyPayload()
+        let targetVersion = "2.0\"beta\\candidate\n1"
+        payload.upgradeSafety = EffectivePolicyEnvelopeV2UpgradeSafety(
+            quietHours: EffectivePolicyEnvelopeV2UpgradeSafetyQuietHours(
+                startMinute: 60,
+                endMinute: 120,
+                timeZone: "Europe/London"
+            ),
+            packages: [
+                EffectivePolicyEnvelopeV2UpgradeSafetyPackage(
+                    package: EffectivePolicyEnvelopeV2PackageReference(
+                        kind: .formula,
+                        identity: "homebrew/core/git"
+                    ),
+                    targetVersion: targetVersion,
+                    upgradeRequirementId: "00112233-4455-6677-8899-aabbccddeeff",
+                    deadlineAt: 1_785_753_600,
+                    blockingBehavior: .proceed,
+                    blockingProcesses: []
+                ),
+            ]
+        )
+
+        let canonical = try EffectivePolicyProtocolV2.canonicalPayloadBytes(payload)
+        let object = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: canonical) as? [String: Any]
+        )
+        let upgradeSafety = try XCTUnwrap(object["upgradeSafety"] as? [String: Any])
+        let packages = try XCTUnwrap(upgradeSafety["packages"] as? [[String: Any]])
+
+        XCTAssertEqual(packages.first?["targetVersion"] as? String, targetVersion)
+        XCTAssertTrue(
+            String(decoding: canonical, as: UTF8.self).contains(
+                "\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"2.0\\\"beta\\\\candidate\\n1\",\"upgradeRequirementId\""
+            )
+        )
+    }
+
+    func testUpgradeSafetyDecodeMapsDecoderFailuresToInvalidPolicy() throws {
+        let data = Data(#"{"schemaRevision":"brewmdm.effective-policy/v2","formulae":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"casks":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"upgradeSafety":{"quietHours":{"startMinute":0,"endMinute":0,"timeZone":"UTC"},"packages":[{"package":{"kind":"formula","identity":"homebrew/core/git"},"targetVersion":"1","upgradeRequirementId":"00112233-4455-6677-8899-aabbccddeeff","deadlineAt":null,"blockingBehavior":7,"blockingProcesses":[]}]}}"#.utf8)
+
+        XCTAssertThrowsError(try EffectivePolicyProtocolV2.decodePayload(from: data)) { error in
+            XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidPolicy)
+        }
+    }
+
+    func testSharedUpgradeSafetyCanonicalizationAndInvalidPayload() throws {
+        let vector = try policyVector()
+        let sample = try vectorObject(vector, "upgradeSafetyCanonicalization")
+        let payloadObject = try vectorObject(sample, "payload")
+        let payload = try EffectivePolicyProtocolV2.decodePayload(
+            from: JSONSerialization.data(withJSONObject: payloadObject)
+        )
+        let canonical = try EffectivePolicyProtocolV2.canonicalPayloadBytes(payload)
+
+        XCTAssertEqual(payload.schemaRevision, "brewmdm.effective-policy/v2")
+        XCTAssertEqual(String(decoding: canonical, as: UTF8.self), try vectorString(sample, "canonicalPayload"))
+        XCTAssertEqual(UInt64(canonical.count), try vectorUInt64(sample, "canonicalPayloadLength"))
+        XCTAssertEqual(
+            EffectivePolicyProtocolV2.encodeCanonicalBase64URL(Data(SHA256.hash(canonical))),
+            try vectorString(sample, "canonicalPayloadSha256")
+        )
+
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let invalidData = try Data(
+            contentsOf: root.appendingPathComponent("vectors/invalid/effective-policy-v2.json")
+        )
+        let invalidCorpus = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: invalidData) as? [String: Any]
+        )
+        let invalidPayloads = try vectorObject(invalidCorpus, "payloads")
+        for name in [
+            "upgrade-safety-blocking-behavior-unknown",
+            "upgrade-safety-packages-null",
+            "upgrade-safety-blocking-processes-null",
+        ] {
+            let invalidPayload = try vectorObject(invalidPayloads, name)
+            XCTAssertThrowsError(
+                try EffectivePolicyProtocolV2.decodePayload(
+                    from: JSONSerialization.data(withJSONObject: invalidPayload)
+                ),
+                name
+            ) { error in
+                XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidPolicy)
+            }
+        }
+    }
+
     func testSignedFrameBindsEveryEnvelopeAndCanonicalPayloadBoundary() throws {
         let envelope = policyEnvelope()
         let baseline = try EffectivePolicyProtocolV2.buildSignedBytes(envelope)

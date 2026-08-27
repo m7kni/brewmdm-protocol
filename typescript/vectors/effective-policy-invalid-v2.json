@@ -31,6 +31,24 @@
       "expectedError": "invalid-policy"
     },
     {
+      "id": "upgrade-safety-blocking-behavior-unknown",
+      "operation": "validate-payload",
+      "payload": "upgrade-safety-blocking-behavior-unknown",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "upgrade-safety-packages-null",
+      "operation": "validate-payload",
+      "payload": "upgrade-safety-packages-null",
+      "expectedError": "invalid-policy"
+    },
+    {
+      "id": "upgrade-safety-blocking-processes-null",
+      "operation": "validate-payload",
+      "payload": "upgrade-safety-blocking-processes-null",
+      "expectedError": "invalid-policy"
+    },
+    {
       "id": "formula-cask-separation",
       "operation": "evaluate",
       "payload": "formula-allow-wget",
@@ -616,6 +634,99 @@
         "allowed": [],
         "required": [],
         "prohibited": []
+      }
+    },
+    "upgrade-safety-blocking-behavior-unknown": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": ["homebrew/core/git"],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "upgradeSafety": {
+        "quietHours": {
+          "startMinute": 60,
+          "endMinute": 120,
+          "timeZone": "Europe/London"
+        },
+        "packages": [
+          {
+            "package": {
+              "kind": "formula",
+              "identity": "homebrew/core/git"
+            },
+            "targetVersion": "2.0\"beta\\candidate\n1",
+            "upgradeRequirementId": "00112233-4455-6677-8899-aabbccddeeff",
+            "deadlineAt": 1785753600,
+            "blockingBehavior": "invalid",
+            "blockingProcesses": []
+          }
+        ]
+      }
+    },
+    "upgrade-safety-packages-null": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": ["homebrew/core/git"],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "upgradeSafety": {
+        "quietHours": {
+          "startMinute": 60,
+          "endMinute": 120,
+          "timeZone": "Europe/London"
+        },
+        "packages": null
+      }
+    },
+    "upgrade-safety-blocking-processes-null": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": ["homebrew/core/git"],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "upgradeSafety": {
+        "quietHours": {
+          "startMinute": 60,
+          "endMinute": 120,
+          "timeZone": "Europe/London"
+        },
+        "packages": [
+          {
+            "package": {
+              "kind": "formula",
+              "identity": "homebrew/core/git"
+            },
+            "targetVersion": "2.0",
+            "upgradeRequirementId": "00112233-4455-6677-8899-aabbccddeeff",
+            "deadlineAt": 1785753600,
+            "blockingBehavior": "proceed",
+            "blockingProcesses": null
+          }
+        ]
       }
     }
   }

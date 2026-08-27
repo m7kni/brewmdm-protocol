@@ -1,0 +1,19 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "statusIngressBytes": 65536,
+  "receiptIngressBytes": 4096,
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 4096,
+  "maximumSafeInteger": 9007199254740991,
+  "maximumUnixSeconds": 253402300799,
+  "uuidTextBytes": 36,
+  "digestBytes": 32,
+  "digestBase64urlCharacters": 43,
+  "upgradeSafetyStates": 12,
+  "maximumStatusSequence": 9007199254740991,
+  "maximumDeferralCount": 65535,
+  "statusReplayEntriesPerDeferral": 256,
+  "statusHistoryEntriesPerDevice": 256,
+  "terminalReplayRetentionSeconds": 86400
+}

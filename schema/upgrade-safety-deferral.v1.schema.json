@@ -1,0 +1,303 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:upgrade-safety-deferral:v1",
+  "title": "BrewMDM upgrade-safety deferral status and receipt v1",
+  "oneOf": [{ "$ref": "#/$defs/status" }, { "$ref": "#/$defs/receipt" }],
+  "$defs": {
+    "safeInteger": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "unixSeconds": { "type": "integer", "minimum": 0, "maximum": 253402300799 },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "digest": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "identity"],
+      "properties": {
+        "kind": { "enum": ["formula", "cask"] },
+        "identity": {
+          "type": "string",
+          "maxLength": 229,
+          "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+        }
+      }
+    },
+    "policyIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["effectiveRevision", "authenticatedEnvelopeDigest"],
+      "properties": {
+        "effectiveRevision": { "$ref": "#/$defs/safeInteger" },
+        "authenticatedEnvelopeDigest": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "observedBlockingProcess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": { "const": "bundle-identifier" },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]{0,254}$"
+        }
+      }
+    },
+    "state": {
+      "enum": [
+        "evaluating",
+        "deferred-blocking-process",
+        "deferred-quiet-hours",
+        "notification-grace",
+        "ready",
+        "detection-unavailable",
+        "deadline-blocked-detection-unavailable",
+        "deadline-forced",
+        "started",
+        "superseded-policy-changed",
+        "cancelled-requirement-removed",
+        "superseded-operation-invalidated"
+      ]
+    },
+    "deadlineDisposition": {
+      "enum": ["not-reached", "blocked-detection-unavailable", "forced"]
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "deferralId",
+        "sequence",
+        "previousStatusDigest",
+        "instanceId",
+        "deviceId",
+        "operationId",
+        "deliveryAttemptId",
+        "offerDigest",
+        "policyIdentity",
+        "package",
+        "targetVersion",
+        "upgradeRequirementId",
+        "deadlineAt",
+        "deadlineDisposition",
+        "state",
+        "deferralCount",
+        "observedBlockingProcesses",
+        "observedBlockingProcessCount",
+        "observedAt",
+        "nextEvaluationAt",
+        "notificationGraceStartedAt",
+        "operationStartReceiptAcceptedAt",
+        "statusDigest"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:upgrade-safety-status:v1" },
+        "protocolVersion": { "const": 1 },
+        "deferralId": { "$ref": "#/$defs/uuid" },
+        "sequence": { "$ref": "#/$defs/safeInteger" },
+        "previousStatusDigest": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/digest" }]
+        },
+        "instanceId": { "$ref": "#/$defs/uuid" },
+        "deviceId": { "$ref": "#/$defs/uuid" },
+        "operationId": { "$ref": "#/$defs/uuid" },
+        "deliveryAttemptId": { "$ref": "#/$defs/uuid" },
+        "offerDigest": { "$ref": "#/$defs/digest" },
+        "policyIdentity": { "$ref": "#/$defs/policyIdentity" },
+        "package": { "$ref": "#/$defs/package" },
+        "targetVersion": { "type": "string", "minLength": 1, "maxLength": 8192 },
+        "upgradeRequirementId": { "$ref": "#/$defs/uuid" },
+        "deadlineAt": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/unixSeconds" }]
+        },
+        "deadlineDisposition": { "$ref": "#/$defs/deadlineDisposition" },
+        "state": { "$ref": "#/$defs/state" },
+        "deferralCount": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "observedBlockingProcesses": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "maxItems": 32,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/observedBlockingProcess" }
+            }
+          ]
+        },
+        "observedBlockingProcessCount": {
+          "oneOf": [{ "type": "null" }, { "type": "integer", "minimum": 0, "maximum": 32 }]
+        },
+        "observedAt": { "$ref": "#/$defs/unixSeconds" },
+        "nextEvaluationAt": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/unixSeconds" }]
+        },
+        "notificationGraceStartedAt": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/unixSeconds" }]
+        },
+        "operationStartReceiptAcceptedAt": {
+          "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/unixSeconds" }]
+        },
+        "statusDigest": { "$ref": "#/$defs/digest" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "sequence": { "const": 0 } }, "required": ["sequence"] },
+          "then": {
+            "properties": {
+              "state": { "const": "evaluating" },
+              "previousStatusDigest": { "type": "null" }
+            }
+          },
+          "else": { "properties": { "previousStatusDigest": { "$ref": "#/$defs/digest" } } }
+        },
+        {
+          "if": { "properties": { "deadlineAt": { "type": "null" } }, "required": ["deadlineAt"] },
+          "then": {
+            "properties": {
+              "deadlineDisposition": { "const": "not-reached" },
+              "state": {
+                "not": {
+                  "enum": ["deadline-blocked-detection-unavailable", "deadline-forced"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "evaluating",
+                  "detection-unavailable",
+                  "deadline-blocked-detection-unavailable",
+                  "superseded-policy-changed",
+                  "cancelled-requirement-removed",
+                  "superseded-operation-invalidated"
+                ]
+              }
+            },
+            "required": ["state"]
+          },
+          "then": {
+            "properties": {
+              "observedBlockingProcesses": { "type": "null" },
+              "observedBlockingProcessCount": { "type": "null" }
+            }
+          },
+          "else": {
+            "properties": {
+              "observedBlockingProcesses": { "type": "array" },
+              "observedBlockingProcessCount": { "type": "integer" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "deferred-blocking-process",
+                  "notification-grace",
+                  "detection-unavailable",
+                  "deadline-blocked-detection-unavailable"
+                ]
+              }
+            },
+            "required": ["state"]
+          },
+          "then": { "properties": { "nextEvaluationAt": { "$ref": "#/$defs/unixSeconds" } } },
+          "else": { "properties": { "nextEvaluationAt": { "type": "null" } } }
+        },
+        {
+          "if": { "properties": { "state": { "const": "started" } }, "required": ["state"] },
+          "then": {
+            "properties": {
+              "operationStartReceiptAcceptedAt": { "$ref": "#/$defs/unixSeconds" }
+            }
+          },
+          "else": { "properties": { "operationStartReceiptAcceptedAt": { "type": "null" } } }
+        },
+        {
+          "if": {
+            "properties": { "state": { "const": "notification-grace" } },
+            "required": ["state"]
+          },
+          "then": {
+            "properties": { "notificationGraceStartedAt": { "$ref": "#/$defs/unixSeconds" } }
+          }
+        },
+        {
+          "if": {
+            "properties": { "state": { "const": "deferred-blocking-process" } },
+            "required": ["state"]
+          },
+          "then": { "properties": { "notificationGraceStartedAt": { "type": "null" } } }
+        },
+        {
+          "if": {
+            "properties": { "state": { "const": "deadline-forced" } },
+            "required": ["state"]
+          },
+          "then": { "properties": { "deadlineDisposition": { "const": "forced" } } }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": { "const": "deadline-blocked-detection-unavailable" }
+            },
+            "required": ["state"]
+          },
+          "then": {
+            "properties": {
+              "deadlineDisposition": {
+                "enum": ["blocked-detection-unavailable", "forced"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": { "enum": ["deferred-blocking-process", "notification-grace"] }
+            },
+            "required": ["state"]
+          },
+          "then": {
+            "properties": { "observedBlockingProcesses": { "type": "array", "minItems": 1 } }
+          }
+        }
+      ]
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "deferralId",
+        "sequence",
+        "statusDigest",
+        "acceptedState",
+        "acceptedAt",
+        "receiptDigest"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:upgrade-safety-receipt:v1" },
+        "protocolVersion": { "const": 1 },
+        "deferralId": { "$ref": "#/$defs/uuid" },
+        "sequence": { "$ref": "#/$defs/safeInteger" },
+        "statusDigest": { "$ref": "#/$defs/digest" },
+        "acceptedState": { "$ref": "#/$defs/state" },
+        "acceptedAt": { "$ref": "#/$defs/unixSeconds" },
+        "receiptDigest": { "$ref": "#/$defs/digest" }
+      }
+    }
+  }
+}

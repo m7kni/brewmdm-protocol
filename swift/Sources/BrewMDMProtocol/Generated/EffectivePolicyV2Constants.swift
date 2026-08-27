@@ -33,6 +33,13 @@ public enum EffectivePolicyV2Generated {
   public static let allowedTapsEntries = 4_096
   public static let allowedTapUTF8Bytes = 139
   public static let administratorContactEmailUTF8Bytes = 254
+  public static let upgradeSafetyPackageEntries = 1_024
+  public static let upgradeSafetyTargetVersionUtf8Bytes = 8_192
+  public static let upgradeSafetyMinuteOfDayMaximum = 1_439
+  public static let blockingProcessIdentifiersPerPackage = 32
+  public static let blockingProcessIdentifierUtf8Bytes = 255
+  public static let notifyThenProceedGraceSeconds = 900
+  public static let maximumUpgradeDeadlineHorizonSeconds = 2_592_000
 }
 
 public extension EffectivePolicyProtocolV2 {
@@ -52,6 +59,10 @@ public enum EffectivePolicyV2SchemaV2 {
     "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"
   public static let effectivePolicyAdministratorContactEmailPattern =
     "^[A-Za-z0-9][A-Za-z0-9._%+-]{0,63}@[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+  public static let effectivePolicyUpgradeSafetyBlockingProcessIdentifierPattern =
+    "^[A-Za-z0-9][A-Za-z0-9.-]{0,254}$"
+  public static let effectivePolicyUpgradeSafetyTimeZonePattern =
+    "^[A-Za-z0-9._+-]+(?:/[A-Za-z0-9._+-]+)+$"
   public static let policyTrustBootstrapUuidPattern =
     "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
   public static let policyTrustBootstrapBase64url32Pattern = "^[A-Za-z0-9_-]{43}$"
@@ -90,6 +101,18 @@ public enum EffectivePolicyV2SchemaV2 {
     .allowedTapsEntries
   public static let effectivePolicyAdministratorContactEmailMaxLength = EffectivePolicyV2Generated
     .administratorContactEmailUTF8Bytes
+  public static let effectivePolicyUpgradeSafetyBlockingProcessIdentifierMaxLength = EffectivePolicyV2Generated
+    .blockingProcessIdentifierUtf8Bytes
+  public static let effectivePolicyUpgradeSafetyTargetVersionMaxLength = EffectivePolicyV2Generated
+    .upgradeSafetyTargetVersionUtf8Bytes
+  public static let effectivePolicyUpgradeSafetyBlockingProcessesMaxItems = EffectivePolicyV2Generated
+    .blockingProcessIdentifiersPerPackage
+  public static let effectivePolicyUpgradeSafetyStartMinuteMaximum = EffectivePolicyV2Generated
+    .upgradeSafetyMinuteOfDayMaximum
+  public static let effectivePolicyUpgradeSafetyEndMinuteMaximum = EffectivePolicyV2Generated
+    .upgradeSafetyMinuteOfDayMaximum
+  public static let effectivePolicyUpgradeSafetyPackagesMaxItems = EffectivePolicyV2Generated
+    .upgradeSafetyPackageEntries
   public static let policyTrustBootstrapSafeIntegerMaximum = EffectivePolicyV2Generated
     .maximumSafeInteger
   public static let policyTrustBootstrapCanonicalOriginMaxLength = EffectivePolicyV2Generated
@@ -151,6 +174,104 @@ public struct EffectivePolicyEnvelopeV2AdministratorContact: Codable, Equatable,
   }
 }
 
+public struct EffectivePolicyEnvelopeV2UpgradeSafetyBlockingProcess: Codable, Equatable, Sendable {
+  public var kind: String
+  public var value: String
+
+  public init(
+    kind: String = "bundle-identifier",
+    value: String
+  ) {
+    self.kind = kind
+    self.value = value
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case kind = "kind"
+    case value = "value"
+  }
+}
+
+public enum EffectivePolicyEnvelopeV2UpgradeSafetyPackageBlockingBehavior: String, Codable, Equatable, Sendable {
+  case `defer` = "defer"
+  case notify_then_proceed = "notify-then-proceed"
+  case proceed = "proceed"
+}
+
+public struct EffectivePolicyEnvelopeV2UpgradeSafetyPackage: Codable, Equatable, Sendable {
+  public var package: EffectivePolicyEnvelopeV2PackageReference
+  public var targetVersion: String
+  public var upgradeRequirementId: EffectivePolicyUUIDV2
+  public var deadlineAt: EffectivePolicySafeIntegerV2?
+  public var blockingBehavior: EffectivePolicyEnvelopeV2UpgradeSafetyPackageBlockingBehavior
+  public var blockingProcesses: [EffectivePolicyEnvelopeV2UpgradeSafetyBlockingProcess]
+
+  public init(
+    package: EffectivePolicyEnvelopeV2PackageReference,
+    targetVersion: String,
+    upgradeRequirementId: EffectivePolicyUUIDV2,
+    deadlineAt: EffectivePolicySafeIntegerV2?,
+    blockingBehavior: EffectivePolicyEnvelopeV2UpgradeSafetyPackageBlockingBehavior,
+    blockingProcesses: [EffectivePolicyEnvelopeV2UpgradeSafetyBlockingProcess]
+  ) {
+    self.package = package
+    self.targetVersion = targetVersion
+    self.upgradeRequirementId = upgradeRequirementId
+    self.deadlineAt = deadlineAt
+    self.blockingBehavior = blockingBehavior
+    self.blockingProcesses = blockingProcesses
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case package = "package"
+    case targetVersion = "targetVersion"
+    case upgradeRequirementId = "upgradeRequirementId"
+    case deadlineAt = "deadlineAt"
+    case blockingBehavior = "blockingBehavior"
+    case blockingProcesses = "blockingProcesses"
+  }
+}
+
+public struct EffectivePolicyEnvelopeV2UpgradeSafetyQuietHours: Codable, Equatable, Sendable {
+  public var startMinute: UInt64
+  public var endMinute: UInt64
+  public var timeZone: String
+
+  public init(
+    startMinute: UInt64,
+    endMinute: UInt64,
+    timeZone: String
+  ) {
+    self.startMinute = startMinute
+    self.endMinute = endMinute
+    self.timeZone = timeZone
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case startMinute = "startMinute"
+    case endMinute = "endMinute"
+    case timeZone = "timeZone"
+  }
+}
+
+public struct EffectivePolicyEnvelopeV2UpgradeSafety: Codable, Equatable, Sendable {
+  public var quietHours: EffectivePolicyEnvelopeV2UpgradeSafetyQuietHours
+  public var packages: [EffectivePolicyEnvelopeV2UpgradeSafetyPackage]
+
+  public init(
+    quietHours: EffectivePolicyEnvelopeV2UpgradeSafetyQuietHours,
+    packages: [EffectivePolicyEnvelopeV2UpgradeSafetyPackage]
+  ) {
+    self.quietHours = quietHours
+    self.packages = packages
+  }
+
+  private enum CodingKeys: String, CodingKey {
+    case quietHours = "quietHours"
+    case packages = "packages"
+  }
+}
+
 public enum PolicyAdmissionV2: String, Codable, Equatable, Sendable {
   case open = "open"
   case allowlist = "allowlist"
@@ -190,6 +311,7 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
   public var forbiddenPackages: [EffectivePolicyEnvelopeV2PackageReference]?
   public var allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]?
   public var administratorContact: EffectivePolicyEnvelopeV2AdministratorContact?
+  public var upgradeSafety: EffectivePolicyEnvelopeV2UpgradeSafety?
 
   public init(
     schemaRevision: String = "brewmdm.effective-policy/v2",
@@ -198,7 +320,8 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
     forbiddenLicences: [EffectivePolicyEnvelopeV2SpdxLicenceIdentifier]? = nil,
     forbiddenPackages: [EffectivePolicyEnvelopeV2PackageReference]? = nil,
     allowedTaps: [EffectivePolicyEnvelopeV2TapIdentity]? = nil,
-    administratorContact: EffectivePolicyEnvelopeV2AdministratorContact? = nil
+    administratorContact: EffectivePolicyEnvelopeV2AdministratorContact? = nil,
+    upgradeSafety: EffectivePolicyEnvelopeV2UpgradeSafety? = nil
   ) {
     self.schemaRevision = schemaRevision
     self.formulae = formulae
@@ -207,6 +330,7 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
     self.forbiddenPackages = forbiddenPackages
     self.allowedTaps = allowedTaps
     self.administratorContact = administratorContact
+    self.upgradeSafety = upgradeSafety
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -217,6 +341,7 @@ public struct EffectivePolicyPayloadV2: Codable, Equatable, Sendable {
     case forbiddenPackages = "forbiddenPackages"
     case allowedTaps = "allowedTaps"
     case administratorContact = "administratorContact"
+    case upgradeSafety = "upgradeSafety"
   }
 }
 

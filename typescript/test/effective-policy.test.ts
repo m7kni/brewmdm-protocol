@@ -55,6 +55,12 @@ const vectors = JSON.parse(
     readonly policyRootPublicKey: string;
     readonly policyRootFingerprint: string;
   };
+  readonly upgradeSafetyCanonicalization: {
+    readonly payload: EffectivePolicyPayloadV2;
+    readonly canonicalPayload: string;
+    readonly canonicalPayloadSha256: string;
+    readonly canonicalPayloadLength: number;
+  };
   readonly bundle: EffectivePolicyBundleV2;
   readonly bootstrap: Parameters<typeof buildPolicyTrustBootstrapSignedBytesV2>[0];
   readonly transition: Parameters<typeof buildPolicyTrustTransitionSignedBytesV2>[0];
@@ -158,6 +164,27 @@ describe("effective-policy v2 canonical payload and fixed signed frame", () => {
         formulae: payload.formulae,
       }),
     ).toEqual(canonicalPayload);
+  });
+
+  it("rejects non-string upgrade-safety blocking behavior without coercion", () => {
+    const candidate = {
+      ...payload,
+      upgradeSafety: {
+        quietHours: { startMinute: 60, endMinute: 120, timeZone: "Europe/London" },
+        packages: [
+          {
+            package: { kind: "formula", identity: "homebrew/core/git" },
+            targetVersion: "2.0",
+            upgradeRequirementId: "00112233-4455-6677-8899-aabbccddeeff",
+            deadlineAt: null,
+            blockingBehavior: ["proceed"],
+            blockingProcesses: [],
+          },
+        ],
+      },
+    } as unknown as EffectivePolicyPayloadV2;
+
+    expect(() => canonicalizeEffectivePolicyPayloadV2(candidate)).toThrow();
   });
 
   it("binds all effective-policy envelope fields, payload digest and payload length", () => {
@@ -450,6 +477,33 @@ describe("effective-policy v2 literal cross-language vectors", () => {
       Buffer.from(buildPolicyTrustTransitionNewKeyProofBytesV2(vectors.transition)).toString("hex"),
     ).toBe(vectors.transitionSignedBytes.newKeyProofBytesHex);
     expect(verifyPolicyTrustTransitionV2(vectors.rootPublicKey, vectors.transition)).toBe(true);
+  });
+
+  it("canonicalizes escaped upgrade-safety fields from the shared vector", () => {
+    const encoded = canonicalizeEffectivePolicyPayloadV2(
+      vectors.upgradeSafetyCanonicalization.payload,
+    );
+    expect(Buffer.from(encoded).toString("utf8")).toBe(
+      vectors.upgradeSafetyCanonicalization.canonicalPayload,
+    );
+    expect(encoded.byteLength).toBe(vectors.upgradeSafetyCanonicalization.canonicalPayloadLength);
+    expect(createHash("sha256").update(encoded).digest("base64url")).toBe(
+      vectors.upgradeSafetyCanonicalization.canonicalPayloadSha256,
+    );
+
+    const invalid = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../vectors/invalid/effective-policy-v2.json"), "utf8"),
+    ) as { readonly payloads: Record<string, EffectivePolicyPayloadV2> };
+    for (const name of [
+      "upgrade-safety-blocking-behavior-unknown",
+      "upgrade-safety-packages-null",
+      "upgrade-safety-blocking-processes-null",
+    ]) {
+      const invalidPayload = invalid.payloads[name];
+      if (invalidPayload === undefined)
+        throw new Error(`missing shared upgrade-safety negative ${name}`);
+      expect(() => canonicalizeEffectivePolicyPayloadV2(invalidPayload)).toThrow();
+    }
   });
 
   it("consumes policy vector evaluator cases at the immutable package-resolution seam", () => {

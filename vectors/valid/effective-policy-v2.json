@@ -22,6 +22,46 @@
     "policyRootPublicKey": "BJwQv2nTGpeMFQg1DTLCf7xgTB82hpgFfhlYKQ3leExYcA0UzGKGdjIOuzTQatH7nr6gMK4DFsrrE4jzR0gZZVQ",
     "policyRootFingerprint": "l1auUhfItBgLcm-w0pFq9td5TQxKx3hjhkYBVr6m93M"
   },
+  "upgradeSafetyCanonicalization": {
+    "payload": {
+      "schemaRevision": "brewmdm.effective-policy/v2",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": ["homebrew/core/git"],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "upgradeSafety": {
+        "quietHours": {
+          "startMinute": 60,
+          "endMinute": 120,
+          "timeZone": "Europe/London"
+        },
+        "packages": [
+          {
+            "package": {
+              "kind": "formula",
+              "identity": "homebrew/core/git"
+            },
+            "targetVersion": "2.0\"beta\\candidate\n1",
+            "upgradeRequirementId": "00112233-4455-6677-8899-aabbccddeeff",
+            "deadlineAt": 1785753600,
+            "blockingBehavior": "proceed",
+            "blockingProcesses": []
+          }
+        ]
+      }
+    },
+    "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"2.0\\\"beta\\\\candidate\\n1\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+    "canonicalPayloadSha256": "TJTjSRgsXWOifl5EuBeUU6gjZtu5w7W_Cpc2f1jPCuI",
+    "canonicalPayloadLength": 562
+  },
   "bundle": {
     "schemaId": "urn:brewmdm:protocol:effective-policy:v2",
     "protocolVersion": 2,

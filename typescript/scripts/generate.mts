@@ -732,7 +732,7 @@ function pascalCase(value: string): string {
 }
 
 function swiftIdentifier(value: string): string {
-  return /^(associatedtype|class|deinit|enum|extension|func|import|init|let|operator|private|protocol|public|static|struct|subscript|typealias|var)$/.test(
+  return /^(associatedtype|class|defer|deinit|enum|extension|func|import|init|let|operator|private|protocol|public|static|struct|subscript|typealias|var)$/.test(
     value,
   )
     ? `\`${value}\``
@@ -802,6 +802,17 @@ function typescriptPolicyType(
   pointer: string,
 ): string {
   const schema = object(schemaInput, `policy schema at ${pointer}`);
+  if (Array.isArray(schema.oneOf) && schema.oneOf.length === 2) {
+    const nullable = schema.oneOf.find(
+      (candidate) => object(candidate, `policy nullable at ${pointer}`).type === "null",
+    );
+    const value = schema.oneOf.find(
+      (candidate) => object(candidate, `policy nullable at ${pointer}`).type !== "null",
+    );
+    if (nullable !== undefined && value !== undefined) {
+      return `${typescriptPolicyType(renderer, value, name, `${pointer}/oneOf`)} | null`;
+    }
+  }
   if (typeof schema.$ref === "string")
     return policyReferenceName(renderer, schema.$ref, "typescript");
   const scalar = policyScalarType(schema, "typescript");
@@ -866,6 +877,17 @@ function swiftPolicyType(
   pointer: string,
 ): string {
   const schema = object(schemaInput, `policy schema at ${pointer}`);
+  if (Array.isArray(schema.oneOf) && schema.oneOf.length === 2) {
+    const nullable = schema.oneOf.find(
+      (candidate) => object(candidate, `policy nullable at ${pointer}`).type === "null",
+    );
+    const value = schema.oneOf.find(
+      (candidate) => object(candidate, `policy nullable at ${pointer}`).type !== "null",
+    );
+    if (nullable !== undefined && value !== undefined) {
+      return `${swiftPolicyType(renderer, value, name, `${pointer}/oneOf`)}?`;
+    }
+  }
   if (typeof schema.$ref === "string") return policyReferenceName(renderer, schema.$ref, "swift");
   const scalar = policyScalarType(schema, "swift");
   if (scalar !== undefined) return scalar;
@@ -1078,6 +1100,16 @@ const policyPatternSpecs: readonly PolicyPatternSpec[] = [
     path: ["$defs", "administratorContactEmail"],
     name: "effectivePolicyAdministratorContactEmail",
   },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafetyBlockingProcess", "properties", "value"],
+    name: "effectivePolicyUpgradeSafetyBlockingProcessIdentifier",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafety", "properties", "quietHours", "properties", "timeZone"],
+    name: "effectivePolicyUpgradeSafetyTimeZone",
+  },
   { schema: "trustBootstrap", path: ["$defs", "uuid"], name: "policyTrustBootstrapUuid" },
   {
     schema: "trustBootstrap",
@@ -1215,6 +1247,48 @@ const policyConstraintSpecs: readonly PolicyConstraintSpec[] = [
     name: "effectivePolicyAdministratorContactEmailMaxLength",
     keyword: "maxLength",
     limit: "administratorContactEmailUTF8Bytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafetyBlockingProcess", "properties", "value"],
+    name: "effectivePolicyUpgradeSafetyBlockingProcessIdentifierMaxLength",
+    keyword: "maxLength",
+    limit: "blockingProcessIdentifierUtf8Bytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafetyPackage", "properties", "targetVersion"],
+    name: "effectivePolicyUpgradeSafetyTargetVersionMaxLength",
+    keyword: "maxLength",
+    limit: "upgradeSafetyTargetVersionUtf8Bytes",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafetyPackage", "properties", "blockingProcesses"],
+    name: "effectivePolicyUpgradeSafetyBlockingProcessesMaxItems",
+    keyword: "maxItems",
+    limit: "blockingProcessIdentifiersPerPackage",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafety", "properties", "quietHours", "properties", "startMinute"],
+    name: "effectivePolicyUpgradeSafetyStartMinuteMaximum",
+    keyword: "maximum",
+    limit: "upgradeSafetyMinuteOfDayMaximum",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafety", "properties", "quietHours", "properties", "endMinute"],
+    name: "effectivePolicyUpgradeSafetyEndMinuteMaximum",
+    keyword: "maximum",
+    limit: "upgradeSafetyMinuteOfDayMaximum",
+  },
+  {
+    schema: "effectivePolicy",
+    path: ["$defs", "upgradeSafety", "properties", "packages"],
+    name: "effectivePolicyUpgradeSafetyPackagesMaxItems",
+    keyword: "maxItems",
+    limit: "upgradeSafetyPackageEntries",
   },
   {
     schema: "trustBootstrap",
@@ -1449,6 +1523,17 @@ function goPolicyType(
   pointer: string,
 ): string {
   const schema = object(schemaInput, `Go policy schema at ${pointer}`);
+  if (Array.isArray(schema.oneOf) && schema.oneOf.length === 2) {
+    const nullable = schema.oneOf.find(
+      (candidate) => object(candidate, `Go policy nullable at ${pointer}`).type === "null",
+    );
+    const value = schema.oneOf.find(
+      (candidate) => object(candidate, `Go policy nullable at ${pointer}`).type !== "null",
+    );
+    if (nullable !== undefined && value !== undefined) {
+      return `*${goPolicyType(renderer, value, name, `${pointer}/oneOf`)}`;
+    }
+  }
   if (typeof schema.$ref === "string") return goPolicyRefType(renderer, schema.$ref, pointer);
   const scalar = goPolicyScalarType(schema);
   if (scalar !== undefined) return scalar;
@@ -1481,7 +1566,9 @@ function renderGoPolicyEnum(
   }
   renderer.rendered.add(name);
   const valuesSource = values
-    .map((value) => `\t${name}${goExportName(value)} ${name} = ${JSON.stringify(value)}`)
+    .map(
+      (value) => `\t${name}${goExportName(pascalCase(value))} ${name} = ${JSON.stringify(value)}`,
+    )
     .join("\n");
   renderer.declarations.push(`type ${name} string\n\nconst (\n${valuesSource}\n)`);
 }

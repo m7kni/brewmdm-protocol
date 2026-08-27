@@ -195,6 +195,7 @@ public enum EffectivePolicyProtocolV2 {
     if let packages = payload.forbiddenPackages { fields.append("\"forbiddenPackages\":\(canonicalPackageReferences(packages))") }
     fields.append("\"formulae\":\(canonicalRules(payload.formulae))")
     fields.append("\"schemaRevision\":\"brewmdm.effective-policy/v2\"")
+    if let upgradeSafety = payload.upgradeSafety { fields.append("\"upgradeSafety\":\(canonicalUpgradeSafety(upgradeSafety))") }
     let text = "{" + fields.joined(separator: ",") + "}"
     let data = Data(text.utf8)
     guard data.count <= EffectivePolicyV2SchemaV2.effectivePolicyCanonicalPayloadLengthMaximum
@@ -429,7 +430,8 @@ public enum EffectivePolicyProtocolV2 {
       forbiddenLicences: try optionalStrings(root["forbiddenLicences"]),
       forbiddenPackages: try decodePackageReferences(root["forbiddenPackages"]),
       allowedTaps: try optionalStrings(root["allowedTaps"]),
-      administratorContact: try decodeAdministratorContact(root["administratorContact"]))
+      administratorContact: try decodeAdministratorContact(root["administratorContact"]),
+      upgradeSafety: try decodeUpgradeSafety(root["upgradeSafety"]))
     try validate(payload)
     return payload
   }
@@ -566,14 +568,62 @@ public enum EffectivePolicyProtocolV2 {
         matchesSchemaPattern(contact.email, EffectivePolicyV2SchemaV2.effectivePolicyAdministratorContactEmailPattern)
       else { throw invalidPolicy() }
     }
+    if let safety = payload.upgradeSafety {
+      guard safety.quietHours.startMinute <= EffectivePolicyV2Generated.upgradeSafetyMinuteOfDayMaximum, safety.quietHours.endMinute <= EffectivePolicyV2Generated.upgradeSafetyMinuteOfDayMaximum, matchesSchemaPattern(safety.quietHours.timeZone, EffectivePolicyV2SchemaV2.effectivePolicyUpgradeSafetyTimeZonePattern), safety.packages.count <= EffectivePolicyV2Generated.upgradeSafetyPackageEntries else { throw invalidPolicy() }
+      var previous = ""
+      for entry in safety.packages {
+        let key = entry.package.kind.rawValue + "\0" + entry.package.identity
+        guard isIdentity(entry.package.identity), key > previous, !entry.targetVersion.isEmpty, entry.targetVersion.utf8.count <= EffectivePolicyV2Generated.upgradeSafetyTargetVersionUtf8Bytes, (try? uuidBytes(entry.upgradeRequirementId)) != nil, entry.deadlineAt.map({ $0 <= maximumSafeInteger }) ?? true, entry.blockingProcesses.count <= EffectivePolicyV2Generated.blockingProcessIdentifiersPerPackage, entry.blockingBehavior != .defer || !entry.blockingProcesses.isEmpty else { throw invalidPolicy() }
+        var previousProcess = ""
+        for process in entry.blockingProcesses { guard process.kind == "bundle-identifier", !process.value.isEmpty, process.value.utf8.count <= EffectivePolicyV2Generated.blockingProcessIdentifierUtf8Bytes, matchesSchemaPattern(process.value, EffectivePolicyV2SchemaV2.effectivePolicyUpgradeSafetyBlockingProcessIdentifierPattern), process.value > previousProcess else { throw invalidPolicy() }; previousProcess = process.value }
+        previous = key
+      }
+    }
   }
 
   private static func validPayloadKeys(_ keys: Set<String>) -> Bool {
     let required: Set<String> = ["schemaRevision", "formulae", "casks"]
     let allowed = required.union([
-      "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact",
+      "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact", "upgradeSafety",
     ])
     return required.isSubset(of: keys) && keys.isSubset(of: allowed)
+  }
+
+  private static func decodeUpgradeSafety(_ value: Any?) throws -> EffectivePolicyEnvelopeV2UpgradeSafety? {
+    guard let value else { return nil }; guard let object = value as? [String: Any], Set(object.keys) == ["quietHours", "packages"], let quiet = object["quietHours"] as? [String: Any], Set(quiet.keys) == ["startMinute", "endMinute", "timeZone"], let packages = object["packages"] as? [[String: Any]] else { throw invalidPolicy() }
+    for entry in packages { guard Set(entry.keys) == ["package", "targetVersion", "upgradeRequirementId", "deadlineAt", "blockingBehavior", "blockingProcesses"], let package = entry["package"] as? [String: Any], Set(package.keys) == ["kind", "identity"], let processes = entry["blockingProcesses"] as? [[String: Any]], processes.allSatisfy({ Set($0.keys) == ["kind", "value"] }) else { throw invalidPolicy() } }
+    let data = try JSONSerialization.data(withJSONObject: value)
+    do {
+      return try JSONDecoder().decode(EffectivePolicyEnvelopeV2UpgradeSafety.self, from: data)
+    } catch {
+      throw invalidPolicy()
+    }
+  }
+
+  private static func canonicalUpgradeSafety(_ value: EffectivePolicyEnvelopeV2UpgradeSafety) -> String {
+    let packages = value.packages.map { entry in let deadline = entry.deadlineAt.map(String.init) ?? "null"; let processes = entry.blockingProcesses.map { "{\"kind\":\(canonicalJSONString($0.kind)),\"value\":\(canonicalJSONString($0.value))}" }.joined(separator: ","); return "{\"blockingBehavior\":\(canonicalJSONString(entry.blockingBehavior.rawValue)),\"blockingProcesses\":[\(processes)],\"deadlineAt\":\(deadline),\"package\":{\"identity\":\(canonicalJSONString(entry.package.identity)),\"kind\":\(canonicalJSONString(entry.package.kind.rawValue))},\"targetVersion\":\(canonicalJSONString(entry.targetVersion)),\"upgradeRequirementId\":\(canonicalJSONString(entry.upgradeRequirementId))}" }.joined(separator: ",")
+    return "{\"packages\":[\(packages)],\"quietHours\":{\"endMinute\":\(value.quietHours.endMinute),\"startMinute\":\(value.quietHours.startMinute),\"timeZone\":\(canonicalJSONString(value.quietHours.timeZone))}}"
+  }
+
+  private static func canonicalJSONString(_ value: String) -> String {
+    var bytes = Data([0x22])
+    for byte in value.utf8 {
+      switch byte {
+      case 0x00 ... 0x07, 0x0B, 0x0E ... 0x1F:
+        let hexadecimal = Array("0123456789abcdef".utf8)
+        bytes.append(contentsOf: [0x5C, 0x75, 0x30, 0x30, hexadecimal[Int(byte >> 4)], hexadecimal[Int(byte & 0x0F)]])
+      case 0x08: bytes.append(contentsOf: [0x5C, 0x62])
+      case 0x09: bytes.append(contentsOf: [0x5C, 0x74])
+      case 0x0A: bytes.append(contentsOf: [0x5C, 0x6E])
+      case 0x0C: bytes.append(contentsOf: [0x5C, 0x66])
+      case 0x0D: bytes.append(contentsOf: [0x5C, 0x72])
+      case 0x22: bytes.append(contentsOf: [0x5C, 0x22])
+      case 0x5C: bytes.append(contentsOf: [0x5C, 0x5C])
+      default: bytes.append(byte)
+      }
+    }
+    bytes.append(0x22)
+    return String(decoding: bytes, as: UTF8.self)
   }
 
   private static func canonicalAdministratorContact(

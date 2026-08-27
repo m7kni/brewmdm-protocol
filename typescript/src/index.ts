@@ -188,3 +188,4 @@ export {
 export { reportLimitsV1 } from "./report-limits-v1-generated.js";
 export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
 export * from "./tap-operation.js";
+export * from "./upgrade-safety.js";

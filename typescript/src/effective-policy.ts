@@ -165,6 +165,12 @@ const policyTrustBootstrapCanonicalOriginPattern = new RegExp(
 const effectivePolicyAdministratorContactEmailPattern = new RegExp(
   effectivePolicyProtocolSchemaPatternsV2.effectivePolicyAdministratorContactEmail,
 );
+const effectivePolicyUpgradeSafetyBlockingProcessPattern = new RegExp(
+  effectivePolicyProtocolSchemaPatternsV2.effectivePolicyUpgradeSafetyBlockingProcessIdentifier,
+);
+const effectivePolicyUpgradeSafetyTimeZonePattern = new RegExp(
+  effectivePolicyProtocolSchemaPatternsV2.effectivePolicyUpgradeSafetyTimeZone,
+);
 
 export function canonicalizeEffectivePolicyPayloadV2(
   payload: EffectivePolicyPayloadV2,
@@ -618,7 +624,13 @@ function validatePayload(value: unknown): asserts value is EffectivePolicyPayloa
   exactOptionalKeys(
     value,
     ["schemaRevision", "formulae", "casks"],
-    ["forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact"],
+    [
+      "forbiddenLicences",
+      "forbiddenPackages",
+      "allowedTaps",
+      "administratorContact",
+      "upgradeSafety",
+    ],
   );
   if (value.schemaRevision !== "brewmdm.effective-policy/v2") fail("invalid-payload");
   validateSection(value.formulae);
@@ -628,6 +640,93 @@ function validatePayload(value: unknown): asserts value is EffectivePolicyPayloa
   if (Object.hasOwn(value, "allowedTaps")) allowedTapList(value.allowedTaps);
   if (Object.hasOwn(value, "administratorContact"))
     administratorContact(value.administratorContact);
+  if (Object.hasOwn(value, "upgradeSafety")) upgradeSafety(value.upgradeSafety);
+}
+
+function upgradeSafety(value: unknown): void {
+  if (!isRecord(value)) fail("invalid-payload");
+  exactKeys(value, ["quietHours", "packages"], "invalid-payload");
+  if (!isRecord(value.quietHours)) fail("invalid-payload");
+  exactKeys(value.quietHours, ["startMinute", "endMinute", "timeZone"], "invalid-payload");
+  if (
+    !Number.isSafeInteger(value.quietHours.startMinute) ||
+    Number(value.quietHours.startMinute) < 0 ||
+    Number(value.quietHours.startMinute) >
+      effectivePolicyProtocolLimitsV2.upgradeSafetyMinuteOfDayMaximum ||
+    !Number.isSafeInteger(value.quietHours.endMinute) ||
+    Number(value.quietHours.endMinute) < 0 ||
+    Number(value.quietHours.endMinute) >
+      effectivePolicyProtocolLimitsV2.upgradeSafetyMinuteOfDayMaximum ||
+    typeof value.quietHours.timeZone !== "string" ||
+    !effectivePolicyUpgradeSafetyTimeZonePattern.test(value.quietHours.timeZone)
+  )
+    fail("invalid-payload");
+  if (
+    !Array.isArray(value.packages) ||
+    value.packages.length > effectivePolicyProtocolLimitsV2.upgradeSafetyPackageEntries
+  )
+    fail("invalid-payload");
+  let previous = "";
+  for (const entry of value.packages) {
+    if (!isRecord(entry)) fail("invalid-payload");
+    exactKeys(
+      entry,
+      [
+        "package",
+        "targetVersion",
+        "upgradeRequirementId",
+        "deadlineAt",
+        "blockingBehavior",
+        "blockingProcesses",
+      ],
+      "invalid-payload",
+    );
+    if (!isRecord(entry.package)) fail("invalid-payload");
+    exactKeys(entry.package, ["kind", "identity"], "invalid-payload");
+    if (
+      (entry.package.kind !== "formula" && entry.package.kind !== "cask") ||
+      typeof entry.package.identity !== "string"
+    )
+      fail("invalid-payload");
+    validateIdentity(entry.package.identity);
+    const key = `${entry.package.kind}\0${entry.package.identity}`;
+    if (
+      key <= previous ||
+      typeof entry.targetVersion !== "string" ||
+      encoder.encode(entry.targetVersion).byteLength === 0 ||
+      encoder.encode(entry.targetVersion).byteLength >
+        effectivePolicyProtocolLimitsV2.upgradeSafetyTargetVersionUtf8Bytes ||
+      typeof entry.upgradeRequirementId !== "string" ||
+      !effectivePolicyUuidPattern.test(entry.upgradeRequirementId) ||
+      (entry.deadlineAt !== null &&
+        (!Number.isSafeInteger(entry.deadlineAt) ||
+          Number(entry.deadlineAt) < 0 ||
+          Number(entry.deadlineAt) > effectivePolicyProtocolLimitsV2.maximumSafeInteger)) ||
+      typeof entry.blockingBehavior !== "string" ||
+      !["defer", "notify-then-proceed", "proceed"].includes(entry.blockingBehavior) ||
+      !Array.isArray(entry.blockingProcesses) ||
+      entry.blockingProcesses.length >
+        effectivePolicyProtocolLimitsV2.blockingProcessIdentifiersPerPackage ||
+      (entry.blockingBehavior === "defer" && entry.blockingProcesses.length === 0)
+    )
+      fail("invalid-payload");
+    let previousBlocker = "";
+    for (const process of entry.blockingProcesses) {
+      if (!isRecord(process)) fail("invalid-payload");
+      exactKeys(process, ["kind", "value"], "invalid-payload");
+      if (
+        process.kind !== "bundle-identifier" ||
+        typeof process.value !== "string" ||
+        encoder.encode(process.value).byteLength >
+          effectivePolicyProtocolLimitsV2.blockingProcessIdentifierUtf8Bytes ||
+        !effectivePolicyUpgradeSafetyBlockingProcessPattern.test(process.value) ||
+        process.value <= previousBlocker
+      )
+        fail("invalid-payload");
+      previousBlocker = process.value;
+    }
+    previous = key;
+  }
 }
 
 function administratorContact(value: unknown): void {

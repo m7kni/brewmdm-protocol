@@ -29,5 +29,12 @@
   "forbiddenPackageEntries": 4096,
   "allowedTapsEntries": 4096,
   "allowedTapUTF8Bytes": 139,
-  "administratorContactEmailUTF8Bytes": 254
+  "administratorContactEmailUTF8Bytes": 254,
+  "upgradeSafetyPackageEntries": 1024,
+  "upgradeSafetyTargetVersionUtf8Bytes": 8192,
+  "upgradeSafetyMinuteOfDayMaximum": 1439,
+  "blockingProcessIdentifiersPerPackage": 32,
+  "blockingProcessIdentifierUtf8Bytes": 255,
+  "notifyThenProceedGraceSeconds": 900,
+  "maximumUpgradeDeadlineHorizonSeconds": 2592000
 }
