@@ -1,10 +1,10 @@
 ---
 id: BMP-0021
 title: Cut one-use pre-authorised enrolment messages
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-25 23:18'
+updated_date: '2026-08-27 06:47'
 labels:
   - enrollment
   - security
@@ -44,4 +44,8 @@ Wave 70 cut after SECURITY ALLOW. Extend device-enrollment v2 with closed preaut
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 69 review correction: enrollment v2 adds preauthorizedClaimInitiation, preauthorizedClaimCreated and preauthorizedClaimRefused, not a claim-status object. Proof reuses device-authentication v2 proof-submission on the existing completion route; manual strict decoders are in scope. Add device-enrollment-approval.v1 public provenance and source-aware server authority. Reservation and proof are separate short transactions serialized with revoke; placement is server-owned; daemon handoff and phase-specific uncertainty are exact in the design.
+
+Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
+
+VERDICT: BLOCK. The exact revised pre-authorised-enrolment packet remains unsafe to cut. Findings: replay fingerprint omits claim-secret equality; placement authority does not match current group semantics; incomplete reservation/expiry transitions; impossible local expiry classification from the secret-only file; and contradictory future-MDM payload authority. Full evidence: `/private/tmp/wave70-preauth-review.txt`. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only after repairing every finding and obtaining a fresh independent ALLOW.
 <!-- SECTION:NOTES:END -->

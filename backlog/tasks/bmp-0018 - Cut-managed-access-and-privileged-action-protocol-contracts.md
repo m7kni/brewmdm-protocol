@@ -1,10 +1,10 @@
 ---
 id: BMP-0018
 title: Cut managed-access and privileged-action protocol contracts
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-25 23:18'
+updated_date: '2026-08-27 06:47'
 labels:
   - policy
   - security
@@ -44,4 +44,8 @@ Wave 70 cut. Freeze the batch document first, then add optional closed effective
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 69 review correction: the schema delta must use a bounded stable privilegedActionEnvelope; separate present and absent request variants; structural durable and audit-unavailable reply variants; no-reply pre-envelope termination cases; replay-conflict; exact caller UID/GID requirements and install-receipt teardown provenance; identity-free endpoint receipt-history uplink; humanAccountMinimumUid and namedLocalUserEntries limits; generated endpoint suffix constants; and conservative boot-epoch recovery markers. See the reviewed document for exact fields and ordering.
+
+Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
+
+VERDICT: BLOCK. The exact revised managed-access packet remains unsafe to cut. The reviewer found unresolved final-use authorization/TOCTOU binding, child-process custody enforcement, complete denial and broker state algebra, replay/receipt authority, and cross-language numeric-bound enforcement. Full evidence: `/private/tmp/wave70-managed-review.txt` in the Wave 70 execution environment. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only by repairing every listed finding in the design and obtaining a fresh independent ALLOW.
 <!-- SECTION:NOTES:END -->

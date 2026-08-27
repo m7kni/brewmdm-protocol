@@ -1,10 +1,10 @@
 ---
 id: BMP-0019
 title: Cut signed tap-trust intent and applied-state reporting
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-25 23:18'
+updated_date: '2026-08-27 06:47'
 labels:
   - policy
   - security
@@ -43,4 +43,8 @@ Wave 70 cut. Freeze the batch document first. Keep allowedTaps unchanged; add op
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 69 review correction: each signed trust entry binds canonical identity, exact canonical public HTTPS remote and public-https-no-credential mode. Revocation journals and restores subordinate formula/cask/command trust entries removed by the supported untrust command before publishing convergence. The report is managed-entry-only with exact digest preimage and concrete bounds; production restart witnesses cover every journal/command/readback boundary.
+
+Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
+
+VERDICT: BLOCK. The exact revised tap-trust packet remains unsafe to cut. Findings include a separable final-spawn trust precheck, unenforced child write denial, unsafe omission/decommission semantics, incomplete shadow-conflict subject rules, incomplete row/state legality and aggregation, and unfrozen bounds. Full evidence: `/private/tmp/wave70-tap-review.txt`. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only after the paper contract closes every finding and receives a fresh independent ALLOW.
 <!-- SECTION:NOTES:END -->

@@ -1,10 +1,10 @@
 ---
 id: BMP-0020
 title: Cut upgrade-safety policy and deferral state protocol
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-25 23:18'
+updated_date: '2026-08-27 06:47'
 labels:
   - policy
   - protocol
@@ -42,4 +42,8 @@ Wave 70 cut. Freeze the batch document first. Add optional closed effective-poli
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 69 review correction: signed entries carry stable upgradeRequirementId and targetVersion; deadline anchors survive target changes. detection-unavailable remains fail-closed after deadline. Status is an immutable sequence-chained event with persistent deadlineDisposition. Transport is POST /agent/v1/upgrade-safety/status under the existing device session with eventId idempotency and closed replay/gap behavior. DST boundaries and numeric limits are concrete in the design.
+
+Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
+
+VERDICT: BLOCK. The exact revised upgrade-safety packet remains unsafe to cut. Findings: contradictory recovered-deadline disposition; incomplete cancellation/supersession edges; mutation result not bound to ordinary operation authority; incomplete bounded replay/digest semantics; and unfrozen nullability, sequence, and exhaustion behavior. Full evidence: `/private/tmp/wave70-upgrade-review.txt`. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only after repairing every finding and obtaining a fresh independent ALLOW.
 <!-- SECTION:NOTES:END -->
