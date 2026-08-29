@@ -1,11 +1,11 @@
 ---
 id: BMP-0022
 title: Migrate the repo task surface to just and retire Makefiles and ad-hoc scripts
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-08-28 19:31'
-updated_date: '2026-08-29 15:08'
+updated_date: '2026-08-29 15:14'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -423,22 +423,22 @@ definition_of_done:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 just --fmt --check passes and is part of fmt-check
-- [ ] #2 just --list shows a doc comment and a group for every public recipe, with default and setup ungrouped
-- [ ] #3 just test runs schema vectors, TypeScript vitest, swift test, and go test -race, with filter forwarded only to the vitest leg
-- [ ] #4 just gen followed by a second just gen produces no git diff (idempotent), and likewise for just fmt
-- [ ] #5 AGENTS.md's Gate section is replaced with the Task interface section naming just check as the enforced gate, plus the docs-only-commit-fails-CI callout naming just release-prepare
-- [ ] #6 No Makefile is added (none existed) and no .mjs script under scripts/ or typescript/scripts/ is deleted, moved, or absorbed — every one stays a real program wrapped by a recipe
-- [ ] #7 just check passes locally and covers every language-toolchain CI leg plus catalogue-check; just ci adds the Docker-backed swift-linux leg.
-- [ ] #8 backlog/config.yml definition_of_done names just check and just release-prepare, using the documented direct config exception because the CLI exposes no list-valued setter.
-- [ ] #9 Top-level justfile exists with the seven mandatory recipes (default, setup, fmt, fmt-check, lint, test, check) plus gen, gen-check, build, package-prepare, release-prepare, and clean. Every public recipe has a # doc comment; default and setup are ungrouped, and every other public recipe has exactly one permitted group.
-- [ ] #10 .github/workflows/ci.yml routes each CI setup/build/test/lint/generate task through a scoped Just entry point, with no raw pnpm, Swift, Go, or Docker task command remaining. Node quality delegates to formatting, Node lint, policy, licence, and secrets checks; schema, TypeScript, generated, package, release, host Swift, Linux Swift, and Go retain scoped toolchain isolation. Permissions, concurrency, persist-credentials, and existing SHA pins remain unchanged.
+- [x] #1 just --fmt --check passes and is part of fmt-check
+- [x] #2 just --list shows a doc comment and a group for every public recipe, with default and setup ungrouped
+- [x] #3 just test runs schema vectors, TypeScript vitest, swift test, and go test -race, with filter forwarded only to the vitest leg
+- [x] #4 just gen followed by a second just gen produces no git diff (idempotent), and likewise for just fmt
+- [x] #5 AGENTS.md's Gate section is replaced with the Task interface section naming just check as the enforced gate, plus the docs-only-commit-fails-CI callout naming just release-prepare
+- [x] #6 No Makefile is added (none existed) and no .mjs script under scripts/ or typescript/scripts/ is deleted, moved, or absorbed — every one stays a real program wrapped by a recipe
+- [x] #7 just check passes locally and covers every language-toolchain CI leg plus catalogue-check; just ci adds the Docker-backed swift-linux leg.
+- [x] #8 backlog/config.yml definition_of_done names just check and just release-prepare, using the documented direct config exception because the CLI exposes no list-valued setter.
+- [x] #9 Top-level justfile exists with the seven mandatory recipes (default, setup, fmt, fmt-check, lint, test, check) plus gen, gen-check, build, package-prepare, release-prepare, and clean. Every public recipe has a # doc comment; default and setup are ungrouped, and every other public recipe has exactly one permitted group.
+- [x] #10 .github/workflows/ci.yml routes each CI setup/build/test/lint/generate task through a scoped Just entry point, with no raw pnpm, Swift, Go, or Docker task command remaining. Node quality delegates to formatting, Node lint, policy, licence, and secrets checks; schema, TypeScript, generated, package, release, host Swift, Linux Swift, and Go retain scoped toolchain isolation. Permissions, concurrency, persist-credentials, and existing SHA pins remain unchanged.
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 just check
-- [ ] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
+- [x] #1 just check
+- [x] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -530,3 +530,9 @@ created: 2026-08-29 14:50
 Campaign goal §1 and the launch brief require every CI setup/build/test/lint/generate task to invoke a scoped `just` recipe. Accordingly, `node-schema`, `typescript`, `swift-macos`, `swift-linux`, and `go` join `node-quality`, `generated`, `package`, and `release`; the scoped recipes preserve each job's toolchain isolation. This supersedes the stale §5 safe-four-job subset. Comment #2 remains authoritative for the separate `check` versus `ci` split: `check` excludes the Docker-backed Linux Swift leg and `ci` adds it.
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Completed the Just task-surface migration and CI routing. Verified locally with just --fmt --check, just --dump --dump-format json, idempotent fmt/gen runs, just release-prepare, and just check (including 70 schema tests, 217 TypeScript tests, 141 Swift tests, and Go race tests). actionlint passed; CodeRabbit reported zero findings for the final workflow change. Exact-head CI run 33259546801 passed at c94606da9e38201990832bf4fe5fbd4587958cc3, including checksum-verified Just provisioning on macOS and the Docker-backed Linux Swift gate. zizmor still reports 14 pre-existing low-confidence cache-poisoning findings outside this task.
+<!-- SECTION:FINAL_SUMMARY:END -->
