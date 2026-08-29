@@ -2,8 +2,8 @@ project_name: "BrewMDM protocol"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "Parked", "Done"]
 definition_of_done:
-  - "pnpm check"
-  - "pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)"
+  - "just check"
+  - "just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)"
 labels: []
 date_format: yyyy-mm-dd
 max_column_width: 20

@@ -36,6 +36,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -45,13 +48,10 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: just setup
 
-      - name: Check formatting and lint
-        run: pnpm format:check && pnpm lint
-
-      - name: Check repository policy, licence, and secrets
-        run: pnpm policy:test && pnpm license:check && pnpm secrets:check
+      - name: Run node quality gate
+        run: just node-quality
 
   node-schema:
     name: Schema and vectors
@@ -72,6 +72,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -81,10 +84,10 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: just setup
 
       - name: Run schema and vector gate
-        run: pnpm schema:check
+        run: just schema-check
 
   typescript:
     name: TypeScript conformance
@@ -105,6 +108,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -120,10 +126,10 @@ jobs:
           cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: just setup
 
       - name: Run TypeScript conformance gate
-        run: pnpm typescript:check
+        run: just typescript-check
 
   generated:
     name: Generated bindings
@@ -144,6 +150,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -159,10 +168,10 @@ jobs:
           cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: just setup
 
       - name: Check generated bindings
-        run: pnpm generate:check
+        run: just gen-check
 
   package:
     name: Package artifact
@@ -183,6 +192,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -198,10 +210,10 @@ jobs:
           cache: false
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: just setup
 
       - name: Check package artifact
-        run: pnpm package:check
+        run: just package-check
 
   release:
     name: Release archive
@@ -222,6 +234,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -231,10 +246,10 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: just setup
 
       - name: Check release archive
-        run: pnpm release:check
+        run: just release-check
 
   swift-macos:
     name: Swift macOS conformance
@@ -245,6 +260,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Install Just
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.58.0"
 
       - name: Record Swift toolchain
         id: swift
@@ -264,7 +284,7 @@ jobs:
             swift-${{ runner.os }}-${{ steps.swift.outputs.cache-key }}-
 
       - name: Run Swift conformance gate
-        run: swift test
+        run: just swift-check
 
   swift-linux:
     name: Swift Linux conformance
@@ -276,15 +296,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Build both products and run tests on Linux
-        run: |
-          docker run --rm --platform linux/arm64 \
-            --volume "$GITHUB_WORKSPACE:/work" \
-            --workdir /work \
-            swift:6.1@sha256:fddaf02db3d41844916167ef4d199d5ca14c6003d052a0b9ab579646a9c720ec \
-            sh -c 'swift build --product BrewMDMProtocol &&
-              swift build --product BrewMDMProtocolTestTrust &&
-              swift test'
+        run: just swift-linux
 
   swift:
     name: Swift conformance
@@ -313,6 +329,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
       - name: Install Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
@@ -329,10 +348,5 @@ jobs:
           restore-keys: |
             go-${{ runner.os }}-
 
-      - name: Vet Go module
-        working-directory: go
-        run: go vet ./...
-
       - name: Run Go conformance gate
-        working-directory: go
-        run: go test ./... -race
+        run: just go-check

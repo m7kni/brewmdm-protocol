@@ -84,13 +84,14 @@ Requirements:
 
 - Node 24.18.0
 - pnpm 11.18.0 through Corepack
+- Just 1.58.0
 - Swift 6.1 or newer
 - Go 1.26 or newer
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile
-pnpm check
+just setup
+just check
 ```
 
 Do not edit generated files directly. Change the language-neutral source,

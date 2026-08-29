@@ -10,7 +10,7 @@ The v1.0.0 TypeScript dependency is the committed
 `artifacts/brewmdm-protocol-1.0.0.tgz`, fetched through a raw GitHub URL whose
 path contains the full 40-hex release commit. pnpm must retain its independent
 SHA-512 integrity. The package has no install/prepare authority and is
-reproduced byte-for-byte by `pnpm package:check`. SwiftPM consumers use the
+reproduced byte-for-byte by `just package-check`. SwiftPM consumers use the
 repository URL with `.revision("<full-commit>")` and the root
 `BrewMDMProtocol` product. Go consumers use the `go` module directory at that
 same exact revision.
@@ -32,9 +32,9 @@ same exact revision.
 For v1.0.0, prepare and check the artifacts with:
 
 ```bash
-pnpm package:prepare
-pnpm release:prepare
-pnpm check
+just package-prepare
+just release-prepare
+just check
 ```
 
 The release commands produce and verify:

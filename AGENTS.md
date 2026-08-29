@@ -11,14 +11,28 @@ this repo, so a cut is not done until both are: control-plane carries a 12-chara
 in `go.mod`, macos-agent the full 40-character SHA in 14 files. The counting traps that half-land
 that repin live in `macos-agent/CLAUDE.md`, where the pins are.
 
-## Gate
+## Task interface
 
-`pnpm check` = `check:node` + `swift:check`. `check:node` alone covers format, lint, policy tests,
-schema, TypeScript, generated-code drift, licence, secrets, package and release checks.
+This repo's task surface is a `justfile`. Discover it, don't guess it:
+
+    just --list                        # human-readable
+    just --dump --dump-format json     # machine-readable
+    just --show <recipe>               # what a recipe actually runs
+
+- `just check` is the pre-commit gate: every check that runs with only the language toolchains,
+  plus the local-only `catalogue-check` vector validation. `just ci` additionally runs the
+  Docker-backed Linux Swift leg.
+- Prefer `just <recipe>` over the underlying tool. If you are typing `pnpm test` or `swift test`,
+  you want `just test`.
+- Run `just` with stdin from `/dev/null`. There are no `[confirm]`-gated recipes in this repo today,
+  but treat any that get added the same way: stop and ask before running one.
+- If a task you need does not exist, add a recipe with a `#` doc comment and a `[group(...)]` rather
+  than running a bare command.
 
 **A docs-only commit can fail CI.** The release archive covers `docs/`, so touching a doc file leaves
-`release/v1.0.0/SHA256SUMS` stale. Run `pnpm release:prepare`. `format:check` and `secrets:check` both
-pass while this is broken — only the full `check:node` catches it.
+`release/v1.0.0/SHA256SUMS` stale. Run `just release-prepare`. `just fmt-check` and
+`just secrets-check` both pass while this is broken — only `just check` (via `release-check`) catches
+it.
 
 ## Cutting a change
 
@@ -31,7 +45,7 @@ Order matters, and step 1 is not optional:
 3. Regenerate all three language bindings.
 4. Hand-written strict decoders.
 5. Conformance tests and vectors.
-6. `pnpm release:prepare`.
+6. `just release-prepare`.
 
 Every numeric bound lives in a `*-limits.v1.json` file and nowhere else. Window and view dimensions
 are presentation, not protocol bounds, and never belong there.

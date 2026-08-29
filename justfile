@@ -1,0 +1,187 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Show the available task recipes.
+default:
+    @just --list
+
+# Install the locked pnpm workspace dependencies.
+setup:
+    pnpm install --frozen-lockfile
+
+# Format repository sources and the justfile in place.
+[group('check')]
+fmt:
+    just --fmt
+    pnpm format
+
+# Verify repository and justfile formatting without modifying files.
+[group('check')]
+[no-exit-message]
+fmt-check:
+    just --fmt --check
+    pnpm format:check
+
+[private]
+_lint-node:
+    pnpm lint
+
+[private]
+_go-vet:
+    cd go && go vet ./...
+
+[private]
+_go-test:
+    cd go && go test ./... -race
+
+[private]
+_test-schema:
+    node --test schema/**/*.test.mjs
+
+[private]
+_test-swift:
+    swift test
+
+# Run static analysis across the Node and Go sources.
+[group('check')]
+[no-exit-message]
+lint: _lint-node _go-vet
+
+# Type-check the TypeScript package without emitting output.
+[group('check')]
+[no-exit-message]
+typecheck:
+    cd typescript && pnpm typecheck
+
+# Run schema, TypeScript, Swift, and Go tests; filter only the TypeScript Vitest leg.
+[group('check')]
+[no-exit-message]
+[script('bash')]
+test filter="": schema-check swift-check go-test
+    if [ -n "{{ filter }}" ]; then
+        (cd typescript && pnpm exec vitest run "{{ filter }}")
+    else
+        (cd typescript && pnpm test)
+    fi
+
+# Run repository policy tests.
+[group('check')]
+[no-exit-message]
+policy-check:
+    pnpm policy:test
+
+# Verify licence headers across tracked sources.
+[group('check')]
+[no-exit-message]
+license-check:
+    pnpm license:check
+
+# Scan the tracked sources for accidentally committed secrets.
+[group('check')]
+[no-exit-message]
+secrets-check:
+    pnpm secrets:check
+
+# Validate the committed Homebrew catalogue availability vectors.
+[group('check')]
+[no-exit-message]
+catalogue-check:
+    node scripts/check-homebrew-catalogue-availability.mjs
+
+# Verify the committed TypeScript package artifact reproduces byte-for-byte.
+[group('check')]
+[no-exit-message]
+package-check:
+    pnpm package:check
+
+# Verify the committed release archive and checksum manifest reproduce byte-for-byte.
+[group('check')]
+[no-exit-message]
+release-check:
+    pnpm release:check
+
+# Run the Node formatting, lint, policy, licence, and secret checks used by CI.
+[group('check')]
+[no-exit-message]
+node-quality: fmt-check _lint-node policy-check license-check secrets-check
+
+# Run the schema and vector conformance checks used by CI.
+[group('check')]
+[no-exit-message]
+schema-check: _test-schema
+
+# Run the complete TypeScript package conformance check used by CI.
+[group('check')]
+[no-exit-message]
+typescript-check:
+    cd typescript && pnpm check
+
+# Run the host-platform Swift conformance checks used by CI.
+[group('check')]
+[no-exit-message]
+swift-check: _test-swift
+
+# Run the Go vet and race-enabled conformance checks used by CI.
+[group('check')]
+[no-exit-message]
+go-check: _go-vet _go-test
+
+# Run the Go race-enabled conformance tests used by the full test suite.
+[group('check')]
+[no-exit-message]
+go-test: _go-test
+
+# Run the Linux/arm64 Swift conformance check; requires a Docker daemon.
+[group('check')]
+[no-exit-message]
+[script('bash')]
+swift-linux:
+    docker run --rm --platform linux/arm64 \
+      --volume "$(pwd):/work" \
+      --workdir /work \
+      swift:6.1@sha256:fddaf02db3d41844916167ef4d199d5ca14c6003d052a0b9ab579646a9c720ec \
+      sh -c 'swift build --product BrewMDMProtocol &&
+        swift build --product BrewMDMProtocolTestTrust &&
+        swift test'
+
+# Run every language-toolchain check that does not require Docker.
+[group('check')]
+[no-exit-message]
+check: fmt-check lint typecheck test gen-check policy-check license-check secrets-check catalogue-check package-check release-check
+
+# Run the CI superset, adding the Docker-backed Linux Swift check.
+[group('check')]
+[no-exit-message]
+ci: check swift-linux
+
+# Build the TypeScript package.
+[group('build')]
+build:
+    cd typescript && pnpm build
+
+# Regenerate committed TypeScript, Swift, and device-inventory artifacts.
+[group('gen')]
+gen:
+    cd typescript && pnpm generate
+    swift swift/Scripts/generate-bindings.swift --write --repository-root .
+    node scripts/generate-device-inventory.mjs
+
+# Fail when generated artifacts would differ from tracked output.
+[group('gen')]
+[no-exit-message]
+gen-check:
+    pnpm generate:check
+
+# Build the committed TypeScript package artifact into artifacts/.
+[group('release')]
+package-prepare: gen-check
+    pnpm package:prepare
+
+# Build the release archive and checksum manifest from committed inputs.
+[group('release')]
+release-prepare: package-prepare
+    pnpm release:prepare
+
+# Remove ignored local build output while retaining committed release artifacts.
+[group('build')]
+clean:
+    rm -rf node_modules typescript/node_modules typescript/dist dist .build swift/.build

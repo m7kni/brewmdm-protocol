@@ -1,10 +1,11 @@
 ---
 id: BMP-0022
 title: Migrate the repo task surface to just and retire Makefiles and ad-hoc scripts
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@codex'
 created_date: '2026-08-28 19:31'
-updated_date: '2026-08-29 10:43'
+updated_date: '2026-08-29 14:53'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -422,23 +423,55 @@ definition_of_done:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Top-level justfile exists with all seven mandatory recipes (default, setup, fmt, fmt-check, lint, test, check) plus gen, gen-check, build, package-prepare, release-prepare, clean, each with a # doc comment and a [group(...)]
-- [ ] #2 just check passes locally and its dependency list covers everything .github/workflows/ci.yml's node-quality, node-schema, typescript, generated, package, release, swift-macos, swift-linux, and go jobs run, plus catalogue-check
-- [ ] #3 just --fmt --check passes and is part of fmt-check
-- [ ] #4 just --list shows a doc comment and a group for every public recipe, with default and setup ungrouped
-- [ ] #5 just test runs schema vectors, TypeScript vitest, swift test, and go test -race, with filter forwarded only to the vitest leg
-- [ ] #6 just gen followed by a second just gen produces no git diff (idempotent), and likewise for just fmt
-- [ ] #7 .github/workflows/ci.yml's node-quality, generated, package, and release jobs call just fmt-check/lint/policy-check/license-check/secrets-check, just gen-check, just package-check, and just release-check respectively, with ci-success not applicable (no such aggregator exists in this repo) and permissions/concurrency/persist-credentials/SHA pins unchanged
-- [ ] #8 AGENTS.md's Gate section is replaced with the Task interface section naming just check as the enforced gate, plus the docs-only-commit-fails-CI callout naming just release-prepare
-- [ ] #9 backlog/config.yml's definition_of_done names just check and just release-prepare instead of pnpm check and pnpm release:prepare, applied through the backlog CLI
-- [ ] #10 No Makefile is added (none existed) and no .mjs script under scripts/ or typescript/scripts/ is deleted, moved, or absorbed — every one stays a real program wrapped by a recipe
+- [ ] #1 just --fmt --check passes and is part of fmt-check
+- [ ] #2 just --list shows a doc comment and a group for every public recipe, with default and setup ungrouped
+- [ ] #3 just test runs schema vectors, TypeScript vitest, swift test, and go test -race, with filter forwarded only to the vitest leg
+- [ ] #4 just gen followed by a second just gen produces no git diff (idempotent), and likewise for just fmt
+- [ ] #5 AGENTS.md's Gate section is replaced with the Task interface section naming just check as the enforced gate, plus the docs-only-commit-fails-CI callout naming just release-prepare
+- [ ] #6 No Makefile is added (none existed) and no .mjs script under scripts/ or typescript/scripts/ is deleted, moved, or absorbed — every one stays a real program wrapped by a recipe
+- [ ] #7 just check passes locally and covers every language-toolchain CI leg plus catalogue-check; just ci adds the Docker-backed swift-linux leg.
+- [ ] #8 backlog/config.yml definition_of_done names just check and just release-prepare, using the documented direct config exception because the CLI exposes no list-valued setter.
+- [ ] #9 Top-level justfile exists with the seven mandatory recipes (default, setup, fmt, fmt-check, lint, test, check) plus gen, gen-check, build, package-prepare, release-prepare, and clean. Every public recipe has a # doc comment; default and setup are ungrouped, and every other public recipe has exactly one permitted group.
+- [ ] #10 .github/workflows/ci.yml routes each CI setup/build/test/lint/generate task through a scoped Just entry point, with no raw pnpm, Swift, Go, or Docker task command remaining. Node quality delegates to formatting, Node lint, policy, licence, and secrets checks; schema, TypeScript, generated, package, release, host Swift, Linux Swift, and Go retain scoped toolchain isolation. Permissions, concurrency, persist-credentials, and existing SHA pins remain unchanged.
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [ ] #1 just check
+- [ ] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add a standards-compliant top-level justfile with public task recipes, private CI-isolation helpers, and a Docker-backed ci aggregate for the Linux Swift leg.
+2. Repoint every CI build/test/lint/generate and setup invocation to one-line just recipes; assert the baked Just version on arc-arm64 and preserve the macOS runner path, existing security settings, and shared docs-sync workflow.
+3. Replace current human-facing pnpm task instructions with Just, update the Backlog definition of done through the CLI, and prove no stale task entry points remain outside historical records.
+4. Run formatting/dump/gates/idempotency/workflow validation, perform CodeRabbit review, commit named paths, push main, and obtain green CI at the exact final SHA.
+
+5. Record the ratified check-versus-ci acceptance wording and the config.yml list-value exception through Backlog before finalization.
+
+6. Binding resolution: parent campaign §1 requires scoped Just recipes for every CI setup/build/test/lint/generate task; that supersedes the stale safe-four-job subset in the task body while retaining per-job toolchain isolation.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implementation progress:
+
+- Added the top-level justfile, including isolated CI recipes and `ci: check swift-linux`; the Linux Swift recipe is explicitly Docker-backed.
+- Repointed all CI task/setup commands to Just. arc-arm64 jobs assert the baked Just 1.58.0; only the macOS pool installs the pinned action.
+- Replaced current developer-facing pnpm task instructions and refreshed the release checksum manifest.
+- The task template's Swift generator command lacked its required `--write` flag; the live usage error established the correction.
+- `backlog config set --help` exposes no list-valued `definition_of_done` key, so the documented config.yml exception was used for that list.
+- Local fmt/dump/idempotency/full-gate evidence is green; exact-head CI remains pending.
+
+CodeRabbit review found and fixed: clean no longer removes the committed package artifact; the CI acceptance wording now names the actual node-quality recipe route.
+
+The second CodeRabbit finding was the task body’s stale safe-subset prose. The binding comment now explicitly resolves it in favour of the parent campaign’s all-CI-commands-through-Just requirement.
+
+Final CodeRabbit wording pass: acceptance criteria now state the default/setup grouping exception and require scoped Just CI entry points without conflicting with the stale task-body examples.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
@@ -481,5 +514,13 @@ This supersedes the frozen wording *"`check` is the complete local gate and repr
 Eleven of the 42 lanes arrived at this shape independently before it was ratified, which is why it won.
 
 **If this repo has no such legs, it has no `ci` recipe at all** and `check` is the whole gate. Do not add an empty one.
+---
+
+author: @codex
+created: 2026-08-29 14:50
+---
+## Binding implementation resolution — 2026-08-29
+
+Campaign goal §1 and the launch brief require every CI setup/build/test/lint/generate task to invoke a scoped `just` recipe. Accordingly, `node-schema`, `typescript`, `swift-macos`, `swift-linux`, and `go` join `node-quality`, `generated`, `package`, and `release`; the scoped recipes preserve each job's toolchain isolation. This supersedes the stale §5 safe-four-job subset. Comment #2 remains authoritative for the separate `check` versus `ci` split: `check` excludes the Docker-backed Linux Swift leg and `ci` adds it.
 ---
 <!-- COMMENTS:END -->
