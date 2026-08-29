@@ -262,9 +262,35 @@ jobs:
           persist-credentials: false
 
       - name: Install Just
-        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-        with:
-          just-version: "1.58.0"
+        shell: bash
+        env:
+          JUST_AARCH64_SHA256: 50ae3e996c974a0bf32ea7d10f495070df33f1b43e0616b2769e3d4821ed8f48
+          JUST_VERSION: "1.58.0"
+          JUST_X86_64_SHA256: 9a09cfef66aaa79da58203970103a0684307716caaabd3e9844cacc4dc0f4023
+        run: |
+          case "$(uname -m)" in
+            arm64)
+              just_asset="just-${JUST_VERSION}-aarch64-apple-darwin.tar.gz"
+              just_sha256="$JUST_AARCH64_SHA256"
+              ;;
+            x86_64)
+              just_asset="just-${JUST_VERSION}-x86_64-apple-darwin.tar.gz"
+              just_sha256="$JUST_X86_64_SHA256"
+              ;;
+            *)
+              echo "unsupported macOS architecture: $(uname -m)" >&2
+              exit 1
+              ;;
+          esac
+          just_dir="$RUNNER_TEMP/just-${JUST_VERSION}"
+          just_archive="$RUNNER_TEMP/$just_asset"
+          mkdir -p "$just_dir"
+          curl --fail --location --retry 3 --output "$just_archive" \
+            "https://github.com/casey/just/releases/download/${JUST_VERSION}/$just_asset"
+          printf '%s  %s\n' "$just_sha256" "$just_archive" | shasum -a 256 -c -
+          tar -xzf "$just_archive" --directory "$just_dir"
+          printf '%s\n' "$just_dir" >> "$GITHUB_PATH"
+          "$just_dir/just" --version
 
       - name: Record Swift toolchain
         id: swift

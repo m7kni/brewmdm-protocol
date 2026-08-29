@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-08-28 19:31'
-updated_date: '2026-08-29 15:04'
+updated_date: '2026-08-29 15:08'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -475,6 +475,8 @@ Final CodeRabbit wording pass: acceptance criteria now state the default/setup g
 Exact-head CI run 33258914033 for 6c9552ae8219e73dfe23e2e354faa0e2ffa47f4a ended as startup_failure with zero jobs and no job log. Replaced the macOS setup-just action with an explicit runner Just 1.58.0 assertion; the corrected workflow awaits local validation, a new commit, and a fresh exact-head CI run.
 
 Fresh exact-head CI run 33259142993 started jobs normally, so the earlier zero-job failure was not reproduced. Its Swift macOS job 99117968409 failed at the Just 1.58.0 assertion before tests, establishing that macos-pool does not meet that runner-provided version contract. The organisation permits all actions and the pinned setup-just v4 commit is verified; restore the scoped macOS installer and validate its exact-head CI result.
+
+Repository-level Actions policy is selected-actions plus SHA-pinning and excludes extractions/setup-just, which explains the reproducible zero-job startup failures. Replaced that disallowed action with a macOS-only direct installer: it selects the architecture-specific official 1.58.0 archive, verifies its pinned SHA-256, adds it through GITHUB_PATH, and prints the installed version. Both pinned archive digests were verified against the upstream 1.58.0 SHA256SUMS asset before use; actionlint passes. Fresh exact-head CI remains the required proof.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
