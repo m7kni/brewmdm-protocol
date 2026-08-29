@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-08-28 19:31'
-updated_date: '2026-08-29 14:53'
+updated_date: '2026-08-29 14:59'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -471,6 +471,8 @@ CodeRabbit review found and fixed: clean no longer removes the committed package
 The second CodeRabbit finding was the task body’s stale safe-subset prose. The binding comment now explicitly resolves it in favour of the parent campaign’s all-CI-commands-through-Just requirement.
 
 Final CodeRabbit wording pass: acceptance criteria now state the default/setup grouping exception and require scoped Just CI entry points without conflicting with the stale task-body examples.
+
+Exact-head CI run 33258914033 for 6c9552ae8219e73dfe23e2e354faa0e2ffa47f4a ended as startup_failure with zero jobs and no job log. Replaced the macOS setup-just action with an explicit runner Just 1.58.0 assertion; the corrected workflow awaits local validation, a new commit, and a fresh exact-head CI run.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
