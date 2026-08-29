@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-08-28 19:31'
-updated_date: '2026-08-29 14:59'
+updated_date: '2026-08-29 15:04'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -473,6 +473,8 @@ The second CodeRabbit finding was the task body’s stale safe-subset prose. The
 Final CodeRabbit wording pass: acceptance criteria now state the default/setup grouping exception and require scoped Just CI entry points without conflicting with the stale task-body examples.
 
 Exact-head CI run 33258914033 for 6c9552ae8219e73dfe23e2e354faa0e2ffa47f4a ended as startup_failure with zero jobs and no job log. Replaced the macOS setup-just action with an explicit runner Just 1.58.0 assertion; the corrected workflow awaits local validation, a new commit, and a fresh exact-head CI run.
+
+Fresh exact-head CI run 33259142993 started jobs normally, so the earlier zero-job failure was not reproduced. Its Swift macOS job 99117968409 failed at the Just 1.58.0 assertion before tests, establishing that macos-pool does not meet that runner-provided version contract. The organisation permits all actions and the pinned setup-just v4 commit is verified; restore the scoped macOS installer and validate its exact-head CI result.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
