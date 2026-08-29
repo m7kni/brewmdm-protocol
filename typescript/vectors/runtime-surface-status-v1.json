@@ -1,0 +1,6 @@
+{
+  "schemaId": "urn:brewmdm:protocol:runtime-surface-status:v1",
+  "protocolVersion": 1,
+  "state": "surfaces-ready",
+  "reportedAtUnixMilliseconds": 1735689600000
+}

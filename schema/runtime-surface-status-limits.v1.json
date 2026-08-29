@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "maximumDocumentBytes": 512,
+  "maximumUnixMilliseconds": 253402300799000,
+  "maximumFutureSkewMilliseconds": 300000
+}

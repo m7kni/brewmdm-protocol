@@ -8,6 +8,7 @@ import { normalizeGzipHeader, PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs
 const root = fileURLToPath(new URL("..", import.meta.url));
 const artifacts = path.join(root, "artifacts");
 const packageLicense = path.join(root, "typescript", "LICENSE");
+const packageSchema = path.join(root, "typescript", "schema");
 
 await mkdir(artifacts, { recursive: true });
 execFileSync("pnpm", ["--dir", "typescript", "generate:check"], {
@@ -16,6 +17,15 @@ execFileSync("pnpm", ["--dir", "typescript", "generate:check"], {
 });
 execFileSync("pnpm", ["--dir", "typescript", "build"], { cwd: root, stdio: "inherit" });
 await copyFile(path.join(root, "LICENSE"), packageLicense);
+await mkdir(packageSchema, { recursive: true });
+await copyFile(
+  path.join(root, "schema", "runtime-surface-status-limits.v1.json"),
+  path.join(packageSchema, "runtime-surface-status-limits.v1.json"),
+);
+await copyFile(
+  path.join(root, "schema", "runtime-surface-status.v1.schema.json"),
+  path.join(packageSchema, "runtime-surface-status.v1.schema.json"),
+);
 try {
   execFileSync("pnpm", ["--dir", "typescript", "pack", "--pack-destination", artifacts], {
     cwd: root,
@@ -23,6 +33,7 @@ try {
   });
 } finally {
   await rm(packageLicense, { force: true });
+  await rm(packageSchema, { force: true, recursive: true });
 }
 
 const artifactPath = path.join(artifacts, PACKAGE_ARCHIVE_NAME);

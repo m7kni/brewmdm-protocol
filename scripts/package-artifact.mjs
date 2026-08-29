@@ -134,6 +134,12 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/reference.js",
     "package/dist/report-limits-v1-generated.d.ts",
     "package/dist/report-limits-v1-generated.js",
+    "package/dist/runtime-surface-status-generated.d.ts",
+    "package/dist/runtime-surface-status-generated.js",
+    "package/dist/runtime-surface-status.d.ts",
+    "package/dist/runtime-surface-status.js",
+    "package/schema/runtime-surface-status-limits.v1.json",
+    "package/schema/runtime-surface-status.v1.schema.json",
     "package/package.json",
     "package/vectors/duplicate-content-key.raw",
     "package/vectors/device-authentication-invalid-v1.json",
@@ -199,6 +205,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/tap-operation-offer-v1.json",
     "package/vectors/tap-operation-v1.json",
     "package/vectors/unpaired-surrogate.raw",
+    "package/vectors/runtime-surface-status-v1.json",
+    "package/vectors/runtime-surface-status-invalid-v1.json",
   ].sort(),
 );
 
@@ -297,6 +305,13 @@ export const expectedExports = {
     "./vectors/diagnostics-persistence-directive-v1.json",
   "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
   "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
+  "./vectors/runtime-surface-status-v1.json": "./vectors/runtime-surface-status-v1.json",
+  "./vectors/runtime-surface-status-invalid-v1.json":
+    "./vectors/runtime-surface-status-invalid-v1.json",
+  "./schema/runtime-surface-status-limits.v1.json":
+    "./schema/runtime-surface-status-limits.v1.json",
+  "./schema/runtime-surface-status.v1.schema.json":
+    "./schema/runtime-surface-status.v1.schema.json",
 };
 
 export function validatePackageEntries(entries) {

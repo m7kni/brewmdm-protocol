@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -16,6 +16,7 @@ import { normalizeGzipHeader, PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs
 const root = fileURLToPath(new URL("..", import.meta.url));
 const committedPath = path.join(root, "artifacts", PACKAGE_ARCHIVE_NAME);
 const packageLicense = path.join(root, "typescript", "LICENSE");
+const packageSchema = path.join(root, "typescript", "schema");
 const temporaryDirectory = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-pack-"));
 const consumerDirectory = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-consumer-"));
 if (
@@ -34,6 +35,15 @@ try {
   });
   execFileSync("pnpm", ["--dir", "typescript", "build"], { cwd: root, stdio: "inherit" });
   await copyFile(path.join(root, "LICENSE"), packageLicense);
+  await mkdir(packageSchema, { recursive: true });
+  await copyFile(
+    path.join(root, "schema", "runtime-surface-status-limits.v1.json"),
+    path.join(packageSchema, "runtime-surface-status-limits.v1.json"),
+  );
+  await copyFile(
+    path.join(root, "schema", "runtime-surface-status.v1.schema.json"),
+    path.join(packageSchema, "runtime-surface-status.v1.schema.json"),
+  );
   try {
     execFileSync(
       "pnpm",
@@ -45,6 +55,7 @@ try {
     );
   } finally {
     await rm(packageLicense, { force: true });
+    await rm(packageSchema, { force: true, recursive: true });
   }
 
   const committed = await readFile(committedPath);
@@ -91,6 +102,8 @@ try {
         import deviceLifecycle from "@brewmdm/protocol/vectors/device-lifecycle-v1.json" with { type: "json" };
         import effectivePolicy from "@brewmdm/protocol/vectors/effective-policy-v2.json" with { type: "json" };
         import endpointUpdate from "@brewmdm/protocol/vectors/endpoint-update-v1.json" with { type: "json" };
+        import runtimeSurfaceStatusLimits from "@brewmdm/protocol/schema/runtime-surface-status-limits.v1.json" with { type: "json" };
+        import runtimeSurfaceStatusSchema from "@brewmdm/protocol/schema/runtime-surface-status.v1.schema.json" with { type: "json" };
         import operationOffer from "@brewmdm/protocol/vectors/operation-offer-v1.json" with { type: "json" };
         import {
           buildEffectivePolicySignedBytesV2,
@@ -120,6 +133,9 @@ try {
           verifyPolicyTrustTransitionV2,
           verifyOperationOfferDigestV1,
         } from "@brewmdm/protocol";
+        if (runtimeSurfaceStatusLimits.maximumDocumentBytes !== 512 || runtimeSurfaceStatusSchema.$id !== "urn:brewmdm:protocol:runtime-surface-status:v1") {
+          throw new Error("installed package differs from the runtime-surface status sources");
+        }
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
           throw new Error("installed package canonical bytes differ from its fixed vector");

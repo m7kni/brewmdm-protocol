@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:runtime-surface-status:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "protocolVersion", "state", "reportedAtUnixMilliseconds"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:runtime-surface-status:v1"
+    },
+    "protocolVersion": {
+      "const": 1
+    },
+    "state": {
+      "enum": ["startup-retrying", "surfaces-ready"]
+    },
+    "reportedAtUnixMilliseconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 253402300799000
+    }
+  }
+}

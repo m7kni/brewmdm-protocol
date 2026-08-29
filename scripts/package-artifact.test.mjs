@@ -51,6 +51,12 @@ test("accepts only the frozen runtime, declarations, vectors, and package metada
   assert.ok(expectedPackageEntries.includes("package/dist/operation.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/dist/brew-command-telemetry.d.ts"));
   assert.ok(expectedPackageEntries.includes("package/dist/brew-configuration.d.ts"));
+  assert.ok(
+    expectedPackageEntries.includes("package/schema/runtime-surface-status-limits.v1.json"),
+  );
+  assert.ok(
+    expectedPackageEntries.includes("package/schema/runtime-surface-status.v1.schema.json"),
+  );
   assert.ok(expectedPackageEntries.includes("package/vectors/operation-offer-v1.json"));
   assert.ok(expectedPackageEntries.includes("package/vectors/command-result-v1.json"));
   assert.ok(expectedPackageEntries.includes("package/vectors/command-result-invalid-v1.json"));

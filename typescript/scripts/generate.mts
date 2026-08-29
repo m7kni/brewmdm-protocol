@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 import { renderEnrollmentCommitmentBindings } from "./generate-enrollment-commitment.mjs";
@@ -80,6 +81,14 @@ const sourcePaths = {
   ),
   outboxRuntimeLimits: resolve(repositoryRoot, "schema/outbox-runtime-limits.v1.json"),
   daemonRuntimeLimits: resolve(repositoryRoot, "schema/daemon-runtime-limits.v1.json"),
+  runtimeSurfaceStatusLimits: resolve(
+    repositoryRoot,
+    "schema/runtime-surface-status-limits.v1.json",
+  ),
+  runtimeSurfaceStatusSchema: resolve(
+    repositoryRoot,
+    "schema/runtime-surface-status.v1.schema.json",
+  ),
   endpointUpdateApplyLimits: resolve(repositoryRoot, "schema/endpoint-update-apply-limits.v1.json"),
   catalogueLimits: resolve(repositoryRoot, "schema/catalogue-limits.v1.json"),
   catalogueEntrySchema: resolve(repositoryRoot, "schema/catalogue-entry.v1.schema.json"),
@@ -248,6 +257,11 @@ const sourcePaths = {
   ),
   effectivePolicy: resolve(repositoryRoot, "vectors/valid/effective-policy-v2.json"),
   effectivePolicyInvalid: resolve(repositoryRoot, "vectors/invalid/effective-policy-v2.json"),
+  runtimeSurfaceStatus: resolve(repositoryRoot, "vectors/valid/runtime-surface-status-v1.json"),
+  runtimeSurfaceStatusInvalid: resolve(
+    repositoryRoot,
+    "vectors/invalid/runtime-surface-status-v1.json",
+  ),
   duplicate: resolve(repositoryRoot, "vectors/invalid/duplicate-content-key.raw"),
   surrogate: resolve(repositoryRoot, "vectors/invalid/unpaired-surrogate.raw"),
 } as const;
@@ -358,6 +372,15 @@ const wave4AuthOutputs = {
     ),
     go: resolve(repositoryRoot, "go/protocol/operation_campaign_limits_v1_generated.go"),
   },
+} as const;
+const runtimeSurfaceStatusOutputs = {
+  schema: sourcePaths.runtimeSurfaceStatusSchema,
+  typescript: resolve(typescriptRoot, "src/runtime-surface-status-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/RuntimeSurfaceStatusV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/runtimesurfacestatus/generated.go"),
 } as const;
 const endpointUpdateOutputs = {
   typescript: resolve(typescriptRoot, "src/endpoint-update-generated.ts"),
@@ -482,6 +505,11 @@ const policyOutputs = {
 const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
+  runtimeSurfaceStatus: resolve(typescriptRoot, "vectors/runtime-surface-status-v1.json"),
+  runtimeSurfaceStatusInvalid: resolve(
+    typescriptRoot,
+    "vectors/runtime-surface-status-invalid-v1.json",
+  ),
   dependencyPlan: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v1.json"),
   dependencyPlanV2: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v2.json"),
   dependencyPlanV3: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v3.json"),
@@ -1816,6 +1844,205 @@ export function renderWave4AuthLimitBindings(
   return { typescript, swift, go };
 }
 
+const runtimeSurfaceStatusExpectedLimits = {
+  formatVersion: 1,
+  protocolVersion: 1,
+  maximumDocumentBytes: 512,
+  maximumUnixMilliseconds: 253_402_300_799_000,
+  maximumFutureSkewMilliseconds: 300_000,
+} as const;
+
+function runtimeSurfaceStatusLimits(
+  limits: JsonObject,
+): Record<keyof typeof runtimeSurfaceStatusExpectedLimits, number> {
+  const expectedLimits = [
+    "formatVersion",
+    "protocolVersion",
+    "maximumDocumentBytes",
+    "maximumUnixMilliseconds",
+    "maximumFutureSkewMilliseconds",
+  ] as const;
+  if (
+    Object.keys(limits).length !== expectedLimits.length ||
+    expectedLimits.some(
+      (name) =>
+        typeof limits[name] !== "number" ||
+        !Number.isSafeInteger(limits[name]) ||
+        (limits[name] as number) < 0 ||
+        limits[name] !== runtimeSurfaceStatusExpectedLimits[name],
+    )
+  ) {
+    throw new Error("unsupported runtime-surface status limits");
+  }
+  return Object.fromEntries(expectedLimits.map((name) => [name, limits[name]])) as Record<
+    (typeof expectedLimits)[number],
+    number
+  >;
+}
+
+/** Renders the schema from the immutable language-neutral v1 limits. */
+export function renderRuntimeSurfaceStatusSchema(limits: JsonObject): string {
+  const numericLimits = runtimeSurfaceStatusLimits(limits);
+  return `{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:runtime-surface-status:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "protocolVersion", "state", "reportedAtUnixMilliseconds"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:runtime-surface-status:v1"
+    },
+    "protocolVersion": {
+      "const": ${numericLimits.protocolVersion}
+    },
+    "state": {
+      "enum": ["startup-retrying", "surfaces-ready"]
+    },
+    "reportedAtUnixMilliseconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": ${numericLimits.maximumUnixMilliseconds}
+    }
+  }
+}\n`;
+}
+
+/** Renders the closed runtime-surface status model and its language-neutral limits. */
+export function renderRuntimeSurfaceStatusBindings(
+  limits: JsonObject,
+  schema: JsonObject,
+): {
+  readonly schema: string;
+  readonly typescript: string;
+  readonly swift: string;
+  readonly go: string;
+} {
+  const numericLimits = runtimeSurfaceStatusLimits(limits);
+  const renderedSchema = renderRuntimeSurfaceStatusSchema(limits);
+  if (!isDeepStrictEqual(schema, JSON.parse(renderedSchema))) {
+    throw new Error("unsupported runtime-surface status schema");
+  }
+  const schemaId = schema.$id;
+  const required = strings(schema.required, "runtime-surface status required members");
+  const properties = object(schema.properties, "runtime-surface status properties");
+  const expectedMembers = [
+    "schemaId",
+    "protocolVersion",
+    "state",
+    "reportedAtUnixMilliseconds",
+  ] as const;
+  if (
+    schema.type !== "object" ||
+    schema.additionalProperties !== false ||
+    schemaId !== "urn:brewmdm:protocol:runtime-surface-status:v1" ||
+    required.length !== expectedMembers.length ||
+    expectedMembers.some((name) => !required.includes(name)) ||
+    Object.keys(properties).length !== expectedMembers.length ||
+    expectedMembers.some((name) => !Object.hasOwn(properties, name))
+  ) {
+    throw new Error("unsupported runtime-surface status schema");
+  }
+  const schemaIDProperty = object(properties.schemaId, "runtime-surface status schemaId");
+  const protocolVersionProperty = object(
+    properties.protocolVersion,
+    "runtime-surface status protocolVersion",
+  );
+  const stateProperty = object(properties.state, "runtime-surface status state");
+  const timestampProperty = object(
+    properties.reportedAtUnixMilliseconds,
+    "runtime-surface status timestamp",
+  );
+  const states = strings(stateProperty.enum, "runtime-surface status states");
+  if (
+    schemaIDProperty.const !== schemaId ||
+    protocolVersionProperty.const !== limits.protocolVersion ||
+    protocolVersionProperty.const !== 1 ||
+    states.length !== 2 ||
+    states[0] !== "startup-retrying" ||
+    states[1] !== "surfaces-ready" ||
+    timestampProperty.type !== "integer" ||
+    timestampProperty.minimum !== 0 ||
+    timestampProperty.maximum !== limits.maximumUnixMilliseconds
+  ) {
+    throw new Error("unsupported runtime-surface status schema values");
+  }
+  const fingerprint = createHash("sha256").update(JSON.stringify({ limits, schema })).digest("hex");
+  const typescript = `// biome-ignore-all format: generated source
+// Generated by typescript/scripts/generate.mts. Do not edit.
+// schema-fingerprint: ${fingerprint}
+export const runtimeSurfaceStatusSchemaIdV1 = ${JSON.stringify(schemaId)} as const;
+export const runtimeSurfaceStatusProtocolVersionV1 = ${numericLimits.protocolVersion} as const;
+export const runtimeSurfaceStatusLimitsV1 = Object.freeze(${typescriptValue(numericLimits)} as const);
+export type RuntimeSurfaceStatusStateV1 = "startup-retrying" | "surfaces-ready";
+export interface RuntimeSurfaceStatusV1 {
+  readonly schemaId: typeof runtimeSurfaceStatusSchemaIdV1;
+  readonly protocolVersion: typeof runtimeSurfaceStatusProtocolVersionV1;
+  readonly state: RuntimeSurfaceStatusStateV1;
+  readonly reportedAtUnixMilliseconds: number;
+}
+`;
+  const swift = `// Generated by typescript/scripts/generate.mts. Do not edit.
+// schema-fingerprint: ${fingerprint}
+import Foundation
+
+public enum RuntimeSurfaceStatusStateV1: String, Codable, Equatable, Sendable {
+  case startupRetrying = "startup-retrying"
+  case surfacesReady = "surfaces-ready"
+}
+
+public struct RuntimeSurfaceStatusV1: Codable, Equatable, Sendable {
+  public let schemaId: String
+  public let protocolVersion: UInt64
+  public let state: RuntimeSurfaceStatusStateV1
+  public let reportedAtUnixMilliseconds: UInt64
+  public init(state: RuntimeSurfaceStatusStateV1, reportedAtUnixMilliseconds: UInt64) {
+    schemaId = ${JSON.stringify(schemaId)}
+    protocolVersion = ${numericLimits.protocolVersion}
+    self.state = state
+    self.reportedAtUnixMilliseconds = reportedAtUnixMilliseconds
+  }
+}
+
+public enum RuntimeSurfaceStatusProtocolV1 {
+  public static let schemaId = ${JSON.stringify(schemaId)}
+  public static let protocolVersion: UInt64 = ${numericLimits.protocolVersion}
+  public static let maximumDocumentBytes = ${swiftIntegerLiteral(numericLimits.maximumDocumentBytes)}
+  public static let maximumUnixMilliseconds: UInt64 = ${swiftIntegerLiteral(numericLimits.maximumUnixMilliseconds)}
+  public static let maximumFutureSkewMilliseconds: UInt64 = ${swiftIntegerLiteral(numericLimits.maximumFutureSkewMilliseconds)}
+}
+`;
+  const go = `// Code generated by typescript/scripts/generate.mts. DO NOT EDIT.
+// schema-fingerprint: ${fingerprint}
+
+package runtimesurfacestatus
+
+const (
+	RuntimeSurfaceStatusV1FormatVersion uint64 = ${numericLimits.formatVersion}
+	RuntimeSurfaceStatusV1ProtocolVersion uint64 = ${numericLimits.protocolVersion}
+	RuntimeSurfaceStatusSchemaIDV1 = ${JSON.stringify(schemaId)}
+	RuntimeSurfaceStatusMaximumDocumentBytesV1 uint64 = ${numericLimits.maximumDocumentBytes}
+	RuntimeSurfaceStatusMaximumUnixMillisecondsV1 uint64 = ${numericLimits.maximumUnixMilliseconds}
+	RuntimeSurfaceStatusMaximumFutureSkewMillisecondsV1 uint64 = ${numericLimits.maximumFutureSkewMilliseconds}
+)
+
+type StateV1 string
+
+const (
+	StateV1StartupRetrying StateV1 = "startup-retrying"
+	StateV1SurfacesReady StateV1 = "surfaces-ready"
+)
+
+type StatusV1 struct {
+	SchemaID string ${String.fromCharCode(96)}json:"schemaId"${String.fromCharCode(96)}
+	ProtocolVersion uint64 ${String.fromCharCode(96)}json:"protocolVersion"${String.fromCharCode(96)}
+	State StateV1 ${String.fromCharCode(96)}json:"state"${String.fromCharCode(96)}
+	ReportedAtUnixMilliseconds uint64 ${String.fromCharCode(96)}json:"reportedAtUnixMilliseconds"${String.fromCharCode(96)}
+}
+`;
+  return { schema: renderedSchema, typescript, swift, go };
+}
+
 /** Renders the closed catalogue records and their language-neutral limits. */
 export function renderCatalogueBindings(
   limits: JsonObject,
@@ -2491,6 +2718,14 @@ const generatedWave4Auth = {
     },
   ),
 };
+const runtimeSurfaceStatusLimitsSource = readSource(sourcePaths.runtimeSurfaceStatusLimits).json;
+const generatedRuntimeSurfaceStatusSchema = renderRuntimeSurfaceStatusSchema(
+  runtimeSurfaceStatusLimitsSource,
+);
+const generatedRuntimeSurfaceStatus = renderRuntimeSurfaceStatusBindings(
+  runtimeSurfaceStatusLimitsSource,
+  JSON.parse(generatedRuntimeSurfaceStatusSchema) as JsonObject,
+);
 const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateLimits).json,
   readSource(sourcePaths.endpointUpdateManifest).json,
@@ -2552,6 +2787,10 @@ const generatedReport = renderWave4AuthLimitBindings(readSource(sourcePaths.repo
 const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
+  [vectorOutputs.runtimeSurfaceStatus]: readFileSync(sourcePaths.runtimeSurfaceStatus),
+  [vectorOutputs.runtimeSurfaceStatusInvalid]: readFileSync(
+    sourcePaths.runtimeSurfaceStatusInvalid,
+  ),
   [vectorOutputs.dependencyPlan]: readFileSync(sourcePaths.dependencyPlanVector),
   [vectorOutputs.dependencyPlanV2]: readFileSync(sourcePaths.dependencyPlanVectorV2),
   [vectorOutputs.dependencyPlanV3]: readFileSync(sourcePaths.dependencyPlanVectorV3),
@@ -2709,6 +2948,17 @@ if (invokedAsScript && process.argv.includes("--check")) {
       if (readFileSync(path, "utf8") !== expected) {
         throw new Error(`Generated Wave 4 auth source is stale at ${path}; run pnpm generate`);
       }
+    }
+  }
+  for (const [language, path] of Object.entries(runtimeSurfaceStatusOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedRuntimeSurfaceStatus.go }).toString("utf8")
+        : generatedRuntimeSurfaceStatus[language as keyof typeof generatedRuntimeSurfaceStatus];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated runtime-surface status source is stale at ${path}; run pnpm generate`,
+      );
     }
   }
   for (const [language, path] of Object.entries(endpointUpdateOutputs)) {
@@ -2897,6 +3147,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
       writeFileSync(path, generated[language as keyof typeof generated]);
       if (language === "go") execFileSync("gofmt", ["-w", path]);
     }
+  }
+  for (const [language, path] of Object.entries(runtimeSurfaceStatusOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedRuntimeSurfaceStatus[language as keyof typeof generatedRuntimeSurfaceStatus],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(endpointUpdateOutputs)) {
     mkdirSync(dirname(path), { recursive: true });

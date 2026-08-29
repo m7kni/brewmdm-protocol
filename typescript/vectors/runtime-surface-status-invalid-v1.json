@@ -1,0 +1,67 @@
+{
+  "formatVersion": 1,
+  "description": "Strict-ingress negatives for runtime-surface-status:v1.",
+  "cases": [
+    {
+      "id": "unknown-member",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000,\"extra\":true}"
+    },
+    {
+      "id": "duplicate-member",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"\\u0073tate\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000}"
+    },
+    {
+      "id": "missing-member",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\"}"
+    },
+    {
+      "id": "fractional-protocol-version",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1.0,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000}"
+    },
+    {
+      "id": "exponent-timestamp",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1.7356896e12}"
+    },
+    {
+      "id": "negative-timestamp",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":-1}"
+    },
+    {
+      "id": "leading-zero-timestamp",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":01735689600000}"
+    },
+    {
+      "id": "timestamp-overflow",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":253402300799001}"
+    },
+    {
+      "id": "invalid-schema",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v2\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000}"
+    },
+    {
+      "id": "invalid-version",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":2,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000}"
+    },
+    {
+      "id": "invalid-state",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"failed\",\"reportedAtUnixMilliseconds\":1735689600000}"
+    },
+    {
+      "id": "trailing-content",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000} null"
+    },
+    {
+      "id": "invalid-utf8",
+      "hex": "7b22736368656d614964223a22c328227d"
+    },
+    {
+      "id": "oversized-document",
+      "generator": "valid-plus-spaces",
+      "minimumBytes": 513
+    },
+    {
+      "id": "unpaired-surrogate",
+      "raw": "{\"schemaId\":\"urn:brewmdm:protocol:runtime-surface-status:v1\",\"protocolVersion\":1,\"state\":\"surfaces-ready\",\"reportedAtUnixMilliseconds\":1735689600000,\"x\":\"\\ud800\"}"
+    }
+  ]
+}

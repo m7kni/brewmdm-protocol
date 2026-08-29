@@ -13,6 +13,8 @@ const {
   renderDeviceAuthenticationV2Bindings,
   renderDeviceLifecycleV1Bindings,
   renderDeviceEnrollmentRecordBindings,
+  renderRuntimeSurfaceStatusBindings,
+  renderRuntimeSurfaceStatusSchema,
   renderWave4AuthLimitBindings,
 } = await import(new URL("../scripts/generate.mts", import.meta.url).href);
 const { renderEndpointUpdateBindings } = await import(
@@ -26,6 +28,44 @@ const { renderHomebrewMirrorAssignmentBindings } = await import(
 );
 
 describe("deterministic TypeScript generation", () => {
+  it("binds runtime-surface status limits, schema shape, and closed states", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const limits = readSchema("runtime-surface-status-limits.v1.json");
+    const schema = readSchema("runtime-surface-status.v1.schema.json");
+    const baseline = renderRuntimeSurfaceStatusBindings(limits, schema);
+    expect(JSON.parse(renderRuntimeSurfaceStatusSchema(limits))).toEqual(schema);
+    expect(renderRuntimeSurfaceStatusSchema(limits)).toBe(
+      readFileSync(
+        new URL("../../schema/runtime-surface-status.v1.schema.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    expect(baseline.typescript).toContain("maximumDocumentBytes: 512");
+    expect(baseline.swift).toContain("maximumUnixMilliseconds: UInt64 = 253_402_300_799_000");
+    expect(baseline.go).toContain("RuntimeSurfaceStatusMaximumFutureSkewMillisecondsV1");
+    for (const [name, value] of Object.entries(limits)) {
+      if (typeof value !== "number") throw new Error(`limit ${name} is not numeric`);
+      const changed = structuredClone(limits) as Record<string, number>;
+      changed[name] = value + 1;
+      expect(() => renderRuntimeSurfaceStatusBindings(changed, schema)).toThrow();
+    }
+    expect(() =>
+      renderRuntimeSurfaceStatusBindings({ ...limits, maximumDocumentBytes: 1.5 }, schema),
+    ).toThrow();
+    expect(() =>
+      renderRuntimeSurfaceStatusBindings({ ...limits, maximumDocumentBytes: -1 }, schema),
+    ).toThrow();
+    const changedSchema = structuredClone(schema) as {
+      properties: { state: { enum: string[] } };
+    };
+    changedSchema.properties.state.enum = ["changed"];
+    expect(() => renderRuntimeSurfaceStatusBindings(limits, changedSchema)).toThrow();
+  });
+
   it("asserts every homebrew mirror assignment limit and closed schema member", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
@@ -1189,6 +1229,11 @@ describe("deterministic TypeScript generation", () => {
       ],
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
+      ["vectors/valid/runtime-surface-status-v1.json", "vectors/runtime-surface-status-v1.json"],
+      [
+        "vectors/invalid/runtime-surface-status-v1.json",
+        "vectors/runtime-surface-status-invalid-v1.json",
+      ],
     ] as const) {
       expect(readFileSync(new URL(packaged, packageRoot))).toEqual(
         readFileSync(new URL(source, repositoryRoot)),
@@ -1262,6 +1307,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/diagnostics-persistence-directive-v1.json",
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
+      "./vectors/runtime-surface-status-v1.json",
+      "./vectors/runtime-surface-status-invalid-v1.json",
     ]);
   });
 });
