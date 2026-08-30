@@ -3,9 +3,10 @@ id: BMP-0024
 title: >-
   The lockfile supply-chain gate refuses without naming the entry or the rule,
   and it is blocking a dependency update
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-30 08:02'
+updated_date: '2026-08-30 14:45'
 labels: []
 dependencies: []
 ordinal: 24000
@@ -28,14 +29,20 @@ Blast radius beyond this PR: the same gate runs on every push, so any future dep
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The check reports, for each rejected entry, the package name and version, the specific policy rule it violated, and the value that violated it - proven by a test that feeds it a known-bad lockfile and asserts on the message
-- [ ] #2 A non-zero exit distinguishes a policy rejection from a check-infrastructure failure, so a network or parse error cannot be read as a supply-chain verdict
+- [x] #1 The check reports, for each rejected entry, the package name and version, the specific policy rule it violated, and the value that violated it - proven by a test that feeds it a known-bad lockfile and asserts on the message
+- [x] #2 A non-zero exit distinguishes a policy rejection from a check-infrastructure failure, so a network or parse error cannot be read as a supply-chain verdict
 - [ ] #3 The specific reason tsx v4.23.13's lockfile is rejected is identified and recorded, and the PR is either merged, closed with the reason, or blocked with a named upstream issue
-- [ ] #4 The documented remediation path for a genuine rejection is written down where the failure message points, so the next person does not bisect a lockfile by hand
+- [x] #4 The documented remediation path for a genuine rejection is written down where the failure message points, so the next person does not bisect a lockfile by hand
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 just check
-- [ ] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
+- [x] #1 just check
+- [x] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave 81 implemented structured dependency-install diagnostics at ee8c1bf. Known-bad lockfile coverage names tsx@4.23.13, the minimumReleaseAge rule, its 2026-08-30T00:44:58.000Z publication time and the evaluated cutoff; separate infrastructure failures state that no supply-chain verdict was made. docs/dependency-policy.md is the linked remediation path. Plain release preparation updated SHA256SUMS, and exact-head CI 33312657595 plus documentation sync 33312657603 succeeded. AC1, AC2 and AC4 are proven. AC3 remains open because Renovate PR 36 is still open: refresh or rerun it after the release-age window, then merge if the policy passes; if it still rejects, record the named upstream issue before closing. The diagnostic defect itself is fixed; the dependency-update disposition is parked at that live PR boundary.
+<!-- SECTION:NOTES:END -->
