@@ -1,0 +1,41 @@
+---
+id: BMP-0024
+title: >-
+  The lockfile supply-chain gate refuses without naming the entry or the rule,
+  and it is blocking a dependency update
+status: To Do
+assignee: []
+created_date: '2026-08-30 08:02'
+labels: []
+dependencies: []
+ordinal: 24000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found by the root thread 2026-08-30 while sweeping wave 80's undisclosed CI runs. Renovate PR #36 (tsx to v4.23.13, branch renovate/tsx-4.x, head 600160a) fails six of ten checks in run 33284870870. Every failing job dies the same way, in the setup recipe, immediately after pnpm resolves 65 packages:
+
+  X Lockfile failed supply-chain policy check (140 entries in 1.6s)
+  error: recipe 'setup' failed on line 9 with exit code 1
+
+That is the entire diagnostic. It does not name which of the 140 entries failed, which rule it broke, or what an acceptable remediation would be, so the only way to act on it is to bisect the lockfile by hand.
+
+The gate is doing something real - the four other open Renovate PRs (#32 rknightion/.github, #33 pnpm, #34 node, #35 biome) are all 10/10 green, so this is specific to what the tsx bump pulls in and not a broken check firing on everything. That makes the silence more expensive, not less: a genuine supply-chain signal that nobody can triage is indistinguishable from a flaky gate, and the likely outcome is that someone eventually overrides it.
+
+Blast radius beyond this PR: the same gate runs on every push, so any future dependency change that trips it fails the whole board with no route to a diagnosis. Wave 80 did not disclose this run because it is on a Renovate branch rather than main, which is defensible - but it means a red check has been sitting unowned.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The check reports, for each rejected entry, the package name and version, the specific policy rule it violated, and the value that violated it - proven by a test that feeds it a known-bad lockfile and asserts on the message
+- [ ] #2 A non-zero exit distinguishes a policy rejection from a check-infrastructure failure, so a network or parse error cannot be read as a supply-chain verdict
+- [ ] #3 The specific reason tsx v4.23.13's lockfile is rejected is identified and recorded, and the PR is either merged, closed with the reason, or blocked with a named upstream issue
+- [ ] #4 The documented remediation path for a genuine rejection is written down where the failure message points, so the next person does not bisect a lockfile by hand
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 just check
+- [ ] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
+<!-- DOD:END -->
