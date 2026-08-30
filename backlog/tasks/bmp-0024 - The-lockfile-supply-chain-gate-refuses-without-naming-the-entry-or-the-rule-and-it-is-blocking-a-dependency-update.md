@@ -4,9 +4,10 @@ title: >-
   The lockfile supply-chain gate refuses without naming the entry or the rule,
   and it is blocking a dependency update
 status: Parked
-assignee: []
+assignee:
+  - '@codex'
 created_date: '2026-08-30 08:02'
-updated_date: '2026-08-30 14:45'
+updated_date: '2026-08-30 19:19'
 labels: []
 dependencies: []
 ordinal: 24000
@@ -41,8 +42,16 @@ Blast radius beyond this PR: the same gate runs on every push, so any future dep
 - [x] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 82 fallback: refresh or rerun Renovate PR 36 after the release-age window, record the current named policy result, and merge only if every required check is green; otherwise park with the named upstream issue.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 81 implemented structured dependency-install diagnostics at ee8c1bf. Known-bad lockfile coverage names tsx@4.23.13, the minimumReleaseAge rule, its 2026-08-30T00:44:58.000Z publication time and the evaluated cutoff; separate infrastructure failures state that no supply-chain verdict was made. docs/dependency-policy.md is the linked remediation path. Plain release preparation updated SHA256SUMS, and exact-head CI 33312657595 plus documentation sync 33312657603 succeeded. AC1, AC2 and AC4 are proven. AC3 remains open because Renovate PR 36 is still open: refresh or rerun it after the release-age window, then merge if the policy passes; if it still rejects, record the named upstream issue before closing. The diagnostic defect itself is fixed; the dependency-update disposition is parked at that live PR boundary.
+
+Wave 82 fallback reran the six failed jobs in run 33284870870 attempt 2. All six again failed at install dependencies with a named policy verdict: tsx@4.23.13 was published at 2026-08-30T00:44:58Z and was still inside the 24-hour minimumReleaseAge cutoff at 2026-08-30T19:18Z. The release-age window had not actually elapsed, so PR 36 was not merged or closed. Resume after 2026-08-31T00:44:58Z, rerun the failed jobs, and merge only if every required check passes.
 <!-- SECTION:NOTES:END -->
