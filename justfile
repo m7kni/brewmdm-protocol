@@ -6,7 +6,7 @@ default:
 
 # Install the locked pnpm workspace dependencies.
 setup:
-    pnpm install --frozen-lockfile
+    node scripts/install-dependencies.mjs
 
 # Format repository sources and the justfile in place.
 [group('check')]
