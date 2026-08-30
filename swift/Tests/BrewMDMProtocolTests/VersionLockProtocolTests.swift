@@ -1,0 +1,59 @@
+import Foundation
+import Testing
+@testable import BrewMDMProtocol
+
+private struct VersionLockVector: Decodable { var publicKey:String;var manifestDigest:String;var manifest:VersionLockVisibilityManifestV1;var receipt:VersionLockApplicationReceiptV1;var signedBytesHex:String;var ampersandGeneratorVersion:String;var ampersandManifestDigest:String }
+private func versionLockVector()throws->VersionLockVector{let root=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent();return try JSONDecoder().decode(VersionLockVector.self,from:Data(contentsOf:root.appendingPathComponent("vectors/valid/version-lock-visibility-v1.json")))}
+@Suite struct VersionLockProtocolTests {
+  @Test func sharedManifestAndReceiptVectors()throws{let v=try versionLockVector();let encoded=try JSONEncoder().encode(v.receipt);#expect(try VersionLockProtocolV1.decodeReceipt(encoded)==v.receipt);#expect(try VersionLockProtocolV1.manifestDigest(v.manifest)==v.manifestDigest);#expect(try VersionLockProtocolV1.buildReceiptSignedBytes(v.receipt)==Data(versionLockHex:v.signedBytesHex));#expect(try VersionLockProtocolV1.verifyReceipt(v.receipt,publicKey:v.publicKey));var badFingerprint=v.receipt;badFingerprint.deviceKeyFingerprint=String(badFingerprint.deviceKeyFingerprint.dropLast())+"5";#expect(throws:VersionLockProtocolError.self){try VersionLockProtocolV1.decodeReceipt(try JSONEncoder().encode(badFingerprint))};var badSignature=v.receipt;badSignature.signature.value=String(badSignature.signature.value.dropLast())+"x";#expect(throws:VersionLockProtocolError.self){try VersionLockProtocolV1.decodeReceipt(try JSONEncoder().encode(badSignature))}}
+  @Test func signedFieldsAreCovered()throws{let v=try versionLockVector();var changed=v.receipt;changed.effectiveRevision += 1;#expect(try !VersionLockProtocolV1.verifyReceipt(changed,publicKey:v.publicKey))}
+  @Test func ampersandCanonicalBytesAndASCIIHex()throws{let v=try versionLockVector();var manifest=v.manifest;manifest.generatorVersion=v.ampersandGeneratorVersion;let canonical=try VersionLockProtocolV1.canonicalManifestBytes(manifest);#expect(canonical.range(of:Data(" & ".utf8)) != nil);#expect(canonical.range(of:Data("\\u0026".utf8)) == nil);#expect(try VersionLockProtocolV1.manifestDigest(manifest)==v.ampersandManifestDigest);manifest.brewfileSourceDigest=String(repeating:"١",count:Int(VersionLockVisibilityLimitsV1.digestBytes*2));#expect(throws:VersionLockProtocolError.self){try VersionLockProtocolV1.canonicalManifestBytes(manifest)};manifest=v.manifest;manifest.snapshot.tapCommit=String(repeating:"١",count:Int(VersionLockVisibilityLimitsV1.tapCommitHexCharacters));#expect(throws:VersionLockProtocolError.self){try VersionLockProtocolV1.canonicalManifestBytes(manifest)}}
+  @Test func effectivePolicyV3InheritsStrictEnvelopeValidation() throws {
+    let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    let source = try Data(contentsOf: root.appendingPathComponent("vectors/valid/effective-policy-v2.json"))
+    let document = try #require(try JSONSerialization.jsonObject(with: source) as? [String: Any])
+    var bundle = try #require(document["bundle"] as? [String: Any])
+    var payload = try #require(bundle["payload"] as? [String: Any])
+    bundle["schemaId"] = "urn:brewmdm:protocol:effective-policy:v3"
+    bundle["protocolVersion"] = 3
+    payload["schemaRevision"] = "brewmdm.effective-policy/v3"
+    payload["versionLockAssignment"] = [
+      "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1", "schemaVersion": 1,
+      "semantic": "advisory-desired-state",
+      "requiredConsumerCapability": "version-locking-visibility/v1",
+      "effectiveRevision": try #require(bundle["effectiveRevision"]),
+      "manifestDigest": String(repeating: "a", count: 64), "snapshotId": "snapshot-1",
+      "issuedAt": "2026-08-29T21:00:00Z",
+    ]
+    let payloadData = try JSONSerialization.data(withJSONObject: payload)
+    let typedPayload = try JSONDecoder().decode(EffectivePolicyPayloadV3.self, from: payloadData)
+    let canonical = try VersionLockProtocolV1.canonicalEffectivePolicyPayloadV3(typedPayload)
+    var wrongRevision = typedPayload
+    wrongRevision.schemaRevision = "brewmdm.effective-policy/v2"
+    #expect(throws: VersionLockProtocolError.self) {
+      try VersionLockProtocolV1.canonicalEffectivePolicyPayloadV3(wrongRevision)
+    }
+    bundle["payload"] = payload
+    bundle["canonicalPayloadLength"] = canonical.count
+    bundle["canonicalPayloadSha256"] = EffectivePolicyProtocolV2.encodeCanonicalBase64URL(
+      Data(SHA256.hash(canonical)))
+    let encoded = try JSONSerialization.data(withJSONObject: bundle)
+    #expect(throws: VersionLockProtocolError.self) {
+      try VersionLockProtocolV1.decodeEffectivePolicyV3(encoded, capabilities: [])
+    }
+    let decoded = try VersionLockProtocolV1.decodeEffectivePolicyV3(encoded, capabilities: [
+      "version-locking-visibility/v1"
+    ])
+    #expect(decoded.protocolVersion == 3)
+    let signed = try VersionLockProtocolV1.buildEffectivePolicySignedBytesV3(
+      decoded, capabilities: ["version-locking-visibility/v1"])
+    #expect(signed[EffectivePolicyProtocolV2.effectivePolicyDomain.utf8.count + 4] == 3)
+    bundle["canonicalPayloadLength"] = 1
+    let stale = try JSONSerialization.data(withJSONObject: bundle)
+    #expect(throws: VersionLockProtocolError.self) {
+      try VersionLockProtocolV1.decodeEffectivePolicyV3(
+        stale, capabilities: ["version-locking-visibility/v1"])
+    }
+  }
+}
+private extension Data { init(versionLockHex:String)throws{self.init();var i=versionLockHex.startIndex;while i<versionLockHex.endIndex{let j=versionLockHex.index(i,offsetBy:2);guard let b=UInt8(versionLockHex[i..<j],radix:16)else{throw VersionLockProtocolError.invalidProtocol};append(b);i=j}} }

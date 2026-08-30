@@ -1234,6 +1234,11 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/runtime-surface-status-v1.json",
         "vectors/runtime-surface-status-invalid-v1.json",
       ],
+      ["vectors/valid/version-lock-visibility-v1.json", "vectors/version-lock-visibility-v1.json"],
+      [
+        "vectors/invalid/version-lock-visibility-v1.json",
+        "vectors/version-lock-visibility-invalid-v1.json",
+      ],
     ] as const) {
       expect(readFileSync(new URL(packaged, packageRoot))).toEqual(
         readFileSync(new URL(source, repositoryRoot)),
@@ -1309,6 +1314,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/unpaired-surrogate.raw",
       "./vectors/runtime-surface-status-v1.json",
       "./vectors/runtime-surface-status-invalid-v1.json",
+      "./vectors/version-lock-visibility-v1.json",
+      "./vectors/version-lock-visibility-invalid-v1.json",
     ]);
   });
 });

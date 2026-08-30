@@ -124,6 +124,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/upgrade-safety-generated.js",
     "package/dist/upgrade-safety.d.ts",
     "package/dist/upgrade-safety.js",
+    "package/dist/version-lock-generated.d.ts",
+    "package/dist/version-lock-generated.js",
+    "package/dist/version-lock.d.ts",
+    "package/dist/version-lock.js",
     "package/dist/policy-application-acknowledgement-generated.d.ts",
     "package/dist/policy-application-acknowledgement-generated.js",
     "package/dist/policy-application-acknowledgement.d.ts",
@@ -140,6 +144,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/runtime-surface-status.js",
     "package/schema/runtime-surface-status-limits.v1.json",
     "package/schema/runtime-surface-status.v1.schema.json",
+    "package/schema/effective-policy.v3.schema.json",
+    "package/schema/version-lock-visibility-limits.v1.json",
+    "package/schema/version-lock-visibility-manifest.v1.schema.json",
+    "package/schema/version-lock-application-receipt.v1.schema.json",
     "package/package.json",
     "package/vectors/duplicate-content-key.raw",
     "package/vectors/device-authentication-invalid-v1.json",
@@ -162,6 +170,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/effective-policy-policy-terms-v2.json",
     "package/vectors/effective-policy-v2.json",
     "package/vectors/upgrade-safety-v1.json",
+    "package/vectors/version-lock-visibility-v1.json",
+    "package/vectors/version-lock-visibility-invalid-v1.json",
     "package/vectors/endpoint-secret-delivery-v1.json",
     "package/vectors/endpoint-update-invalid-v1.json",
     "package/vectors/endpoint-update-package-size-boundaries.v1.json",
@@ -274,6 +284,9 @@ export const expectedExports = {
   "./vectors/effective-policy-policy-terms-v2.json":
     "./vectors/effective-policy-policy-terms-v2.json",
   "./vectors/upgrade-safety-v1.json": "./vectors/upgrade-safety-v1.json",
+  "./vectors/version-lock-visibility-v1.json": "./vectors/version-lock-visibility-v1.json",
+  "./vectors/version-lock-visibility-invalid-v1.json":
+    "./vectors/version-lock-visibility-invalid-v1.json",
   "./vectors/endpoint-secret-delivery-v1.json": "./vectors/endpoint-secret-delivery-v1.json",
   "./vectors/install-candidate-licence-evidence-v1.json":
     "./vectors/install-candidate-licence-evidence-v1.json",
@@ -312,6 +325,13 @@ export const expectedExports = {
     "./schema/runtime-surface-status-limits.v1.json",
   "./schema/runtime-surface-status.v1.schema.json":
     "./schema/runtime-surface-status.v1.schema.json",
+  "./schema/effective-policy.v3.schema.json": "./schema/effective-policy.v3.schema.json",
+  "./schema/version-lock-visibility-limits.v1.json":
+    "./schema/version-lock-visibility-limits.v1.json",
+  "./schema/version-lock-visibility-manifest.v1.schema.json":
+    "./schema/version-lock-visibility-manifest.v1.schema.json",
+  "./schema/version-lock-application-receipt.v1.schema.json":
+    "./schema/version-lock-application-receipt.v1.schema.json",
 };
 
 export function validatePackageEntries(entries) {

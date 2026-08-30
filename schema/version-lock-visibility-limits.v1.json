@@ -1,0 +1,23 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "manifestIngressBytes": 1048576,
+  "receiptIngressBytes": 16384,
+  "nestingDepth": 8,
+  "aggregateJsonNodes": 16384,
+  "maximumSafeInteger": 9007199254740991,
+  "frameLengthBytes": 2,
+  "unsignedIntegerFrameBytes": 8,
+  "signedFrames": 13,
+  "uuidBytes": 16,
+  "digestBytes": 32,
+  "signatureBytes": 64,
+  "tapCommitHexCharacters": 40,
+  "platformEntries": 2,
+  "formulaEntries": 8192,
+  "dependencyEntriesPerFormula": 8192,
+  "bottleEntriesPerFormula": 2,
+  "packageIdentityUtf8Bytes": 229,
+  "textUtf8Bytes": 8192,
+  "reasonUtf8Bytes": 4096
+}

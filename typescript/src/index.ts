@@ -190,3 +190,4 @@ export * from "./runtime-surface-status.js";
 export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
 export * from "./tap-operation.js";
 export * from "./upgrade-safety.js";
+export * from "./version-lock.js";

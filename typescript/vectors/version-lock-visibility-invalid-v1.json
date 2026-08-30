@@ -1,0 +1,27 @@
+{
+  "cases": [
+    { "id": "manifest-artifact-closure", "target": "manifest", "mutation": "artifactClosure" },
+    { "id": "manifest-bottle-bytes", "target": "manifest", "mutation": "bottleBytes" },
+    { "id": "manifest-incomplete-closure", "target": "manifest", "mutation": "missingBottle" },
+    { "id": "manifest-unicode-digest", "target": "manifest", "mutation": "unicodeDigest" },
+    { "id": "manifest-unicode-tap-commit", "target": "manifest", "mutation": "unicodeTapCommit" },
+    { "id": "receipt-key-substitution", "target": "receipt", "mutation": "deviceKeyId" },
+    {
+      "id": "receipt-effective-revision-substitution",
+      "target": "receipt",
+      "mutation": "effectiveRevision"
+    },
+    {
+      "id": "receipt-manifest-digest-substitution",
+      "target": "receipt",
+      "mutation": "manifestDigest"
+    },
+    { "id": "receipt-high-s", "target": "receipt", "mutation": "highS" },
+    {
+      "id": "v3-unsupported-consumer",
+      "target": "effectivePolicy",
+      "mutation": "missingCapability"
+    },
+    { "id": "v2-refuses-v3", "target": "effectivePolicy", "mutation": "v2Decoder" }
+  ]
+}

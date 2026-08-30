@@ -1,0 +1,85 @@
+{
+  "ampersandGeneratorVersion": "brewmdm-control-plane/1 & visibility",
+  "ampersandManifestDigest": "5df405763a9cd3538d0961e031ffc4367fc9dfdc9e8af333797d40cd8ccd91ae",
+  "publicKey": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+  "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+  "manifest": {
+    "brewfileSourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "createdAt": "2026-08-29T21:00:00Z",
+    "formulae": [
+      {
+        "bottles": [
+          {
+            "architecture": "arm64",
+            "os": "macos",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "tag": "arm64_sequoia"
+          },
+          {
+            "architecture": "x86_64",
+            "os": "macos",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "tag": "sonoma"
+          }
+        ],
+        "dependencies": [],
+        "identity": "homebrew/core/libyaml",
+        "revision": 0,
+        "version": "0.2.5"
+      },
+      {
+        "bottles": [
+          {
+            "architecture": "arm64",
+            "os": "macos",
+            "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "tag": "arm64_sequoia"
+          },
+          {
+            "architecture": "x86_64",
+            "os": "macos",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "tag": "sonoma"
+          }
+        ],
+        "dependencies": ["homebrew/core/libyaml"],
+        "identity": "homebrew/core/yq",
+        "revision": 1,
+        "version": "4.44.3"
+      }
+    ],
+    "generatorVersion": "brewmdm-control-plane/1",
+    "manifestId": "123e4567-e89b-42d3-a456-426614174000",
+    "platforms": [
+      { "architecture": "arm64", "os": "macos" },
+      { "architecture": "x86_64", "os": "macos" }
+    ],
+    "schemaId": "urn:brewmdm:protocol:version-lock-visibility-manifest:v1",
+    "schemaVersion": 1,
+    "snapshot": {
+      "id": "homebrew-core-2026-08-29",
+      "tapCommit": "2222222222222222222222222222222222222222"
+    }
+  },
+  "receipt": {
+    "schemaId": "urn:brewmdm:protocol:version-lock-application-receipt:v1",
+    "protocolVersion": 1,
+    "instanceId": "123e4567-e89b-42d3-a456-426614174010",
+    "deviceId": "123e4567-e89b-42d3-a456-426614174011",
+    "deviceKeyId": "123e4567-e89b-42d3-a456-426614174012",
+    "deviceKeyFingerprint": "aYvqY9xEo0RmP_FCmuoQhC3ye2uZHvJYZrLGwCzcxb4",
+    "deviceAuthorityVersion": 7,
+    "receiptId": "123e4567-e89b-42d3-a456-426614174013",
+    "effectiveRevision": 80,
+    "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+    "outcome": "applied",
+    "occurredAt": "2026-08-29T21:05:00Z",
+    "signature": {
+      "purpose": "version-lock-application-receipt-v1",
+      "domain": "brewmdm version-lock-application-receipt v1",
+      "algorithm": "p256-sha256-p1363",
+      "value": "hCLAp8i6Fm-EXi7JKwcbvy_wDTJSwMajufojB85_4y8LuovYEJhAZnifaOqQ2Q1MS5VorY-HqT48xWxe45lwYw"
+    }
+  },
+  "signedBytesHex": "002b627265776d646d2076657273696f6e2d6c6f636b2d6170706c69636174696f6e2d726563656970742076310001010010123e4567e89b42d3a4564266141740100010123e4567e89b42d3a4564266141740110010123e4567e89b42d3a4564266141740120020698bea63dc44a344663ff1429aea10842df27b6b991ef25866b2c6c02cdcc5be000800000000000000070010123e4567e89b42d3a456426614174013000800000000000000500020370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb122300076170706c69656400000014323032362d30382d32395432313a30353a30305a"
+}

@@ -44,6 +44,14 @@ try {
     path.join(root, "schema", "runtime-surface-status.v1.schema.json"),
     path.join(packageSchema, "runtime-surface-status.v1.schema.json"),
   );
+  for (const name of [
+    "effective-policy.v3.schema.json",
+    "version-lock-visibility-limits.v1.json",
+    "version-lock-visibility-manifest.v1.schema.json",
+    "version-lock-application-receipt.v1.schema.json",
+  ]) {
+    await copyFile(path.join(root, "schema", name), path.join(packageSchema, name));
+  }
   try {
     execFileSync(
       "pnpm",
