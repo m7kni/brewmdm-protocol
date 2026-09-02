@@ -12,7 +12,7 @@ let package = Package(
         .library(name: "BrewMDMProtocolTestTrust", targets: ["BrewMDMProtocolTestTrust"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMajor(from: "4.5.1")),
+        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMajor(from: "4.5.2")),
     ],
     targets: [
         .target(
