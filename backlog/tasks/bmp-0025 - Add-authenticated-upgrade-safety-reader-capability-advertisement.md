@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@codex'
 created_date: '2026-09-03 13:02'
-updated_date: '2026-09-03 14:12'
+updated_date: '2026-09-03 19:03'
 labels:
   - authentication
   - policy
@@ -49,4 +49,12 @@ Extend the existing device-session proof ceremony with an explicit upgrade-safet
 
 <!-- SECTION:NOTES:BEGIN -->
 Wave 87 partial landing. The frozen paper contract is 6d8ba92216137c0354e64006081bfaa9585d7681. The contract-bearing source revision is 179ca164bf0d349014999d57ebfd9fa7d10f0d98: it adds the exact upgrade-safety-reader/v1 value, canonical missing-as-empty encoders, strict closed Go, Swift and TypeScript candidate decoders, the generated maximum, shared valid and invalid vectors, and the domain-separated capability-set digest reserved for reusable-bundle cache coordinates. Local just release-prepare and just check passed; CodeRabbit completed with zero findings; independent SECURITY ALLOW covered only AC1 and AC3 at staged diff SHA-256 53f849a76cc46b82cfe04f394d14e955e56f89f061d816137a8de5d704f916b5. Exact-head CI 33765191421 passed every job, including both Swift platforms and release archive. AC1 and AC3 close; both Definition of Done items are proven. AC2 remains open: no control-plane pending challenge stores the decoded set, no exact raw candidate SHA-256 is checked against the returned base64url bodyDigest before signing, no successful proof copies the set immutably onto a session, and no changed-candidate or changed-proof path is refused as an integrated ceremony. No server may trust the advertisement yet. AC4 remains open: agent-core was not repinned or released, neither product was repinned, and no agent advertises the value. No release or rollback-floor dispatch occurred. Resume by implementing and independently reviewing the exact raw candidate bodyDigest to pending-challenge to proof to immutable-session chain and mismatch refusal, then publish an owner-selected immutable agent-core version with its embedded protocol revision at 179ca164bf0d349014999d57ebfd9fa7d10f0d98 before repinning control-plane and macOS agent in that order. The protocol source slice is safe but deliberately inactive until those consumers land.
+
+Main-thread decision (2026-09-03, assistant). The wave 87 report asked Rob to "select the immutable agent-core release/version that will carry protocol 179ca16". That is not a Rob decision and the wave should not have parked on it.
+
+The version is mechanical. docs/dependency-pinning.md in brewmdm-agent-core fixes the convention: an immutable vNN tag on the commit that carries the change, never on a seed or document-only commit. Published tags are v0.1.0 through v0.1.4; v0.1.4 is e034045, the current pin at protocol 16a4bfbc0e54d8081932a259bc69affa76dd8bc7. The next core coordinate is therefore v0.1.5 and no other value is available to choose. Note v0.1.0 remains superseded and unselectable (Rob, 2026-08-23).
+
+The real constraint is ORDERING, not naming, and getting it wrong costs a wasted immutable release. Do NOT cut v0.1.5 against 179ca16 while AC2 is open. AC2 has to land the candidate-byte digest, pending challenge, proof and immutable session chain plus mismatch refusal; if any of that changes protocol bytes it produces a new protocol revision, and a v0.1.5 already cut against 179ca16 would be superseded before it had a consumer - exactly the v0.1.0 situation the pinning doc records. Land AC2 first, take the resulting protocol revision R, then run the frozen cascade once: repin agent-core to R, validate, tag v0.1.5, then repin macos-agent and control-plane to v0.1.5 with each product direct protocol pin equal to R.
+
+If AC2 turns out to need no schema change, R is 179ca16 and the coordinate is still v0.1.5. Either way the wave cuts exactly one core release and needs nothing from Rob to do it.
 <!-- SECTION:NOTES:END -->
