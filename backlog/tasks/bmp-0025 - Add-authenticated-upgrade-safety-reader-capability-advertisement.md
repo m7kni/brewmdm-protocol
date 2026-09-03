@@ -1,11 +1,11 @@
 ---
 id: BMP-0025
 title: Add authenticated upgrade-safety reader capability advertisement
-status: In Progress
+status: Done
 assignee:
   - '@codex'
 created_date: '2026-09-03 13:02'
-updated_date: '2026-09-03 21:53'
+updated_date: '2026-09-03 22:18'
 labels:
   - authentication
   - policy
@@ -27,7 +27,7 @@ Extend the existing device-session proof ceremony with an explicit upgrade-safet
 - [x] #1 The exact capability string is upgrade-safety-reader/v1 and a missing advertisement is canonically treated as an empty capability set
 - [x] #2 The capability advertisement is authenticated by the existing device-session proof body digest, and a submission that differs from the challenged candidate is refused
 - [x] #3 Strict schema, Go, Swift and TypeScript decoders and cross-language vectors enforce the closed, sorted, unique capability list and reject unknown or malformed entries
-- [ ] #4 Control-plane and macOS consumers are repinned to the contract-bearing revision, with agent-core repinned and released first in the frozen dependency order
+- [x] #4 Control-plane and macOS consumers are repinned to the contract-bearing revision, with agent-core repinned and released first in the frozen dependency order
 <!-- AC:END -->
 
 ## Definition of Done
@@ -59,4 +59,12 @@ The real constraint is ORDERING, not naming, and getting it wrong costs a wasted
 If AC2 turns out to need no schema change, R is 179ca16 and the coordinate is still v0.1.5. Either way the wave cuts exactly one core release and needs nothing from Rob to do it.
 
 Wave 88 AC2 landed in brewmdm-control-plane at 1a0adf2. The server hashes the exact raw candidate bytes, persists the decoded closed capability set on the pending challenge, creates the authenticated session from that locked database row, keeps the capability set immutable to brewmdm_app, and refuses changed-candidate proof while legacy omission succeeds with an empty set. Focused race tests and the complete control-plane just check passed; independent adversarial review ALLOW and CodeRabbit completed with zero findings across all 24 changed files. AC4 remains open until the ordered v0.1.5 agent-core and macOS-agent repin cascade lands.
+
+Wave 88 AC4 completed in the frozen order. Control-plane 1a0adf2 selected protocol revision 179ca16 while landing AC2. Agent-core 3df9b81 then repinned to that revision, passed its complete repository gate, and was published once as immutable annotated tag v0.1.5. macOS-agent f35666a finally repinned both direct protocol and agent-core coordinates, advertised exactly upgrade-safety-reader/v1 through protocol canonical encoding, and passed the complete just check. Its exact production-cycle test proves the capability-bearing candidate bytes are the bytes hashed into and signed through the existing challenge envelope. CodeRabbit follow-up completed with zero findings after fixing the overlapping-challenge authority to decode the new strict candidate shape. Linux-agent remained untouched as required.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Completed the authenticated reader-capability contract and ordered consumer cascade. Protocol revision 179ca16 is trusted by control-plane 1a0adf2, embedded in agent-core v0.1.5 at 3df9b81, and advertised by macOS-agent f35666a. Full repository gates and completed zero-finding CodeRabbit reviews passed for the code-bearing product changes.
+<!-- SECTION:FINAL_SUMMARY:END -->
