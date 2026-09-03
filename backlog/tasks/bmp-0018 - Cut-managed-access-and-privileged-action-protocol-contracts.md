@@ -4,7 +4,7 @@ title: Cut managed-access and privileged-action protocol contracts
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-27 06:47'
+updated_date: '2026-09-03 14:16'
 labels:
   - policy
   - security
@@ -48,4 +48,6 @@ Wave 69 review correction: the schema delta must use a bounded stable privileged
 Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
 
 VERDICT: BLOCK. The exact revised managed-access packet remains unsafe to cut. The reviewer found unresolved final-use authorization/TOCTOU binding, child-process custody enforcement, complete denial and broker state algebra, replay/receipt authority, and cross-language numeric-bound enforcement. Full evidence: `/private/tmp/wave70-managed-review.txt` in the Wave 70 execution environment. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only by repairing every listed finding in the design and obtaining a fresh independent ALLOW.
+
+Wave 87 Lane F frozen-contract attempt: BLOCK; no document or implementation source landed. The candidate document reached file SHA-256 a3abeb7e755a49da4f61e5ff85800024fc96d45b1496ae88ba7ec5b2448a19dc and exact diff SHA-256 4dc229c9a022a949bc8e2d7b8e68766021bbd1f53394022b47320afcde12f4ea. CodeRabbit completed against those stable bytes with six major blockers: neverCommissionedStatus must require proven absence of prior receipts and pending work plus an exact receiptHistory value; absent-action provenance must define source bytes and closed failure behavior for every owned-group, install-snapshot and install-receipt digest; privilegedActionReplyBytes must be strictly greater than the embedded privilegedActionReceiptBytes and both relationship and exact-bound tests are required; stable envelope and payload wire framing must define raw and JSON layout with truncated, extra and non-canonical vectors; canonicalPackageIdentity needs exact grammar, normalization and case rules, namespace mapping and rejection order before replay or containment; post-envelope partial payloads need exact reply, receipt, replay and budget semantics distinct from pre-envelope partial data. Earlier review passes found and repaired six majors, then one major and one minor; a later review attempt ended with a WebSocket failure and no verdict, and the final bounded retry produced the six blockers above. Independent SECURITY did not review the final blocked digest. The standing external contract conflict also remains: brokerPresentationOutputBytes and persisted broker bucket semantics must be reconciled rather than contradicted. The document delta was removed with apply_patch and the path now matches HEAD exactly. Resume by repairing all six findings and the external limit/state conflict in one frozen paper contract, then obtain fresh CodeRabbit completion and independent SECURITY ALLOW against the same stable digest before any protocol cut, generated binding, consumer pin, source implementation, release or activation. AC1-AC6 remain open.
 <!-- SECTION:NOTES:END -->
