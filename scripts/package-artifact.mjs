@@ -134,6 +134,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/policy-application-acknowledgement.js",
     "package/dist/retention-maintenance-limits-v1-generated.d.ts",
     "package/dist/retention-maintenance-limits-v1-generated.js",
+    "package/dist/reader-capabilities.d.ts",
+    "package/dist/reader-capabilities.js",
     "package/dist/reference.d.ts",
     "package/dist/reference.js",
     "package/dist/report-limits-v1-generated.d.ts",

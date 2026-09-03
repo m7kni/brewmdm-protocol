@@ -3,6 +3,27 @@
   "description": "Literal v2 device authentication signed frames with instance identity.",
   "domain": "brewmdm.device-authentication",
   "publicKey": "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKWT-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
+  "readerCapabilityCandidates": [
+    {
+      "id": "omitted",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00"
+      },
+      "capabilities": [],
+      "digest": "151677465d8a8d3b9ebb781c517b890a66459c2181e32a952279b2e447c8281c"
+    },
+    {
+      "id": "capable",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": ["upgrade-safety-reader/v1"]
+      },
+      "capabilities": ["upgrade-safety-reader/v1"],
+      "digest": "e13071106438acdc909ab9ca7eb4e495f9bfe958b56f7b892e4d0292c62c671d"
+    }
+  ],
   "envelopes": [
     {
       "id": "enrollment-key-possession",
