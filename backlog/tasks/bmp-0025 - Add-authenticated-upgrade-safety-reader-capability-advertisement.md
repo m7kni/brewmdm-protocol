@@ -1,11 +1,11 @@
 ---
 id: BMP-0025
 title: Add authenticated upgrade-safety reader capability advertisement
-status: Parked
+status: In Progress
 assignee:
   - '@codex'
 created_date: '2026-09-03 13:02'
-updated_date: '2026-09-03 19:03'
+updated_date: '2026-09-03 21:53'
 labels:
   - authentication
   - policy
@@ -25,7 +25,7 @@ Extend the existing device-session proof ceremony with an explicit upgrade-safet
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 The exact capability string is upgrade-safety-reader/v1 and a missing advertisement is canonically treated as an empty capability set
-- [ ] #2 The capability advertisement is authenticated by the existing device-session proof body digest, and a submission that differs from the challenged candidate is refused
+- [x] #2 The capability advertisement is authenticated by the existing device-session proof body digest, and a submission that differs from the challenged candidate is refused
 - [x] #3 Strict schema, Go, Swift and TypeScript decoders and cross-language vectors enforce the closed, sorted, unique capability list and reject unknown or malformed entries
 - [ ] #4 Control-plane and macOS consumers are repinned to the contract-bearing revision, with agent-core repinned and released first in the frozen dependency order
 <!-- AC:END -->
@@ -57,4 +57,6 @@ The version is mechanical. docs/dependency-pinning.md in brewmdm-agent-core fixe
 The real constraint is ORDERING, not naming, and getting it wrong costs a wasted immutable release. Do NOT cut v0.1.5 against 179ca16 while AC2 is open. AC2 has to land the candidate-byte digest, pending challenge, proof and immutable session chain plus mismatch refusal; if any of that changes protocol bytes it produces a new protocol revision, and a v0.1.5 already cut against 179ca16 would be superseded before it had a consumer - exactly the v0.1.0 situation the pinning doc records. Land AC2 first, take the resulting protocol revision R, then run the frozen cascade once: repin agent-core to R, validate, tag v0.1.5, then repin macos-agent and control-plane to v0.1.5 with each product direct protocol pin equal to R.
 
 If AC2 turns out to need no schema change, R is 179ca16 and the coordinate is still v0.1.5. Either way the wave cuts exactly one core release and needs nothing from Rob to do it.
+
+Wave 88 AC2 landed in brewmdm-control-plane at 1a0adf2. The server hashes the exact raw candidate bytes, persists the decoded closed capability set on the pending challenge, creates the authenticated session from that locked database row, keeps the capability set immutable to brewmdm_app, and refuses changed-candidate proof while legacy omission succeeds with an empty set. Focused race tests and the complete control-plane just check passed; independent adversarial review ALLOW and CodeRabbit completed with zero findings across all 24 changed files. AC4 remains open until the ordered v0.1.5 agent-core and macOS-agent repin cascade lands.
 <!-- SECTION:NOTES:END -->
