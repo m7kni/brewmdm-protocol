@@ -4,7 +4,7 @@ title: Cut managed-access and privileged-action protocol contracts
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-09-03 23:00'
+updated_date: '2026-09-04 07:35'
 labels:
   - policy
   - security
@@ -39,6 +39,12 @@ Wave 70 cut. Freeze the batch document first, then add optional closed effective
 - [ ] #1 just check
 - [ ] #2 just release-prepare (mandatory if anything under docs/ or release/ changed)
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 89: incorporate the three recorded owner decisions without reopening them, replace the blocked overlay with one consolidated self-contained contract resolving all seven review findings, and stop before immutable schema work unless a fresh completed independent review returns ALLOW.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -80,4 +86,6 @@ DECISION 3 - locally rendered presentationCode prose. This blocked only presenta
 The common shape of all three, and the thing to check any future contract question against: absence is never zero, exhaustion refuses rather than evicts, and recovery is uninstall rather than repair.
 
 The other seven blockers in codex/managed-access-contract-resolution.md are contract WORK, not decisions, and are not blocked on Rob.
+
+Wave 89 fresh independent SECURITY verdict: BLOCK on exact ignored working-paper SHA-256 28e1b6798dbaff43481aa5c474f6a3e71c547beaa9a70024a534763c721810f1. The candidate incorporated the three owner decisions without reopening them, but eight contract gaps remain: (1) distinct post-limit request IDs can exhaust both durable stores because refused IDs consume entries without matching debits; (2) the broker has no generated pre-reservation connection cap or first-request deadline; (3) final root-account revalidation does not re-enumerate the complete eligible set and can certify a stale or duplicate projection; (4) retained pre-authority refusals have no legal never-commissioned endpoint-status representation; (5) the exact package-policy authorization predicate for install/uninstall is absent; (6) the security-critical permit grammar and issue/revoke transitions are undefined; (7) managed-shell-configuration-present has no observation source, predicate, bounds or transitions; and (8) storeSequence initialization, advancement, exhaustion and wrap behavior are unspecified. No schema, vector, generated binding, consumer pin or source cut was made. Exact resume: repair all eight findings in the consolidated paper, preserve the owner decisions already recorded here, produce a new stable digest, and obtain a fresh independent SECURITY ALLOW against those identical bytes before any immutable revision or implementation work.
 <!-- SECTION:NOTES:END -->
