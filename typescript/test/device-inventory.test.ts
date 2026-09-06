@@ -24,6 +24,44 @@ describe("device inventory strict decoders", () => {
       decodeHomebrewDependencyEdgesV1(vector("homebrew-dependency-edges-v1.json")).packages,
     ).toHaveLength(1);
   });
+  test("decode the legacy device facts vector with both optional members absent", () => {
+    const facts = decodeDeviceFactsV1(vector("device-facts-v1.json"));
+    expect(facts.configurationProfiles).toBeUndefined();
+    expect(facts.security.daemonPrivacyGrants).toBeUndefined();
+  });
+  test("decode the extended device facts vector", () => {
+    const facts = decodeDeviceFactsV1(vector("device-facts-extended-v1.json"));
+    expect(facts.security.daemonPrivacyGrants).toEqual({
+      fullDiskAccess: "denied",
+      appManagement: "undetermined",
+    });
+    expect(facts.configurationProfiles).toHaveLength(2);
+    expect(facts.configurationProfiles?.[1]?.scope).toBe("user");
+  });
+  test("refuse explicit null, unknown grant state and duplicate profile pairs", () => {
+    const load = () =>
+      JSON.parse(new TextDecoder().decode(vector("device-facts-extended-v1.json")));
+    const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value));
+    let value = load();
+    value.configurationProfiles = null;
+    expect(() => decodeDeviceFactsV1(encode(value))).toThrow();
+    value = load();
+    value.security.daemonPrivacyGrants = null;
+    expect(() => decodeDeviceFactsV1(encode(value))).toThrow();
+    value = load();
+    value.security.daemonPrivacyGrants.fullDiskAccess = "maybe";
+    expect(() => decodeDeviceFactsV1(encode(value))).toThrow();
+    value = load();
+    value.configurationProfiles[1].scope = "device";
+    value.configurationProfiles[1].uuid = value.configurationProfiles[0].uuid;
+    expect(() => decodeDeviceFactsV1(encode(value))).toThrow();
+    value = load();
+    value.configurationProfiles[0].installedAt = "2026-09-07T00:00:00Z";
+    expect(() => decodeDeviceFactsV1(encode(value))).toThrow();
+    value = load();
+    value.configurationProfiles = [];
+    expect(decodeDeviceFactsV1(encode(value)).configurationProfiles).toEqual([]);
+  });
   test("reject unknown members", () => {
     const raw = vector("device-facts-v1.json");
     const value = JSON.parse(new TextDecoder().decode(raw));

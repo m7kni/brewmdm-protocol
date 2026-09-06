@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
   "protocolVersion": 1,
-  "outerIngressBytes": 16384,
+  "outerIngressBytes": 65536,
   "nestingDepth": 4,
-  "aggregateJsonNodes": 128,
+  "aggregateJsonNodes": 1024,
   "osVersionUtf8Bytes": 64,
   "osBuildUtf8Bytes": 32,
   "modelIdentifierUtf8Bytes": 64,
@@ -14,5 +14,10 @@
   "serialNumberUtf8Bytes": 64,
   "xprotectVersionUtf8Bytes": 64,
   "maximumByteQuantity": 9007199254740991,
-  "maximumUptimeSeconds": 315576000
+  "maximumUptimeSeconds": 315576000,
+  "maximumConfigurationProfiles": 128,
+  "profileIdentifierUtf8Bytes": 256,
+  "profileUuidUtf8Bytes": 64,
+  "profileDisplayNameUtf8Bytes": 256,
+  "profileOrganizationUtf8Bytes": 256
 }

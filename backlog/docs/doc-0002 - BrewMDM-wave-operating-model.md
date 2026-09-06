@@ -3,10 +3,10 @@ id: doc-0002
 title: BrewMDM wave operating model
 type: guide
 created_date: '2026-08-14 15:33'
-updated_date: '2026-09-03 23:02'
+updated_date: '2026-09-06 12:23'
 ---
 > **Generated file — do not edit this copy.** Rendered from `sources/brewmdm-wave-operating-model.md` in
-> `m7kni/agent-docs` at commit `b55156c`. This copy is authoritative for `brewmdm/brewmdm-protocol`, so an agent
+> `m7kni/agent-docs` at commit `fca5a61`. This copy is authoritative for `brewmdm/brewmdm-protocol`, so an agent
 > with only this checkout has the whole document.
 >
 > **To change anything below, edit the source in `agent-docs` and re-render.** An edit made here is
@@ -238,18 +238,109 @@ A lane that tries these burns hours or builds something thrown away.
   monotonic counter whose only home was per-endpoint state that re-enrolment deletes, so the
   programme-wide value was reconstructible from nothing. It is now a table in
   `macos-agent/docs/endpoint-update-release.md`; **append every dispatched value to it.**
-- **Anything requiring a GUI click.** The SSH/osascript path has no Accessibility or TCC authority,
-  and querying the companion's accessibility tree hangs rather than failing.
+- **A GUI action on a lab Mac that peekaboo cannot perform.** **CORRECTION 2026-09-06: this bullet
+  used to make every lab-Mac GUI click Rob's, and that is now WRONG.** peekaboo is installed on
+  `macos26` and `macos27` and Rob granted it Accessibility, Input Monitoring and Screen Recording, so
+  the root drives the guest GUI itself through the LaunchAgent daemon `boo.peekaboo.daemon`:
+  `ssh macos26 '/usr/local/bin/peekaboo <verb> <args> --bridge-socket "/Users/rob/Library/Application
+  Support/Peekaboo/daemon.sock"'`, flags after the leaf command. That daemon lives in `gui/501` and
+  holds all three grants; a bare `peekaboo` over ssh, or the older `/usr/local/bin/pb` wrapper, can
+  never capture the screen, and `/usr/local/bin` is not on the non-interactive PATH. After any TCC
+  change, `sudo launchctl kickstart -k gui/501/boo.peekaboo.daemon`. Proven 2026-09-06 on both
+  guests: `see --tree --no-screenshot --app X` for ids and bounds, `see --app X --path` for a real
+  PNG, `press <key> --window-id <id>` (the titled window's `window_id` from `window list --app X
+  --json`; `--app` fails when the app has several windows), and the clipboard paste path. `type`
+  does not work: paste. On macOS 27.0 the System Settings sidebar rows are AXButtons and `click
+  --on` reports success without navigating; use `click --at <centre> --global --foreground` from the
+  element's bounds. On macOS 26 the rows are AXStaticText and `click --on <id> --snapshot <snap>`
+  works. **MDM enrolment on a lab Mac is the standing case:** the root generates the profile, copies
+  it to the guest, opens it, walks System Settings > General > Device Management through peekaboo,
+  and supplies the guest password from `secret/brewmdm/lab/macos-vms` (field `guest_password`) by
+  piping `bao kv get -field=guest_password` over ssh into `sudo -n launchctl asuser 501 sudo -n -u
+  rob pbcopy`, then `press cmd+v --window-id <id>`, then `pbcopy < /dev/null`. The value never
+  appears in argv, a terminal, a variable or a file on either side. Still
+  never: guessing or looking up a password anywhere else, or enabling Remote Management. When
+  peekaboo genuinely cannot perform the action (a prompt it cannot see, a grant it lacks), the root
+  writes the exact steps into the report's questions section and pings Rob; that is the only click
+  that is still his. Wave 92 reached the Screen Sharing prompt under the old rule and correctly
+  stopped there; wave 94 onward does not stop there.
 - **The OpenBao signing path.** Explicitly forbid building a self-hosted workaround, transporting a
   key through repository secrets, changing the production trust root, or signing manifests. All four
-  would be thrown away. Vault writes need a short-lived admin token the operator mints; script the
-  whole onboarding and have him run it, which also keeps the token out of the transcript.
+  would be thrown away. Vault writes need a short-lived admin token, and the root mints it itself:
+  see "A successful `bao login` is Rob's approval" below. Keep the token out of the transcript.
 - **Production endpoint-update keypairs**, and revoking superseded third-party keys.
-- **Host mutation and runner configuration.** **CORRECTION 2026-08-14: this bullet used to read
-  "Deploys, host mutation and runner configuration", and the deploy half is now WRONG.** Rob granted
-  standing authority to deploy to **staging** at any time for any valid reason — see the staging
-  section below for the authority and the fix-forward obligation that comes with it. Production
-  deploys and host mutation remain his. Do not restore the old wording.
+- **Production host mutation and runner configuration.** **CORRECTION 2026-09-05: this bullet used
+  to read "Host mutation and runner configuration", and the stage half is now WRONG.** Rob granted the
+  wave root full authority over the **stage** hosts and the stage database, see "The wave root holds
+  full stage authority" below. Before that it read "Deploys, host mutation and runner configuration",
+  and the deploy half was corrected on 2026-08-14. Production hosts, production deploys and runner
+  configuration remain his. Do not restore either old wording.
+
+### The wave root holds full stage authority (Rob, 2026-09-05)
+
+**The root of a wave may mutate the stage hosts and the stage database without asking, for any
+valid reason, and records every exercise of that authority in the report.** That covers, on
+`brewmdm-app` and `brewmdm-db` only: restoring or recreating either VM from PBS or from
+`environments/proxmox/create-vm.sh`, remounts and filesystem repair, package installs, Ansible
+provisioning, schema drops and rebuilds, deploys, and re-enrolling the two lab agents afterwards. It
+is the staging deploy authority above widened to the host and the database, and it carries the same
+fix-forward obligation: a wave that breaks stage gets it working again before it stops.
+
+It does not widen anything else. **Still never:** a production host, a production deploy, reading or
+moving a private key at `secret/brewmdm/mdm-vendor-signing` or `secret/brewmdm/stage/mdm-scep-ca`,
+any request-time touch of `secret/brewmdm/stage/mdm-scep-root`, a fabricated customer in the
+signing registry, an Apple portal or enterprise-verification ceremony, a production release, or a
+lab-Mac GUI action peekaboo cannot perform (see the corrected bullet above; the click itself is now
+the root's). The stage push key at `secret/brewmdm/stage/mdm-push` has exactly one permitted
+movement, the by-path import below, and it may be repeated once per stage rebuild under "A
+custody-bearing stage rebuild" further down. Reversibility does not expand this list.
+
+**macos27 (Rob, 2026-09-06):** its apsd cannot create the protected BAA reference key
+(`errSecInteractionNotAllowed`), so it never receives a push token although its enrolment is
+user-approved. One bounded diagnostic is authorised: remove the `io.m7kni.vm.optimise` restrictions
+profile on macos27 only, retest apsd, and reinstall the profile afterwards whatever the outcome.
+Nothing else on that guest changes, and a second reboot is not evidence. Until it works, macos26 is
+the MDM lab Mac.
+
+Why it exists: wave 92 delivered the whole MDM spine, custody, dispatcher and identity import, then
+stopped at the deploy because `brewmdm-app`'s Btrfs root had gone read-only, and the old wording made
+host mutation Rob's. The root ran three no-progress audits and parked the goal as blocked, which was
+the correct reading of the rule and the wrong outcome for the project: the corruption predated the
+wave by six days (a corrupt leaf at 2026-08-30T19:42Z, a `parent transid verify failed` on every boot
+since) and the fix was a rebuild that needed nothing from Rob except the decision. The host was
+recreated from scratch on 2026-09-05 with the reserved MAC, the old tailnet node deleted first so the
+bare name could be reused, and the tailnet IPv4 set back to `100.69.4.26` through the device API
+because Traefik, `app.brewmdm.uk` and the reconcile unit all bake it in. **That recreate path in
+`environments/proxmox/README.md` is the reviewed recovery procedure a future root was waiting for.**
+
+Two consequences for goal files. **Every goal carries the fan-out protocol's §1 run contract with
+an explicit `External-write authority` line naming this grant**, because wave 92's goal had no
+contract block at all and its done-when needed a host write its rules forbade, which is exactly the
+intersection check the protocol's pre-flight names. And **a stop on stage state is not a park**: the
+root exhausts this authority first, and only a stop that lands on the still-never list above is a
+real boundary.
+
+#### A successful `bao login` is Rob's approval (Rob, 2026-09-05)
+
+**The root runs `bao login -method=oidc -no-print` itself, whenever it needs an admin token.** It
+opens Rob's browser; he approves there or he does not. **A login that succeeds is his approval for
+the commands that follow it**, so the root does not ask again and does not park on "needs an admin
+token". Never omit `-no-print`, never echo `bao print token`; use `BAO_TOKEN=$(bao print token)
+<command>` inline. The token's own policies read `default` and the admin authority sits in
+`identity_policies`, so `bao token lookup` showing only `default` is not a failed login. It lasts an
+hour; log in again rather than caching it.
+
+That covers, concretely: `environments/openbao/bootstrap-approles.sh <role>` for a recreated host
+(four roles for `brewmdm-app`: `brewmdm-app-host`, `brewmdm-stage-app`, `brewmdm-prod-app`,
+`brewmdm-alloy`; the alloy run re-mints `brewmdm-db`'s file too, harmlessly), and **the one
+permitted movement of the stage push private key** for `mdm-import-push`: read it from
+`secret/brewmdm/stage/mdm-push` with `bao kv get -field=<field>` and pipe it straight over SSH into
+`sudo install -m 0600 /dev/stdin <root-only tmpfs path>` on `brewmdm-app`, the certificate likewise,
+then the import inside the container, then `shred -u` both files. The value never touches a
+terminal, a shell variable, argv or a local file; field names come from `bao kv metadata get`, never
+from printing the secret. Everything else "never read, print, copy or move a private key" forbids
+stays forbidden, and the vendor signing key and the offline SCEP root are outside this paragraph
+entirely.
 
 ## The same goal defect recurred in wave 39 — the rule below was not enough (2026-08-17)
 
@@ -652,9 +743,9 @@ Naming these is the highest-value thing any goal does. Every one has already bit
 
 ## The wave cycle — the assistant's side
 
-The programme runs as waves. Each wave gets a goal file and a launch prompt in this repo's gitignored
-`codex/`, and returns a run report. "Do the usual", "what's next", a pasted report or a path to one
-all mean the same cycle.
+The programme runs as waves. Each wave gets a goal file and a launch message, **both written as
+files** in this repo's gitignored `codex/`, and returns a run report. "Do the usual", "what's next", a
+pasted report or a path to one all mean the same cycle.
 
 **1. Verify every claim. Do not trust the report.** Reports here are reliable on lane outcomes and
 have a consistent blind spot on **side effects and scope**. Four checks, every cycle, because each has
@@ -720,9 +811,30 @@ it while the captures on disk predated the final product commit by 23 minutes. A
 artefact:** "the newest file in `web/screenshots/` has an mtime later than the final product commit,
 and the images were inspected". A reviewer can run that; "was inspected" they cannot.
 
-**6. Deliver both artefacts, always** — the goal file and a launch prompt referencing it by absolute
-path, in the same reply, both copy-paste ready. A launch prompt alone is not the deliverable: the file
-is what survives compaction and the prompt is only the pointer. Never make the operator ask twice.
+**6. Deliver both artefacts as FILES, always.** Two files, named by the layout in the fan-out
+protocol, in the same reply:
+
+```
+codex/goal-<date>-wave<N>.md      the goal file
+codex/launch-<date>-wave<N>.txt   the launch message, referencing the goal by absolute path
+```
+
+Reply with the two absolute paths and a short summary of what changed. **Write the launch message to
+its file instead of pasting it into chat, not as well as.** The operator opens the file and copies
+from there.
+
+A goal file alone is not the deliverable, and neither is a launch message pasted into chat. The goal
+is what survives compaction; the launch message is the pointer to it, and it survives compaction too
+only if it is on disk. Never make the operator ask twice.
+
+**This said "the goal file and a launch prompt ... in the same reply, both copy-paste ready" until
+2026-09-05, and that wording cost 45 waves.** The nouns were asymmetric, one a file and one a prompt,
+and "in the same reply" and "copy-paste ready" both read as chat. `brewmdm-control-plane/codex/`
+holds 85 goal files and 32 launch files, and the last launch file written is
+`launch-2026-08-19-wave47.txt`. Every wave from 48 onwards shipped a goal file and a chat block.
+The assistant-side rule that competed with this one loaded on every turn while this document has to
+be opened deliberately, so the ambiguity here resolved the wrong way every single time and nobody
+noticed for six weeks.
 
 ## Staging rebuild — proven end to end, and the traps in it
 
@@ -770,6 +882,23 @@ system/uk.brewmdm.daemon` bound the socket within 45 seconds.
 Deploying a schema-bearing commit means dropping the database and re-enrolling both VMs. It is
 the assistant's job, not a lane's, and takes about 40 minutes. **A full drop and load is standing
 authorised — do it and report it; never ask, and never flag it as a risk.**
+
+### A custody-bearing stage rebuild (Rob, 2026-09-06)
+
+Stage now holds an Apple-issued push identity in `mdm_push_custody` and real MDM enrolments, and the
+pre-v1 schema guard still refuses anything but an empty database or the exact digest. Rob's
+decision: **a wave batches every schema change it carries and rebuilds stage once, at the end of its
+source work, not per lane.** The rebuild is: stop the app container, count `mdm_push_custody` and
+record it, drop and recreate `brewmdm`, restore CONNECT to both application roles, deploy, then move
+the stage push key by path exactly as "A successful `bao login` is Rob's approval" shapes it and run
+`mdm-import-push`, then re-enrol the two lab agents, then re-enrol the lab Mac into MDM through
+peekaboo (the corrected GUI bullet above). For stage, the OpenBao escrow at
+`secret/brewmdm/stage/mdm-push` IS the custody export and a successful `mdm-import-push` replay that
+loads the same certificate and topic IS the verification the custody runbook asks for; the
+environments runbook and `docs/mdm-push-custody.md` say so. **Every goal and every report names the
+rebuild and the MDM re-enrolment as a line item**, because each one costs a real device enrolment
+and Rob asked to be reminded of that on main every time. A forward-migration ledger that makes this
+unnecessary is v1 work on the control-plane board, not something a wave improvises with a table copy.
 
 **STOP THE CONTROL PLANE BEFORE YOU DROP, or the drop silently undoes itself — 2026-08-24.** The
 running container reconnects to the recreated database and re-applies *its own* schema within

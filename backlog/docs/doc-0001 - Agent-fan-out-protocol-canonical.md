@@ -3,10 +3,10 @@ id: doc-0001
 title: Agent fan-out protocol (canonical)
 type: specification
 created_date: '2026-08-14 15:29'
-updated_date: '2026-09-04 19:54'
+updated_date: '2026-09-06 14:13'
 ---
 > **Generated file — do not edit this copy.** Rendered from `sources/fan-out-protocol.md` in
-> `m7kni/agent-docs` at commit `cce8f64`. This copy is authoritative for `brewmdm/brewmdm-protocol`, so an agent
+> `m7kni/agent-docs` at commit `ad7abd2`. This copy is authoritative for `brewmdm/brewmdm-protocol`, so an agent
 > with only this checkout has the whole document.
 >
 > **To change anything below, edit the source in `agent-docs` and re-render.** An edit made here is
@@ -81,6 +81,8 @@ its task-specific rationale are recorded.** `solo` is the default when an auxili
 work the root must do anyway. A later declaration may escalate the topology when new evidence exposes
 an independent bottleneck or material risk; never silently downgrade or add a reviewer by habit.
 
+The topology rationale must explain why the task is decomposable into independently checkable work, naming sequential dependencies and the cost of coordination; [Google Research, 2026-01-28](https://research.google/blog/towards-a-science-of-scaling-agent-systems-when-and-why-agent-systems-work/) evaluated 180 configurations and found 39-70% degradation on sequential planning tasks, so task decomposition needs an argument rather than an agent count.
+
 Daytime means the root may return a genuinely material decision that neither the goal nor a durable
 source resolves. Children still return uncovered decisions to the root; they do not ask the user.
 
@@ -150,6 +152,8 @@ bounded work down after the root has frozen it.
 
 A goal file survives compaction and can be re-read before every lane. A long chat prompt cannot be
 relied on to preserve routing, authority, traps and corrections across a multi-hour campaign.
+
+For preflight, read the tracked protocol file directly, including the applicable harness appendix, or redirect `backlog doc view <id> --plain` to a file and read that file in bounded chunks; tool-output truncation can otherwise silently omit the routing appendix and force a second read.
 
 Put these in the goal file:
 
@@ -1005,6 +1009,7 @@ claims about content, so require the evidence, not the adjective.
 | A collapse-the-switches refactor changes syntax and not coupling | An `if/else` chain or a call-site dictionary over the same cases is the same coupling. Require the count of files a new case touches to drop, and state the target number |
 | Another agent is working in the same checkout and its work lands in your commit | Name the concurrent party and its files in the **launch message**, forbid `git commit -a` and `git add -A` by name, require explicit pathspecs, and say the fenced files' current content must not be read as intent (§8) |
 | A run replies with its report in chat instead of writing the file | Name the exact report path in the launch message as well as the goal. A goal that names only a *structure* gets a well-structured chat message and no file (§10) |
+| The **launch message** is pasted into chat instead of written to its file | Write `codex/launch-<date>-wave<N>.txt` and reply with its absolute path, instead of the chat block rather than as well as. This is the report failure above wearing its other face, and it is harder to catch because a launch message pasted into chat still launches the run, so nothing fails and the missing file is only noticed waves later. It went unnoticed for 45 consecutive BrewMDM waves. Suspect it whenever an assistant-side always-loaded rule says to emit prompts as copy-pasteable blocks: that rule loads every turn and this document does not (§2) |
 | A licence's ending condition has now been mispredicted three times | Stop predicting and ask the human for a cadence. A schedule makes no claim about the future and cannot be wrong about it (§8) |
 | A suite reaches nothing overnight and reports green | Reporting skips separately is enough for a run read the same day. For an unattended run, remove the skip paths so an unreachable surface fails (§8) |
 | A new test target's results are only ever the agent's own account of them | Check that CI actually executes the target. Creating a check and wiring a check are different pieces of work (§8) |
@@ -1115,10 +1120,11 @@ the format alone:
 
 ## 11. Pre-flight checklist
 
+- [ ] The root read the tracked protocol file directly, or read a saved `backlog doc view <id> --plain` export in full, so tool-output truncation did not drop the harness appendix.
 - [ ] Run mode, human availability, current layer, external-write authority and terminal condition are explicit.
 - [ ] The run contract names the harness, and the operator receives the root's role and the exact route that harness's profile resolves it to, with a one-sentence rationale.
 - [ ] Tracker and live-state preflight happened before topology selection; the selected topology and its task-specific rationale are recorded before any spawn or mutation.
-- [ ] The brief is an immutable goal file on disk and the launch message points to its absolute path.
+- [ ] The brief is an immutable goal file on disk, **the launch message is a second file beside it** at `codex/launch-<date>-wave<N>.txt`, and the launch message points to the goal's absolute path. Both are files. A launch message that exists only as a chat block fails this item even though the run it starts will work.
 - [ ] Outcome and measurable success criteria replace a mere activity list.
 - [ ] Starting state, repository heads and relevant CI are re-verified now, at exact SHAs.
 - [ ] The goal contains only constraints, corrections, traps and environment facts relevant to this run.
@@ -1247,11 +1253,15 @@ Terra/low, Worktree auditor → Terra/high.
 
 ### Optional Astra routes
 
+Rob also chooses an Astra root for autonomy in complex waves: it can often resolve a blocked lane within the existing authority and frozen contract, preserving the lane's progress. A block requiring new authority or a material human choice still follows the goal's park rule.
+
 Use `codex-astra` when the root must reconcile interacting unknowns, diagnose a cause across
 components, or settle consequential architecture. Its root is `gpt-6-astra`, `high`; all ordinary
 child mappings above stay unchanged. A large lane count, a long log or a high-effort label alone is
 not a reason. Prefer a bounded Astra specialist under a standard root when only one isolated problem
-needs that depth. The variant grants no additional authority and does not require spawning.
+needs that depth. The variant grants no additional authority by itself and does not require spawning;
+where a project's operating model grants its root a wider external-write authority, the goal's §1
+contract states that grant explicitly and the root exhausts it before parking on the state it covers.
 
 | Route label | Role | Model | Effort |
 |---|---|---|---|
@@ -1354,14 +1364,14 @@ start a fresh Luna/max EXECUTION lane rather than continuing on the more expensi
 
 ### Concurrency and depth
 
-`max_concurrent_threads_per_session = 10` excludes the primary thread, so the pool is the root plus
-**ten** simultaneous child threads.
+`[agents].max_concurrent_threads_per_session = 19` excludes the primary thread, so the pool is the root plus
+**nineteen** simultaneous child threads: twenty agents in total. All isolated Codex profiles use v2.
 
-Flat, non-delegating fan-out may use all ten child slots. In a nested campaign the root starts at most
-**six** direct children and reserves **four** child slots for grandchildren, replacement lanes and
+Flat, non-delegating fan-out may use all nineteen child slots. In a nested campaign the root starts at most
+**twelve** direct children and reserves **seven** child slots for grandchildren, replacement lanes and
 urgent investigation. That is the concrete form of §4's two-thirds rule for the current profiles.
 
-`max_depth` is not a documented public safety boundary. Every lane therefore defaults to
+`max_depth` applies only to v1 and is ignored by v2. Every lane therefore defaults to
 `Delegation: forbidden`, and a child may delegate only when its brief grants exact authority. Luna is
 a leaf and never delegates. Do not claim a configured depth limit enforced this contract.
 

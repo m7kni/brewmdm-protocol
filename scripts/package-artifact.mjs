@@ -164,6 +164,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/device-lifecycle-v1.json",
     "package/vectors/device-lifecycle-duplicate-key.raw",
     "package/vectors/device-lifecycle-unpaired-surrogate.raw",
+    "package/vectors/device-facts-extended-v1.json",
     "package/vectors/device-facts-v1.json",
     "package/vectors/custom-attribute-definitions-v1.json",
     "package/vectors/custom-attribute-values-v1.json",
@@ -276,6 +277,7 @@ export const expectedExports = {
   "./vectors/device-lifecycle-duplicate-key.raw": "./vectors/device-lifecycle-duplicate-key.raw",
   "./vectors/device-lifecycle-unpaired-surrogate.raw":
     "./vectors/device-lifecycle-unpaired-surrogate.raw",
+  "./vectors/device-facts-extended-v1.json": "./vectors/device-facts-extended-v1.json",
   "./vectors/device-facts-v1.json": "./vectors/device-facts-v1.json",
   "./vectors/custom-attribute-definitions-v1.json":
     "./vectors/custom-attribute-definitions-v1.json",

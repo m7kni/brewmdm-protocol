@@ -1178,6 +1178,7 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/device-lifecycle-unpaired-surrogate.raw",
         "vectors/device-lifecycle-unpaired-surrogate.raw",
       ],
+      ["vectors/valid/device-facts-extended-v1.json", "vectors/device-facts-extended-v1.json"],
       ["vectors/valid/device-facts-v1.json", "vectors/device-facts-v1.json"],
       [
         "vectors/valid/custom-attribute-definitions-v1.json",
@@ -1284,6 +1285,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-lifecycle-invalid-v1.json",
       "./vectors/device-lifecycle-duplicate-key.raw",
       "./vectors/device-lifecycle-unpaired-surrogate.raw",
+      "./vectors/device-facts-extended-v1.json",
       "./vectors/device-facts-v1.json",
       "./vectors/custom-attribute-definitions-v1.json",
       "./vectors/custom-attribute-values-v1.json",

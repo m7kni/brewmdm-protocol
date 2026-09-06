@@ -1,6 +1,17 @@
 package protocol
-import("os";"path/filepath";"testing")
+import("bytes";"encoding/json";"os";"path/filepath";"testing")
 func inventoryVector(t *testing.T,name string)[]byte{t.Helper();b,e:=os.ReadFile(filepath.Join("..","..","vectors","valid",name));if e!=nil{t.Fatal(e)};return b}
 func TestDeviceInventoryVectorsV1(t *testing.T){if _,e:=DecodeDeviceFactsV1(inventoryVector(t,"device-facts-v1.json"));e!=nil{t.Fatal(e)};if _,e:=DecodeCustomAttributeDefinitionsV1(inventoryVector(t,"custom-attribute-definitions-v1.json"));e!=nil{t.Fatal(e)};if _,e:=DecodeCustomAttributeValuesV1(inventoryVector(t,"custom-attribute-values-v1.json"));e!=nil{t.Fatal(e)};if _,e:=DecodeHomebrewDependencyEdgesV1(inventoryVector(t,"homebrew-dependency-edges-v1.json"));e!=nil{t.Fatal(e)}}
 func TestDeviceInventoryRejectsUnknownMember(t *testing.T){raw:=append([]byte(nil),inventoryVector(t,"device-facts-v1.json")...);raw[len(raw)-2]=',';raw=append(raw[:len(raw)-1],[]byte(`"hostname":"bad"}`)...);if _,e:=DecodeDeviceFactsV1(raw);e==nil{t.Fatal("accepted unknown member")}}
 func TestCustomAttributeValueRequiresExplicitValue(t *testing.T){raw:=[]byte(`{"hashRevision":"brewmdm.custom-attribute-values/v1","collectedAt":"2026-08-11T12:01:00Z","values":[{"definitionId":"018f3f66-2bd9-7b70-8000-000000000001","valueType":"string"}]}`);if _,e:=DecodeCustomAttributeValuesV1(raw);e==nil{t.Fatal("accepted omitted value")}}
+func TestDeviceFactsOptionalMembers(t *testing.T){legacy,e:=DecodeDeviceFactsV1(inventoryVector(t,"device-facts-v1.json"));if e!=nil||legacy.ConfigurationProfiles!=nil||legacy.Security.DaemonPrivacyGrants!=nil{t.Fatal("legacy vector must decode with both optional members absent")};extended,e:=DecodeDeviceFactsV1(inventoryVector(t,"device-facts-extended-v1.json"));if e!=nil||extended.ConfigurationProfiles==nil||len(*extended.ConfigurationProfiles)!=2||extended.Security.DaemonPrivacyGrants==nil||extended.Security.DaemonPrivacyGrants.FullDiskAccess!="denied"||extended.Security.DaemonPrivacyGrants.AppManagement!="undetermined"{t.Fatal("extended vector must decode",e)};encoded,_:=json.Marshal(legacy);if bytes.Contains(encoded,[]byte("configurationProfiles"))||bytes.Contains(encoded,[]byte("daemonPrivacyGrants")){t.Fatal("absent members must be omitted on re-encode")}
+	mutate:=func(edit func(map[string]any))[]byte{var v map[string]any;if json.Unmarshal(inventoryVector(t,"device-facts-extended-v1.json"),&v)!=nil{t.Fatal("vector")};edit(v);b,_:=json.Marshal(v);return b}
+	for name,raw:=range map[string][]byte{
+		"null profiles":mutate(func(v map[string]any){v["configurationProfiles"]=nil}),
+		"null grants":mutate(func(v map[string]any){v["security"].(map[string]any)["daemonPrivacyGrants"]=nil}),
+		"unknown grant":mutate(func(v map[string]any){v["security"].(map[string]any)["daemonPrivacyGrants"].(map[string]any)["fullDiskAccess"]="maybe"}),
+		"duplicate pair":mutate(func(v map[string]any){p:=v["configurationProfiles"].([]any);p[1].(map[string]any)["scope"]="device";p[1].(map[string]any)["uuid"]=p[0].(map[string]any)["uuid"]}),
+		"installed after collected":mutate(func(v map[string]any){v["configurationProfiles"].([]any)[0].(map[string]any)["installedAt"]="2026-09-07T00:00:00Z"}),
+		"unknown scope":mutate(func(v map[string]any){v["configurationProfiles"].([]any)[0].(map[string]any)["scope"]="system"}),
+	}{if _,e:=DecodeDeviceFactsV1(raw);e==nil{t.Fatalf("%s accepted",name)}}
+	if v,e:=DecodeDeviceFactsV1(mutate(func(v map[string]any){v["configurationProfiles"]=[]any{}}));e!=nil||v.ConfigurationProfiles==nil||len(*v.ConfigurationProfiles)!=0{t.Fatal("empty profile list must decode as present and empty")}}
