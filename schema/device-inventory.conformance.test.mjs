@@ -5,6 +5,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 for (const [schema, vector] of [
   ["device-facts", "device-facts-v1"],
+  ["device-facts", "device-facts-extended-v1"],
   ["custom-attributes", "custom-attribute-definitions-v1"],
   ["custom-attributes", "custom-attribute-values-v1"],
   ["homebrew-dependency-edges", "homebrew-dependency-edges-v1"],

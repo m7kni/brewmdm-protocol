@@ -20,6 +20,21 @@ const exact = (v: unknown, keys: readonly string[]): v is Record<string, unknown
   !Array.isArray(v) &&
   Object.keys(v).length === keys.length &&
   keys.every((k) => Object.hasOwn(v, k));
+const exactOptional = (
+  v: unknown,
+  required: readonly string[],
+  optional: readonly string[],
+): v is Record<string, unknown> =>
+  typeof v === "object" &&
+  v !== null &&
+  !Array.isArray(v) &&
+  required.every((k) => Object.hasOwn(v, k)) &&
+  Object.keys(v).every(
+    (k) =>
+      required.includes(k) || (optional.includes(k) && (v as Record<string, unknown>)[k] !== null),
+  );
+const grantStates = ["granted", "denied", "undetermined"];
+const profileScopes = ["device", "user"];
 const bytes = (v: unknown, max: number, nullable = false): v is string | null =>
   (nullable && v === null) ||
   (typeof v === "string" && v.length > 0 && new TextEncoder().encode(v).length <= max);
@@ -55,14 +70,11 @@ export function decodeDeviceFactsV1(raw: Uint8Array): DeviceFactsV1 {
     r = v.runtime,
     s = v.security;
   if (
-    !exact(v, [
-      "hashRevision",
-      "collectedAt",
-      "operatingSystem",
-      "hardware",
-      "runtime",
-      "security",
-    ]) ||
+    !exactOptional(
+      v,
+      ["hashRevision", "collectedAt", "operatingSystem", "hardware", "runtime", "security"],
+      ["configurationProfiles"],
+    ) ||
     v.hashRevision !== "brewmdm.device-facts/v1" ||
     !date(v.collectedAt) ||
     !exact(os, ["name", "version", "build"]) ||
@@ -97,23 +109,54 @@ export function decodeDeviceFactsV1(raw: Uint8Array): DeviceFactsV1 {
     !bytes(r.timeZone, df.timeZoneUtf8Bytes, true) ||
     (r.lastBootAt !== null &&
       Date.parse(r.lastBootAt as string) > Date.parse(v.collectedAt as string)) ||
-    !exact(s, [
-      "systemIntegrityProtectionEnabled",
-      "fileVaultEnabled",
-      "gatekeeperEnabled",
-      "firewallEnabled",
-      "secureBoot",
-      "xprotectVersion",
-    ]) ||
+    !exactOptional(
+      s,
+      [
+        "systemIntegrityProtectionEnabled",
+        "fileVaultEnabled",
+        "gatekeeperEnabled",
+        "firewallEnabled",
+        "secureBoot",
+        "xprotectVersion",
+      ],
+      ["daemonPrivacyGrants"],
+    ) ||
+    (s.daemonPrivacyGrants !== undefined &&
+      (!exact(s.daemonPrivacyGrants, ["fullDiskAccess", "appManagement"]) ||
+        !grantStates.includes(s.daemonPrivacyGrants.fullDiskAccess as string) ||
+        !grantStates.includes(s.daemonPrivacyGrants.appManagement as string))) ||
     !nullableBool(s.systemIntegrityProtectionEnabled) ||
     !nullableBool(s.fileVaultEnabled) ||
     !nullableBool(s.gatekeeperEnabled) ||
     !nullableBool(s.firewallEnabled) ||
     !(s.secureBoot === null || ["full", "medium", "none"].includes(s.secureBoot as string)) ||
-    !bytes(s.xprotectVersion, df.xprotectVersionUtf8Bytes, true)
+    !bytes(s.xprotectVersion, df.xprotectVersionUtf8Bytes, true) ||
+    !configurationProfiles(v.configurationProfiles, v.collectedAt as string)
   )
     throw new DeviceInventoryProtocolError();
   return v as unknown as DeviceFactsV1;
+}
+function configurationProfiles(v: unknown, collectedAt: string): boolean {
+  if (v === undefined) return true;
+  if (!Array.isArray(v) || v.length > df.maximumConfigurationProfiles) return false;
+  const seen = new Set<string>();
+  for (const p of v) {
+    if (
+      !exact(p, ["identifier", "uuid", "displayName", "organization", "installedAt", "scope"]) ||
+      !bytes(p.identifier, df.profileIdentifierUtf8Bytes) ||
+      !bytes(p.uuid, df.profileUuidUtf8Bytes) ||
+      !bytes(p.displayName, df.profileDisplayNameUtf8Bytes, true) ||
+      !bytes(p.organization, df.profileOrganizationUtf8Bytes, true) ||
+      !date(p.installedAt, true) ||
+      (p.installedAt !== null && Date.parse(p.installedAt as string) > Date.parse(collectedAt)) ||
+      !profileScopes.includes(p.scope as string)
+    )
+      return false;
+    const key = `${p.scope}\u0000${p.uuid}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+  }
+  return true;
 }
 const types = ["string", "integer", "boolean", "date-time"];
 export function decodeCustomAttributeDefinitionsV1(raw: Uint8Array): CustomAttributeDefinitionsV1 {
