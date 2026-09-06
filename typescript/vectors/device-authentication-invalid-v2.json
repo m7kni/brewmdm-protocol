@@ -1,6 +1,98 @@
 {
   "formatVersion": 1,
   "description": "Comprehensive v2 malformed encodings, field substitutions, strict transport boundaries, and instance-identity cases derived from the untouched v1 corpus.",
+  "readerCapabilityCandidates": [
+    {
+      "id": "explicit-empty",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": []
+      }
+    },
+    {
+      "id": "unknown-capability",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": ["other-reader/v1"]
+      }
+    },
+    {
+      "id": "duplicate-capability",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": ["upgrade-safety-reader/v1", "upgrade-safety-reader/v1"]
+      }
+    },
+    {
+      "id": "unsorted-capabilities",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": ["upgrade-safety-reader/v1", "another-reader/v1"]
+      }
+    },
+    {
+      "id": "non-string-capability",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": [1]
+      }
+    },
+    {
+      "id": "over-bound-capabilities",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": [
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1",
+          "upgrade-safety-reader/v1"
+        ]
+      }
+    },
+    {
+      "id": "unknown-field",
+      "candidate": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "readerCapabilities": ["upgrade-safety-reader/v1"],
+        "other": true
+      }
+    },
+    {
+      "id": "malformed-device-id",
+      "candidate": {
+        "deviceId": "not-a-uuid",
+        "keyId": "11223344-5566-7788-99aa-bbccddeeff00"
+      }
+    },
+    {
+      "id": "duplicate-candidate-key",
+      "raw": "{\"deviceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"keyId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"keyId\":\"11223344-5566-7788-99aa-bbccddeeff00\"}"
+    },
+    {
+      "id": "escaped-reader-capabilities-empty",
+      "raw": "{\"deviceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"keyId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"reader\\u0043apabilities\":[]}"
+    }
+  ],
   "cases": [
     {
       "id": "padded-base64url",

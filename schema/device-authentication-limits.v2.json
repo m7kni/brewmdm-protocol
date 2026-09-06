@@ -30,5 +30,6 @@
   "authenticationChallengeLifetimeSeconds": 300,
   "deviceSessionIdleLifetimeSeconds": 300,
   "deviceSessionAbsoluteLifetimeSeconds": 900,
-  "deviceSessionIdleTouchIntervalSeconds": 60
+  "deviceSessionIdleTouchIntervalSeconds": 60,
+  "maximumReaderCapabilities": 16
 }

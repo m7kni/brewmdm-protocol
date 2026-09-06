@@ -134,6 +134,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/policy-application-acknowledgement.js",
     "package/dist/retention-maintenance-limits-v1-generated.d.ts",
     "package/dist/retention-maintenance-limits-v1-generated.js",
+    "package/dist/reader-capabilities.d.ts",
+    "package/dist/reader-capabilities.js",
     "package/dist/reference.d.ts",
     "package/dist/reference.js",
     "package/dist/report-limits-v1-generated.d.ts",
@@ -162,6 +164,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/device-lifecycle-v1.json",
     "package/vectors/device-lifecycle-duplicate-key.raw",
     "package/vectors/device-lifecycle-unpaired-surrogate.raw",
+    "package/vectors/device-facts-extended-v1.json",
     "package/vectors/device-facts-v1.json",
     "package/vectors/custom-attribute-definitions-v1.json",
     "package/vectors/custom-attribute-values-v1.json",
@@ -274,6 +277,7 @@ export const expectedExports = {
   "./vectors/device-lifecycle-duplicate-key.raw": "./vectors/device-lifecycle-duplicate-key.raw",
   "./vectors/device-lifecycle-unpaired-surrogate.raw":
     "./vectors/device-lifecycle-unpaired-surrogate.raw",
+  "./vectors/device-facts-extended-v1.json": "./vectors/device-facts-extended-v1.json",
   "./vectors/device-facts-v1.json": "./vectors/device-facts-v1.json",
   "./vectors/custom-attribute-definitions-v1.json":
     "./vectors/custom-attribute-definitions-v1.json",

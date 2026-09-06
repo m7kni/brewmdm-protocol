@@ -26,6 +26,12 @@ export type {
   DeviceEnrollmentTransportV1,
 } from "./device-authentication.js";
 export {
+  decodeReaderCapabilityCandidateV1,
+  encodeReaderCapabilityCandidateV1,
+  readerCapabilitySetDigestV1,
+  upgradeSafetyReaderCapabilityV1,
+} from "./reader-capabilities.js";
+export {
   buildDeviceAuthenticationSignedBytesV1,
   DeviceAuthenticationProtocolError,
   decodeCanonicalBase64urlV1,

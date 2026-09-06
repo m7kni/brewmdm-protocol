@@ -14,6 +14,12 @@ const authV1 = read("schema/device-authentication.v1.schema.json");
 const enrollmentV1 = read("schema/device-enrollment.v1.schema.json");
 const authV2 = read("schema/device-authentication.v2.schema.json");
 const enrollmentV2 = read("schema/device-enrollment.v2.schema.json");
+const validReaderCapabilityCandidates = read(
+  "vectors/valid/device-authentication-v2.json",
+).readerCapabilityCandidates;
+const invalidReaderCapabilityCandidates = read(
+  "vectors/invalid/device-authentication-v2.json",
+).readerCapabilityCandidates;
 
 function expectedAuthV2() {
   const expected = structuredClone(authV1);
@@ -26,6 +32,23 @@ function expectedAuthV2() {
   const submission = expected.$defs.proofSubmission;
   submission.required.splice(2, 0, "challenge");
   submission.properties.challenge = { $ref: "#/$defs/canonicalBase64url32" };
+  expected.$defs.readerCapability = { const: "upgrade-safety-reader/v1" };
+  expected.$defs.readerCapabilityCandidate = {
+    type: "object",
+    additionalProperties: false,
+    required: ["deviceId", "keyId"],
+    properties: {
+      deviceId: { $ref: "#/$defs/uuid" },
+      keyId: { $ref: "#/$defs/uuid" },
+      readerCapabilities: {
+        type: "array",
+        minItems: 1,
+        maxItems: limits.maximumReaderCapabilities,
+        uniqueItems: true,
+        items: { $ref: "#/$defs/readerCapability" },
+      },
+    },
+  };
   return expected;
 }
 
@@ -243,4 +266,25 @@ test("v2 schemas retain exact UUID, canonical encoding, and numeric boundary con
     }),
     false,
   );
+});
+
+test("reader capability candidate is closed and capability-gated", () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  const validate = ajv.compile({
+    $schema: authV2.$schema,
+    $defs: authV2.$defs,
+    ...authV2.$defs.readerCapabilityCandidate,
+  });
+  assert.equal(
+    authV2.$defs.readerCapabilityCandidate.properties.readerCapabilities.maxItems,
+    limits.maximumReaderCapabilities,
+  );
+  for (const vector of validReaderCapabilityCandidates) {
+    assert.equal(validate(vector.candidate), true, vector.id);
+  }
+  for (const vector of invalidReaderCapabilityCandidates) {
+    if (vector.candidate !== undefined) {
+      assert.equal(validate(vector.candidate), false, vector.id);
+    }
+  }
 });
