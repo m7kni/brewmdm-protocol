@@ -320,5 +320,49 @@ final class OperationProtocolTests: XCTestCase {
         }
     }
 
+    // Both halves of the cask upgrade contract. Lifting the gate without the
+    // forbidding half would let a formula operation carry a policy nobody reads;
+    // without the requiring half a cask upgrade would acquire a silent default
+    // at whichever consumer decided first.
+    func testCaskUpgradeCarriesAnExplicitSelfUpdatingPolicy() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
+        var record = root["caskUpgradeRequest"] as! [String: Any]
+        let request = try decodeOperationRequestV1(JSONSerialization.data(withJSONObject: record))
+        XCTAssertEqual(request.operation, .upgrade)
+        XCTAssertEqual(request.target.kind, .cask)
+        XCTAssertEqual(request.caskUpgradePolicy, .includeSelfUpdating)
+        func refuses(_ edit: (inout [String: Any]) -> Void) throws {
+            var mutated = record
+            edit(&mutated)
+            XCTAssertThrowsError(try decodeOperationRequestV1(JSONSerialization.data(withJSONObject: mutated)))
+        }
+        try refuses { $0.removeValue(forKey: "caskUpgradePolicy") }
+        try refuses { $0["caskUpgradePolicy"] = "greedy" }
+        try refuses { $0["operation"] = "install" }
+        try refuses { $0["operation"] = "uninstall" }
+        try refuses { $0["target"] = ["kind": "formula", "identity": "homebrew/core/curl"] }
+        record.removeValue(forKey: "caskUpgradePolicy")
+        record["operation"] = "uninstall"
+        XCTAssertNoThrow(try decodeOperationRequestV1(JSONSerialization.data(withJSONObject: record)))
+
+        // The policy is inside the offer digest preimage.
+        let binding = TargetBindingV1(endpointId: "33333333-3333-4333-8333-333333333333", deviceKeyId: "44444444-4444-4444-8444-444444444444", deviceKeyFingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", authorityVersion: 1)
+        let identity = PolicyIdentityV1(effectiveRevision: 1, authenticatedEnvelopeDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+        let cask = HomebrewPackageReferenceV1(kind: .cask, identity: "homebrew/cask/firefox")
+        func draft(_ operation: HomebrewPolicyOperationV1, _ target: HomebrewPackageReferenceV1, _ policy: HomebrewCaskUpgradePolicyV1?) -> OperationOfferDraftV1 {
+            OperationOfferDraftV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", requestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", targetBinding: binding, operation: operation, target: target, caskUpgradePolicy: policy, policyIdentity: identity, offeredAt: 1, leaseExpiresAt: 2)
+        }
+        XCTAssertThrowsError(try buildOperationOfferV1(draft(.upgrade, cask, nil)))
+        XCTAssertThrowsError(try buildOperationOfferV1(draft(.install, cask, nil)))
+        XCTAssertThrowsError(try buildOperationOfferV1(draft(.uninstall, cask, .skipSelfUpdating)))
+        XCTAssertThrowsError(try buildOperationOfferV1(draft(.upgrade, HomebrewPackageReferenceV1(kind: .formula, identity: "homebrew/core/curl"), .skipSelfUpdating)))
+        let conservative = try buildOperationOfferV1(draft(.upgrade, cask, .skipSelfUpdating))
+        let greedy = try buildOperationOfferV1(draft(.upgrade, cask, .includeSelfUpdating))
+        XCTAssertNotEqual(conservative.offerDigest, greedy.offerDigest)
+        XCTAssertTrue(verifyOperationOfferDigestV1(greedy))
+    }
+
     private func framePrefix(_ frame: Data, width: Int) -> Int { frame.prefix(width).reduce(0) { $0 * 256 + Int($1) } }
 }

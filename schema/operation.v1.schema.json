@@ -76,6 +76,9 @@
       "minimum": 0,
       "maximum": 9007199254740991
     },
+    "caskUpgradePolicy": {
+      "enum": ["skip-self-updating", "include-self-updating"]
+    },
     "reference": {
       "type": "object",
       "additionalProperties": false,
@@ -334,6 +337,9 @@
         "target": {
           "$ref": "#/$defs/reference"
         },
+        "caskUpgradePolicy": {
+          "$ref": "#/$defs/caskUpgradePolicy"
+        },
         "targetSnapshotDigest": {
           "$ref": "#/$defs/digest"
         },
@@ -361,8 +367,40 @@
           "then": {
             "properties": {
               "operation": {
-                "const": "uninstall"
+                "enum": ["upgrade", "uninstall"]
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["operation", "target"],
+            "properties": {
+              "operation": {
+                "const": "upgrade"
+              },
+              "target": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "kind": {
+                    "const": "cask"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["caskUpgradePolicy"],
+            "properties": {
+              "caskUpgradePolicy": {
+                "$ref": "#/$defs/caskUpgradePolicy"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["caskUpgradePolicy"]
             }
           }
         }
@@ -410,6 +448,9 @@
         "target": {
           "$ref": "#/$defs/reference"
         },
+        "caskUpgradePolicy": {
+          "$ref": "#/$defs/caskUpgradePolicy"
+        },
         "policyIdentity": {
           "$ref": "#/$defs/policyIdentity"
         },
@@ -440,8 +481,40 @@
           "then": {
             "properties": {
               "operation": {
-                "const": "uninstall"
+                "enum": ["upgrade", "uninstall"]
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["operation", "target"],
+            "properties": {
+              "operation": {
+                "const": "upgrade"
+              },
+              "target": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "kind": {
+                    "const": "cask"
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["caskUpgradePolicy"],
+            "properties": {
+              "caskUpgradePolicy": {
+                "$ref": "#/$defs/caskUpgradePolicy"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["caskUpgradePolicy"]
             }
           }
         }

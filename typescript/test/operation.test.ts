@@ -24,6 +24,7 @@ import {
   type OperationOutputManifestV1,
   type OperationOutputSummaryV1,
   type OperationRequestV1,
+  type HomebrewCaskUpgradePolicyV1,
 } from "../src/operation.js";
 
 describe("operation protocol v1", () => {
@@ -391,6 +392,81 @@ describe("operation protocol v1", () => {
     );
     expect(source).toContain("frameLengthBytes: number");
     expect(source).not.toContain("total + commandLimitsV1.frameLengthBytes + value.byteLength");
+  });
+
+  // Both halves of the cask upgrade contract. Lifting the gate without the
+  // forbidding half would let a formula operation carry a policy nobody reads;
+  // without the requiring half a cask upgrade would acquire a silent default at
+  // whichever consumer decided first.
+  it("requires an explicit self-updating policy on a cask upgrade and forbids it elsewhere", async () => {
+    const vector = JSON.parse(
+      await readFile(
+        new URL("../../vectors/valid/operation-offer-v1.json", import.meta.url),
+        "utf8",
+      ),
+    );
+    const request = decodeOperationV1(
+      Buffer.from(JSON.stringify(vector.caskUpgradeRequest)),
+    ) as OperationRequestV1;
+    expect(request.caskUpgradePolicy).toBe("include-self-updating");
+    for (const edit of [
+      { caskUpgradePolicy: undefined },
+      { caskUpgradePolicy: "greedy" },
+      { operation: "install" },
+      { operation: "uninstall" },
+      { target: { kind: "formula", identity: "homebrew/core/curl" } },
+    ]) {
+      const mutated: Record<string, unknown> = { ...vector.caskUpgradeRequest, ...edit };
+      if (edit.caskUpgradePolicy === undefined && "caskUpgradePolicy" in edit)
+        delete mutated.caskUpgradePolicy;
+      expect(() => decodeOperationV1(Buffer.from(JSON.stringify(mutated)))).toThrow();
+    }
+    const uninstall: Record<string, unknown> = {
+      ...vector.caskUpgradeRequest,
+      operation: "uninstall",
+    };
+    delete uninstall.caskUpgradePolicy;
+    expect(() => decodeOperationV1(Buffer.from(JSON.stringify(uninstall)))).not.toThrow();
+
+    // The policy is inside the offer digest preimage.
+    const draft = (
+      operation: string,
+      kind: string,
+      caskUpgradePolicy?: HomebrewCaskUpgradePolicyV1,
+    ) =>
+      ({
+        operationId: "11111111-1111-4111-8111-111111111111",
+        deliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+        requestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        targetBinding: {
+          endpointId: "33333333-3333-4333-8333-333333333333",
+          deviceKeyId: "44444444-4444-4444-8444-444444444444",
+          deviceKeyFingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          authorityVersion: 1,
+        },
+        operation,
+        target: {
+          kind,
+          identity: kind === "cask" ? "homebrew/cask/firefox" : "homebrew/core/curl",
+        },
+        ...(caskUpgradePolicy === undefined ? {} : { caskUpgradePolicy }),
+        policyIdentity: {
+          effectiveRevision: 1,
+          authenticatedEnvelopeDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        },
+        offeredAt: 1,
+        leaseExpiresAt: 2,
+      }) as unknown as OperationOfferDraftV1;
+    expect(() => buildOperationOfferV1(draft("upgrade", "cask"))).toThrow();
+    expect(() => buildOperationOfferV1(draft("install", "cask"))).toThrow();
+    expect(() => buildOperationOfferV1(draft("uninstall", "cask", "skip-self-updating"))).toThrow();
+    expect(() =>
+      buildOperationOfferV1(draft("upgrade", "formula", "skip-self-updating")),
+    ).toThrow();
+    const conservative = buildOperationOfferV1(draft("upgrade", "cask", "skip-self-updating"));
+    const greedy = buildOperationOfferV1(draft("upgrade", "cask", "include-self-updating"));
+    expect(conservative.offerDigest).not.toBe(greedy.offerDigest);
+    expect(verifyOperationOfferDigestV1(greedy)).toBe(true);
   });
 });
 

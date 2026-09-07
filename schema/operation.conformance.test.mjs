@@ -106,6 +106,48 @@ test("operation offer and standalone manifest vectors are closed schema members"
   assert.equal(validate(vector.caskUninstallRequest), true, JSON.stringify(validate.errors));
 });
 
+test("a cask upgrade carries an explicit self-updating policy and nothing else may", () => {
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+  assert.equal(validate(vector.caskUpgradeRequest), true, JSON.stringify(validate.errors));
+  assert.equal(
+    validate({ ...vector.caskUpgradeRequest, caskUpgradePolicy: undefined }),
+    false,
+    "a cask upgrade without a policy has no default to fall back on",
+  );
+  assert.equal(
+    validate({ ...vector.caskUpgradeRequest, caskUpgradePolicy: "greedy" }),
+    false,
+    "the policy vocabulary is closed",
+  );
+  assert.equal(
+    validate({ ...vector.caskUpgradeRequest, operation: "install" }),
+    false,
+    "cask install stays refused",
+  );
+  assert.equal(
+    validate({ ...vector.caskUpgradeRequest, operation: "uninstall" }),
+    false,
+    "a cask uninstall may not carry a policy",
+  );
+  assert.equal(
+    validate({
+      ...vector.caskUpgradeRequest,
+      target: { kind: "formula", identity: "homebrew/core/curl" },
+    }),
+    false,
+    "a formula upgrade may not carry a policy",
+  );
+  assert.equal(
+    validate({
+      ...vector.caskUpgradeRequest,
+      caskUpgradePolicy: undefined,
+      operation: "uninstall",
+    }),
+    true,
+    "the cask uninstall path is unchanged",
+  );
+});
+
 test("operation request creator is the closed authority union", () => {
   const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
   const deviceRequest = canonical.cases.find((item) => item.type === "request").value;

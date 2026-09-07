@@ -39,6 +39,13 @@ export type OperationTargetSnapshotEntryV1 = Readonly<{
   policyIdentity: PolicyIdentityV1;
 }>;
 type Base = Readonly<{ schemaId: string; protocolVersion: 1 }>;
+/**
+ * The operator's explicit answer to Homebrew's `--greedy` question:
+ * `skip-self-updating` is `brew upgrade --cask`, `include-self-updating` adds
+ * `--greedy`. Required exactly on a cask upgrade and forbidden elsewhere, so
+ * the contract cannot express a silent default.
+ */
+export type HomebrewCaskUpgradePolicyV1 = "skip-self-updating" | "include-self-updating";
 export type OperationTargetSnapshotV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-target-snapshot"];
@@ -50,6 +57,7 @@ export type OperationRequestV1 = Base &
     operationId: string;
     operation: HomebrewPolicyOperationV1;
     target: HomebrewPackageReferenceV1;
+    caskUpgradePolicy?: HomebrewCaskUpgradePolicyV1;
     targetSnapshotDigest: string;
     creator: OperationRequestCreatorV1;
     createdAt: number;
@@ -93,6 +101,7 @@ export type OperationOfferV1 = Base &
     targetBinding: TargetBindingV1;
     operation: HomebrewPolicyOperationV1;
     target: HomebrewPackageReferenceV1;
+    caskUpgradePolicy?: HomebrewCaskUpgradePolicyV1;
     policyIdentity: PolicyIdentityV1;
     offeredAt: number;
     leaseExpiresAt: number;
@@ -106,6 +115,7 @@ export type OperationOfferDraftV1 = Readonly<{
   targetBinding: TargetBindingV1;
   operation: HomebrewPolicyOperationV1;
   target: HomebrewPackageReferenceV1;
+  caskUpgradePolicy?: HomebrewCaskUpgradePolicyV1;
   policyIdentity: PolicyIdentityV1;
   offeredAt: number;
   leaseExpiresAt: number;
@@ -353,6 +363,19 @@ export class OperationProtocolError extends Error {
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const identity = /^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9][a-z0-9-]{0,98}\/[a-z0-9][a-z0-9+@._-]{0,127}$/;
 const operations = new Set(["install", "upgrade", "uninstall"]);
+// The operator's explicit answer to Homebrew's --greedy question. There is
+// deliberately no default: nothing in the contract distinguishes a cask with
+// real versioning from an application that updates itself, so the choice is
+// carried rather than guessed.
+const caskUpgradePolicies = new Set(["skip-self-updating", "include-self-updating"]);
+function isCaskUpgrade(object: Record<string, unknown>): boolean {
+  return (
+    object.operation === "upgrade" &&
+    typeof object.target === "object" &&
+    object.target !== null &&
+    (object.target as Record<string, unknown>).kind === "cask"
+  );
+}
 const commandSubcommands = new Map<BrewCommandSubcommandV1, boolean>([
   ["config", false],
   ["deps", false],
@@ -557,7 +580,7 @@ export function verifyOperationOutputManifestV1(
 }
 function validateOperationOfferDraftV1(value: unknown): asserts value is OperationOfferDraftV1 {
   const object = record(value);
-  exact(object, [
+  const draftFields = [
     "operationId",
     "deliveryAttemptId",
     "requestDigest",
@@ -567,14 +590,23 @@ function validateOperationOfferDraftV1(value: unknown): asserts value is Operati
     "policyIdentity",
     "offeredAt",
     "leaseExpiresAt",
-  ]);
+  ];
+  exact(object, isCaskUpgrade(object) ? [...draftFields, "caskUpgradePolicy"] : draftFields);
   uuidValue(object.operationId);
   uuidValue(object.deliveryAttemptId);
   digest(object.requestDigest);
   binding(object.targetBinding);
   if (!operations.has(string(object.operation))) fail();
   packageReference(object.target);
-  if (record(object.target).kind === "cask" && object.operation !== "uninstall") fail();
+  if (
+    record(object.target).kind === "cask" &&
+    object.operation !== "upgrade" &&
+    object.operation !== "uninstall"
+  )
+    fail();
+  if (isCaskUpgrade(object)) {
+    if (!caskUpgradePolicies.has(string(object.caskUpgradePolicy))) fail();
+  } else if ("caskUpgradePolicy" in object) fail();
   policy(object.policyIdentity);
   const offeredAt = integer(object.offeredAt);
   const leaseExpiresAt = integer(object.leaseExpiresAt);
@@ -792,7 +824,13 @@ function validateOperationV1(
       "updatedAt",
     ],
   };
-  exact(object, fields[schemaId]!);
+  const expected =
+    (schemaId === operationSchemaIdsV1["operation-request"] ||
+      schemaId === operationSchemaIdsV1["operation-offer"]) &&
+    isCaskUpgrade(object)
+      ? [...fields[schemaId]!, "caskUpgradePolicy"]
+      : fields[schemaId]!;
+  exact(object, expected);
   for (const key of ["operationId", "deliveryAttemptId", "endpointId", "deviceKeyId"])
     if (key in object) uuidValue(object[key]);
   for (const key of [
@@ -833,9 +871,13 @@ function validateOperationV1(
   if (
     "operation" in object &&
     "target" in object &&
+    object.target !== null &&
     record(object.target).kind === "cask" &&
+    object.operation !== "upgrade" &&
     object.operation !== "uninstall"
   )
+    fail();
+  if ("caskUpgradePolicy" in object && !caskUpgradePolicies.has(string(object.caskUpgradePolicy)))
     fail();
   if (schemaId === operationSchemaIdsV1["operation-target-snapshot"]) {
     const targets = array(object.targets);

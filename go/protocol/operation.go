@@ -69,12 +69,13 @@ type OperationRequestCreatorV1 struct {
 }
 type OperationRequestV1 struct {
 	OperationBaseV1
-	OperationID          string                     `json:"operationId"`
-	Operation            HomebrewPolicyOperationV1  `json:"operation"`
-	Target               HomebrewPackageReferenceV1 `json:"target"`
-	TargetSnapshotDigest string                     `json:"targetSnapshotDigest"`
-	Creator              OperationRequestCreatorV1  `json:"creator"`
-	CreatedAt            uint64                     `json:"createdAt"`
+	OperationID          string                       `json:"operationId"`
+	Operation            HomebrewPolicyOperationV1    `json:"operation"`
+	Target               HomebrewPackageReferenceV1   `json:"target"`
+	CaskUpgradePolicy    *HomebrewCaskUpgradePolicyV1 `json:"caskUpgradePolicy,omitempty"`
+	TargetSnapshotDigest string                       `json:"targetSnapshotDigest"`
+	Creator              OperationRequestCreatorV1    `json:"creator"`
+	CreatedAt            uint64                       `json:"createdAt"`
 }
 type CommandRequestV1 struct {
 	OperationBaseV1
@@ -106,16 +107,17 @@ func ValidOperationRequestCreatorV1(value OperationRequestCreatorV1) bool {
 
 type OperationOfferV1 struct {
 	OperationBaseV1
-	OperationID       string                     `json:"operationId"`
-	DeliveryAttemptID string                     `json:"deliveryAttemptId"`
-	RequestDigest     string                     `json:"requestDigest"`
-	TargetBinding     TargetBindingV1            `json:"targetBinding"`
-	Operation         HomebrewPolicyOperationV1  `json:"operation"`
-	Target            HomebrewPackageReferenceV1 `json:"target"`
-	PolicyIdentity    PolicyIdentityV1           `json:"policyIdentity"`
-	OfferedAt         uint64                     `json:"offeredAt"`
-	LeaseExpiresAt    uint64                     `json:"leaseExpiresAt"`
-	OfferDigest       string                     `json:"offerDigest"`
+	OperationID       string                       `json:"operationId"`
+	DeliveryAttemptID string                       `json:"deliveryAttemptId"`
+	RequestDigest     string                       `json:"requestDigest"`
+	TargetBinding     TargetBindingV1              `json:"targetBinding"`
+	Operation         HomebrewPolicyOperationV1    `json:"operation"`
+	Target            HomebrewPackageReferenceV1   `json:"target"`
+	CaskUpgradePolicy *HomebrewCaskUpgradePolicyV1 `json:"caskUpgradePolicy,omitempty"`
+	PolicyIdentity    PolicyIdentityV1             `json:"policyIdentity"`
+	OfferedAt         uint64                       `json:"offeredAt"`
+	LeaseExpiresAt    uint64                       `json:"leaseExpiresAt"`
+	OfferDigest       string                       `json:"offerDigest"`
 }
 type CommandOfferV1 struct {
 	OperationBaseV1
@@ -137,15 +139,16 @@ type CommandOfferV1 struct {
 // builder fixes the protocol envelope and computes OfferDigest; callers never
 // supply a placeholder digest.
 type OperationOfferDraftV1 struct {
-	OperationID       string                     `json:"operationId"`
-	DeliveryAttemptID string                     `json:"deliveryAttemptId"`
-	RequestDigest     string                     `json:"requestDigest"`
-	TargetBinding     TargetBindingV1            `json:"targetBinding"`
-	Operation         HomebrewPolicyOperationV1  `json:"operation"`
-	Target            HomebrewPackageReferenceV1 `json:"target"`
-	PolicyIdentity    PolicyIdentityV1           `json:"policyIdentity"`
-	OfferedAt         uint64                     `json:"offeredAt"`
-	LeaseExpiresAt    uint64                     `json:"leaseExpiresAt"`
+	OperationID       string                       `json:"operationId"`
+	DeliveryAttemptID string                       `json:"deliveryAttemptId"`
+	RequestDigest     string                       `json:"requestDigest"`
+	TargetBinding     TargetBindingV1              `json:"targetBinding"`
+	Operation         HomebrewPolicyOperationV1    `json:"operation"`
+	Target            HomebrewPackageReferenceV1   `json:"target"`
+	CaskUpgradePolicy *HomebrewCaskUpgradePolicyV1 `json:"caskUpgradePolicy,omitempty"`
+	PolicyIdentity    PolicyIdentityV1             `json:"policyIdentity"`
+	OfferedAt         uint64                       `json:"offeredAt"`
+	LeaseExpiresAt    uint64                       `json:"leaseExpiresAt"`
 }
 type CommandOfferDraftV1 struct {
 	OperationID       string                      `json:"operationId"`
@@ -372,6 +375,7 @@ func validOperationOfferDraftV1(value OperationOfferDraftV1) bool {
 		validateBindingV1(value.TargetBinding) == nil &&
 		operationKindV1(value.Operation) &&
 		validOperationTargetV1(value.Operation, value.Target) &&
+		validCaskUpgradeChoiceV1(value.Operation, value.Target, value.CaskUpgradePolicy) &&
 		validPolicyV1(value.PolicyIdentity) &&
 		safeOperationIntegerV1(value.OfferedAt) &&
 		safeOperationIntegerV1(value.LeaseExpiresAt) &&
@@ -403,6 +407,7 @@ func BuildOperationOfferV1(value OperationOfferDraftV1) (OperationOfferV1, error
 		TargetBinding:     value.TargetBinding,
 		Operation:         value.Operation,
 		Target:            value.Target,
+		CaskUpgradePolicy: value.CaskUpgradePolicy,
 		PolicyIdentity:    value.PolicyIdentity,
 		OfferedAt:         value.OfferedAt,
 		LeaseExpiresAt:    value.LeaseExpiresAt,
@@ -417,7 +422,7 @@ func VerifyOperationOfferDigestV1(value OperationOfferV1) bool {
 	if _, err := validateOperationV1(value); err != nil {
 		return false
 	}
-	hash, err := HashOperationOfferV1(OperationOfferDraftV1{OperationID: value.OperationID, DeliveryAttemptID: value.DeliveryAttemptID, RequestDigest: value.RequestDigest, TargetBinding: value.TargetBinding, Operation: value.Operation, Target: value.Target, PolicyIdentity: value.PolicyIdentity, OfferedAt: value.OfferedAt, LeaseExpiresAt: value.LeaseExpiresAt})
+	hash, err := HashOperationOfferV1(OperationOfferDraftV1{OperationID: value.OperationID, DeliveryAttemptID: value.DeliveryAttemptID, RequestDigest: value.RequestDigest, TargetBinding: value.TargetBinding, Operation: value.Operation, Target: value.Target, CaskUpgradePolicy: value.CaskUpgradePolicy, PolicyIdentity: value.PolicyIdentity, OfferedAt: value.OfferedAt, LeaseExpiresAt: value.LeaseExpiresAt})
 	return err == nil && EncodeOperationDigestV1(hash) == value.OfferDigest
 }
 
@@ -614,10 +619,23 @@ func validOperationRawKeysV1(raw []byte) bool {
 	fields := map[string][]string{
 		OperationTargetSnapshotV1SchemaID: {"schemaId", "protocolVersion", "targets"}, OperationRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "operation", "target", "targetSnapshotDigest", "creator", "createdAt"}, CommandRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "subcommand", "mutating", "target", "flags", "targetSnapshotDigest", "creator", "createdAt"}, OperationOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "operation", "target", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, CommandOfferV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "requestDigest", "targetBinding", "subcommand", "mutating", "target", "flags", "policyIdentity", "offeredAt", "leaseExpiresAt", "offerDigest"}, OperationAcknowledgementRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "acknowledgedAt"}, OperationAcknowledgementReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "state", "acceptedAt"}, OperationStartRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "policyIdentity", "preStateDigest", "requestedAt"}, OperationStartReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "state", "policyIdentity", "acceptedAt"}, OperationOutputChunkV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "payload"}, OperationOutputChunkReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "ordinal", "payloadDigest", "acceptedAt"}, OperationOutputManifestV1SchemaID: {"schemaId", "protocolVersion", "disposition", "chunkDigests", "aggregateDigest", "redactedBytes", "truncated"}, OperationOutputSummaryV1SchemaID: {"schemaId", "protocolVersion", "stdoutCategories", "stderrCategories", "termination"}, CommandResultV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "exitStatus", "outputManifest", "completedAt"}, CommandResultReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "outputManifestDigest", "targetState", "acceptedAt"}, OperationResultV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "postStateDigest", "containmentReportDigest", "outputManifest", "completedAt"}, OperationResultReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "containmentReportDigest", "outputManifestDigest", "targetState", "acceptedAt"}, OperationFailureRequestV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "failedAt"}, OperationFailureReceiptV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "journalDigest", "stage", "failureReason", "targetState", "acceptedAt"}, OperationJournalRecordV1SchemaID: {"schemaId", "protocolVersion", "operationId", "deliveryAttemptId", "offerDigest", "targetBinding", "phase", "policyIdentity", "preStateDigest", "startReceiptDigest", "containmentReportDigest", "resultDigest", "terminalDisposition", "failureReason", "outputCaptureStarted", "nextOutputOrdinal", "updatedAt"},
 	}
-	if !exactOperationRawKeysV1(root, fields[schema]) {
+	expected := fields[schema]
+	// caskUpgradePolicy is required exactly when the record is a cask upgrade and
+	// forbidden otherwise, so the contract cannot express a silent default.
+	// Appending it to the exact key set enforces both halves in one place.
+	if schema == OperationRequestV1SchemaID || schema == OperationOfferV1SchemaID {
+		if operationRawCaskUpgradeV1(root) {
+			expected = append(append([]string(nil), expected...), "caskUpgradePolicy")
+			var policy string
+			if json.Unmarshal(root["caskUpgradePolicy"], &policy) != nil || !validCaskUpgradePolicyV1(HomebrewCaskUpgradePolicyV1(policy)) {
+				return false
+			}
+		}
+	}
+	if !exactOperationRawKeysV1(root, expected) {
 		return false
 	}
-	for _, key := range fields[schema] {
+	for _, key := range expected {
 		if operationRawNullV1(root[key]) && !operationNullableRawFieldV1(schema, key) {
 			return false
 		}
@@ -697,6 +715,16 @@ func validOperationRawKeysV1(raw []byte) bool {
 		}
 	}
 	return true
+}
+func operationRawCaskUpgradeV1(root map[string]json.RawMessage) bool {
+	var operation string
+	if json.Unmarshal(root["operation"], &operation) != nil || operation != string(HomebrewPolicyOperationV1Upgrade) {
+		return false
+	}
+	var target struct {
+		Kind string `json:"kind"`
+	}
+	return json.Unmarshal(root["target"], &target) == nil && target.Kind == string(HomebrewPackageKindV1Cask)
 }
 func operationRawNullV1(value json.RawMessage) bool {
 	return bytes.Equal(bytes.TrimSpace(value), []byte("null"))
@@ -804,7 +832,7 @@ func validateOperationV1(value any) (string, error) {
 		if v.SchemaID != OperationRequestV1SchemaID || v.ProtocolVersion != OperationCommandProtocolVersion {
 			return "", fmt.Errorf("invalid operation")
 		}
-		if err := validateUUIDDigestV1(v.OperationID, "", v.TargetSnapshotDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !ValidOperationRequestCreatorV1(v.Creator) || !safeOperationIntegerV1(v.CreatedAt) {
+		if err := validateUUIDDigestV1(v.OperationID, "", v.TargetSnapshotDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !validCaskUpgradeChoiceV1(v.Operation, v.Target, v.CaskUpgradePolicy) || !ValidOperationRequestCreatorV1(v.Creator) || !safeOperationIntegerV1(v.CreatedAt) {
 			return "", fmt.Errorf("invalid operation")
 		}
 	case CommandRequestV1:
@@ -817,7 +845,7 @@ func validateOperationV1(value any) (string, error) {
 		if v.SchemaID != OperationOfferV1SchemaID || v.ProtocolVersion != OperationCommandProtocolVersion {
 			return "", fmt.Errorf("invalid operation")
 		}
-		if err := validateUUIDDigestV1(v.OperationID, v.DeliveryAttemptID, v.RequestDigest, v.OfferDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !validPolicyV1(v.PolicyIdentity) || validateBindingV1(v.TargetBinding) != nil || !safeOperationIntegerV1(v.OfferedAt) || !safeOperationIntegerV1(v.LeaseExpiresAt) || v.LeaseExpiresAt <= v.OfferedAt || v.LeaseExpiresAt-v.OfferedAt > OperationTransportOfferLeaseSeconds {
+		if err := validateUUIDDigestV1(v.OperationID, v.DeliveryAttemptID, v.RequestDigest, v.OfferDigest); err != nil || !operationKindV1(v.Operation) || !validOperationTargetV1(v.Operation, v.Target) || !validCaskUpgradeChoiceV1(v.Operation, v.Target, v.CaskUpgradePolicy) || !validPolicyV1(v.PolicyIdentity) || validateBindingV1(v.TargetBinding) != nil || !safeOperationIntegerV1(v.OfferedAt) || !safeOperationIntegerV1(v.LeaseExpiresAt) || v.LeaseExpiresAt <= v.OfferedAt || v.LeaseExpiresAt-v.OfferedAt > OperationTransportOfferLeaseSeconds {
 			return "", fmt.Errorf("invalid operation")
 		}
 	case CommandOfferV1:
@@ -984,8 +1012,37 @@ func validateBindingV1(value TargetBindingV1) error {
 func validPolicyV1(value PolicyIdentityV1) bool {
 	return safeOperationIntegerV1(value.EffectiveRevision) && validDigestV1(value.AuthenticatedEnvelopeDigest)
 }
+
+// HomebrewCaskUpgradePolicyV1 is the operator's explicit answer to Homebrew's
+// --greedy question. Homebrew skips a cask whose application updates itself
+// unless --greedy is given, and nothing in this contract distinguishes a cask
+// with real versioning from one that updates itself: reference carries only
+// kind and identity. Both behaviours are legitimate fleet policy, so the choice
+// is carried rather than guessed, and there is deliberately no default.
+type HomebrewCaskUpgradePolicyV1 string
+
+const (
+	// HomebrewCaskUpgradePolicyV1SkipSelfUpdating maps to brew upgrade --cask.
+	HomebrewCaskUpgradePolicyV1SkipSelfUpdating HomebrewCaskUpgradePolicyV1 = "skip-self-updating"
+	// HomebrewCaskUpgradePolicyV1IncludeSelfUpdating maps to brew upgrade --cask --greedy.
+	HomebrewCaskUpgradePolicyV1IncludeSelfUpdating HomebrewCaskUpgradePolicyV1 = "include-self-updating"
+)
+
+func validCaskUpgradePolicyV1(value HomebrewCaskUpgradePolicyV1) bool {
+	return value == HomebrewCaskUpgradePolicyV1SkipSelfUpdating || value == HomebrewCaskUpgradePolicyV1IncludeSelfUpdating
+}
+
+// validCaskUpgradeChoiceV1 enforces both halves of the contract: a cask upgrade
+// must carry a policy, and nothing else may carry one.
+func validCaskUpgradeChoiceV1(operation HomebrewPolicyOperationV1, target HomebrewPackageReferenceV1, policy *HomebrewCaskUpgradePolicyV1) bool {
+	if target.Kind == HomebrewPackageKindV1Cask && operation == HomebrewPolicyOperationV1Upgrade {
+		return policy != nil && validCaskUpgradePolicyV1(*policy)
+	}
+	return policy == nil
+}
+
 func validOperationTargetV1(operation HomebrewPolicyOperationV1, target HomebrewPackageReferenceV1) bool {
-	return (target.Kind == HomebrewPackageKindV1Formula || target.Kind == HomebrewPackageKindV1Cask) && uint64(len(target.Identity)) <= OperationCommandPackageIdentityUtf8Bytes && operationIdentityV1.MatchString(target.Identity) && (target.Kind != HomebrewPackageKindV1Cask || operation == HomebrewPolicyOperationV1Uninstall)
+	return (target.Kind == HomebrewPackageKindV1Formula || target.Kind == HomebrewPackageKindV1Cask) && uint64(len(target.Identity)) <= OperationCommandPackageIdentityUtf8Bytes && operationIdentityV1.MatchString(target.Identity) && (target.Kind != HomebrewPackageKindV1Cask || operation == HomebrewPolicyOperationV1Upgrade || operation == HomebrewPolicyOperationV1Uninstall)
 }
 func validCommandV1(subcommand string, mutating bool, target *HomebrewPackageReferenceV1, flags []string) bool {
 	commands := map[string]bool{"config": false, "deps": false, "doctor": false, "info": false, "leaves": false, "list": false, "outdated": false, "search": false, "tap-info": false, "uses": false, "cleanup": true, "link": true, "unlink": true, "pin": true, "unpin": true, "update": true}

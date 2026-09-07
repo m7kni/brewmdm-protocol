@@ -357,3 +357,90 @@ func decodeInvalidOperationV1(kind string, raw []byte) error {
 		return os.ErrInvalid
 	}
 }
+
+// The cask upgrade contract, both halves. Lifting the gate is only half the
+// change: without the forbidding half a formula operation could carry a policy
+// nobody reads, and without the requiring half a cask upgrade would acquire a
+// silent default at whichever consumer decided first.
+func TestCaskUpgradeCarriesAnExplicitSelfUpdatingPolicy(t *testing.T) {
+	raw, err := os.ReadFile("../../vectors/valid/operation-offer-v1.json")
+	if err != nil {
+		t.Fatalf("read valid vector: %v", err)
+	}
+	var vector struct {
+		CaskUpgradeRequest json.RawMessage `json:"caskUpgradeRequest"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatalf("decode valid vector: %v", err)
+	}
+	request, err := DecodeOperationRequestV1(vector.CaskUpgradeRequest)
+	if err != nil {
+		t.Fatalf("decode cask upgrade request: %v", err)
+	}
+	if request.Operation != HomebrewPolicyOperationV1Upgrade || request.Target.Kind != HomebrewPackageKindV1Cask {
+		t.Fatalf("request = %+v", request)
+	}
+	if request.CaskUpgradePolicy == nil || *request.CaskUpgradePolicy != HomebrewCaskUpgradePolicyV1IncludeSelfUpdating {
+		t.Fatalf("caskUpgradePolicy = %v", request.CaskUpgradePolicy)
+	}
+	encoded, err := BuildOperationBytesV1(request)
+	if err != nil {
+		t.Fatalf("re-encode cask upgrade request: %v", err)
+	}
+	if !bytes.Contains(encoded, []byte(`"caskUpgradePolicy":"include-self-updating"`)) {
+		t.Fatalf("the policy did not survive the canonical encoding: %s", encoded)
+	}
+
+	// The policy is inside the offer digest preimage, so two offers that differ
+	// only in it are different instructions to the endpoint.
+	draft := OperationOfferDraftV1{
+		OperationID:       "11111111-1111-4111-8111-111111111111",
+		DeliveryAttemptID: "22222222-2222-4222-8222-222222222222",
+		RequestDigest:     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+		TargetBinding: TargetBindingV1{
+			EndpointID:           "33333333-3333-4333-8333-333333333333",
+			DeviceKeyID:          "44444444-4444-4444-8444-444444444444",
+			DeviceKeyFingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+			AuthorityVersion:     1,
+		},
+		Operation:      HomebrewPolicyOperationV1Upgrade,
+		Target:         HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Cask, Identity: "homebrew/cask/firefox"},
+		PolicyIdentity: PolicyIdentityV1{EffectiveRevision: 1, AuthenticatedEnvelopeDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+		OfferedAt:      1,
+		LeaseExpiresAt: 2,
+	}
+	if _, err := BuildOperationOfferV1(draft); err == nil {
+		t.Fatal("a cask upgrade offer was built without a policy")
+	}
+	skip, greedy := HomebrewCaskUpgradePolicyV1SkipSelfUpdating, HomebrewCaskUpgradePolicyV1IncludeSelfUpdating
+	conservative, greedyDraft := draft, draft
+	conservative.CaskUpgradePolicy, greedyDraft.CaskUpgradePolicy = &skip, &greedy
+	first, err := BuildOperationOfferV1(conservative)
+	if err != nil {
+		t.Fatalf("build conservative offer: %v", err)
+	}
+	second, err := BuildOperationOfferV1(greedyDraft)
+	if err != nil {
+		t.Fatalf("build greedy offer: %v", err)
+	}
+	if first.OfferDigest == second.OfferDigest {
+		t.Fatal("the self-updating policy is outside the offer digest preimage")
+	}
+
+	// A formula operation may not carry one at all.
+	formula := conservative
+	formula.Target = HomebrewPackageReferenceV1{Kind: HomebrewPackageKindV1Formula, Identity: "homebrew/core/curl"}
+	if _, err := BuildOperationOfferV1(formula); err == nil {
+		t.Fatal("a formula upgrade carried a cask upgrade policy")
+	}
+	uninstall := conservative
+	uninstall.Operation = HomebrewPolicyOperationV1Uninstall
+	if _, err := BuildOperationOfferV1(uninstall); err == nil {
+		t.Fatal("a cask uninstall carried a cask upgrade policy")
+	}
+	install := draft
+	install.Operation = HomebrewPolicyOperationV1Install
+	if _, err := BuildOperationOfferV1(install); err == nil {
+		t.Fatal("cask install is no longer refused")
+	}
+}
