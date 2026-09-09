@@ -4,7 +4,7 @@ title: Cut one-use pre-authorised enrolment messages
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-27 06:47'
+updated_date: '2026-09-09 17:33'
 labels:
   - enrollment
   - security
@@ -48,4 +48,6 @@ Wave 69 review correction: enrollment v2 adds preauthorizedClaimInitiation, prea
 Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
 
 VERDICT: BLOCK. The exact revised pre-authorised-enrolment packet remains unsafe to cut. Findings: replay fingerprint omits claim-secret equality; placement authority does not match current group semantics; incomplete reservation/expiry transitions; impossible local expiry classification from the secret-only file; and contradictory future-MDM payload authority. Full evidence: `/private/tmp/wave70-preauth-review.txt`. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only after repairing every finding and obtaining a fresh independent ALLOW.
+
+Wave 103 accepted doc-0003 G4 obligation: before any protocol cut, redesign explicit enrollment prepare, dispatch, commit, replay, and abort transitions with exact claim-secret equality, placement authority, reservation and expiry rules, server-authoritative refusal, restart replay, and principal ownership for every durable record. Obtain fresh independent ALLOW. No implementation is commissioned in this wave.
 <!-- SECTION:NOTES:END -->
