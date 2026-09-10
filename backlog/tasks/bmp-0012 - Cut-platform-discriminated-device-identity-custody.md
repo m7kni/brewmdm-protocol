@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@codex'
 created_date: '2026-08-18 21:10'
-updated_date: '2026-08-21 19:27'
+updated_date: '2026-09-09 17:33'
 labels:
   - v2
   - security
@@ -54,6 +54,8 @@ Wave 46 discovered this missing authority during BMP-0009 adversarial review. Ba
 WAVE 56 DOCUMENT-FIRST PARK. The combined batch document preserves macOS system-keychain-root-helper/v1 and freezes the complete future equality, commitment, receipt, replay, persistence, consumer and exclusion obligations, but it does not manufacture a Linux custody identifier. BMA-0034 proved only probe/toolchain portability; the reserved Linux agent has no key implementation. pnpm release:prepare and pnpm check passed after the document; no schema, binding, generator, vector, consumer pin or wire file changed. Resume only after an implemented reboot-persistent Linux P-256 custody path is proven on supported host/full-VM D4 cells, passes the named filesystem/replacement/privilege adversarial cases, and receives a fresh SECURITY PASS with a reviewed identifier; BMP-0010's host security collector evidence must also exist before the paired cut.
 
 WAVE 57 HOST/FULL-VM CELL SPECIFICATION CREATED. macOS-agent docs/linux-device-security-and-custody-cell-specification.md defines the same eight native non-container cells and the required reboot-persistent P-256 custody properties, storage/replacement/peer-authentication/privilege/secret-exposure adversarial evidence, per-cell bundle layout and all-eight-cells weakest-cell rule. It assigns no Linux custody identifier: only implemented evidence plus a fresh SECURITY PASS may name one. Documentation-only: no provisioning, schema, binding, generated output, test, CodeRabbit or consumer pin changed. Resume after the custody implementation passes every cell and adversarial case and receives fresh SECURITY PASS; then the paired protocol batch may proceed.
+
+Wave 103 programme decision, Rob 2026-09-09: this work is not a v1 security completion gate. It remains Parked under the v2-linux programme until a reboot-persistent Linux custody implementation passes the native host or full-VM matrix and receives a fresh independent ALLOW. No protocol cut is commissioned in this wave.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

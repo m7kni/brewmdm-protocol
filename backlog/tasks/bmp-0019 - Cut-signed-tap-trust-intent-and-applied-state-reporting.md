@@ -4,7 +4,7 @@ title: Cut signed tap-trust intent and applied-state reporting
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-08-27 06:47'
+updated_date: '2026-09-09 17:33'
 labels:
   - policy
   - security
@@ -47,4 +47,6 @@ Wave 69 review correction: each signed trust entry binds canonical identity, exa
 Wave 70 independent SECURITY/REVIEW verdict — 2026-08-27
 
 VERDICT: BLOCK. The exact revised tap-trust packet remains unsafe to cut. Findings include a separable final-spawn trust precheck, unenforced child write denial, unsafe omission/decommission semantics, incomplete shadow-conflict subject rules, incomplete row/state legality and aggregation, and unfrozen bounds. Full evidence: `/private/tmp/wave70-tap-review.txt`. D4 disposition: excluded from the consolidated revision; no schema, generated binding, or pin change. Resume only after the paper contract closes every finding and receives a fresh independent ALLOW.
+
+Wave 103 accepted doc-0003 G2 obligation: before any protocol cut, produce one consolidated managed-store trust contract with exact numeric limits, a legal state table, collision and omission rules, custody, serialization, strict report legality, and all consumer dispositions. Preserve the service-owned managed-home boundary and obtain a fresh independent ALLOW. No implementation is commissioned in this wave.
 <!-- SECTION:NOTES:END -->
