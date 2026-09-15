@@ -4,7 +4,7 @@ title: Cut one-use pre-authorised enrolment messages
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-09-15 18:14'
+updated_date: '2026-09-15 18:58'
 labels:
   - enrollment
   - security
@@ -60,4 +60,6 @@ Wave 119 Lane A produced addendum SHA-256 07eadfc7915f0cf762aef7a5e8c6d4f54d17b3
 Wave 120 Lane A stopped at the required route-evidence gate. The requested Codex DESIGN+INTEGRATION route was Sol/high with self-contained context, but the one bounded runtime metadata check exposed no model or reasoning effort, so active route remained unknown. No wave120 proposal packet or SECURITY verdict exists, no protocol/source/pin changed, and AC1-AC6 remain unchecked. Read-only handoff evidence preserved the accepted wave118 packet and wave119 addendum hashes, mapped the strict Go/Swift/TypeScript decoders and the protocol-to-agent-core-to-products repin order, and supplied provisional complete member/framing options plus the unresolved D3 endpoint effect. Resume on a runtime that can prove Sol/high, create the exact proposal packet, then obtain independent SECURITY review before any cut.
 
 Rob decision 2026-09-15 after wave120 closeout: terminal-without-binding preserves revoked-only endpoint cleanup. It does not gain revoked-equivalent cleanup authority and does not widen interactive-fallback authority. This resolves the D3 owner choice only. A route-proven complete wire packet and independent adversarial SECURITY ALLOW remain mandatory before any schema, generated binding, consumer pin or implementation change. No AC changes are authorised by this decision.
+
+Wave121 preparation correction, 2026-09-15: Rob explicitly grants authenticated terminal-without-binding the same cleanup and interactive-fallback authority as revoked, superseding the opposite decision in 2122f0c. Extend only that authenticated terminal-without-use effect, retaining durable disposition before cleanup, descriptor safety, crash recovery and unchanged proof/placement authority. Complete D1-D6 member/framing proposal, then independent SECURITY before any cut. Child session 01a0a612-7269-7e52-964c-c7e332dd97f5 has session_meta agent_path /root/wave120_a and its own 17:17:03.922Z turn_context is Sol/high. The route-unknown park was an evidence lookup failure; no A packet exists nonetheless. Resolve child identities by parent_thread_id plus agent_path, never an inherited environment ID. All ACs remain unchecked; no schema, generated binding or pin changed.
 <!-- SECTION:NOTES:END -->
