@@ -4,7 +4,7 @@ title: Cut one-use pre-authorised enrolment messages
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-09-15 17:30'
+updated_date: '2026-09-15 18:14'
 labels:
   - enrollment
   - security
@@ -58,4 +58,6 @@ Rob, 2026-09-15 (wave 118 review): the six unresolved wire decisions from the wa
 Wave 119 Lane A produced addendum SHA-256 07eadfc7915f0cf762aef7a5e8c6d4f54d17b30b004de6655288b22026644d7a at /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/wave119-lane-a-bmp0021-addendum.md. Root read the complete 249-line artifact and independently rederived its repin counts: control-plane 3 pseudo-version-only and 15 full-revision occurrences, agent-core 15 protocol occurrences, macos-agent 42 protocol and 27 agent-core occurrences. D1 through D6 are recorded exactly, decoder sites are named, and no protocol or repository byte changed. The addendum cannot define complete closed wire objects without four additional shared-contract decisions: D1 exact members and signed framing including the created response; D2 coordinate/proposal/nonce/signature and authenticated response representation; D3 endpoint cleanup and interactive-fallback authority for terminal-without-binding; D4 interactive approver member/type and version-member shape. Per the wave stop rule these were not invented. SECURITY and protocol cut did not run; all acceptance criteria stay unchecked. Exact resume: Rob freezes those four wire decisions, the addendum is amended on a fresh bounded Lane A attempt, then independent SECURITY reviews its exact SHA-256 before any cut.
 
 Wave 120 Lane A stopped at the required route-evidence gate. The requested Codex DESIGN+INTEGRATION route was Sol/high with self-contained context, but the one bounded runtime metadata check exposed no model or reasoning effort, so active route remained unknown. No wave120 proposal packet or SECURITY verdict exists, no protocol/source/pin changed, and AC1-AC6 remain unchecked. Read-only handoff evidence preserved the accepted wave118 packet and wave119 addendum hashes, mapped the strict Go/Swift/TypeScript decoders and the protocol-to-agent-core-to-products repin order, and supplied provisional complete member/framing options plus the unresolved D3 endpoint effect. Resume on a runtime that can prove Sol/high, create the exact proposal packet, then obtain independent SECURITY review before any cut.
+
+Rob decision 2026-09-15 after wave120 closeout: terminal-without-binding preserves revoked-only endpoint cleanup. It does not gain revoked-equivalent cleanup authority and does not widen interactive-fallback authority. This resolves the D3 owner choice only. A route-proven complete wire packet and independent adversarial SECURITY ALLOW remain mandatory before any schema, generated binding, consumer pin or implementation change. No AC changes are authorised by this decision.
 <!-- SECTION:NOTES:END -->
