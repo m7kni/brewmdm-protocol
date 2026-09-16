@@ -114,7 +114,8 @@ export function decodePreauthorisedEnrollmentTransportV2(
     deviceAuthenticationLimitsV2.enrollmentIngressBytes,
     deviceAuthenticationLimitsV2.nestingDepth,
     deviceAuthenticationLimitsV2.aggregateJsonNodes,
-    new Set(["protocolVersion", "serializerVersion"]),
+    new Set(),
+    true,
   );
   if (Object.hasOwn(value, "messageType")) {
     validatePreauthorisedEnrollmentTransportV2(value);

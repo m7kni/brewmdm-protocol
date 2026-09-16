@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { deviceAuthenticationLimitsV2 } from "../src/device-authentication-v2-generated.js";
+import { decodeDeviceEnrollmentTransportV2 } from "../src/device-authentication-v2.js";
 import {
   buildPreauthorisedRequestSignedBytesV2,
   buildPreauthorisedResponseSignedBytesV2,
@@ -161,6 +162,43 @@ describe("pre-authorised enrolment v2 accepted corpus", () => {
 });
 
 describe("pre-authorised enrolment v2 rejected corpus", () => {
+  it("rejects noncanonical unsigned integers through both enrollment decoders", () => {
+    const request = byId.get("reconciliation-request") as ValidCase;
+    const response = byId.get("reconciliation-replayable-approved-challenge-live") as ValidCase;
+    const claim = byId.get("claim-created") as ValidCase;
+    const approval = byId.get("approval-interactive") as ValidCase;
+    const cases = [
+      JSON.stringify(request.message).replace('"protocolVersion":2', '"protocolVersion":2e0'),
+      JSON.stringify(request.message).replace('"serializerVersion":1', '"serializerVersion":1.0'),
+      JSON.stringify(request.message).replace(
+        '"trustedResponseSigningEpochs":[3,2,1]',
+        '"trustedResponseSigningEpochs":[3e0,2,1]',
+      ),
+      JSON.stringify(response.message).replace('"signingKeyEpoch":3', '"signingKeyEpoch":3e0'),
+      JSON.stringify(response.message).replace('"issuedAt":1785753600', '"issuedAt":1785753600e0'),
+      JSON.stringify(claim.message).replace('"expiresAt":1785753900', '"expiresAt":1785753900e0'),
+      JSON.stringify(response.message).replace(
+        '"challengeExpiresAt":1785753900',
+        '"challengeExpiresAt":1785753900.0',
+      ),
+    ];
+    for (const raw of cases) {
+      for (const decode of [
+        decodePreauthorisedEnrollmentTransportV2,
+        decodeDeviceEnrollmentTransportV2,
+      ]) {
+        expect(() => decode(Buffer.from(raw, "utf8")), raw).toThrow();
+      }
+    }
+    expect(() =>
+      decodePreauthorisedEnrollmentTransportV2(
+        Buffer.from(
+          JSON.stringify(approval.message).replace('"protocolVersion":1', '"protocolVersion":1e0'),
+        ),
+      ),
+    ).toThrow();
+  });
+
   it("refuses every rejected case its decoder, codec or predecode stage can see", () => {
     const unrefused: string[] = [];
     let exercised = 0;
