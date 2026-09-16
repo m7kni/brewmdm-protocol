@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:brewmdm:protocol:device-enrollment:v2",
-  "title": "BrewMDM interactive device enrollment v2 messages",
+  "title": "BrewMDM device enrollment v2 messages",
   "oneOf": [
     {
       "$ref": "#/$defs/interactiveClaimInitiation"
@@ -564,6 +564,7 @@
         "trustedResponseSigningEpochs": {
           "type": "array",
           "minItems": 1,
+          "uniqueItems": true,
           "items": {
             "type": "integer",
             "minimum": 1,
@@ -785,7 +786,7 @@
           "$ref": "#/$defs/canonicalBase64url65"
         },
         "requestMode": {
-          "enum": ["first", "recover", "reconcile"]
+          "enum": ["first", "recover"]
         },
         "disposition": {
           "enum": ["replayable", "terminal-consumed", "revoked", "terminal-without-binding"]
@@ -801,9 +802,6 @@
         },
         "continuation": {
           "$ref": "#/$defs/preauthorizedContinuation"
-        },
-        "repair": {
-          "$ref": "#/$defs/preauthorizedRepair"
         },
         "prepareOutcome": {
           "enum": ["binding-committed", "terminal-without-binding"]
@@ -834,13 +832,6 @@
                   "$ref": "#/$defs/preauthorizedContinuation"
                 }
               }
-            }
-          }
-        },
-        {
-          "properties": {
-            "requestMode": {
-              "enum": ["first", "recover"]
             }
           }
         }
@@ -902,6 +893,7 @@
         "trustedResponseSigningEpochs": {
           "type": "array",
           "minItems": 1,
+          "uniqueItems": true,
           "items": {
             "type": "integer",
             "minimum": 1,

@@ -31,3 +31,7 @@ The server's prepare outcomes, reservations, reconciliation and repair links, re
 Go, Swift and TypeScript receive generated schema bindings plus hand-written strict transport and dedicated codec validation. Conformance vectors cover each frame position and every accepted/rejected class. Control-plane, agent-core and macOS-agent pins are not changed in this batch; no production behavior is claimed.
 
 After the complete released inputs are present, `just release-prepare` refreshes the archive checksums and `just check` validates the revision.
+
+## Corpus
+
+The shared conformance corpus and the seam the three codecs are written against are frozen separately in `protocol-batch-2026-09-16-preauthorised-enrolment-corpus.md`.

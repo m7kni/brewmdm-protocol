@@ -245,6 +245,11 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/invalid/device-enrollment-unpaired-surrogate.raw",
   ),
+  preauthorisedEnrolment: resolve(repositoryRoot, "vectors/valid/preauthorised-enrolment-v2.json"),
+  preauthorisedEnrolmentInvalid: resolve(
+    repositoryRoot,
+    "vectors/invalid/preauthorised-enrolment-v2.json",
+  ),
   deviceLifecycle: resolve(repositoryRoot, "vectors/valid/device-lifecycle-v1.json"),
   deviceLifecycleInvalid: resolve(repositoryRoot, "vectors/invalid/device-lifecycle-v1.json"),
   deviceLifecycleDuplicate: resolve(
@@ -581,6 +586,11 @@ const vectorOutputs = {
   deviceEnrollmentSurrogate: resolve(
     typescriptRoot,
     "vectors/device-enrollment-unpaired-surrogate.raw",
+  ),
+  preauthorisedEnrolment: resolve(typescriptRoot, "vectors/preauthorised-enrolment-v2.json"),
+  preauthorisedEnrolmentInvalid: resolve(
+    typescriptRoot,
+    "vectors/preauthorised-enrolment-invalid-v2.json",
   ),
   deviceLifecycle: resolve(typescriptRoot, "vectors/device-lifecycle-v1.json"),
   deviceLifecycleInvalid: resolve(typescriptRoot, "vectors/device-lifecycle-invalid-v1.json"),
@@ -2849,6 +2859,10 @@ const vectorCopies = {
     sourcePaths.deviceAuthenticationDuplicate,
   ),
   [vectorOutputs.deviceEnrollmentSurrogate]: readFileSync(sourcePaths.deviceEnrollmentSurrogate),
+  [vectorOutputs.preauthorisedEnrolment]: readFileSync(sourcePaths.preauthorisedEnrolment),
+  [vectorOutputs.preauthorisedEnrolmentInvalid]: readFileSync(
+    sourcePaths.preauthorisedEnrolmentInvalid,
+  ),
   [vectorOutputs.deviceLifecycle]: readFileSync(sourcePaths.deviceLifecycle),
   [vectorOutputs.deviceLifecycleInvalid]: readFileSync(sourcePaths.deviceLifecycleInvalid),
   [vectorOutputs.deviceLifecycleDuplicate]: readFileSync(sourcePaths.deviceLifecycleDuplicate),
