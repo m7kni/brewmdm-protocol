@@ -163,19 +163,12 @@ func TestPreauthorisedEnrolmentValidCorpusV2(t *testing.T) {
 		t.Fatal("corpus domains or routes disagree with the codec constants")
 	}
 
-	unreachable := 0
 	for _, entry := range corpus.Cases {
-		if entry.Schema == preauthApprovalSchemaV1 {
-			// Approval provenance v1 has no Go decoder: no strict transport
-			// branch and no codec. The schema conformance test owns it.
-			unreachable++
-			continue
-		}
 		t.Run(entry.ID, func(t *testing.T) {
-			if entry.Schema != preauthEnrollmentSchemaV2 {
+			if entry.Schema != preauthEnrollmentSchemaV2 && entry.Schema != preauthApprovalSchemaV1 {
 				t.Fatalf("unexpected schema %q", entry.Schema)
 			}
-			if _, err := DecodeDeviceEnrollmentTransportV2(preauthMessageBytesV2(t, entry.Message)); err != nil {
+			if _, err := DecodePreauthorisedEnrollmentTransportV2(preauthMessageBytesV2(t, entry.Message)); err != nil {
 				t.Fatalf("the strict decoder refused an accepted case: %v", err)
 			}
 			if entry.Signed == "none" {
@@ -266,7 +259,7 @@ func TestPreauthorisedEnrolmentValidCorpusV2(t *testing.T) {
 			}
 		})
 	}
-	t.Logf("accepted cases proved %d, approval provenance v1 unreachable in Go %d", len(corpus.Cases)-unreachable, unreachable)
+	t.Logf("accepted cases proved %d", len(corpus.Cases))
 }
 
 // preauthRejectionLedgerV2 records what was proved per rejection class so the
@@ -301,8 +294,6 @@ func TestPreauthorisedEnrolmentInvalidCorpusV2(t *testing.T) {
 		classes[class] = false
 	}
 	ledger := &preauthRejectionLedgerV2{total: map[string]int{}, rejected: map[string]int{}, structural: map[string]int{}}
-	unreachable := map[string]int{}
-
 	for _, entry := range corpus.Cases {
 		if _, known := classes[entry.Class]; !known {
 			t.Fatalf("case %s carries class %q outside the closed vocabulary", entry.ID, entry.Class)
@@ -318,19 +309,12 @@ func TestPreauthorisedEnrolmentInvalidCorpusV2(t *testing.T) {
 		if entry.Base != "" && !hasBase {
 			t.Fatalf("case %s addresses unknown base %q", entry.ID, entry.Base)
 		}
-		// Approval provenance v1 has no Go decoder: no strict transport branch,
-		// no codec and no error surface. The schema conformance test owns it.
-		if hasBase && base.Schema == preauthApprovalSchemaV1 && entry.Operation == "reject-message" {
-			unreachable[entry.Class]++
-			continue
-		}
-
 		entry, base := entry, base
 		t.Run(entry.ID, func(t *testing.T) {
 			switch entry.Operation {
 			case "reject-message":
 				patched := preauthApplyPatchV2(t, base.Message, entry.Patch)
-				_, err := DecodeDeviceEnrollmentTransportV2(preauthMessageBytesV2(t, patched))
+				_, err := DecodePreauthorisedEnrollmentTransportV2(preauthMessageBytesV2(t, patched))
 				if !errors.Is(err, ErrInvalidProtocol) {
 					t.Fatalf("the strict decoder accepted %s", entry.ID)
 				}
@@ -341,7 +325,7 @@ func TestPreauthorisedEnrolmentInvalidCorpusV2(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if _, err := DecodeDeviceEnrollmentTransportV2(raw); !errors.Is(err, ErrInvalidProtocol) {
+				if _, err := DecodePreauthorisedEnrollmentTransportV2(raw); !errors.Is(err, ErrInvalidProtocol) {
 					t.Fatalf("the strict decoder accepted %s", entry.ID)
 				}
 				// Go collapses predecode, schema and semantic failure into one
@@ -403,7 +387,7 @@ func TestPreauthorisedEnrolmentInvalidCorpusV2(t *testing.T) {
 				if verified {
 					t.Fatalf("the substituted signature verified for %s", entry.ID)
 				}
-				_, err := DecodeDeviceEnrollmentTransportV2(preauthMessageBytesV2(t, patched))
+				_, err := DecodePreauthorisedEnrollmentTransportV2(preauthMessageBytesV2(t, patched))
 				ledger.record(entry.Class, true, errors.Is(err, ErrInvalidProtocol))
 
 			case "reject-public-key":
@@ -412,7 +396,7 @@ func TestPreauthorisedEnrolmentInvalidCorpusV2(t *testing.T) {
 				}
 				patched, _ := preauthCloneV2(base.Message).(map[string]any)
 				patched["publicKey"] = entry.PublicKey
-				if _, err := DecodeDeviceEnrollmentTransportV2(preauthMessageBytesV2(t, patched)); !errors.Is(err, ErrInvalidProtocol) {
+				if _, err := DecodePreauthorisedEnrollmentTransportV2(preauthMessageBytesV2(t, patched)); !errors.Is(err, ErrInvalidProtocol) {
 					t.Fatalf("the strict decoder accepted the substituted point of %s", entry.ID)
 				}
 				ledger.record(entry.Class, true, true)
@@ -433,14 +417,9 @@ func TestPreauthorisedEnrolmentInvalidCorpusV2(t *testing.T) {
 	for class := range ledger.total {
 		names = append(names, class)
 	}
-	for class := range unreachable {
-		if _, counted := ledger.total[class]; !counted {
-			names = append(names, class)
-		}
-	}
 	sort.Strings(names)
 	for _, class := range names {
-		t.Logf("class %-26s refused %3d/%-3d structural %3d unreachable-in-go %d",
-			class, ledger.rejected[class], ledger.total[class], ledger.structural[class], unreachable[class])
+		t.Logf("class %-26s refused %3d/%-3d structural %3d",
+			class, ledger.rejected[class], ledger.total[class], ledger.structural[class])
 	}
 }

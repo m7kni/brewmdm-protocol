@@ -5,6 +5,7 @@ import {
   endpointUpdateVariantsV1,
 } from "./device-authentication-v2-generated.js";
 import {
+  decodeStrictProtocolJSONObject,
   DeviceAuthenticationV2ProtocolError,
   validateP1363SignatureV2,
 } from "./device-authentication-v2.js";
@@ -100,6 +101,44 @@ const coordinateKeys = [
 ];
 const requestKeys = [...coordinateKeys, "trustedResponseSigningEpochs", "signature"];
 const responseKeys = [...coordinateKeys, "requestMode", "disposition", "signingKeyEpoch"];
+
+/**
+ * Strictly decodes either a pre-authorised enrollment message or approval provenance.
+ * Both branches share the enrollment ingress limits and duplicate-key preflight.
+ */
+export function decodePreauthorisedEnrollmentTransportV2(
+  bytes: Uint8Array,
+): Record<string, unknown> {
+  const value = decodeStrictProtocolJSONObject(
+    bytes,
+    deviceAuthenticationLimitsV2.enrollmentIngressBytes,
+    deviceAuthenticationLimitsV2.nestingDepth,
+    deviceAuthenticationLimitsV2.aggregateJsonNodes,
+    new Set(["protocolVersion", "serializerVersion"]),
+  );
+  if (Object.hasOwn(value, "messageType")) {
+    validatePreauthorisedEnrollmentTransportV2(value);
+  } else {
+    validateDeviceEnrollmentApprovalProvenanceV1(value);
+  }
+  return value;
+}
+
+/** Closes both device-enrollment approval provenance v1 branches. */
+export function validateDeviceEnrollmentApprovalProvenanceV1(value: Record<string, unknown>): void {
+  if (value.protocolVersion !== 1) bad();
+  if (value.approvalSource === "interactive") {
+    exact(value, ["protocolVersion", "approvalSource", "approvingOwnerUserId"]);
+    id(value.approvingOwnerUserId);
+    return;
+  }
+  if (value.approvalSource === "pre-authorised") {
+    exact(value, ["protocolVersion", "approvalSource", "authorizationUseId"]);
+    id(value.authorizationUseId);
+    return;
+  }
+  bad();
+}
 
 /** Every refusal is opaque: the caller never learns which member or frame failed. */
 function bad(): never {

@@ -23,6 +23,49 @@ const preauthorisedResponseFramesV2 = 19
 type PreauthorisedRequestV2 map[string]any
 type PreauthorisedResponseV2 map[string]any
 
+// DecodePreauthorisedEnrollmentTransportV2 strictly decodes either a
+// pre-authorised enrollment message or device-enrollment approval provenance.
+// Both branches share the enrollment ingress limits and duplicate-key preflight.
+func DecodePreauthorisedEnrollmentTransportV2(raw []byte) (map[string]any, error) {
+	value, err := decodeTransportJSONV2(raw, DeviceAuthenticationV2EnrollmentIngressBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
+	}
+	if _, hasMessageType := value["messageType"]; hasMessageType {
+		if !validPreauthorisedEnrollmentTransportV2(value) {
+			return nil, ErrInvalidProtocol
+		}
+		return value, nil
+	}
+	if err := ValidateDeviceEnrollmentApprovalProvenanceV1(value); err != nil {
+		return nil, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+// ValidateDeviceEnrollmentApprovalProvenanceV1 closes the interactive and
+// pre-authorised approval provenance branches.
+func ValidateDeviceEnrollmentApprovalProvenanceV1(value map[string]any) error {
+	if value["protocolVersion"] != json.Number("1") {
+		return ErrInvalidProtocol
+	}
+	switch value["approvalSource"] {
+	case "interactive":
+		if !exactKeysV2(value, "protocolVersion", "approvalSource", "approvingOwnerUserId") ||
+			!validUUIDFieldV2(value, "approvingOwnerUserId") {
+			return ErrInvalidProtocol
+		}
+	case "pre-authorised":
+		if !exactKeysV2(value, "protocolVersion", "approvalSource", "authorizationUseId") ||
+			!validUUIDFieldV2(value, "authorizationUseId") {
+			return ErrInvalidProtocol
+		}
+	default:
+		return ErrInvalidProtocol
+	}
+	return nil
+}
+
 // canonicalJSONV2 emits RFC 8785 canonical JSON for the value subset frames 14,
 // 17 and 18 carry. encoding/json is not usable here: it escapes HTML-significant
 // scalars, orders members by UTF-8 bytes rather than UTF-16 code units, and

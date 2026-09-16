@@ -4,18 +4,17 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { decodeDeviceEnrollmentTransportV2 } from "../src/device-authentication-v2.js";
 import { deviceAuthenticationLimitsV2 } from "../src/device-authentication-v2-generated.js";
 import {
   buildPreauthorisedRequestSignedBytesV2,
   buildPreauthorisedResponseSignedBytesV2,
+  decodePreauthorisedEnrollmentTransportV2,
   parsePreauthorisedRequestSignedBytesV2,
   parsePreauthorisedResponseSignedBytesV2,
   verifyPreauthorisedRequestV2,
   verifyPreauthorisedResponseV2,
 } from "../src/preauthorised-enrollment-v2.js";
 
-const enrollmentSchemaId = "urn:brewmdm:protocol:device-enrollment:v2";
 /**
  * A refusal is opaque and uniform. The codec and the strict decoder always report
  * `invalid-transport`; the predecode stage keeps its own three codes, and reports
@@ -23,15 +22,6 @@ const enrollmentSchemaId = "urn:brewmdm:protocol:device-enrollment:v2";
  * JSON text has parsed.
  */
 const documentedCodes = ["invalid-json", "duplicate-key", "limit-exceeded", "invalid-transport"];
-
-/**
- * `serializerVersion: 1e0` is a predecode refusal this codec cannot make: the shared enrollment
- * ingress declares no canonical-unsigned-integer member, so the exponent form reaches `JSON.parse`
- * as `1` and is indistinguishable afterwards. Closing it is a one-line change to
- * `decodeTransportJsonV2` in `device-authentication-v2.ts`, outside this codec; delete this entry
- * in the same change.
- */
-const sharedIngressGap = ["prepare-initiation-exponent-version"];
 
 interface ValidCase {
   readonly id: string;
@@ -74,9 +64,6 @@ const invalid = await load<{ readonly cases: readonly InvalidCase[] }>(
   "preauthorised-enrolment-invalid-v2.json",
 );
 const byId = new Map(valid.cases.map((entry) => [entry.id, entry]));
-/** The approval-provenance branches carry no `messageType`, so no transport decoder routes them. */
-const transport = valid.cases.filter((entry) => entry.schema === enrollmentSchemaId);
-
 function applyPatch(message: Record<string, unknown>, patch: InvalidCase["patch"]): unknown {
   const copy = structuredClone(message);
   for (const step of patch ?? []) {
@@ -120,9 +107,11 @@ function verifySigned(entry: ValidCase, message: Record<string, unknown>): boole
 describe("pre-authorised enrolment v2 accepted corpus", () => {
   it("frames, parses and verifies every accepted case byte for byte", () => {
     expect(valid.cases).toHaveLength(23);
-    for (const entry of transport) {
+    for (const entry of valid.cases) {
       expect(
-        decodeDeviceEnrollmentTransportV2(Buffer.from(JSON.stringify(entry.message), "utf8")),
+        decodePreauthorisedEnrollmentTransportV2(
+          Buffer.from(JSON.stringify(entry.message), "utf8"),
+        ),
         entry.id,
       ).toEqual(entry.message);
       if (entry.signed === "none") continue;
@@ -176,7 +165,6 @@ describe("pre-authorised enrolment v2 rejected corpus", () => {
     const unrefused: string[] = [];
     let exercised = 0;
     for (const entry of invalid.cases) {
-      if (entry.base !== undefined && base(entry).schema !== enrollmentSchemaId) continue;
       exercised += 1;
       let code: string | undefined;
       let rejected: boolean;
@@ -184,14 +172,14 @@ describe("pre-authorised enrolment v2 rejected corpus", () => {
         case "reject-message": {
           const message = applyPatch(base(entry).message, entry.patch);
           code = refuse(Buffer.from(JSON.stringify(message), "utf8"), (input) =>
-            decodeDeviceEnrollmentTransportV2(input),
+            decodePreauthorisedEnrollmentTransportV2(input),
           );
           rejected = code !== undefined;
           break;
         }
         case "reject-raw": {
           code = refuse(Buffer.from(entry.rawHex as string, "hex"), (input) =>
-            decodeDeviceEnrollmentTransportV2(input),
+            decodePreauthorisedEnrollmentTransportV2(input),
           );
           rejected = code !== undefined;
           break;
@@ -229,7 +217,7 @@ describe("pre-authorised enrolment v2 rejected corpus", () => {
           const source = base(entry);
           code = refuse(
             Buffer.from(JSON.stringify({ ...source.message, publicKey: entry.publicKey }), "utf8"),
-            (input) => decodeDeviceEnrollmentTransportV2(input),
+            (input) => decodePreauthorisedEnrollmentTransportV2(input),
           );
           rejected = code !== undefined;
           break;
@@ -248,11 +236,7 @@ describe("pre-authorised enrolment v2 rejected corpus", () => {
         expect(documentedCodes, entry.id).toContain(code);
       }
     }
-    expect(exercised).toBe(
-      invalid.cases.filter(
-        (entry) => entry.base === undefined || base(entry).schema === enrollmentSchemaId,
-      ).length,
-    );
-    expect(unrefused).toEqual(sharedIngressGap);
+    expect(exercised).toBe(invalid.cases.length);
+    expect(unrefused).toEqual([]);
   });
 });

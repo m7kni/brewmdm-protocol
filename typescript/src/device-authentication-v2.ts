@@ -344,6 +344,7 @@ function decodeTransportJsonV2(bytes: Uint8Array, maximumBytes: number): Record<
     maximumBytes,
     deviceAuthenticationLimitsV2.nestingDepth,
     deviceAuthenticationLimitsV2.aggregateJsonNodes,
+    new Set(["serializerVersion"]),
   );
 }
 
