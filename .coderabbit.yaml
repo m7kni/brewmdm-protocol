@@ -13,12 +13,15 @@ reviews:
     eslint:
       enabled: false
   path_filters:
-  - Package.resolved
-  - go/**/generated.go
-  - go/**/*_generated.go
-  - swift/Sources/**/Generated/**
-  - typescript/src/**/*-generated.ts
-  - typescript/src/generated.ts
+  # Bare patterns are an INCLUDE allowlist; only a leading '!' excludes. Listing
+  # these generated paths bare reviewed nothing else and returned "All files are
+  # ignored" for every real change.
+  - '!Package.resolved'
+  - '!go/**/generated.go'
+  - '!go/**/*_generated.go'
+  - '!swift/Sources/**/Generated/**'
+  - '!typescript/src/**/*-generated.ts'
+  - '!typescript/src/generated.ts'
   path_instructions:
   - path: '{schema/**,vectors/**,go/**,swift/**,typescript/**}'
     instructions: >-
