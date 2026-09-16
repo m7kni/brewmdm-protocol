@@ -2,6 +2,7 @@ import { createPublicKey, verify } from "node:crypto";
 
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+import { validatePreauthorisedEnrollmentTransportV2 } from "./preauthorised-enrollment-v2.js";
 
 export const deviceAuthenticationDomainV2 = "brewmdm.device-authentication";
 const deviceAuthenticationProtocolVersionV2: 2 = deviceAuthenticationLimitsV2.protocolVersion;
@@ -285,7 +286,7 @@ function validateP256PublicKeyV2(value: string): Uint8Array {
   return point;
 }
 
-function validateP1363SignatureV2(value: string): Uint8Array {
+export function validateP1363SignatureV2(value: string): Uint8Array {
   const signature = decodeCanonicalBase64urlV1(value, deviceAuthenticationLimitsV2.signatureBytes);
   if (signature.length === 0 || signature.length % 2 !== 0) fail("invalid-envelope");
   const half = signature.length / 2;
@@ -667,6 +668,20 @@ function validateEnrollmentTransportV2(value: Record<string, unknown>): void {
     validateP1363SignatureV2(
       textFieldV2(value, "signature", deviceAuthenticationLimitsV2.registeredRouteUtf8Bytes),
     );
+    return;
+  }
+  if (
+    [
+      "preauthorized-claim-initiation",
+      "preauthorized-claim-created",
+      "preauthorized-claim-refused",
+      "preauthorized-prepare-initiation",
+      "preauthorized-prepare-created",
+      "preauthorized-reconciliation-request",
+      "preauthorized-reconciliation-disposition",
+    ].includes(type)
+  ) {
+    validatePreauthorisedEnrollmentTransportV2(value);
     return;
   }
   fail("invalid-transport");

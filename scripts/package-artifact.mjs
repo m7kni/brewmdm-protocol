@@ -36,6 +36,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/device-authentication-v2-generated.js",
     "package/dist/device-authentication-v2.d.ts",
     "package/dist/device-authentication-v2.js",
+    "package/dist/preauthorised-enrollment-v2.d.ts",
+    "package/dist/preauthorised-enrollment-v2.js",
     "package/dist/device-enrollment-commitment-generated.d.ts",
     "package/dist/device-enrollment-commitment-generated.js",
     "package/dist/device-enrollment-commitment.d.ts",

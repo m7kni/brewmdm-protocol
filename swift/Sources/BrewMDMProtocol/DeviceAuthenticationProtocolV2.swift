@@ -370,6 +370,8 @@ public enum DeviceAuthenticationProtocolV2 {
         expectedByteCount: Int(DeviceAuthenticationV2Limits.credentialBytes))
       _ = try validateP1363Signature(
         text(value, "signature", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes))
+    case "preauthorized-claim-initiation", "preauthorized-claim-created", "preauthorized-claim-refused", "preauthorized-prepare-initiation", "preauthorized-prepare-created", "preauthorized-reconciliation-request", "preauthorized-reconciliation-disposition":
+      do { try PreauthorisedEnrollmentProtocolV2.validateEnrollmentTransport(value) } catch { throw DeviceAuthenticationProtocolError.invalidTransport }
     default:
       throw DeviceAuthenticationProtocolError.invalidTransport
     }

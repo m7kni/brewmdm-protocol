@@ -92,6 +92,8 @@ func validEnrollmentTransportV2(value map[string]any) bool {
 		return exactKeysV2(value, "messageType", "protocolVersion", "claimId", "claimSecret", "challengeId", "deviceId", "keyId", "signature") &&
 			validUUIDFieldV2(value, "claimId") && validUUIDFieldV2(value, "challengeId") && validUUIDFieldV2(value, "deviceId") && validUUIDFieldV2(value, "keyId") &&
 			validFixedFieldV2(value, "claimSecret", DeviceAuthenticationV2CredentialBytes) && validSignatureFieldV2(value, "signature")
+	case "preauthorized-claim-initiation", "preauthorized-claim-created", "preauthorized-claim-refused", "preauthorized-prepare-initiation", "preauthorized-prepare-created", "preauthorized-reconciliation-request", "preauthorized-reconciliation-disposition":
+		return validPreauthorisedEnrollmentTransportV2(value)
 	default:
 		return false
 	}

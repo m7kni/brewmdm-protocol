@@ -197,3 +197,4 @@ export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-
 export * from "./tap-operation.js";
 export * from "./upgrade-safety.js";
 export * from "./version-lock.js";
+export * from "./preauthorised-enrollment-v2.js";

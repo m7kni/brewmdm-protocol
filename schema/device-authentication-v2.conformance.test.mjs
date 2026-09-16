@@ -78,7 +78,36 @@ function expectedEnrollmentV2() {
 
 test("v2 schemas are exact v1 constraints with instance identity and raw proof challenge", () => {
   assert.deepEqual(authV2, expectedAuthV2());
-  assert.deepEqual(enrollmentV2, expectedEnrollmentV2());
+  const expected = expectedEnrollmentV2();
+  for (const key of [
+    "protocolVersion",
+    "uuid",
+    "unixSeconds",
+    "canonicalBase64url32",
+    "canonicalBase64url65",
+    "endpointUpdateVariant",
+    "deviceName",
+    "placement",
+    "interactiveClaimInitiation",
+    "interactiveClaimCreated",
+    "claimConsumptionChallenge",
+    "interactiveClaimStatus",
+    "ownerApprovalProjection",
+    "enrollmentCompletion",
+  ]) {
+    assert.deepEqual(enrollmentV2.$defs[key], expected.$defs[key], key);
+  }
+  assert.deepEqual(enrollmentV2.oneOf.slice(0, 6), expected.oneOf);
+  for (const key of [
+    "preauthorizedClaimInitiation",
+    "preauthorizedClaimCreated",
+    "preauthorizedClaimRefused",
+    "preauthorizedPrepareInitiation",
+    "preauthorizedPrepareCreated",
+    "preauthorizedReconciliationRequest",
+    "preauthorizedReconciliationDisposition",
+  ])
+    assert.ok(enrollmentV2.$defs[key], key);
 });
 
 test("every numeric v2 schema constraint is tied back to the v2 limit source", () => {

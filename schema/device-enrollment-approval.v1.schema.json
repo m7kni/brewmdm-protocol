@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-approval:v1",
+  "title": "BrewMDM device enrollment approval provenance v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "approvalSource", "approvingOwnerUserId"],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "approvalSource": {
+          "const": "interactive"
+        },
+        "approvingOwnerUserId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["protocolVersion", "approvalSource", "authorizationUseId"],
+      "properties": {
+        "protocolVersion": {
+          "const": 1
+        },
+        "approvalSource": {
+          "const": "pre-authorised"
+        },
+        "authorizationUseId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    }
+  ]
+}

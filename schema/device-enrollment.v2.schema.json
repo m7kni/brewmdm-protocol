@@ -3,15 +3,50 @@
   "$id": "urn:brewmdm:protocol:device-enrollment:v2",
   "title": "BrewMDM interactive device enrollment v2 messages",
   "oneOf": [
-    { "$ref": "#/$defs/interactiveClaimInitiation" },
-    { "$ref": "#/$defs/interactiveClaimCreated" },
-    { "$ref": "#/$defs/claimConsumptionChallenge" },
-    { "$ref": "#/$defs/interactiveClaimStatus" },
-    { "$ref": "#/$defs/ownerApprovalProjection" },
-    { "$ref": "#/$defs/enrollmentCompletion" }
+    {
+      "$ref": "#/$defs/interactiveClaimInitiation"
+    },
+    {
+      "$ref": "#/$defs/interactiveClaimCreated"
+    },
+    {
+      "$ref": "#/$defs/claimConsumptionChallenge"
+    },
+    {
+      "$ref": "#/$defs/interactiveClaimStatus"
+    },
+    {
+      "$ref": "#/$defs/ownerApprovalProjection"
+    },
+    {
+      "$ref": "#/$defs/enrollmentCompletion"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedClaimInitiation"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedClaimCreated"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedClaimRefused"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedPrepareInitiation"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedPrepareCreated"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedReconciliationRequest"
+    },
+    {
+      "$ref": "#/$defs/preauthorizedReconciliationDisposition"
+    }
   ],
   "$defs": {
-    "protocolVersion": { "const": 2 },
+    "protocolVersion": {
+      "const": 2
+    },
     "uuid": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
@@ -57,12 +92,24 @@
         "publicKey"
       ],
       "properties": {
-        "messageType": { "const": "interactive-claim-initiation" },
-        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
-        "endpointUpdateVariant": { "$ref": "#/$defs/endpointUpdateVariant" },
-        "proposedDeviceName": { "$ref": "#/$defs/deviceName" },
-        "proposedPlacement": { "$ref": "#/$defs/placement" },
-        "publicKey": { "$ref": "#/$defs/canonicalBase64url65" }
+        "messageType": {
+          "const": "interactive-claim-initiation"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "endpointUpdateVariant": {
+          "$ref": "#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "proposedPlacement": {
+          "$ref": "#/$defs/placement"
+        },
+        "publicKey": {
+          "$ref": "#/$defs/canonicalBase64url65"
+        }
       }
     },
     "interactiveClaimCreated": {
@@ -89,11 +136,21 @@
         "bodyDigest"
       ],
       "properties": {
-        "messageType": { "const": "interactive-claim-created" },
-        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
-        "instanceId": { "$ref": "#/$defs/uuid" },
-        "claimId": { "$ref": "#/$defs/uuid" },
-        "claimSecret": { "$ref": "#/$defs/canonicalBase64url32" },
+        "messageType": {
+          "const": "interactive-claim-created"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimSecret": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
         "locatorCode": {
           "type": "string",
           "pattern": "^[0-9A-HJKMNP-TV-Z]{8}$"
@@ -104,17 +161,39 @@
           "maxLength": 2048,
           "pattern": "^https://[^\\u0000-\\u0020\\u007f-\\u009f]+$"
         },
-        "expiresAt": { "$ref": "#/$defs/unixSeconds" },
-        "proofKind": { "const": "enrollment-key-possession" },
-        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
-        "challengeId": { "$ref": "#/$defs/uuid" },
-        "deviceId": { "$ref": "#/$defs/uuid" },
-        "keyId": { "$ref": "#/$defs/uuid" },
-        "method": { "const": "POST" },
-        "registeredRoute": { "const": "/agent/v1/enrollment/complete" },
-        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
-        "challengeExpiresAt": { "$ref": "#/$defs/unixSeconds" },
-        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+        "expiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "proofKind": {
+          "const": "enrollment-key-possession"
+        },
+        "challenge": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "challengeId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "method": {
+          "const": "POST"
+        },
+        "registeredRoute": {
+          "const": "/agent/v1/enrollment/complete"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "challengeExpiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "bodyDigest": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        }
       }
     },
     "claimConsumptionChallenge": {
@@ -137,20 +216,48 @@
         "bodyDigest"
       ],
       "properties": {
-        "messageType": { "const": "claim-consumption-challenge" },
-        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
-        "instanceId": { "$ref": "#/$defs/uuid" },
-        "claimId": { "$ref": "#/$defs/uuid" },
-        "proofKind": { "const": "enrollment-key-possession" },
-        "challenge": { "$ref": "#/$defs/canonicalBase64url32" },
-        "challengeId": { "$ref": "#/$defs/uuid" },
-        "deviceId": { "$ref": "#/$defs/uuid" },
-        "keyId": { "$ref": "#/$defs/uuid" },
-        "method": { "const": "POST" },
-        "registeredRoute": { "const": "/agent/v1/enrollment/complete" },
-        "issuedAt": { "$ref": "#/$defs/unixSeconds" },
-        "challengeExpiresAt": { "$ref": "#/$defs/unixSeconds" },
-        "bodyDigest": { "$ref": "#/$defs/canonicalBase64url32" }
+        "messageType": {
+          "const": "claim-consumption-challenge"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "proofKind": {
+          "const": "enrollment-key-possession"
+        },
+        "challenge": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "challengeId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "method": {
+          "const": "POST"
+        },
+        "registeredRoute": {
+          "const": "/agent/v1/enrollment/complete"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "challengeExpiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "bodyDigest": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        }
       }
     },
     "interactiveClaimStatus": {
@@ -158,11 +265,21 @@
       "additionalProperties": false,
       "required": ["messageType", "protocolVersion", "claimId", "status", "expiresAt"],
       "properties": {
-        "messageType": { "const": "interactive-claim-status" },
-        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
-        "claimId": { "$ref": "#/$defs/uuid" },
-        "status": { "enum": ["pending", "approved", "rejected", "expired", "consumed"] },
-        "expiresAt": { "$ref": "#/$defs/unixSeconds" }
+        "messageType": {
+          "const": "interactive-claim-status"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "status": {
+          "enum": ["pending", "approved", "rejected", "expired", "consumed"]
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        }
       }
     },
     "ownerApprovalProjection": {
@@ -182,17 +299,40 @@
         "expiresAt"
       ],
       "properties": {
-        "messageType": { "const": "owner-approval-projection" },
-        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
-        "claimId": { "$ref": "#/$defs/uuid" },
-        "locatorCode": { "type": "string", "pattern": "^[0-9A-HJKMNP-TV-Z]{8}$" },
-        "instanceId": { "$ref": "#/$defs/uuid" },
-        "deviceId": { "$ref": "#/$defs/uuid" },
-        "keyId": { "$ref": "#/$defs/uuid" },
-        "keyFingerprint": { "$ref": "#/$defs/canonicalBase64url32" },
-        "approvedDeviceName": { "$ref": "#/$defs/deviceName" },
-        "approvedPlacement": { "$ref": "#/$defs/placement" },
-        "expiresAt": { "$ref": "#/$defs/unixSeconds" }
+        "messageType": {
+          "const": "owner-approval-projection"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "locatorCode": {
+          "type": "string",
+          "pattern": "^[0-9A-HJKMNP-TV-Z]{8}$"
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyFingerprint": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "approvedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "approvedPlacement": {
+          "$ref": "#/$defs/placement"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        }
       }
     },
     "enrollmentCompletion": {
@@ -209,15 +349,698 @@
         "signature"
       ],
       "properties": {
-        "messageType": { "const": "enrollment-completion" },
-        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
-        "claimId": { "$ref": "#/$defs/uuid" },
-        "claimSecret": { "$ref": "#/$defs/canonicalBase64url32" },
-        "challengeId": { "$ref": "#/$defs/uuid" },
-        "deviceId": { "$ref": "#/$defs/uuid" },
-        "keyId": { "$ref": "#/$defs/uuid" },
-        "signature": { "type": "string", "pattern": "^[A-Za-z0-9_-]{86}$" }
+        "messageType": {
+          "const": "enrollment-completion"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimSecret": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "challengeId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$"
+        }
       }
+    },
+    "preauthorizedClaimInitiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "publicKey",
+        "preAuthorization"
+      ],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-claim-initiation"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "endpointUpdateVariant": {
+          "$ref": "#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "publicKey": {
+          "$ref": "#/$defs/canonicalBase64url65"
+        },
+        "preAuthorization": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        }
+      }
+    },
+    "preauthorizedClaimCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "instanceId",
+        "claimId",
+        "authorizationUseId",
+        "claimSecret",
+        "expiresAt",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "challengeExpiresAt",
+        "bodyDigest"
+      ],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-claim-created"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationUseId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimSecret": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "proofKind": {
+          "type": "string",
+          "const": "enrollment-key-possession"
+        },
+        "challenge": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "challengeId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "method": {
+          "type": "string",
+          "const": "POST"
+        },
+        "registeredRoute": {
+          "type": "string",
+          "const": "/agent/v1/enrollment/complete"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "challengeExpiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "bodyDigest": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/unixSeconds"
+        }
+      }
+    },
+    "preauthorizedClaimRefused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageType", "protocolVersion", "reason"],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-claim-refused"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "reason": {
+          "type": "string",
+          "const": "authorization-refused"
+        }
+      }
+    },
+    "preauthorizedPrepareInitiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        "instanceId",
+        "authorizationId",
+        "keyFingerprint",
+        "prepareAttemptNonce",
+        "requestNonce",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "publicKey",
+        "trustedResponseSigningEpochs",
+        "prepareMode",
+        "signature"
+      ],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-prepare-initiation"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "serializerVersion": {
+          "const": 1
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyFingerprint": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "prepareAttemptNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "requestNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "endpointUpdateVariant": {
+          "$ref": "#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "publicKey": {
+          "$ref": "#/$defs/canonicalBase64url65"
+        },
+        "trustedResponseSigningEpochs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "prepareMode": {
+          "enum": ["first", "recover"]
+        },
+        "preAuthorization": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "prepareMode": {
+                "const": "first"
+              }
+            }
+          },
+          "then": {
+            "required": ["preAuthorization"],
+            "properties": {
+              "preAuthorization": {
+                "$ref": "#/$defs/canonicalBase64url32"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["preAuthorization"],
+              "properties": {
+                "preAuthorization": {
+                  "$ref": "#/$defs/canonicalBase64url32"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "preauthorizedBoundActiveContinuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase"],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "const": "bound-active"
+        }
+      }
+    },
+    "preauthorizedReservedLiveContinuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "claimCreated"],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "const": "reserved-live"
+        },
+        "claimCreated": {
+          "$ref": "#/$defs/preauthorizedClaimCreated"
+        }
+      }
+    },
+    "preauthorizedApprovedAwaitingChallengeContinuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "claimId", "authorizationUseId", "deviceId", "keyId", "claimSecret"],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "const": "approved-awaiting-completion-challenge"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationUseId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimSecret": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        }
+      }
+    },
+    "preauthorizedApprovedChallengeLiveContinuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "claimId",
+        "authorizationUseId",
+        "deviceId",
+        "keyId",
+        "claimSecret",
+        "completionChallenge"
+      ],
+      "properties": {
+        "phase": {
+          "type": "string",
+          "const": "approved-completion-challenge-live"
+        },
+        "completionChallenge": {
+          "$ref": "#/$defs/claimConsumptionChallenge"
+        },
+        "claimId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationUseId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "deviceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "claimSecret": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        }
+      }
+    },
+    "preauthorizedContinuation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/preauthorizedBoundActiveContinuation"
+        },
+        {
+          "$ref": "#/$defs/preauthorizedReservedLiveContinuation"
+        },
+        {
+          "$ref": "#/$defs/preauthorizedApprovedAwaitingChallengeContinuation"
+        },
+        {
+          "$ref": "#/$defs/preauthorizedApprovedChallengeLiveContinuation"
+        }
+      ]
+    },
+    "preauthorizedRepair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repairLinkId", "successorAuthorizationId"],
+      "properties": {
+        "repairLinkId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "successorAuthorizationId": {
+          "$ref": "#/$defs/uuid"
+        }
+      }
+    },
+    "preauthorizedPrepareCreated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        "instanceId",
+        "authorizationId",
+        "keyFingerprint",
+        "prepareAttemptNonce",
+        "requestNonce",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "publicKey",
+        "requestMode",
+        "prepareOutcome",
+        "disposition",
+        "signingKeyEpoch",
+        "serverSignature"
+      ],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-prepare-created"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "serializerVersion": {
+          "const": 1
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyFingerprint": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "prepareAttemptNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "requestNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "endpointUpdateVariant": {
+          "$ref": "#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "publicKey": {
+          "$ref": "#/$defs/canonicalBase64url65"
+        },
+        "requestMode": {
+          "enum": ["first", "recover", "reconcile"]
+        },
+        "disposition": {
+          "enum": ["replayable", "terminal-consumed", "revoked", "terminal-without-binding"]
+        },
+        "signingKeyEpoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "serverSignature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$"
+        },
+        "continuation": {
+          "$ref": "#/$defs/preauthorizedContinuation"
+        },
+        "repair": {
+          "$ref": "#/$defs/preauthorizedRepair"
+        },
+        "prepareOutcome": {
+          "enum": ["binding-committed", "terminal-without-binding"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "replayable"
+              }
+            }
+          },
+          "then": {
+            "required": ["continuation"],
+            "properties": {
+              "continuation": {
+                "$ref": "#/$defs/preauthorizedContinuation"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["continuation"],
+              "properties": {
+                "continuation": {
+                  "$ref": "#/$defs/preauthorizedContinuation"
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "requestMode": {
+              "enum": ["first", "recover"]
+            }
+          }
+        }
+      ]
+    },
+    "preauthorizedReconciliationRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        "instanceId",
+        "authorizationId",
+        "keyFingerprint",
+        "prepareAttemptNonce",
+        "requestNonce",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "publicKey",
+        "trustedResponseSigningEpochs",
+        "signature"
+      ],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-reconciliation-request"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "serializerVersion": {
+          "const": 1
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyFingerprint": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "prepareAttemptNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "requestNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "endpointUpdateVariant": {
+          "$ref": "#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "publicKey": {
+          "$ref": "#/$defs/canonicalBase64url65"
+        },
+        "trustedResponseSigningEpochs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$"
+        }
+      }
+    },
+    "preauthorizedReconciliationDisposition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        "instanceId",
+        "authorizationId",
+        "keyFingerprint",
+        "prepareAttemptNonce",
+        "requestNonce",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "publicKey",
+        "requestMode",
+        "disposition",
+        "signingKeyEpoch",
+        "serverSignature"
+      ],
+      "properties": {
+        "messageType": {
+          "type": "string",
+          "const": "preauthorized-reconciliation-disposition"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "serializerVersion": {
+          "const": 1
+        },
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "authorizationId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "keyFingerprint": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "prepareAttemptNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "requestNonce": {
+          "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "endpointUpdateVariant": {
+          "$ref": "#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "#/$defs/deviceName"
+        },
+        "publicKey": {
+          "$ref": "#/$defs/canonicalBase64url65"
+        },
+        "requestMode": {
+          "type": "string",
+          "const": "reconcile"
+        },
+        "disposition": {
+          "enum": ["replayable", "terminal-consumed", "revoked", "terminal-without-binding"]
+        },
+        "signingKeyEpoch": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "serverSignature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{86}$"
+        },
+        "continuation": {
+          "$ref": "#/$defs/preauthorizedContinuation"
+        },
+        "repair": {
+          "$ref": "#/$defs/preauthorizedRepair"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "replayable"
+              }
+            }
+          },
+          "then": {
+            "required": ["continuation"],
+            "properties": {
+              "continuation": {
+                "$ref": "#/$defs/preauthorizedContinuation"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": ["continuation"],
+              "properties": {
+                "continuation": {
+                  "$ref": "#/$defs/preauthorizedContinuation"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "disposition": {
+                "const": "terminal-consumed"
+              }
+            }
+          },
+          "then": {},
+          "else": {
+            "not": {
+              "required": ["repair"],
+              "properties": {
+                "repair": {
+                  "$ref": "#/$defs/preauthorizedRepair"
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }
