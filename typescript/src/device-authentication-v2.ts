@@ -2,6 +2,7 @@ import { createPublicKey, verify } from "node:crypto";
 
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+import { validatePreauthorisedEnrollmentTransportV2 } from "./preauthorised-enrollment-v2.js";
 
 export const deviceAuthenticationDomainV2 = "brewmdm.device-authentication";
 const deviceAuthenticationProtocolVersionV2: 2 = deviceAuthenticationLimitsV2.protocolVersion;
@@ -138,12 +139,32 @@ export function verifyDeviceAuthenticationSignatureV2(
 export type DeviceEnrollmentTransportV2 = Readonly<Record<string, unknown>>;
 export type DeviceAuthenticationTransportV2 = Readonly<Record<string, unknown>>;
 
+const preauthorisedEnrollmentMessageTypesV2 = new Set([
+  "preauthorized-claim-initiation",
+  "preauthorized-claim-created",
+  "preauthorized-claim-refused",
+  "preauthorized-prepare-initiation",
+  "preauthorized-prepare-created",
+  "preauthorized-reconciliation-request",
+  "preauthorized-reconciliation-disposition",
+]);
+
 /**
  * Decodes a complete enrollment message before any application-level processing.
  * The UTF-8, duplicate-key, and nesting checks intentionally precede JSON.parse.
  */
 export function decodeDeviceEnrollmentTransportV2(bytes: Uint8Array): DeviceEnrollmentTransportV2 {
   const value = decodeTransportJsonV2(bytes, deviceAuthenticationLimitsV2.enrollmentIngressBytes);
+  if (preauthorisedEnrollmentMessageTypesV2.has(String(value.messageType))) {
+    decodeStrictProtocolJSONObject(
+      bytes,
+      deviceAuthenticationLimitsV2.enrollmentIngressBytes,
+      deviceAuthenticationLimitsV2.nestingDepth,
+      deviceAuthenticationLimitsV2.aggregateJsonNodes,
+      new Set(),
+      true,
+    );
+  }
   validateTransportV2(() => validateEnrollmentTransportV2(value));
   return value;
 }
@@ -285,7 +306,7 @@ function validateP256PublicKeyV2(value: string): Uint8Array {
   return point;
 }
 
-function validateP1363SignatureV2(value: string): Uint8Array {
+export function validateP1363SignatureV2(value: string): Uint8Array {
   const signature = decodeCanonicalBase64urlV1(value, deviceAuthenticationLimitsV2.signatureBytes);
   if (signature.length === 0 || signature.length % 2 !== 0) fail("invalid-envelope");
   const half = signature.length / 2;
@@ -352,6 +373,7 @@ export function decodeStrictProtocolJSONObject(
   nestingDepth: number,
   aggregateJsonNodes: number,
   canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
+  canonicalUnsignedIntegersEverywhere = false,
 ): Record<string, unknown> {
   if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
   let text: string;
@@ -365,6 +387,7 @@ export function decodeStrictProtocolJSONObject(
     nestingDepth,
     aggregateJsonNodes,
     canonicalUnsignedIntegerFields,
+    canonicalUnsignedIntegersEverywhere,
   ).run();
   let value: unknown;
   try {
@@ -393,6 +416,7 @@ class DeviceJsonPreflightV2 {
     private readonly maximumDepth: number,
     private readonly maximumNodes: number,
     private readonly canonicalUnsignedIntegerFields: ReadonlySet<string>,
+    private readonly canonicalUnsignedIntegersEverywhere: boolean,
   ) {}
 
   run(): void {
@@ -407,13 +431,17 @@ class DeviceJsonPreflightV2 {
       fail("limit-exceeded");
     }
     this.aggregateNodes += 1;
-    if (canonicalUnsignedInteger) {
+    const current = this.text[this.index];
+    if (
+      canonicalUnsignedInteger ||
+      (this.canonicalUnsignedIntegersEverywhere &&
+        (current === "-" || (current !== undefined && current >= "0" && current <= "9")))
+    ) {
       const match = /^(?:0|[1-9][0-9]*)/.exec(this.text.slice(this.index));
       if (match === null) fail("invalid-json");
       this.index += match[0].length;
       return;
     }
-    const current = this.text[this.index];
     if (current === "{") {
       const nextDepth = containerDepth + 1;
       if (nextDepth > this.maximumDepth) fail("limit-exceeded");
@@ -667,6 +695,20 @@ function validateEnrollmentTransportV2(value: Record<string, unknown>): void {
     validateP1363SignatureV2(
       textFieldV2(value, "signature", deviceAuthenticationLimitsV2.registeredRouteUtf8Bytes),
     );
+    return;
+  }
+  if (
+    [
+      "preauthorized-claim-initiation",
+      "preauthorized-claim-created",
+      "preauthorized-claim-refused",
+      "preauthorized-prepare-initiation",
+      "preauthorized-prepare-created",
+      "preauthorized-reconciliation-request",
+      "preauthorized-reconciliation-disposition",
+    ].includes(type)
+  ) {
+    validatePreauthorisedEnrollmentTransportV2(value);
     return;
   }
   fail("invalid-transport");

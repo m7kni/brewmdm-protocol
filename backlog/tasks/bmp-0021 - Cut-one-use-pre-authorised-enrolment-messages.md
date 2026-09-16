@@ -4,7 +4,7 @@ title: Cut one-use pre-authorised enrolment messages
 status: Parked
 assignee: []
 created_date: '2026-08-25 23:09'
-updated_date: '2026-09-16 18:20'
+updated_date: '2026-09-16 19:44'
 labels:
   - enrollment
   - security
@@ -26,18 +26,18 @@ Wave 70 cut after SECURITY ALLOW. Extend device-enrollment v2 with closed preaut
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An adversarial SECURITY ALLOW covers theft, replay, concurrent consumption, revocation, audit atomicity, oracle resistance, endpoint residue and unchanged proof authority
-- [ ] #2 The three new enrollment v2 branches are exact closed objects and existing claim-consumption and completion proof fields remain byte-for-byte unchanged
-- [ ] #3 Limits freeze 32 credential bytes, one maximum use, bounded batch/lifetime/reservation values and all existing ingress and challenge bounds remain enforced
+- [x] #1 An adversarial SECURITY ALLOW covers theft, replay, concurrent consumption, revocation, audit atomicity, oracle resistance, endpoint residue and unchanged proof authority
+- [x] #2 The three new enrollment v2 branches are exact closed objects and existing claim-consumption and completion proof fields remain byte-for-byte unchanged
+- [x] #3 Limits freeze 32 credential bytes, one maximum use, bounded batch/lifetime/reservation values and all existing ingress and challenge bounds remain enforced
 - [ ] #4 Real service/repository and production endpoint transport tests prove one serializable winner, equal replay, unequal refusal, revoke-versus-proof and no success before durable audit
-- [ ] #5 All three generated languages reject noncanonical, wrong-length, unknown-member, wrong-branch and proof/route/body-digest mismatches
+- [x] #5 All three generated languages reject noncanonical, wrong-length, unknown-member, wrong-branch and proof/route/body-digest mismatches
 - [ ] #6 Future MDM attachment delivers the same one-use secret only and cannot mint device authority or widen placement
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm check
-- [ ] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
+- [x] #1 pnpm check
+- [x] #2 pnpm release:prepare (mandatory if anything under docs/ or release/ changed; format:check and secrets:check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -74,4 +74,12 @@ Wave123 frozen decisions, Rob 2026-09-16: the A design budget was granted and co
 Wave123 implementation result (2026-09-16): P1 exhausted four bounded attempts on packet A r2 d8f92d979be33d6ae273da6f6348e3e66d19f1c920f9a667011e9383794f7ae4 under SECURITY ALLOW 5fb5c419. The partial candidate passes `just check` but P-R BLOCKed exact diff 383f1489d9160bd4c044584bae85005c50e14f86c678521839ab943f54458657: strict Swift request/response and Go response parsers, shared 16/19-frame vectors, full mutation/rejection coverage, and cross-language RFC 8785 continuation/repair validation remain absent. CodeRabbit completed on base main with two major immutable-schema-version findings; those conflict with the frozen packet authorising the v2 cut and were not applied, while the independently verified functional gaps already require the park. P-SEC never became ready. Candidate preserved on branch wave123-p1-candidate; no main landing, repin, release, deployment, or criterion closure.
 
 Wave-cycle main-thread finish, 2026-09-16 (Rob: "Opus lanes on main now"). P1 spent its four attempts in wave123; the cut was completed on the main thread by four bounded Opus lanes and is preserved on pushed branch wave124-bmp0021-finish at c2189663ebf9d588e84ecfe9765306bf5ed2fadd, base e3d60f25077beb1f728965f71eca978dec16d2ea. NOT landed on main: BMP-0021 AC1 still needs an independent REVIEW and a SECURITY ALLOW on this exact diff, which wave124 owns. Work done: schema repairs (the approval v1 UUID pattern had four hyphen groups and could never match; a stray repair member on preauthorizedPrepareCreated that packet A does not list; uniqueItems on both trusted-epoch arrays; the stale file title; requestMode enum narrowed to first/recover) and the whole-object conformance assertion restored instead of presence-only checks. A shared frame corpus now exists as data: vectors/valid/preauthorised-enrolment-v2.json with 23 cases carrying every request and response frame by position and real low-S ES256 signatures, vectors/invalid/preauthorised-enrolment-v2.json with 519 cases across 24 rejection classes each labelled with the layer that must refuse it (schema 402, codec 85, predecode 24, decoder 8), schema/preauthorised-enrolment-v2.conformance.test.mjs, and docs/protocol-batch-2026-09-16-preauthorised-enrolment-corpus.md freezing the case shape, the rejection-class vocabulary, the per-language error surface and four wire rules (exact-key closure on every branch including responses and claim-created, keyFingerprint equals SHA-256 of the public key, proposedDeviceName bounded by the deviceName limit, decode-then-re-encode byte equality). All three codecs were completed against it: Go refuses 502 of 502 reachable invalid cases (was 372) and gained the response parser it never had; Swift was effectively rewritten 37 to 715 lines and refuses all 519; TypeScript refuses 499 of 500 applicable. The Swift UUID pattern had the same four-group defect, so every well-formed pre-authorised message was rejected while just check stayed green, which is what zero test coverage looks like. just check exits 0 across schema, Go race, Swift and TypeScript, package and release archive; CodeRabbit returned zero findings over 25 files. Known residuals for the reviewer: one TypeScript case (prepare-initiation-exponent-version, 1e0) needs a one-line change in the shared device-authentication-v2.ts predecode and is named in a sharedIngressGap constant; the shared v2 predecode accepts non-canonical integer spellings for every other v2 message type (verified live: protocolVersion 2e0 is accepted for proof-challenge), which is a separate defect; the 17 approval-provenance cases have no decoder in Go or TypeScript and Swift added one; no consumer repin anywhere, as decision 4 of wave123 requires.
+
+Wave124 landed the reviewed protocol cut candidate after P-R ALLOW at 5293f08f52615082598d253a60895dcf5fdd89f2 and P-SEC ALLOW at 9fc92325e5b0d627ad69846a7361e007da83eda1. P-SEC first BLOCKed exponent/fraction numeric spellings; the repaired TypeScript ingress rejects 324 raw numeric mutations across all numeric tokens in the 23 accepted cases. Integrated main content passed just check, including package and release reproducibility. CodeRabbit could not review the final five-file security repair and returned 'All files are ignored' on four bounded attempts; independent P-SEC and the repository gates supplied the final review evidence. AC4 and AC6 remain open for the service/repository implementation and future MDM attachment; no consumer repin occurred.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wave124 protocol-cut phase: exact closed pre-authorised wire objects, bounds and three-language rejection coverage landed after independent REVIEW and SECURITY ALLOW. Integrated just check passed. Service atomicity and MDM delivery remain deliberately open under AC4 and AC6.
+<!-- SECTION:FINAL_SUMMARY:END -->

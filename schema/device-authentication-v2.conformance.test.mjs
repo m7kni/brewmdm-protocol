@@ -73,7 +73,292 @@ function expectedEnrollmentV2() {
   projection.required[projection.required.indexOf("organizationId")] = "instanceId";
   delete projection.properties.organizationId;
   projection.properties.instanceId = { $ref: "#/$defs/uuid" };
+  addPreauthorisedEnrolmentBranches(expected);
   return expected;
+}
+
+const ref = (name) => ({ $ref: `#/$defs/${name}` });
+const closed = (required, properties, extra) => ({
+  type: "object",
+  additionalProperties: false,
+  required,
+  properties,
+  ...extra,
+});
+/** The exact `if/then/else` shape every conditional pre-authorised member uses. */
+const onlyWhen = (discriminator, value, member, memberSchema, present) => ({
+  if: { properties: { [discriminator]: { const: value } } },
+  // biome-ignore lint/suspicious/noThenProperty: `then` is a JSON Schema keyword here, not a thenable
+  then: present ? { required: [member], properties: { [member]: memberSchema } } : {},
+  else: { not: { required: [member], properties: { [member]: memberSchema } } },
+});
+
+/**
+ * The one-use pre-authorised enrolment branches, written out independently of the schema
+ * so a member, bound, branch condition or discriminator cannot drift in unobserved.
+ */
+function addPreauthorisedEnrolmentBranches(expected) {
+  expected.title = "BrewMDM device enrollment v2 messages";
+  const base64url = (bytes) => ({
+    type: "string",
+    pattern: `^[A-Za-z0-9_-]{${Math.ceil((bytes * 8) / 6)}}$`,
+  });
+  const epoch = { type: "integer", minimum: 1, maximum: limits.maximumSafeInteger };
+  const epochs = { type: "array", minItems: 1, uniqueItems: true, items: epoch };
+  const signature = base64url(limits.signatureBytes);
+  const dispositions = ["replayable", "terminal-consumed", "revoked", "terminal-without-binding"];
+  const coordinateRequired = [
+    "instanceId",
+    "authorizationId",
+    "keyFingerprint",
+    "prepareAttemptNonce",
+    "requestNonce",
+    "endpointUpdateVariant",
+    "proposedDeviceName",
+    "publicKey",
+  ];
+  const coordinate = {
+    instanceId: ref("uuid"),
+    authorizationId: ref("uuid"),
+    keyFingerprint: ref("canonicalBase64url32"),
+    prepareAttemptNonce: ref("canonicalBase64url32"),
+    requestNonce: ref("canonicalBase64url32"),
+    endpointUpdateVariant: ref("endpointUpdateVariant"),
+    proposedDeviceName: ref("deviceName"),
+    publicKey: ref("canonicalBase64url65"),
+  };
+  const useIdentity = {
+    claimId: ref("uuid"),
+    authorizationUseId: ref("uuid"),
+    deviceId: ref("uuid"),
+    keyId: ref("uuid"),
+    claimSecret: ref("canonicalBase64url32"),
+  };
+  const useIdentityRequired = ["claimId", "authorizationUseId", "deviceId", "keyId", "claimSecret"];
+  const branches = {
+    preauthorizedClaimInitiation: closed(
+      [
+        "messageType",
+        "protocolVersion",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "publicKey",
+        "preAuthorization",
+      ],
+      {
+        messageType: { type: "string", const: "preauthorized-claim-initiation" },
+        protocolVersion: ref("protocolVersion"),
+        endpointUpdateVariant: ref("endpointUpdateVariant"),
+        proposedDeviceName: ref("deviceName"),
+        publicKey: ref("canonicalBase64url65"),
+        preAuthorization: ref("canonicalBase64url32"),
+      },
+    ),
+    preauthorizedClaimCreated: closed(
+      [
+        "messageType",
+        "protocolVersion",
+        "instanceId",
+        "claimId",
+        "authorizationUseId",
+        "claimSecret",
+        "expiresAt",
+        "proofKind",
+        "challenge",
+        "challengeId",
+        "deviceId",
+        "keyId",
+        "method",
+        "registeredRoute",
+        "issuedAt",
+        "challengeExpiresAt",
+        "bodyDigest",
+      ],
+      {
+        messageType: { type: "string", const: "preauthorized-claim-created" },
+        protocolVersion: ref("protocolVersion"),
+        instanceId: ref("uuid"),
+        claimId: ref("uuid"),
+        authorizationUseId: ref("uuid"),
+        claimSecret: ref("canonicalBase64url32"),
+        proofKind: { type: "string", const: "enrollment-key-possession" },
+        challenge: ref("canonicalBase64url32"),
+        challengeId: ref("uuid"),
+        deviceId: ref("uuid"),
+        keyId: ref("uuid"),
+        method: { type: "string", const: "POST" },
+        registeredRoute: { type: "string", const: "/agent/v1/enrollment/complete" },
+        issuedAt: ref("unixSeconds"),
+        challengeExpiresAt: ref("unixSeconds"),
+        bodyDigest: ref("canonicalBase64url32"),
+        expiresAt: ref("unixSeconds"),
+      },
+    ),
+    preauthorizedClaimRefused: closed(["messageType", "protocolVersion", "reason"], {
+      messageType: { type: "string", const: "preauthorized-claim-refused" },
+      protocolVersion: ref("protocolVersion"),
+      reason: { type: "string", const: "authorization-refused" },
+    }),
+    preauthorizedPrepareInitiation: closed(
+      [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        ...coordinateRequired,
+        "trustedResponseSigningEpochs",
+        "prepareMode",
+        "signature",
+      ],
+      {
+        messageType: { type: "string", const: "preauthorized-prepare-initiation" },
+        protocolVersion: ref("protocolVersion"),
+        serializerVersion: { const: 1 },
+        ...coordinate,
+        trustedResponseSigningEpochs: epochs,
+        prepareMode: { enum: ["first", "recover"] },
+        preAuthorization: ref("canonicalBase64url32"),
+        signature,
+      },
+      {
+        allOf: [
+          onlyWhen("prepareMode", "first", "preAuthorization", ref("canonicalBase64url32"), true),
+        ],
+      },
+    ),
+    preauthorizedBoundActiveContinuation: closed(["phase"], {
+      phase: { type: "string", const: "bound-active" },
+    }),
+    preauthorizedReservedLiveContinuation: closed(["phase", "claimCreated"], {
+      phase: { type: "string", const: "reserved-live" },
+      claimCreated: ref("preauthorizedClaimCreated"),
+    }),
+    preauthorizedApprovedAwaitingChallengeContinuation: closed(["phase", ...useIdentityRequired], {
+      phase: { type: "string", const: "approved-awaiting-completion-challenge" },
+      ...useIdentity,
+    }),
+    preauthorizedApprovedChallengeLiveContinuation: closed(
+      ["phase", ...useIdentityRequired, "completionChallenge"],
+      {
+        phase: { type: "string", const: "approved-completion-challenge-live" },
+        completionChallenge: ref("claimConsumptionChallenge"),
+        ...useIdentity,
+      },
+    ),
+    preauthorizedContinuation: {
+      oneOf: [
+        ref("preauthorizedBoundActiveContinuation"),
+        ref("preauthorizedReservedLiveContinuation"),
+        ref("preauthorizedApprovedAwaitingChallengeContinuation"),
+        ref("preauthorizedApprovedChallengeLiveContinuation"),
+      ],
+    },
+    preauthorizedRepair: closed(["repairLinkId", "successorAuthorizationId"], {
+      repairLinkId: ref("uuid"),
+      successorAuthorizationId: ref("uuid"),
+    }),
+    preauthorizedPrepareCreated: closed(
+      [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        ...coordinateRequired,
+        "requestMode",
+        "prepareOutcome",
+        "disposition",
+        "signingKeyEpoch",
+        "serverSignature",
+      ],
+      {
+        messageType: { type: "string", const: "preauthorized-prepare-created" },
+        protocolVersion: ref("protocolVersion"),
+        serializerVersion: { const: 1 },
+        ...coordinate,
+        requestMode: { enum: ["first", "recover"] },
+        disposition: { enum: dispositions },
+        signingKeyEpoch: epoch,
+        serverSignature: signature,
+        continuation: ref("preauthorizedContinuation"),
+        prepareOutcome: { enum: ["binding-committed", "terminal-without-binding"] },
+      },
+      {
+        allOf: [
+          onlyWhen(
+            "disposition",
+            "replayable",
+            "continuation",
+            ref("preauthorizedContinuation"),
+            true,
+          ),
+        ],
+      },
+    ),
+    preauthorizedReconciliationRequest: closed(
+      [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        ...coordinateRequired,
+        "trustedResponseSigningEpochs",
+        "signature",
+      ],
+      {
+        messageType: { type: "string", const: "preauthorized-reconciliation-request" },
+        protocolVersion: ref("protocolVersion"),
+        serializerVersion: { const: 1 },
+        ...coordinate,
+        trustedResponseSigningEpochs: epochs,
+        signature,
+      },
+    ),
+    preauthorizedReconciliationDisposition: closed(
+      [
+        "messageType",
+        "protocolVersion",
+        "serializerVersion",
+        ...coordinateRequired,
+        "requestMode",
+        "disposition",
+        "signingKeyEpoch",
+        "serverSignature",
+      ],
+      {
+        messageType: { type: "string", const: "preauthorized-reconciliation-disposition" },
+        protocolVersion: ref("protocolVersion"),
+        serializerVersion: { const: 1 },
+        ...coordinate,
+        requestMode: { type: "string", const: "reconcile" },
+        disposition: { enum: dispositions },
+        signingKeyEpoch: epoch,
+        serverSignature: signature,
+        continuation: ref("preauthorizedContinuation"),
+        repair: ref("preauthorizedRepair"),
+      },
+      {
+        allOf: [
+          onlyWhen(
+            "disposition",
+            "replayable",
+            "continuation",
+            ref("preauthorizedContinuation"),
+            true,
+          ),
+          onlyWhen("disposition", "terminal-consumed", "repair", ref("preauthorizedRepair"), false),
+        ],
+      },
+    ),
+  };
+  Object.assign(expected.$defs, branches);
+  expected.oneOf.push(
+    ...[
+      "preauthorizedClaimInitiation",
+      "preauthorizedClaimCreated",
+      "preauthorizedClaimRefused",
+      "preauthorizedPrepareInitiation",
+      "preauthorizedPrepareCreated",
+      "preauthorizedReconciliationRequest",
+      "preauthorizedReconciliationDisposition",
+    ].map(ref),
+  );
 }
 
 test("v2 schemas are exact v1 constraints with instance identity and raw proof challenge", () => {

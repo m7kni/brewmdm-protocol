@@ -31,5 +31,9 @@
   "deviceSessionIdleLifetimeSeconds": 300,
   "deviceSessionAbsoluteLifetimeSeconds": 900,
   "deviceSessionIdleTouchIntervalSeconds": 60,
-  "maximumReaderCapabilities": 16
+  "maximumReaderCapabilities": 16,
+  "maximumPreauthorizationMintBatch": 500,
+  "preauthorizationLifetimeSeconds": 86400,
+  "maximumPreauthorizationUses": 1,
+  "preauthorizationReservationLifetimeSeconds": 300
 }

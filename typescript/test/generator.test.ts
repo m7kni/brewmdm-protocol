@@ -1168,6 +1168,11 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/device-enrollment-unpaired-surrogate.raw",
         "vectors/device-enrollment-unpaired-surrogate.raw",
       ],
+      ["vectors/valid/preauthorised-enrolment-v2.json", "vectors/preauthorised-enrolment-v2.json"],
+      [
+        "vectors/invalid/preauthorised-enrolment-v2.json",
+        "vectors/preauthorised-enrolment-invalid-v2.json",
+      ],
       ["vectors/valid/device-lifecycle-v1.json", "vectors/device-lifecycle-v1.json"],
       ["vectors/invalid/device-lifecycle-v1.json", "vectors/device-lifecycle-invalid-v1.json"],
       [
@@ -1281,6 +1286,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-authentication-invalid-v2.json",
       "./vectors/device-auth-duplicate-key.raw",
       "./vectors/device-enrollment-unpaired-surrogate.raw",
+      "./vectors/preauthorised-enrolment-v2.json",
+      "./vectors/preauthorised-enrolment-invalid-v2.json",
       "./vectors/device-lifecycle-v1.json",
       "./vectors/device-lifecycle-invalid-v1.json",
       "./vectors/device-lifecycle-duplicate-key.raw",
