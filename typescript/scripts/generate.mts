@@ -13,6 +13,7 @@ import {
   renderEndpointUpdateBindings,
   renderEndpointUpdatePublishedTestVectorsSwift,
 } from "./generate-endpoint-update.mjs";
+import { renderEnrollmentResponseSigningRootsBindings } from "./generate-enrollment-response-signing-roots.mjs";
 import { renderAgentDiagnosticsBindings } from "./generate-agent-diagnostics.mjs";
 import { renderBrewCommandTelemetryBindings } from "./generate-brew-command-telemetry.mjs";
 import { renderBrewConfigurationBindings } from "./generate-brew-configuration.mjs";
@@ -144,6 +145,10 @@ const sourcePaths = {
   endpointUpdateRollout: resolve(repositoryRoot, "schema/endpoint-update-rollout.v1.schema.json"),
   rollbackDirective: resolve(repositoryRoot, "schema/rollback-directive.v1.schema.json"),
   endpointUpdateTrustRoots: resolve(repositoryRoot, "schema/endpoint-update-trust-roots.v1.json"),
+  enrollmentResponseSigningRoots: resolve(
+    repositoryRoot,
+    "schema/enrollment-response-signing-roots.v1.json",
+  ),
   deviceAdmissionLimits: resolve(repositoryRoot, "schema/device-admission-limits.v1.json"),
   deviceAuthenticationV2Limits: resolve(
     repositoryRoot,
@@ -391,6 +396,14 @@ const endpointUpdateOutputs = {
   typescript: resolve(typescriptRoot, "src/endpoint-update-generated.ts"),
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/EndpointUpdateV1.swift"),
   go: resolve(repositoryRoot, "go/endpointupdate/generated.go"),
+} as const;
+const enrollmentResponseSigningRootsOutputs = {
+  typescript: resolve(typescriptRoot, "src/enrollment-response-signing-roots-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/EnrollmentResponseSigningRootsV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/enrollmentresponsetrust/generated.go"),
 } as const;
 const agentDiagnosticsOutputs = {
   typescript: resolve(typescriptRoot, "src/agent-diagnostics-generated.ts"),
@@ -2745,6 +2758,11 @@ const generatedEndpointUpdate = renderEndpointUpdateBindings(
   readSource(sourcePaths.endpointUpdateRollout).json,
   readSource(sourcePaths.endpointUpdateDelivery).json,
 );
+const generatedEnrollmentResponseSigningRoots = renderEnrollmentResponseSigningRootsBindings(
+  readSource(sourcePaths.enrollmentResponseSigningRoots).json,
+  readSource(sourcePaths.deviceAuthenticationV2Limits).json,
+  readSource(sourcePaths.endpointUpdateTrustRoots).json,
+);
 const generatedAgentDiagnostics = renderAgentDiagnosticsBindings(
   readSource(sourcePaths.agentDiagnosticsLimits).json,
   readSource(sourcePaths.agentDiagnosticsConfiguration).json,
@@ -2984,6 +3002,21 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated endpoint update source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(enrollmentResponseSigningRootsOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], {
+            input: generatedEnrollmentResponseSigningRoots.go,
+          }).toString("utf8")
+        : generatedEnrollmentResponseSigningRoots[
+            language as keyof typeof generatedEnrollmentResponseSigningRoots
+          ];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated enrollment response signing roots source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
   for (const [language, path] of Object.entries(agentDiagnosticsOutputs)) {
     const expected =
       language === "go"
@@ -3173,6 +3206,16 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [language, path] of Object.entries(endpointUpdateOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedEndpointUpdate[language as keyof typeof generatedEndpointUpdate]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(enrollmentResponseSigningRootsOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedEnrollmentResponseSigningRoots[
+        language as keyof typeof generatedEnrollmentResponseSigningRoots
+      ],
+    );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(agentDiagnosticsOutputs)) {

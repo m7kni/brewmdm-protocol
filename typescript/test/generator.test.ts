@@ -20,6 +20,9 @@ const {
 const { renderEndpointUpdateBindings } = await import(
   new URL("../scripts/generate-endpoint-update.mts", import.meta.url).href
 );
+const { renderEnrollmentResponseSigningRootsBindings } = await import(
+  new URL("../scripts/generate-enrollment-response-signing-roots.mts", import.meta.url).href
+);
 const { renderOperationBindings } = await import(
   new URL("../scripts/generate-operation.mts", import.meta.url).href
 );
@@ -276,6 +279,207 @@ describe("deterministic TypeScript generation", () => {
     expect(rendered.typescript).not.toBe(baseline.typescript);
     expect(rendered.swift).not.toBe(baseline.swift);
     expect(rendered.go).not.toBe(baseline.go);
+  });
+
+  it("binds the dedicated enrollment response signing roots and refuses every unsafe pin set", () => {
+    const readSchema = (path: string) =>
+      JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<
+        string,
+        unknown
+      >;
+    const limits = readSchema("device-authentication-limits.v2.json");
+    const updateRoots = readSchema("endpoint-update-trust-roots.v1.json");
+    const shipped = readSchema("enrollment-response-signing-roots.v1.json");
+
+    // Four genuine uncompressed SEC1 P-256 points. Nothing holds their private
+    // halves and nothing verifies against them; they exist only to drive the
+    // generator's acceptance and refusal rules.
+    const pointA =
+      "BHXdWVIk8_3siC-jkLWXPgkJtMgpAeBwzkeDF5B3D4SrnErU1MwLijIOnJuwDueosEBxkIMt-KVxcIZzaJ-U4lc";
+    const pointB =
+      "BPEL0kBOvK7oFMua3KfnIeOSCfuIvFkmIEqWU8IMCilMvuRblCH8Am7KY_OVnQipfzl_ptNuuoTPorIgTB_d5DU";
+    const pointC =
+      "BNJhE6jOVCwqAUjy50KIzx2MoJEJZd3npq5XiVPEYyKvUY0o1cXZxdTxmvCQHd5BT4ch_ZNGQlRtpdwPdgqYtMk";
+    const pointD =
+      "BKblfJaJAZthy2I_uUoVUiC8g4CzWhVsbrN8j80okUwNBW2WaARVe38teAOH3YjSJVm-sT2268jQ2LGIUUGca7w";
+
+    type Root = { epoch: number; eligibility: string; publicKey: string };
+    const document = (active: Root[], overlap: Root[]) => ({
+      formatVersion: 1,
+      official: { enrollmentResponse: { active, overlap } },
+    });
+    const render = (candidate: unknown) =>
+      renderEnrollmentResponseSigningRootsBindings(candidate, limits, updateRoots);
+
+    // The shipped artifact carries no pin at all. Signer provisioning is not
+    // claimed by the accepted design, so an empty set is the honest state and
+    // the generator must accept it rather than force a dead key to be minted.
+    const empty = render(shipped);
+    expect(shipped).toEqual(document([], []));
+    expect(empty.swift).toContain(
+      "public static let activeRoots: [EnrollmentResponseSigningRootV1] = []",
+    );
+    expect(empty.go).toContain("package enrollmentresponsetrust");
+    expect(empty.typescript).toContain("enrollmentResponseSigningProductionRootsV1");
+
+    // The variant lists are emitted strictly decreasing, whatever order the
+    // document lists them in, because that array is signed by the device and an
+    // order mistake is therefore an authenticated downgrade.
+    const populated = render(
+      document(
+        [
+          { epoch: 7, eligibility: "production", publicKey: pointA },
+          { epoch: 4, eligibility: "test-only", publicKey: pointB },
+        ],
+        [
+          { epoch: 2, eligibility: "production", publicKey: pointC },
+          { epoch: 5, eligibility: "production", publicKey: pointD },
+        ],
+      ),
+    );
+    expect(populated.swift).toContain(
+      `public static let productionRoots: [EnrollmentResponseSigningRootV1] = [EnrollmentResponseSigningRootV1(epoch: 7, eligibility: "production", publicKey: "${pointA}"), EnrollmentResponseSigningRootV1(epoch: 5, eligibility: "production", publicKey: "${pointD}"), EnrollmentResponseSigningRootV1(epoch: 2, eligibility: "production", publicKey: "${pointC}")]`,
+    );
+    expect(populated.swift).toContain(
+      `public static let testOnlyRoots: [EnrollmentResponseSigningRootV1] = [EnrollmentResponseSigningRootV1(epoch: 4, eligibility: "test-only", publicKey: "${pointB}")]`,
+    );
+    // A retained predecessor stays a predecessor: it is never promoted into the
+    // active list by being emitted in the declaration order.
+    expect(populated.swift).toContain(
+      `public static let activeRoots: [EnrollmentResponseSigningRootV1] = [EnrollmentResponseSigningRootV1(epoch: 7, eligibility: "production", publicKey: "${pointA}"), EnrollmentResponseSigningRootV1(epoch: 4, eligibility: "test-only", publicKey: "${pointB}")]`,
+    );
+    // No constant names "the" active root or epoch.
+    expect(populated.swift).not.toContain("activeEpoch");
+    expect(populated.go).not.toContain("ActiveEpochV1");
+
+    // Closed document, closed role, closed record. A lifecycle member is the
+    // shape that would let something outside the package retire or replace a
+    // pin, so an unknown member is refused rather than ignored.
+    expect(() => render({ ...document([], []), forks: [] })).toThrow(
+      "unsupported enrollment response signing document keys",
+    );
+    expect(() => render({ ...document([], []), formatVersion: 2 })).toThrow(
+      "unsupported enrollment response signing roots format version",
+    );
+    expect(() =>
+      render({
+        formatVersion: 1,
+        official: { enrollmentResponse: { active: [], overlap: [] }, policy: {} },
+      }),
+    ).toThrow("unsupported enrollment response signing official keys");
+    expect(() =>
+      render({
+        formatVersion: 1,
+        official: { enrollmentResponse: { active: [], overlap: [], retired: [] } },
+      }),
+    ).toThrow("unsupported enrollment response signing role keys");
+    expect(() =>
+      render(
+        document(
+          [{ epoch: 1, eligibility: "production", publicKey: pointA, retiredAt: 0 } as Root],
+          [],
+        ),
+      ),
+    ).toThrow("unsupported enrollment response signing root keys");
+
+    // Epoch is an integer in the pre-authorised enrollment family's own range.
+    for (const epoch of [0, -1, 1.5, (limits.maximumSafeInteger as number) + 1]) {
+      expect(() =>
+        render(document([{ epoch, eligibility: "production", publicKey: pointA }], [])),
+      ).toThrow("unsupported enrollment response signing root epoch");
+    }
+    expect(() =>
+      render(document([{ epoch: 1, eligibility: "staging", publicKey: pointA }], [])),
+    ).toThrow("unsupported enrollment response signing root eligibility");
+
+    // The point must be a canonical unpadded base64url uncompressed SEC1 point
+    // of exactly the limits file's `publicKeyBytes`.
+    const decoded = Buffer.from(pointA, "base64url");
+    const compressed = Buffer.concat([Buffer.from([3]), decoded.subarray(1)]).toString("base64url");
+    const truncated = decoded.subarray(0, 64).toString("base64url");
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const nonCanonical =
+      pointA.slice(0, -1) + (alphabet[alphabet.indexOf(pointA.slice(-1)) + 1] as string);
+    expect(Buffer.from(nonCanonical, "base64url").equals(decoded)).toBe(true);
+    for (const publicKey of [compressed, truncated, nonCanonical, `${pointA}=`]) {
+      expect(() =>
+        render(document([{ epoch: 1, eligibility: "production", publicKey }], [])),
+      ).toThrow("unsupported enrollment response signing root public key");
+    }
+
+    // At most one active epoch per eligibility: two would make "the active epoch
+    // for this variant" ambiguous and the default-epoch transition selects on it.
+    expect(() =>
+      render(
+        document(
+          [
+            { epoch: 2, eligibility: "production", publicKey: pointA },
+            { epoch: 3, eligibility: "production", publicKey: pointB },
+          ],
+          [],
+        ),
+      ),
+    ).toThrow("duplicate active enrollment response signing root eligibility");
+
+    // An epoch names exactly one key, and a key serves exactly one epoch.
+    expect(() =>
+      render(
+        document(
+          [{ epoch: 2, eligibility: "production", publicKey: pointA }],
+          [{ epoch: 2, eligibility: "test-only", publicKey: pointB }],
+        ),
+      ),
+    ).toThrow("duplicate enrollment response signing root epoch");
+    expect(() =>
+      render(
+        document(
+          [{ epoch: 2, eligibility: "production", publicKey: pointA }],
+          [{ epoch: 1, eligibility: "test-only", publicKey: pointA }],
+        ),
+      ),
+    ).toThrow("duplicate enrollment response signing root public key");
+
+    // Monotonic: a retained predecessor never outranks the active pin of its own
+    // eligibility, or the strictly decreasing array would offer the predecessor
+    // first and build the downgrade into the package.
+    expect(() =>
+      render(
+        document(
+          [{ epoch: 3, eligibility: "production", publicKey: pointA }],
+          [{ epoch: 4, eligibility: "production", publicKey: pointB }],
+        ),
+      ),
+    ).toThrow("enrollment response signing overlap epoch must precede its active epoch");
+    // An equal epoch is refused too, one rule earlier: the same integer cannot
+    // name both the active pin and a predecessor.
+    expect(() =>
+      render(
+        document(
+          [{ epoch: 3, eligibility: "production", publicKey: pointA }],
+          [{ epoch: 3, eligibility: "production", publicKey: pointB }],
+        ),
+      ),
+    ).toThrow("duplicate enrollment response signing root epoch");
+    // The rule is per eligibility: a higher test-only predecessor is not a
+    // downgrade of the production lineage, because the two never mix.
+    expect(() =>
+      render(
+        document(
+          [{ epoch: 3, eligibility: "production", publicKey: pointA }],
+          [{ epoch: 9, eligibility: "test-only", publicKey: pointB }],
+        ),
+      ),
+    ).not.toThrow();
+
+    // Dedicated set: a release-signing key must never be able to authenticate an
+    // enrollment disposition.
+    const borrowed = (
+      (updateRoots.official as { projectRelease: { active: { publicKey: string }[] } })
+        .projectRelease.active[0] as { publicKey: string }
+    ).publicKey;
+    expect(() =>
+      render(document([{ epoch: 1, eligibility: "production", publicKey: borrowed }], [])),
+    ).toThrow("enrollment response signing root public key must not be an update trust root");
   });
 
   it("changes endpoint update bindings for every limit and either schema", () => {

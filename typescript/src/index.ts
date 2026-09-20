@@ -98,6 +98,7 @@ export * from "./endpoint-log-stream-generated.js";
 export * from "./endpoint-secret.js";
 export * from "./endpoint-update.js";
 export { endpointUpdateApplyLimitsV1 } from "./endpoint-update-apply-limits-v1-generated.js";
+export * from "./enrollment-response-signing-roots-generated.js";
 export type {
   HomebrewInventoryProtocolErrorCategory,
   HomebrewInventoryProtocolLimit,
