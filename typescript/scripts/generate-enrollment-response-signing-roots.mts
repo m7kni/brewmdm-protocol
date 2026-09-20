@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, ECDH } from "node:crypto";
 
 type Json = Record<string, unknown>;
 type Eligibility = "production" | "test-only";
@@ -65,6 +65,13 @@ function requireSigningRoot(
     decoded.toString("base64url") !== publicKey
   )
     throw new Error("unsupported enrollment response signing root public key");
+  try {
+    const converted = ECDH.convertKey(decoded, "prime256v1", undefined, undefined, "uncompressed");
+    if (!Buffer.from(converted).equals(decoded))
+      throw new Error("unsupported enrollment response signing root public key");
+  } catch {
+    throw new Error("unsupported enrollment response signing root public key");
+  }
   return { epoch, eligibility, publicKey };
 }
 

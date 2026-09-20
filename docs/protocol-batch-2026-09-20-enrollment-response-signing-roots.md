@@ -31,7 +31,7 @@ member, limit, status code or response body.
 
 ## The exact record
 
-```
+```text
 official.enrollmentResponse.active   [ { epoch, eligibility, publicKey }, ... ]
 official.enrollmentResponse.overlap  [ { epoch, eligibility, publicKey }, ... ]
 ```

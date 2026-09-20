@@ -401,7 +401,10 @@ describe("deterministic TypeScript generation", () => {
     const nonCanonical =
       pointA.slice(0, -1) + (alphabet[alphabet.indexOf(pointA.slice(-1)) + 1] as string);
     expect(Buffer.from(nonCanonical, "base64url").equals(decoded)).toBe(true);
-    for (const publicKey of [compressed, truncated, nonCanonical, `${pointA}=`]) {
+    const offCurveBytes = Buffer.from(decoded);
+    offCurveBytes[64] = (offCurveBytes[64] ?? 0) ^ 0x01;
+    const offCurve = offCurveBytes.toString("base64url");
+    for (const publicKey of [compressed, truncated, nonCanonical, `${pointA}=`, offCurve]) {
       expect(() =>
         render(document([{ epoch: 1, eligibility: "production", publicKey }], [])),
       ).toThrow("unsupported enrollment response signing root public key");

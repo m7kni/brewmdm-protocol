@@ -76,6 +76,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/endpoint-update-json-preflight.js",
     "package/dist/endpoint-update.d.ts",
     "package/dist/endpoint-update.js",
+    "package/dist/enrollment-response-signing-roots-generated.d.ts",
+    "package/dist/enrollment-response-signing-roots-generated.js",
     "package/dist/generated.d.ts",
     "package/dist/generated.js",
     "package/dist/homebrew-containment-report-generated.d.ts",
