@@ -110,9 +110,22 @@ test("classifies a pnpm infrastructure failure separately from policy rejection"
   assert.doesNotMatch(message, /supply-chain policy rejected/u);
 });
 
-test("classifies malformed reporter output as infrastructure failure", () => {
+test("accepts pnpm's observed lockfile-current reporter stream", () => {
+  for (const exitCode of [0, 1]) {
+    const result = classifyInstallResult({
+      exitCode,
+      stdout: "",
+      stderr: "Lockfile is up to date, resolution step is skipped\n",
+    });
+
+    assert.equal(result.kind, "success");
+    assert.deepEqual(result.parseErrors, ["Lockfile is up to date, resolution step is skipped"]);
+  }
+});
+
+test("classifies malformed reporter output as infrastructure failure even with a zero exit code", () => {
   const result = classifyInstallResult({
-    exitCode: 1,
+    exitCode: 0,
     stdout: "pnpm: network connection reset\n",
     stderr: "",
   });
@@ -122,6 +135,36 @@ test("classifies malformed reporter output as infrastructure failure", () => {
   assert.match(formatInstallFailure(result), /reporter output could not be parsed/u);
 });
 
+test("does not let the lockfile-current reporter stream hide a supply-chain rejection", () => {
+  const result = classifyInstallResult({
+    exitCode: 0,
+    stdout: `${JSON.stringify({
+      level: "error",
+      name: "pnpm",
+      code: "ERR_PNPM_MISSING_TARBALL_INTEGRITY",
+      err: {
+        code: "ERR_PNPM_MISSING_TARBALL_INTEGRITY",
+        message:
+          "1 lockfile entries failed verification:\n  tsx@4.23.13 tarball integrity is missing",
+      },
+    })}\n`,
+    stderr: "Lockfile is up to date, resolution step is skipped\n",
+  });
+
+  assert.equal(result.kind, "policy");
+  assert.deepEqual(result.policyCodes, ["ERR_PNPM_MISSING_TARBALL_INTEGRITY"]);
+});
+
+test("does not let the lockfile-current exit-one exception hide structured diagnostics", () => {
+  const result = classifyInstallResult({
+    exitCode: 1,
+    stdout: `${JSON.stringify({ level: "warn", name: "pnpm", message: "Structured warning" })}\n`,
+    stderr: "Lockfile is up to date, resolution step is skipped\n",
+  });
+
+  assert.equal(result.kind, "infrastructure");
+});
+
 test("runs the frozen install with pnpm's structured reporter", async () => {
   const child = new EventEmitter();
   child.stdout = Readable.from([
@@ -129,7 +172,7 @@ test("runs the frozen install with pnpm's structured reporter", async () => {
   ]);
   child.stderr = Readable.from([
     `${JSON.stringify({ level: "warn", name: "pnpm", message: "Structured warning" })}\n`,
-    "plain stderr diagnostic\n",
+    "Lockfile is up to date, resolution step is skipped\n",
   ]);
   let invocation;
   const stdoutChunks = [];
@@ -158,5 +201,8 @@ test("runs the frozen install with pnpm's structured reporter", async () => {
   });
   assert.equal(result.kind, "success");
   assert.deepEqual(stdoutChunks, ["Already up to date\n"]);
-  assert.deepEqual(stderrChunks, ["Structured warning\n", "plain stderr diagnostic\n"]);
+  assert.deepEqual(stderrChunks, [
+    "Structured warning\n",
+    "Lockfile is up to date, resolution step is skipped\n",
+  ]);
 });

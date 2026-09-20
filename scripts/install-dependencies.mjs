@@ -11,6 +11,7 @@ const POLICY_RULES = new Map([
   ["MISSING_NAMED_REGISTRY", "missingNamedRegistry"],
 ]);
 const GENERIC_VERIFICATION_CODE = "LOCKFILE_RESOLUTION_VERIFICATION";
+const LOCKFILE_CURRENT_REPORTER_MESSAGE = "Lockfile is up to date, resolution step is skipped";
 const ENTRY_PATTERN =
   /^\s{2}(?<packageName>@[^@\s/]+\/[^@\s]+|[^@\s]+)@(?<version>\S+?)(?:\s+\[(?<code>[A-Z0-9_]+)\])?\s+(?<reason>.+)$/u;
 const MINIMUM_RELEASE_AGE_REASON =
@@ -54,6 +55,10 @@ export function classifyInstallResult({ exitCode, stdout = "", stderr = "" }) {
     (total, event) => total + countVerificationEntries(eventMessage(event)),
     0,
   );
+  const hasOnlyLockfileCurrentReporterMessage =
+    parsedStdout.parseErrors.length === 0 &&
+    parsedStderr.parseErrors.length === 1 &&
+    parsedStderr.parseErrors[0] === LOCKFILE_CURRENT_REPORTER_MESSAGE;
   const result = {
     exitCode,
     events,
@@ -62,16 +67,19 @@ export function classifyInstallResult({ exitCode, stdout = "", stderr = "" }) {
     policyEntryCount,
   };
 
-  if (exitCode === 0) {
-    return { ...result, kind: "success" };
-  }
-
   if (policyEvents.length > 0) {
     return {
       ...result,
       kind: "policy",
       policyCodes: [...new Set(policyEvents.map((event) => eventCode(event)).filter(Boolean))],
     };
+  }
+
+  if (
+    (exitCode === 0 && (parseErrors.length === 0 || hasOnlyLockfileCurrentReporterMessage)) ||
+    (exitCode === 1 && events.length === 0 && hasOnlyLockfileCurrentReporterMessage)
+  ) {
+    return { ...result, kind: "success" };
   }
 
   return {
