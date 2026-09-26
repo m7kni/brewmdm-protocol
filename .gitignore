@@ -16,3 +16,6 @@ codex/
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+
+# Machine-local agent artefacts, never committed
+docs/superpowers/
