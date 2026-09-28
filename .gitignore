@@ -19,3 +19,6 @@ codex/
 
 # Machine-local agent artefacts, never committed
 docs/superpowers/
+
+# loop-pi (pi-subagents writes .pi/subagents/)
+.pi/
