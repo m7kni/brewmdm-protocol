@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "tokenBytes": 32,
+  "tokenLifetimeSeconds": 2592000,
+  "ceremonyLifetimeSeconds": 600,
+  "requestBodyBytes": 1048576,
+  "signatureBytes": 65536,
+  "redirectLocationBytes": 4096,
+  "maximumSigners": 1,
+  "maximumCertificates": 8,
+  "globalActiveCeremonies": 1024,
+  "accountActiveCeremonies": 3,
+  "authenticationStartGlobalBurst": 30,
+  "authenticationStartGlobalRefillSeconds": 2,
+  "authenticationStartAccountBurst": 5,
+  "authenticationStartAccountRefillSeconds": 60
+}

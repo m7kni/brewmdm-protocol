@@ -13,6 +13,7 @@ setup:
 fmt:
     just --fmt
     pnpm format
+    gofmt -w go/accountdriven/*.go
 
 # Verify repository and justfile formatting without modifying files.
 [group('check')]
@@ -20,6 +21,7 @@ fmt:
 fmt-check:
     just --fmt --check
     pnpm format:check
+    test -z "$(gofmt -l go/accountdriven/*.go)"
 
 [private]
 _lint-node:
@@ -114,6 +116,13 @@ schema-check: _test-schema
 [no-exit-message]
 typescript-check:
     cd typescript && pnpm check
+
+# Exercise account-driven bounds across all three public language APIs.
+[group('check')]
+account-driven-check:
+    cd typescript && pnpm exec vitest run test/account-driven-limits.test.ts
+    cd go && go test ./accountdriven -race
+    swift test --filter AccountDrivenLimitsTests
 
 # Run the host-platform Swift conformance checks used by CI.
 [group('check')]
