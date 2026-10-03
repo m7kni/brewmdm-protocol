@@ -3,8 +3,8 @@
 JSON Schema plus generated Go, Swift and TypeScript, and hand-written strict decoders. **Immutable per
 revision** — both consumers pin it by SHA.
 
-The campaign model, standing constraints and wave procedures are the two board documents:
-`backlog doc list --plain`.
+The loop protocol is `~/repos/agent-docs/sources/loop/contract.md` (with the `harness-<h>.md` for your
+harness). The BrewMDM wave operating model is a board document: `backlog doc list --plain`.
 
 **A change here is a change to two other codebases.** Neither consumer is repinned by anything in
 this repo, so a cut is not done until both are: control-plane carries a 12-character pseudo-version
