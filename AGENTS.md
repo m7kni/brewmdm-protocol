@@ -6,27 +6,15 @@ revision** — both consumers pin it by SHA.
 Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
 
 **A change here is a change to two other codebases.** Neither consumer is repinned by anything in
-this repo, so a cut is not done until both are: control-plane carries a 12-character pseudo-version
-in `go.mod`, macos-agent the full 40-character SHA in 14 files. The counting traps that half-land
-that repin live in `macos-agent/AGENTS.md`, where the pins are.
+this repo, so a cut is not done until both are: control-plane carries a pseudo-version in `go.mod`
+plus the full SHAs in `ci.yml`, macos-agent the full 40-character SHA in many files. The counting
+traps that half-land that repin live in `macos-agent/AGENTS.md`, where the pins are.
 
 ## Task interface
-
-This repo's task surface is a `justfile`. Discover it, don't guess it:
-
-    just --list                        # human-readable
-    just --dump --dump-format json     # machine-readable
-    just --show <recipe>               # what a recipe actually runs
 
 - `just check` is the pre-commit gate: every check that runs with only the language toolchains,
   plus the local-only `catalogue-check` vector validation. `just ci` additionally runs the
   Docker-backed Linux Swift leg.
-- Prefer `just <recipe>` over the underlying tool. If you are typing `pnpm test` or `swift test`,
-  you want `just test`.
-- Run `just` with stdin from `/dev/null`. There are no `[confirm]`-gated recipes in this repo today,
-  but treat any that get added the same way: stop and ask before running one.
-- If a task you need does not exist, add a recipe with a `#` doc comment and a `[group(...)]` rather
-  than running a bare command.
 
 **A docs-only commit can fail CI.** The release archive covers `docs/`, so touching a doc file leaves
 `release/v1.0.0/SHA256SUMS` stale. Run `just release-prepare`. `just fmt-check` and
