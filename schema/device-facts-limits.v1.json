@@ -19,5 +19,6 @@
   "profileIdentifierUtf8Bytes": 256,
   "profileUuidUtf8Bytes": 64,
   "profileDisplayNameUtf8Bytes": 256,
-  "profileOrganizationUtf8Bytes": 256
+  "profileOrganizationUtf8Bytes": 256,
+  "maximumFutureSkewSeconds": 300
 }

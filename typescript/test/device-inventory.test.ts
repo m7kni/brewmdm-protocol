@@ -6,6 +6,7 @@ import {
   decodeDeviceFactsV1,
   decodeHomebrewDependencyEdgesV1,
 } from "../src/device-inventory.js";
+import { deviceFactsLimitsV1 } from "../src/device-inventory-generated.js";
 const vector = (name: string) =>
   new Uint8Array(readFileSync(new URL(`../../vectors/valid/${name}`, import.meta.url)));
 describe("device inventory strict decoders", () => {
@@ -79,5 +80,14 @@ describe("device inventory strict decoders", () => {
     expect(() =>
       decodeCustomAttributeValuesV1(new TextEncoder().encode(JSON.stringify(value))),
     ).toThrow();
+  });
+});
+describe("device facts limits", () => {
+  test("generated future-skew bound equals the authoritative limits file", () => {
+    const source = JSON.parse(
+      readFileSync(new URL("../../schema/device-facts-limits.v1.json", import.meta.url), "utf8"),
+    ) as Record<string, number>;
+    expect(source.maximumFutureSkewSeconds).toBeTypeOf("number");
+    expect(deviceFactsLimitsV1.maximumFutureSkewSeconds).toBe(source.maximumFutureSkewSeconds);
   });
 });
