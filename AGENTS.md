@@ -3,13 +3,12 @@
 JSON Schema plus generated Go, Swift and TypeScript, and hand-written strict decoders. **Immutable per
 revision** — both consumers pin it by SHA.
 
-The loop protocol is `~/repos/agent-docs/sources/loop/contract.md` (with the `harness-<h>.md` for your
-harness). The BrewMDM wave operating model is a board document: `backlog doc list --plain`.
+Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
 
 **A change here is a change to two other codebases.** Neither consumer is repinned by anything in
 this repo, so a cut is not done until both are: control-plane carries a 12-character pseudo-version
 in `go.mod`, macos-agent the full 40-character SHA in 14 files. The counting traps that half-land
-that repin live in `macos-agent/CLAUDE.md`, where the pins are.
+that repin live in `macos-agent/AGENTS.md`, where the pins are.
 
 ## Task interface
 
@@ -56,7 +55,7 @@ value is the value all three languages actually apply.
 ## Shared-contract discipline
 
 Changing an enum case, a field's meaning, a unit or a nullability changes a contract two repos consume.
-Enumerate the consumers and give each an explicit disposition: in scope this wave, or re-validated and
+Enumerate the consumers and give each an explicit disposition: in scope for this run, or re-validated and
 unaffected with the check that proves it. "Nobody edits that file" is not a disposition — a repin proves
 both repos compile, not that either one reads the changed field.
 

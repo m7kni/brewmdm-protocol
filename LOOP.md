@@ -4,7 +4,6 @@ gate: just check
 ci-required: "Formatting, lint, and repository policy", Generated bindings, Go conformance, Package artifact, Release archive, Schema and vectors, Swift conformance, TypeScript conformance
 release-on-push: no
 deploy-on-push: no
-receiver: https://loopwatch.m7kni.com
 grafana-stack: none
 
 Gate notes: `just check` is the pre-commit gate (every check that needs only the language toolchains, plus
@@ -21,8 +20,16 @@ None held. CI authenticates only the docs-sync trigger, through the OpenBao role
 ## Traps
 
 - **A change here is a change to two other codebases.** A cut is not done until both consumers are
-  repinned: control-plane carries a 12-character pseudo-version in `go.mod`, macos-agent the full SHA in
-  many files. The counting traps that half-land a repin live in macos-agent's `AGENTS.md`.
+  repinned: control-plane carries 14 pins (one 12-character pseudo-version in `go.mod`, two in
+  `go.sum`, eleven full SHAs in `.github/workflows/ci.yml`), macos-agent the full SHA in many files.
+  Count a pin with `rg --hidden -io -F <sha> . -g '!backlog/**' -g '!docs/history/**' | wc -l`: never
+  `-c`, which counts lines. Acceptance is that the old SHA returns nothing in either consumer and the
+  new count equals the old; historical citations inside task files are not pins and are never
+  rewritten. The rest of the counting traps live in macos-agent's `AGENTS.md`.
+- **Cite a revision by the commit that carries the contract,** never the head at report time: run
+  `git show --stat <rev>` and see the file in the list before writing "revision X contains Y". Prove
+  a repin from the consumer's own pin (`go.mod`, `Package.swift`, `Package.resolved`), not from the
+  protocol log. Never write a historical revision in full into prose in a consumer repo.
 - **Name a disposition for every consumer** when an enum case, a field's meaning, a unit or a
   nullability changes: in scope, or re-validated and unaffected with the check that proves it. A repin
   proves both repos compile, not that either reads the changed field.
