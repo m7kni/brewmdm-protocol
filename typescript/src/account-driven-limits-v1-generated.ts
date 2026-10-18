@@ -3,7 +3,7 @@
 export const accountDrivenLimitsV1 = Object.freeze({
   formatVersion: 1,
   tokenBytes: 32,
-  tokenLifetimeSeconds: 2592000,
+  tokenLifetimeSeconds: 900,
   ceremonyLifetimeSeconds: 600,
   requestBodyBytes: 1048576,
   signatureBytes: 65536,

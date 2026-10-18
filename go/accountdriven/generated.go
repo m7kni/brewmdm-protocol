@@ -5,7 +5,7 @@ package accountdriven
 const (
 	AccountDrivenV1FormatVersion                           uint64 = 1
 	AccountDrivenV1TokenBytes                              uint64 = 32
-	AccountDrivenV1TokenLifetimeSeconds                    uint64 = 2592000
+	AccountDrivenV1TokenLifetimeSeconds                    uint64 = 900
 	AccountDrivenV1CeremonyLifetimeSeconds                 uint64 = 600
 	AccountDrivenV1RequestBodyBytes                        uint64 = 1048576
 	AccountDrivenV1SignatureBytes                          uint64 = 65536

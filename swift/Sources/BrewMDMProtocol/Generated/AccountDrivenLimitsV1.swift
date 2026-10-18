@@ -4,7 +4,7 @@ import Foundation
 public enum AccountDrivenLimitsV1 {
   public static let formatVersion = 1
   public static let tokenBytes = 32
-  public static let tokenLifetimeSeconds = 2_592_000
+  public static let tokenLifetimeSeconds = 900
   public static let ceremonyLifetimeSeconds = 600
   public static let requestBodyBytes = 1_048_576
   public static let signatureBytes = 65_536
