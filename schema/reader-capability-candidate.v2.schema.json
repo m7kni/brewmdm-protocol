@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:reader-capability-candidate:v2",
+  "title": "BrewMDM tagged reader capability candidate v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "deviceId", "keyId"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:reader-capability-candidate:v2"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "keyId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "readerCapabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["upgrade-safety-reader/v1", "version-ceilings-enforcement/v1"]
+      }
+    }
+  },
+  "$comment": "Separate identity: legacy candidate-v1 accepted sets and APIs are unchanged. Strict codecs enforce UTF-8 byte ordering and device-authentication-limits.v2.json original-byte ingress/nesting/node bounds. This candidate does not change authentication proof v2."
+}

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createPublicKey, verify } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import test from "node:test";
@@ -292,5 +292,91 @@ test("policy vectors freeze literal signed bytes and required negative coverage"
     "corrupt-local-trust",
   ]) {
     assert.equal(ids.has(id), true, `missing policy invalid vector ${id}`);
+  }
+});
+
+// New-family registration only. Raw preflight, ordering, capability and full
+// envelope budget negatives execute through the Go public ingress tests; JSON
+// Schema does not claim to implement those semantic/cryptographic checks.
+test("v4 policy shared fixtures validate schemas and genuine literal preimages", () => {
+  const valid = readJson(resolve(root, "vectors/valid/effective-policy-v4.json"));
+  const invalid = readJson(resolve(root, "vectors/invalid/effective-policy-v4.json"));
+  const ajv = new Ajv2020({ strict: true, allErrors: true });
+  const validate = ajv.compile(readJson(resolve(root, "schema/effective-policy.v4.schema.json")));
+  const key = publicKeyFromSec1Base64url(valid.publicKey);
+  for (const vector of valid.cases) {
+    assert.equal(validate(vector.bundle), true, `${vector.id}: ${JSON.stringify(validate.errors)}`);
+    assert.deepEqual(JSON.parse(vector.rawJson), vector.bundle);
+    assert.equal(
+      Buffer.from(vector.canonicalPayload, "utf8").toString("hex"),
+      vector.canonicalPayloadHex,
+    );
+    assert.deepEqual(JSON.parse(vector.canonicalPayload), vector.bundle.payload);
+    assert.equal(Buffer.byteLength(vector.canonicalPayload), vector.bundle.canonicalPayloadLength);
+    assert.equal(
+      createHash("sha256").update(vector.canonicalPayload).digest("base64url"),
+      vector.bundle.canonicalPayloadSha256,
+    );
+    assertTwoByteFrames(vector.signedBytesHex, vector.signatureFrames);
+    assert.equal(vector.signatureFrames[1], "04");
+    assert.equal(
+      verify(
+        "sha256",
+        Buffer.from(vector.signedBytesHex, "hex"),
+        { key, dsaEncoding: "ieee-p1363" },
+        Buffer.from(vector.signature, "base64url"),
+      ),
+      true,
+      vector.id,
+    );
+  }
+  for (const vector of invalid.cases.filter((v) => v.expectedFailure === "schema")) {
+    assert.equal(validate(JSON.parse(vector.rawJson)), false, vector.id);
+  }
+});
+
+test("tagged candidate shared fixtures retain genuine authentication-v2 preimages", () => {
+  const valid = readJson(resolve(root, "vectors/valid/reader-capability-candidate-v2.json"));
+  const invalid = readJson(resolve(root, "vectors/invalid/reader-capability-candidate-v2.json"));
+  const ajv = new Ajv2020({ strict: true, allErrors: true });
+  const auth = readJson(resolve(root, "schema/device-authentication.v2.schema.json"));
+  ajv.addSchema(auth);
+  const validate = ajv.compile(
+    readJson(resolve(root, "schema/reader-capability-candidate.v2.schema.json")),
+  );
+  const legacy = ajv.compile({ $ref: `${auth.$id}#/$defs/readerCapabilityCandidate` });
+  const key = publicKeyFromSec1Base64url(valid.publicKey);
+  for (const vector of valid.cases) {
+    assert.equal(
+      validate(vector.candidate),
+      true,
+      `${vector.id}: ${JSON.stringify(validate.errors)}`,
+    );
+    assert.equal(legacy(vector.candidate), false, vector.id);
+    assert.deepEqual(JSON.parse(vector.rawJson), vector.candidate);
+    assert.equal(
+      createHash("sha256").update(vector.rawJson, "utf8").digest("base64url"),
+      vector.bodyDigest,
+    );
+    assert.equal(vector.envelope.bodyDigest, vector.bodyDigest);
+    assert.equal(
+      createHash("sha256").update(Buffer.from(vector.setPreimageHex, "hex")).digest("hex"),
+      vector.setDigest,
+    );
+    assertTwoByteFrames(vector.signedBytesHex, vector.signatureFrames);
+    assert.equal(vector.signatureFrames[1], "02");
+    assert.equal(
+      verify(
+        "sha256",
+        Buffer.from(vector.signedBytesHex, "hex"),
+        { key, dsaEncoding: "ieee-p1363" },
+        Buffer.from(vector.signature, "base64url"),
+      ),
+      true,
+      vector.id,
+    );
+  }
+  for (const vector of invalid.cases.filter((v) => v.expectedFailure === "schema")) {
+    assert.equal(validate(JSON.parse(vector.rawJson)), false, vector.id);
   }
 });

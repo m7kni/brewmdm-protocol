@@ -1,0 +1,1215 @@
+{
+  "fixtureKind": "comparison-string-descriptor/v1",
+  "contract": "package-version-order/v1",
+  "expectationSource": "Root-frozen R+A grammar, reviewed R table and pair-wide reason precedence; no helper-generated answers. Boundary text materialized from schema/package-version-order-limits.v1.json.",
+  "cases": [
+    {
+      "id": "formula-numeric-not-lexical",
+      "kind": "formula",
+      "left": "2",
+      "right": "10",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "formula-leading-trailing-zeroes",
+      "kind": "formula",
+      "left": "01.2",
+      "right": "1.2.0.0",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "formula-component-zeroes",
+      "kind": "formula",
+      "left": "1.02.3",
+      "right": "1.2.3",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "formula-latest-identical",
+      "kind": "formula",
+      "left": "latest",
+      "right": "latest",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-prerelease",
+      "kind": "formula",
+      "left": "1.2.3-alpha.1",
+      "right": "1.2.3",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-build",
+      "kind": "formula",
+      "left": "1.2.3+one",
+      "right": "1.2.3+two",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-empty-component",
+      "kind": "formula",
+      "left": "1..2",
+      "right": "1.2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-numeric-not-lexical",
+      "kind": "cask",
+      "left": "2",
+      "right": "10",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "cask-leading-trailing-zeroes",
+      "kind": "cask",
+      "left": "01.2",
+      "right": "1.2.0.0",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "cask-component-zeroes",
+      "kind": "cask",
+      "left": "1.02.3",
+      "right": "1.2.3",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "cask-latest-identical",
+      "kind": "cask",
+      "left": "latest",
+      "right": "latest",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-prerelease",
+      "kind": "cask",
+      "left": "1.2.3-alpha.1",
+      "right": "1.2.3",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-build",
+      "kind": "cask",
+      "left": "1.2.3+one",
+      "right": "1.2.3+two",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-empty-component",
+      "kind": "cask",
+      "left": "1..2",
+      "right": "1.2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "absent-zero-revision",
+      "kind": "formula",
+      "left": "1.2.3",
+      "right": "1.2.3_00",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "revision-numeric",
+      "kind": "formula",
+      "left": "1.2.3_01",
+      "right": "1.2.3_2",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "core-before-revision",
+      "kind": "formula",
+      "left": "1.2.3_999",
+      "right": "1.2.4",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "cask-revision",
+      "kind": "cask",
+      "left": "1.2.3_1",
+      "right": "1.2.3_2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-comma",
+      "kind": "cask",
+      "left": "1.2,3",
+      "right": "1.2.3",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-zero",
+      "kind": "formula",
+      "left": "000.0.00",
+      "right": "0",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "formula-pad-missing-components",
+      "kind": "formula",
+      "left": "1.0.1",
+      "right": "1",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "formula-beyond-uint64",
+      "kind": "formula",
+      "left": "18446744073709551616",
+      "right": "18446744073709551615",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "formula-beyond-float-precision",
+      "kind": "formula",
+      "left": "9007199254740993",
+      "right": "9007199254740992",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "formula-empty",
+      "kind": "formula",
+      "left": "",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-c0",
+      "kind": "formula",
+      "left": "1\u0000",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-c1",
+      "kind": "formula",
+      "left": "1\u0085",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-unicode-digits",
+      "kind": "formula",
+      "left": "\u0661",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-nonascii",
+      "kind": "formula",
+      "left": "\u00e9",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-format-not-cc",
+      "kind": "formula",
+      "left": "1\u200b",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-no-trim",
+      "kind": "formula",
+      "left": " 1",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-terminal-newline",
+      "kind": "formula",
+      "left": "1\n",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-head",
+      "kind": "formula",
+      "left": "HEAD",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix",
+      "kind": "formula",
+      "left": "HEAD-main",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-lowercase-head",
+      "kind": "formula",
+      "left": "head",
+      "right": "head",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-unsupported-identical",
+      "kind": "formula",
+      "left": "v1",
+      "right": "v1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-sign",
+      "kind": "formula",
+      "left": "+1",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-exponent",
+      "kind": "formula",
+      "left": "1e2",
+      "right": "100",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-exact-byte-bound",
+      "kind": "formula",
+      "left": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "1",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "formula-over-byte-bound",
+      "kind": "formula",
+      "left": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "formula-invalid-before-length",
+      "kind": "formula",
+      "left": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "\u007f",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-length-before-floating",
+      "kind": "formula",
+      "left": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "HEAD",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "formula-floating-before-syntax",
+      "kind": "formula",
+      "left": "HEAD-x",
+      "right": "v1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-zero",
+      "kind": "cask",
+      "left": "000.0.00",
+      "right": "0",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "cask-pad-missing-components",
+      "kind": "cask",
+      "left": "1.0.1",
+      "right": "1",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "cask-beyond-uint64",
+      "kind": "cask",
+      "left": "18446744073709551616",
+      "right": "18446744073709551615",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "cask-beyond-float-precision",
+      "kind": "cask",
+      "left": "9007199254740993",
+      "right": "9007199254740992",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "cask-empty",
+      "kind": "cask",
+      "left": "",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-c0",
+      "kind": "cask",
+      "left": "1\u0000",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-c1",
+      "kind": "cask",
+      "left": "1\u0085",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-unicode-digits",
+      "kind": "cask",
+      "left": "\u0661",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-nonascii",
+      "kind": "cask",
+      "left": "\u00e9",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-format-not-cc",
+      "kind": "cask",
+      "left": "1\u200b",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-no-trim",
+      "kind": "cask",
+      "left": " 1",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-terminal-newline",
+      "kind": "cask",
+      "left": "1\n",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-head",
+      "kind": "cask",
+      "left": "HEAD",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix",
+      "kind": "cask",
+      "left": "HEAD-main",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-lowercase-head",
+      "kind": "cask",
+      "left": "head",
+      "right": "head",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-unsupported-identical",
+      "kind": "cask",
+      "left": "v1",
+      "right": "v1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-sign",
+      "kind": "cask",
+      "left": "+1",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-exponent",
+      "kind": "cask",
+      "left": "1e2",
+      "right": "100",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-exact-byte-bound",
+      "kind": "cask",
+      "left": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "1",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "cask-over-byte-bound",
+      "kind": "cask",
+      "left": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "cask-invalid-before-length",
+      "kind": "cask",
+      "left": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "\u007f",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-length-before-floating",
+      "kind": "cask",
+      "left": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "right": "HEAD",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "cask-floating-before-syntax",
+      "kind": "cask",
+      "left": "HEAD-x",
+      "right": "v1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "revision-exact",
+      "kind": "formula",
+      "left": "1_4294967295",
+      "right": "1_4294967295",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "revision-leading-zeroes",
+      "kind": "formula",
+      "left": "1_0004294967295",
+      "right": "1_4294967295",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "revision-one-over",
+      "kind": "formula",
+      "left": "1_4294967296",
+      "right": "2",
+      "relation": "incomparable",
+      "reason": "revision-out-of-range"
+    },
+    {
+      "id": "revision-oversized-core-still-refuses",
+      "kind": "formula",
+      "left": "999_4294967296",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "revision-out-of-range"
+    },
+    {
+      "id": "syntax-before-revision",
+      "kind": "formula",
+      "left": "v1",
+      "right": "1_4294967296",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "floating-before-revision",
+      "kind": "formula",
+      "left": "HEAD",
+      "right": "1_4294967296",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "revision-no-wrap",
+      "kind": "formula",
+      "left": "1_18446744073709551616",
+      "right": "1_0",
+      "relation": "incomparable",
+      "reason": "revision-out-of-range"
+    },
+    {
+      "id": "repeated-revision",
+      "kind": "formula",
+      "left": "1_1_1",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "all-zero-long-revision",
+      "kind": "formula",
+      "left": "1_00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "right": "1",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "unknown-before-invalid",
+      "kind": "unknown",
+      "left": "",
+      "right": "\u0000",
+      "relation": "incomparable",
+      "reason": "unknown-kind"
+    },
+    {
+      "id": "formula-numeric-not-lexical-swapped",
+      "kind": "formula",
+      "left": "10",
+      "right": "2",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "formula-leading-trailing-zeroes-swapped",
+      "kind": "formula",
+      "left": "1.2.0.0",
+      "right": "01.2",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "formula-component-zeroes-swapped",
+      "kind": "formula",
+      "left": "1.2.3",
+      "right": "1.02.3",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "formula-prerelease-swapped",
+      "kind": "formula",
+      "left": "1.2.3",
+      "right": "1.2.3-alpha.1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-build-swapped",
+      "kind": "formula",
+      "left": "1.2.3+two",
+      "right": "1.2.3+one",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-empty-component-swapped",
+      "kind": "formula",
+      "left": "1.2",
+      "right": "1..2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-numeric-not-lexical-swapped",
+      "kind": "cask",
+      "left": "10",
+      "right": "2",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "cask-leading-trailing-zeroes-swapped",
+      "kind": "cask",
+      "left": "1.2.0.0",
+      "right": "01.2",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "cask-component-zeroes-swapped",
+      "kind": "cask",
+      "left": "1.2.3",
+      "right": "1.02.3",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "cask-prerelease-swapped",
+      "kind": "cask",
+      "left": "1.2.3",
+      "right": "1.2.3-alpha.1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-build-swapped",
+      "kind": "cask",
+      "left": "1.2.3+two",
+      "right": "1.2.3+one",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-empty-component-swapped",
+      "kind": "cask",
+      "left": "1.2",
+      "right": "1..2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "absent-zero-revision-swapped",
+      "kind": "formula",
+      "left": "1.2.3_00",
+      "right": "1.2.3",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "revision-numeric-swapped",
+      "kind": "formula",
+      "left": "1.2.3_2",
+      "right": "1.2.3_01",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "core-before-revision-swapped",
+      "kind": "formula",
+      "left": "1.2.4",
+      "right": "1.2.3_999",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "cask-revision-swapped",
+      "kind": "cask",
+      "left": "1.2.3_2",
+      "right": "1.2.3_1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-comma-swapped",
+      "kind": "cask",
+      "left": "1.2.3",
+      "right": "1.2,3",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-zero-swapped",
+      "kind": "formula",
+      "left": "0",
+      "right": "000.0.00",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "formula-pad-missing-components-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1.0.1",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "formula-beyond-uint64-swapped",
+      "kind": "formula",
+      "left": "18446744073709551615",
+      "right": "18446744073709551616",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "formula-beyond-float-precision-swapped",
+      "kind": "formula",
+      "left": "9007199254740992",
+      "right": "9007199254740993",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "formula-empty-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-c0-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1\u0000",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-c1-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1\u0085",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-unicode-digits-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "\u0661",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-nonascii-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "\u00e9",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-format-not-cc-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1\u200b",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-no-trim-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": " 1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-terminal-newline-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1\n",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-head-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "HEAD",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "HEAD-main",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-sign-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "+1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-exponent-swapped",
+      "kind": "formula",
+      "left": "100",
+      "right": "1e2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "formula-exact-byte-bound-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "formula-over-byte-bound-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "formula-invalid-before-length-swapped",
+      "kind": "formula",
+      "left": "\u007f",
+      "right": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "formula-length-before-floating-swapped",
+      "kind": "formula",
+      "left": "HEAD",
+      "right": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "formula-floating-before-syntax-swapped",
+      "kind": "formula",
+      "left": "v1",
+      "right": "HEAD-x",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-zero-swapped",
+      "kind": "cask",
+      "left": "0",
+      "right": "000.0.00",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "cask-pad-missing-components-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "1.0.1",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "cask-beyond-uint64-swapped",
+      "kind": "cask",
+      "left": "18446744073709551615",
+      "right": "18446744073709551616",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "cask-beyond-float-precision-swapped",
+      "kind": "cask",
+      "left": "9007199254740992",
+      "right": "9007199254740993",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "cask-empty-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-c0-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "1\u0000",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-c1-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "1\u0085",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-unicode-digits-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "\u0661",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-nonascii-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "\u00e9",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-format-not-cc-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "1\u200b",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-no-trim-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": " 1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-terminal-newline-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "1\n",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-head-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "HEAD",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "HEAD-main",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-sign-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "+1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-exponent-swapped",
+      "kind": "cask",
+      "left": "100",
+      "right": "1e2",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "cask-exact-byte-bound-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "cask-over-byte-bound-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "cask-invalid-before-length-swapped",
+      "kind": "cask",
+      "left": "\u007f",
+      "right": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cask-length-before-floating-swapped",
+      "kind": "cask",
+      "left": "HEAD",
+      "right": "99999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "relation": "incomparable",
+      "reason": "version-too-long"
+    },
+    {
+      "id": "cask-floating-before-syntax-swapped",
+      "kind": "cask",
+      "left": "v1",
+      "right": "HEAD-x",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "revision-leading-zeroes-swapped",
+      "kind": "formula",
+      "left": "1_4294967295",
+      "right": "1_0004294967295",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "revision-one-over-swapped",
+      "kind": "formula",
+      "left": "2",
+      "right": "1_4294967296",
+      "relation": "incomparable",
+      "reason": "revision-out-of-range"
+    },
+    {
+      "id": "revision-oversized-core-still-refuses-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "999_4294967296",
+      "relation": "incomparable",
+      "reason": "revision-out-of-range"
+    },
+    {
+      "id": "syntax-before-revision-swapped",
+      "kind": "formula",
+      "left": "1_4294967296",
+      "right": "v1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "floating-before-revision-swapped",
+      "kind": "formula",
+      "left": "1_4294967296",
+      "right": "HEAD",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "revision-no-wrap-swapped",
+      "kind": "formula",
+      "left": "1_0",
+      "right": "1_18446744073709551616",
+      "relation": "incomparable",
+      "reason": "revision-out-of-range"
+    },
+    {
+      "id": "repeated-revision-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1_1_1",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "all-zero-long-revision-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "1_00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "relation": "equal",
+      "reason": ""
+    },
+    {
+      "id": "unknown-before-invalid-swapped",
+      "kind": "unknown",
+      "left": "\u0000",
+      "right": "",
+      "relation": "incomparable",
+      "reason": "unknown-kind"
+    },
+    {
+      "id": "formula-head-prefix-acute",
+      "kind": "formula",
+      "left": "HEAD-\u0301",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-acute-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "HEAD-\u0301",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-variation-selector",
+      "kind": "formula",
+      "left": "HEAD-\ufe0f",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-variation-selector-swapped",
+      "kind": "formula",
+      "left": "1",
+      "right": "HEAD-\ufe0f",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-acute",
+      "kind": "cask",
+      "left": "HEAD-\u0301",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-acute-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "HEAD-\u0301",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-variation-selector",
+      "kind": "cask",
+      "left": "HEAD-\ufe0f",
+      "right": "1",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-variation-selector-swapped",
+      "kind": "cask",
+      "left": "1",
+      "right": "HEAD-\ufe0f",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    }
+  ]
+}

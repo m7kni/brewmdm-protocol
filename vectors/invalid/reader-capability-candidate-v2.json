@@ -1,0 +1,226 @@
+{
+  "formatVersion": 1,
+  "description": "Tagged candidate refusals, unchanged proof-v2 digest substitutions and locked pending-digest comparison. pad-original recipes use named sole registry bounds.",
+  "cases": [
+    {
+      "id": "missing-schema",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "unknown-schema",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:unknown\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "wrong-type-schema",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":2,\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "empty-set",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[]}"
+    },
+    {
+      "id": "null-set",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":null}"
+    },
+    {
+      "id": "unknown-capability",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"future/v1\"]}"
+    },
+    {
+      "id": "unsorted",
+      "operation": "decode",
+      "expectedFailure": "semantic",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-ceilings-enforcement/v1\",\"upgrade-safety-reader/v1\"]}"
+    },
+    {
+      "id": "duplicate",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-ceilings-enforcement/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "over-count",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\",\"upgrade-safety-reader/v1\"]}"
+    },
+    {
+      "id": "nonstring",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[1]}"
+    },
+    {
+      "id": "extra",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"],\"extra\":true}"
+    },
+    {
+      "id": "wrong-case",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"],\"DeviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\"}"
+    },
+    {
+      "id": "uppercase-uuid",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98A9-BACBDCEDFE0F\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "nested-value",
+      "operation": "decode",
+      "expectedFailure": "schema",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":{\"value\":\"ffeeddcc-bbaa-9988-7766-554433221100\"},\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "escaped-duplicate",
+      "operation": "decode",
+      "rawJson": "{\"schema\\u0049d\":\"urn:unknown\",\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}"
+    },
+    {
+      "id": "unpaired-surrogate",
+      "operation": "decode",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"\\ud800\"]}"
+    },
+    {
+      "id": "malformed-utf8",
+      "operation": "decode",
+      "rawHex": "7b22736368656d614964223a2275726e3a627265776d646d3a70726f746f636f6c3a7265616465722d6361706162696c6974792d63616e6469646174653a7632222c226465766963654964223a2231303231333234332d353436352d373638372d393861392d626163626463656466653066222c226b65794964223a2266666565646463632d626261612d393938382d373736362d353534343333323231313030222c227265616465724361706162696c6974696573223a5b22757067726164652d7361666574792d7265616465722f7631222c22eda080657273696f6e2d6365696c696e67732d656e666f7263656d656e742f7631225d7d"
+    },
+    {
+      "id": "original-byte-budget-one-over",
+      "operation": "decode",
+      "recipe": {
+        "kind": "pad-original",
+        "sourceId": "both",
+        "registry": "schema/device-authentication-limits.v2.json",
+        "bound": "authenticationIngressBytes",
+        "delta": 1
+      }
+    },
+    {
+      "id": "schema-stripped",
+      "operation": "verify",
+      "rawJson": "{\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "device-session",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/authentication/session",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "WJhJhSoa9wBfL_wEc0pUAA6WdsI9EAtJFoUzustPwlY"
+      },
+      "signature": "fU_rbjyzoLi-01Ro8qpMIhu9vZH0PYn63x8HvFAJRZ4L--vL4yqzndwD7Znmjoi-RtdGrda96DpvxvMFFOgd1w",
+      "lockedSourceId": "both",
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102001000112233445566778899aabbccddeeff000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff000010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c0020589849852a1af7005f2ffc04734a54000e9676c23d100b49168533bacb4fc256"
+    },
+    {
+      "id": "schema-and-capability-stripped",
+      "operation": "verify",
+      "rawJson": "{\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\"]}",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "device-session",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/authentication/session",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "9WqII0RvX6Fy-9oSzQ-Hkxl9pPMusXbr8ZIeKuiDPAI"
+      },
+      "signature": "fU_rbjyzoLi-01Ro8qpMIhu9vZH0PYn63x8HvFAJRZ4L--vL4yqzndwD7Znmjoi-RtdGrda96DpvxvMFFOgd1w",
+      "lockedSourceId": "both",
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102001000112233445566778899aabbccddeeff000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff000010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c0020f56a8823446f5fa172fbda12cd0f8793197da4f32eb176ebf1921e2ae8833c02"
+    },
+    {
+      "id": "whitespace-substitution",
+      "operation": "verify",
+      "rawJson": " { \"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\", \"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\", \"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"], \"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\" }\n",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "device-session",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/authentication/session",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "27jDircWJ6_Bomgxs4qmgxi6-Z6LLRN4iFMaGO14CPE"
+      },
+      "signature": "fU_rbjyzoLi-01Ro8qpMIhu9vZH0PYn63x8HvFAJRZ4L--vL4yqzndwD7Znmjoi-RtdGrda96DpvxvMFFOgd1w",
+      "lockedSourceId": "both",
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102001000112233445566778899aabbccddeeff000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff000010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c0020dbb8c38ab71627afc1a26831b38aa68318baf99e8b2d137888531a18ed7808f1"
+    },
+    {
+      "id": "member-order-substitution",
+      "operation": "verify",
+      "rawJson": "{\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"],\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\"}",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "device-session",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/authentication/session",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "YvdOf5d-GbPrs0haEV6Z_DGE00vZt3uK-z_om45SR8w"
+      },
+      "signature": "fU_rbjyzoLi-01Ro8qpMIhu9vZH0PYn63x8HvFAJRZ4L--vL4yqzndwD7Znmjoi-RtdGrda96DpvxvMFFOgd1w",
+      "lockedSourceId": "both",
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102001000112233445566778899aabbccddeeff000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff000010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c002062f74e7f977e19b3ebb3485a115e99fc3184d34bd9b77b8afb3fe89b8e5247cc"
+    },
+    {
+      "id": "coherent-other-candidate-proof",
+      "operation": "locked-digest",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\"}",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "device-session",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/authentication/session",
+        "issuedAt": 1785753600,
+        "expiresAt": 1785753900,
+        "bodyDigest": "P4bLUjtVyVjn02SFEjhUQJRczBGvlh23iwwV7ivcwaU"
+      },
+      "signature": "0XVUjB_whBKo0OhbBri67OSaGG48-1Np3IEjHQMip6F3O3q_JC6Af1_jcJhFeJHYDWJlJ2sFdkL9RNAnR7kUIw",
+      "lockedSourceId": "both",
+      "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102001000112233445566778899aabbccddeeff000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff000010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c00203f86cb523b55c958e7d3648512385440945ccc11af961db78b0c15ee2bdcc1a5"
+    }
+  ]
+}

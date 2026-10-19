@@ -1,0 +1,295 @@
+{
+  "fixtureKind": "comparison-raw-byte-descriptor/v1",
+  "contract": "package-version-order/v1",
+  "expectationSource": "Root-frozen R+A grammar, reviewed R table and pair-wide reason precedence; no helper-generated answers. Boundary text materialized from schema/package-version-order-limits.v1.json.",
+  "cases": [
+    {
+      "id": "overlong",
+      "kind": "formula",
+      "leftHex": "c0af",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "truncated",
+      "kind": "formula",
+      "leftHex": "e282",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "isolated-continuation",
+      "kind": "formula",
+      "leftHex": "80",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "surrogate",
+      "kind": "formula",
+      "leftHex": "eda080",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "out-of-range",
+      "kind": "formula",
+      "leftHex": "f4908080",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "invalid-leading",
+      "kind": "formula",
+      "leftHex": "ff",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cc-c1",
+      "kind": "cask",
+      "leftHex": "c285",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "valid-nonascii",
+      "kind": "formula",
+      "leftHex": "c3a9",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "bom-not-stripped",
+      "kind": "formula",
+      "leftHex": "efbbbf31",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "nul",
+      "kind": "formula",
+      "leftHex": "3100",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "empty",
+      "kind": "formula",
+      "leftHex": "",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "unknown-before-malformed",
+      "kind": "unknown",
+      "leftHex": "ff",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "unknown-kind"
+    },
+    {
+      "id": "malformed-before-length",
+      "kind": "formula",
+      "leftHex": "3939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939",
+      "rightHex": "ff",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "valid-ascii",
+      "kind": "formula",
+      "leftHex": "32",
+      "rightHex": "3130",
+      "relation": "less",
+      "reason": ""
+    },
+    {
+      "id": "overlong-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "c0af",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "truncated-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "e282",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "isolated-continuation-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "80",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "surrogate-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "eda080",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "out-of-range-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "f4908080",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "invalid-leading-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "ff",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "cc-c1-swapped",
+      "kind": "cask",
+      "leftHex": "31",
+      "rightHex": "c285",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "valid-nonascii-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "c3a9",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "bom-not-stripped-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "efbbbf31",
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "nul-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "3100",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "empty-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "unknown-before-malformed-swapped",
+      "kind": "unknown",
+      "leftHex": "31",
+      "rightHex": "ff",
+      "relation": "incomparable",
+      "reason": "unknown-kind"
+    },
+    {
+      "id": "malformed-before-length-swapped",
+      "kind": "formula",
+      "leftHex": "ff",
+      "rightHex": "3939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939393939",
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "valid-ascii-swapped",
+      "kind": "formula",
+      "leftHex": "3130",
+      "rightHex": "32",
+      "relation": "greater",
+      "reason": ""
+    },
+    {
+      "id": "formula-head-prefix-acute",
+      "kind": "formula",
+      "leftHex": "484541442dcc81",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-acute-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "484541442dcc81",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-variation-selector",
+      "kind": "formula",
+      "leftHex": "484541442defb88f",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "formula-head-prefix-variation-selector-swapped",
+      "kind": "formula",
+      "leftHex": "31",
+      "rightHex": "484541442defb88f",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-acute",
+      "kind": "cask",
+      "leftHex": "484541442dcc81",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-acute-swapped",
+      "kind": "cask",
+      "leftHex": "31",
+      "rightHex": "484541442dcc81",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-variation-selector",
+      "kind": "cask",
+      "leftHex": "484541442defb88f",
+      "rightHex": "31",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    },
+    {
+      "id": "cask-head-prefix-variation-selector-swapped",
+      "kind": "cask",
+      "leftHex": "31",
+      "rightHex": "484541442defb88f",
+      "relation": "incomparable",
+      "reason": "floating-version"
+    }
+  ]
+}

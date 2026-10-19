@@ -1452,6 +1452,25 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/version-lock-visibility-v1.json",
         "vectors/version-lock-visibility-invalid-v1.json",
       ],
+      ["vectors/comparison/package-version-order-v1.json", "vectors/package-version-order-v1.json"],
+      [
+        "vectors/comparison/package-version-order-bytes-v1.json",
+        "vectors/package-version-order-bytes-v1.json",
+      ],
+      [
+        "vectors/comparison/package-version-order-utf16-v1.json",
+        "vectors/package-version-order-utf16-v1.json",
+      ],
+      ["vectors/valid/effective-policy-v4.json", "vectors/effective-policy-v4.json"],
+      ["vectors/invalid/effective-policy-v4.json", "vectors/effective-policy-invalid-v4.json"],
+      [
+        "vectors/valid/reader-capability-candidate-v2.json",
+        "vectors/reader-capability-candidate-v2.json",
+      ],
+      [
+        "vectors/invalid/reader-capability-candidate-v2.json",
+        "vectors/reader-capability-candidate-invalid-v2.json",
+      ],
     ] as const) {
       expect(readFileSync(new URL(packaged, packageRoot))).toEqual(
         readFileSync(new URL(source, repositoryRoot)),
@@ -1532,6 +1551,13 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/runtime-surface-status-invalid-v1.json",
       "./vectors/version-lock-visibility-v1.json",
       "./vectors/version-lock-visibility-invalid-v1.json",
+      "./vectors/package-version-order-v1.json",
+      "./vectors/package-version-order-bytes-v1.json",
+      "./vectors/package-version-order-utf16-v1.json",
+      "./vectors/effective-policy-v4.json",
+      "./vectors/effective-policy-invalid-v4.json",
+      "./vectors/reader-capability-candidate-v2.json",
+      "./vectors/reader-capability-candidate-invalid-v2.json",
     ]);
   });
 });
