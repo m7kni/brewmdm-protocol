@@ -1,64 +1,53 @@
 # BrewMDM protocol
 
 JSON Schema plus generated Go, Swift and TypeScript, and hand-written strict decoders. **Immutable per
-revision** — both consumers pin it by SHA.
+revision**: consumers pin it by SHA.
 
 Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
 
-**A change here is a change to two other codebases.** Neither consumer is repinned by anything in
-this repo, so a cut is not done until both are: control-plane carries a pseudo-version in `go.mod`
-plus the full SHAs in `ci.yml`, macos-agent the full 40-character SHA in many files. The counting
-traps that half-land that repin live in `macos-agent/AGENTS.md`, where the pins are.
+**Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. The one exception, external-manager detection's concrete name in the schema, is not extended. The full constraint list is in `brewmdm-control-plane/AGENTS.md`.
+
+**A change here is a change to other codebases.** Nothing here repins a consumer, so a cut is not done
+until each is repinned: control-plane (pseudo-version in `go.mod` plus full SHAs in
+`.github/workflows/ci.yml`), macos-agent (full 40-character SHA in many files; counting traps in its
+`AGENTS.md`), and agent-core and linux-agent through `docs/dependency-pinning.md` in agent-core.
 
 ## Task interface
 
-- `just check` is the pre-commit gate: every check that runs with only the language toolchains,
-  plus the local-only `catalogue-check` vector validation. `just ci` additionally runs the
-  Docker-backed Linux Swift leg.
-
-**A docs-only commit can fail CI.** The release archive covers `docs/`, so touching a doc file leaves
-`release/v1.0.0/SHA256SUMS` stale. Run `just release-prepare`. `just fmt-check` and
-`just secrets-check` both pass while this is broken — only `just check` (via `release-check`) catches
-it.
+- `just check` is the pre-commit gate (toolchain checks plus the local-only `catalogue-check` vector validation).
+  `just ci` adds the Docker-backed Linux Swift leg.
+- **A docs-only commit can fail CI**: `docs/` is in the release archive, so a doc edit leaves
+  `release/v1.0.0/SHA256SUMS` stale. Run `just release-prepare`. `fmt-check` and `secrets-check` still pass; only `just check` catches it.
 
 ## Cutting a change
 
-Order matters, and step 1 is not optional:
-
-1. Write the batch document in `docs/` first — what changes, why, the exact records, the bounds and
-   where they live, the hash-revision consequences, and what is deliberately *not* in the batch.
-   Freeze it before touching a schema file.
+1. Write and freeze the batch document in `docs/` first: what changes, why, exact records, bounds and
+   where they live, hash-revision consequences, and what is deliberately out.
 2. Schema and `*-limits.v1.json` files.
-3. Regenerate all three language bindings.
+3. Regenerate all three bindings.
 4. Hand-written strict decoders.
 5. Conformance tests and vectors.
 6. `just release-prepare`.
 
-Every numeric bound lives in a `*-limits.v1.json` file and nowhere else. Window and view dimensions
-are presentation, not protocol bounds, and never belong there.
+Every numeric bound lives in a `*-limits.v1.json` file and nowhere else; window and view dimensions
+are presentation, not protocol bounds. Assert that all three languages apply the limits file's
+value; a validating schema does not prove it.
 
-A schema that validates proves nothing about the bound being enforced — assert that the limits file's
-value is the value all three languages actually apply.
-
-## Shared-contract discipline
-
-Changing an enum case, a field's meaning, a unit or a nullability changes a contract two repos consume.
-Enumerate the consumers and give each an explicit disposition: in scope for this run, or re-validated and
-unaffected with the check that proves it. "Nobody edits that file" is not a disposition — a repin proves
-both repos compile, not that either one reads the changed field.
+Changing an enum case, a field's meaning, a unit or a nullability changes a consumed contract: give
+each consumer an explicit disposition (in scope, or re-validated with the check that proves it). A
+repin proves compilation, not that a changed field is read.
 
 ## Existing shape worth knowing
 
 - `operation.v1.schema.json` carries 9 records; only `operationRequest` and `operationOffer` hold
-  `operation`/`target`. The downstream 7 key off `operationId`, `deliveryAttemptId` and `offerDigest`.
-- `$defs.commandRequest` / `$defs.commandOffer` mirror those with a closed 16-term `subcommand` enum,
-  ten read-only and six mutating, bound by an `allOf` — and the strict decoder enforces
-  `commands[subcommand] == mutating`. An out-of-vocabulary subcommand therefore cannot be decoded at
-  all, so it cannot be used to test agent-side refusal; a valid `mutating: true` offer can.
-- `agent-diagnostics-configuration.v1` is unsigned on purpose because it grants no authority. The
-  endpoint reverts to the default on expiry, **on fetch failure and on decode failure** — that property
-  is why it can be unsigned, so retaining a level through a failure breaks the argument, not just the
-  contract.
+  `operation`/`target`. The other 7 key off `operationId`, `deliveryAttemptId` and `offerDigest`.
+- `$defs.commandRequest` / `$defs.commandOffer` use a closed 16-term `subcommand` enum (ten
+  read-only, six mutating), and the decoder enforces `commands[subcommand] == mutating`. An
+  out-of-vocabulary subcommand cannot be decoded, so test agent-side refusal with a valid
+  `mutating: true` offer.
+- `agent-diagnostics-configuration.v1` is unsigned because it grants no authority: the endpoint
+  reverts to default on expiry, fetch failure and decode failure. Retaining a level through a
+  failure breaks that argument.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.50.1 -->

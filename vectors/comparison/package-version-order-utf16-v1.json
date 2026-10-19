@@ -1,0 +1,129 @@
+{
+  "fixtureKind": "comparison-js-utf16-descriptor/v1",
+  "contract": "package-version-order/v1",
+  "expectationSource": "Root-frozen R+A grammar, reviewed R table and pair-wide reason precedence; no helper-generated answers. Boundary text materialized from schema/package-version-order-limits.v1.json.",
+  "cases": [
+    {
+      "id": "lone-high",
+      "kind": "formula",
+      "leftCodeUnits": [55296],
+      "rightCodeUnits": [49],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "lone-low",
+      "kind": "formula",
+      "leftCodeUnits": [56320],
+      "rightCodeUnits": [49],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "unpaired-middle",
+      "kind": "formula",
+      "leftCodeUnits": [49, 55296, 50],
+      "rightCodeUnits": [49],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "valid-pair",
+      "kind": "formula",
+      "leftCodeUnits": [55357, 56832],
+      "rightCodeUnits": [49],
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "control",
+      "kind": "formula",
+      "leftCodeUnits": [49, 133],
+      "rightCodeUnits": [49],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "surrogate-before-length",
+      "kind": "formula",
+      "leftCodeUnits": [
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57
+      ],
+      "rightCodeUnits": [55296],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "lone-high-swapped",
+      "kind": "formula",
+      "leftCodeUnits": [49],
+      "rightCodeUnits": [55296],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "lone-low-swapped",
+      "kind": "formula",
+      "leftCodeUnits": [49],
+      "rightCodeUnits": [56320],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "unpaired-middle-swapped",
+      "kind": "formula",
+      "leftCodeUnits": [49],
+      "rightCodeUnits": [49, 55296, 50],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "valid-pair-swapped",
+      "kind": "formula",
+      "leftCodeUnits": [49],
+      "rightCodeUnits": [55357, 56832],
+      "relation": "incomparable",
+      "reason": "unsupported-syntax"
+    },
+    {
+      "id": "control-swapped",
+      "kind": "formula",
+      "leftCodeUnits": [49],
+      "rightCodeUnits": [49, 133],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    },
+    {
+      "id": "surrogate-before-length-swapped",
+      "kind": "formula",
+      "leftCodeUnits": [55296],
+      "rightCodeUnits": [
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57, 57,
+        57, 57, 57, 57
+      ],
+      "relation": "incomparable",
+      "reason": "invalid-text"
+    }
+  ]
+}

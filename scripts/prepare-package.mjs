@@ -28,6 +28,10 @@ await copyFile(
 );
 for (const name of [
   "effective-policy.v3.schema.json",
+  "effective-policy.v4.schema.json",
+  "reader-capability-candidate.v2.schema.json",
+  "device-authentication.v2.schema.json",
+  "package-version-order-limits.v1.json",
   "version-lock-visibility-limits.v1.json",
   "version-lock-visibility-manifest.v1.schema.json",
   "version-lock-application-receipt.v1.schema.json",

@@ -91,6 +91,23 @@ export {
 } from "./device-lifecycle.js";
 export * from "./diagnostics-persistence-directive-generated.js";
 export * from "./effective-policy.js";
+export {
+  buildEffectivePolicySignedBytesV4,
+  canonicalizeEffectivePolicyPayloadV4,
+  decodeEffectivePolicyTransportV4,
+  verifyEffectivePolicySignatureV4,
+} from "./effective-policy-v4.js";
+export {
+  decodeReaderCapabilityCandidateV2,
+  encodeReaderCapabilityCandidateV2,
+  readerCapabilityCandidateBodyDigestV2,
+  readerCapabilitySetDigestV2,
+} from "./reader-capabilities-v2.js";
+export * from "./package-version-order-generated.js";
+export {
+  comparePackageVersionsV1,
+  comparePackageVersionBytesV1,
+} from "./package-version-order.js";
 export { emailLimitsV1 } from "./email-limits-v1-generated.js";
 export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
 export { emailMagicLinkV2LimitsV1 } from "./email-magic-link-v2-limits-v1-generated.js";
