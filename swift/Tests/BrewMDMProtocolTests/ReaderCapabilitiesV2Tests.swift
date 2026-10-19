@@ -1,0 +1,178 @@
+import BrewMDMProtocol
+import Foundation
+import XCTest
+
+#if canImport(CryptoKit)
+  import CryptoKit
+#else
+  import Crypto
+#endif
+
+final class ReaderCapabilitiesV2Tests: XCTestCase {
+  typealias V = CodecV4Vectors
+  private func fixture() throws -> ([String: Any], [[String: Any]]) {
+    let corpus = try V.corpus("reader-capability-candidate-v2", "valid")
+    return (corpus, try V.cases(corpus))
+  }
+  private func envelope(_ c: [String: Any]) throws -> DeviceAuthenticationSignedEnvelopeV2 {
+    let o = try XCTUnwrap(c["envelope"] as? [String: Any])
+    XCTAssertEqual(o["protocolVersion"] as? Int, 2)
+    return try DeviceAuthenticationSignedEnvelopeV2(
+      instanceId: V.text(o, "instanceId"),
+      proofKind: XCTUnwrap(DeviceAuthenticationProofKindV2(rawValue: V.text(o, "proofKind"))),
+      challenge: V.text(o, "challenge"), challengeId: V.text(o, "challengeId"),
+      deviceId: V.text(o, "deviceId"),
+      keyId: V.text(o, "keyId"), method: V.text(o, "method"),
+      registeredRoute: V.text(o, "registeredRoute"),
+      issuedAt: XCTUnwrap(o["issuedAt"] as? UInt64),
+      expiresAt: XCTUnwrap(o["expiresAt"] as? UInt64), bodyDigest: V.text(o, "bodyDigest"))
+  }
+  func testAllSharedSignedCandidates() throws {
+    let (corpus, cases) = try fixture()
+    XCTAssertEqual(cases.count, 5)
+    for c in cases {
+      let id = try V.text(c, "id")
+      let raw = try V.data(c, "rawJson")
+      let value: ReaderCapabilityCandidateV2
+      do { value = try ReaderCapabilitiesProtocolV2.decode(raw) } catch {
+        XCTFail("genuine tagged candidate refused: \(id): \(error)")
+        continue
+      }
+      let expected = try JSONDecoder().decode(
+        ReaderCapabilityCandidateV2.self, from: V.encoded(XCTUnwrap(c["candidate"])))
+      XCTAssertEqual(value, expected, id)
+      let digest = try ReaderCapabilitiesProtocolV2.bodyDigest(raw)
+      XCTAssertEqual(digest, try V.text(c, "bodyDigest"), id)
+      XCTAssertEqual(digest, V.hash(raw), id)
+      let set = value.readerCapabilities ?? []
+      let setDigest = try ReaderCapabilitiesProtocolV2.digest(set)
+      XCTAssertEqual(setDigest, try V.text(c, "setDigest"), id)
+      var independent = Data()
+      for part in ["brewmdm.reader-capabilities/v1"] + set {
+        independent.append(UInt8(part.utf8.count >> 8))
+        independent.append(UInt8(part.utf8.count & 255))
+        independent.append(contentsOf: part.utf8)
+      }
+      XCTAssertEqual(independent, try V.hex(V.text(c, "setPreimageHex")), id)
+      XCTAssertEqual(
+        SHA256.hash(data: independent).map { String(format: "%02x", $0) }.joined(), setDigest, id)
+      XCTAssertEqual(
+        try ReaderCapabilitiesProtocolV2.decode(ReaderCapabilitiesProtocolV2.encode(value)), value,
+        id)
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV1.decode(raw), id)
+      let proof = try envelope(c)
+      let signed = try DeviceAuthenticationProtocolV2.buildSignedBytes(proof)
+      XCTAssertEqual(signed, try V.hex(V.text(c, "signedBytesHex")), id)
+      let frames = try XCTUnwrap(c["signatureFrames"] as? [String])
+      XCTAssertEqual(frames.count, Int(DeviceAuthenticationV2Limits.signedFrames))
+      XCTAssertEqual(frames[1], "02")
+      try V.checkFrames(signed, expected: frames)
+      XCTAssertEqual(proof.bodyDigest, digest)
+      XCTAssertEqual(proof.deviceId, value.deviceId)
+      XCTAssertEqual(proof.keyId, value.keyId)
+      let signature = try V.text(c, "signature")
+      let key = try V.text(corpus, "publicKey")
+      XCTAssertTrue(
+        try DeviceAuthenticationProtocolV2.verifySignature(
+          publicKey: key, signature: signature, envelope: proof), id)
+      XCTAssertTrue(try V.verify(signed, signature: signature, key: key), id)
+    }
+  }
+  func testEverySharedRefusalAndExactBodyProofSubstitution() throws {
+    let (valid, sources) = try fixture()
+    let cases = try V.cases(V.corpus("reader-capability-candidate-v2", "invalid"))
+    XCTAssertEqual(cases.count, 23)
+    for c in cases {
+      let id = try V.text(c, "id")
+      let operation = try V.text(c, "operation")
+      let raw = try V.raw(
+        c, valid: sources, registry: "schema/device-authentication-limits.v2.json",
+        bound: "authenticationIngressBytes")
+      switch operation {
+      case "decode":
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.decode(raw), id)
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.bodyDigest(raw), id)
+      case "verify", "locked-digest":
+        let sourceId = try V.text(c, "lockedSourceId")
+        let locked = try XCTUnwrap(sources.first { $0["id"] as? String == sourceId })
+        let proof = try envelope(c)
+        XCTAssertEqual(proof.bodyDigest, V.hash(raw), id)
+        XCTAssertNotEqual(proof.bodyDigest, try V.text(locked, "bodyDigest"), id)
+        let rawObject = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+        if rawObject["schemaId"] == nil {
+          XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.decode(raw), id)
+          XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.bodyDigest(raw), id)
+        } else {
+          XCTAssertEqual(try ReaderCapabilitiesProtocolV2.bodyDigest(raw), proof.bodyDigest, id)
+        }
+        let signed = try DeviceAuthenticationProtocolV2.buildSignedBytes(proof)
+        XCTAssertEqual(signed, try V.hex(V.text(c, "signedBytesHex")), id)
+        var frames = try XCTUnwrap(locked["signatureFrames"] as? [String])
+        frames[frames.count - 1] = Data(SHA256.hash(data: raw)).map { String(format: "%02x", $0) }
+          .joined()
+        try V.checkFrames(signed, expected: frames)
+        var expectedProof = try envelope(locked)
+        expectedProof.bodyDigest = proof.bodyDigest
+        XCTAssertEqual(proof, expectedProof, "only exact body digest changes: \(id)")
+        let key = try V.text(valid, "publicKey")
+        let signature = try V.text(c, "signature")
+        let verified = try DeviceAuthenticationProtocolV2.verifySignature(
+          publicKey: key, signature: signature, envelope: proof)
+        XCTAssertEqual(verified, operation == "locked-digest", id)
+        XCTAssertEqual(
+          try V.verify(signed, signature: signature, key: key), operation == "locked-digest", id)
+        // The data verifier cannot grant a pending session: even a genuinely signed
+        // alternative has to fail the retained challenge's exact-original digest.
+        XCTAssertFalse(verified && proof.bodyDigest == locked["bodyDigest"] as? String, id)
+      default: XCTFail("unknown candidate descriptor operation: \(operation)")
+      }
+    }
+  }
+  func testProducerEmptyOmissionLegacyDigestAndRegistryIngress() throws {
+    let (_, cases) = try fixture()
+    let c = try XCTUnwrap(cases.first)
+    var value = try JSONDecoder().decode(
+      ReaderCapabilityCandidateV2.self, from: V.data(c, "rawJson"))
+    for set: [String]? in [nil, []] {
+      value.readerCapabilities = set
+      let raw = try ReaderCapabilitiesProtocolV2.encode(value)
+      XCTAssertFalse(String(decoding: raw, as: UTF8.self).contains("readerCapabilities"))
+      XCTAssertNil(try ReaderCapabilitiesProtocolV2.decode(raw).readerCapabilities)
+    }
+    for set in [[], [ReaderCapabilitiesProtocolV1.upgradeSafetyReader]] {
+      XCTAssertEqual(
+        try ReaderCapabilitiesProtocolV2.digest(set), try ReaderCapabilitiesProtocolV1.digest(set))
+    }
+    XCTAssertThrowsError(
+      try ReaderCapabilitiesProtocolV1.digest([versionCeilingsEnforcementCapabilityV1]))
+    for set in [
+      [versionCeilingsEnforcementCapabilityV1, ReaderCapabilitiesProtocolV1.upgradeSafetyReader],
+      [versionCeilingsEnforcementCapabilityV1, versionCeilingsEnforcementCapabilityV1], ["unknown"],
+      ["version-ceilings-enforcement/v1\u{301}"],
+    ] {
+      value.readerCapabilities = set
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.encode(value))
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.digest(set))
+    }
+    value.readerCapabilities = nil
+    value.schemaId = ""
+    XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.encode(value))
+    let bound = try XCTUnwrap(
+      V.json("schema/device-authentication-limits.v2.json")["authenticationIngressBytes"] as? Int)
+    let raw = try V.data(cases[3], "rawJson")
+    for n in [bound, bound + 1] {
+      let padded = raw + Data(repeating: 32, count: n - raw.count)
+      if n == bound {
+        XCTAssertNoThrow(try ReaderCapabilitiesProtocolV2.decode(padded))
+        XCTAssertEqual(try ReaderCapabilitiesProtocolV2.bodyDigest(padded), V.hash(padded))
+      } else {
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.decode(padded))
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.bodyDigest(padded))
+      }
+    }
+    XCTAssertEqual(cases[3]["setDigest"] as? String, cases[4]["setDigest"] as? String)
+    XCTAssertNotEqual(
+      try ReaderCapabilitiesProtocolV2.bodyDigest(V.data(cases[3], "rawJson")),
+      try ReaderCapabilitiesProtocolV2.bodyDigest(V.data(cases[4], "rawJson")))
+  }
+}
