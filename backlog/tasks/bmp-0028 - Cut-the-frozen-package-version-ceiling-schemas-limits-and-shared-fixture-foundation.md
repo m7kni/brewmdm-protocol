@@ -3,10 +3,11 @@ id: BMP-0028
 title: >-
   Cut the frozen package-version ceiling schemas limits and shared fixture
   foundation
-status: In Progress
+status: Parked
 assignee:
   - '@loop188'
 created_date: '2026-10-19 07:24'
+updated_date: '2026-10-19 16:07'
 labels: []
 dependencies: []
 priority: high
@@ -38,3 +39,9 @@ The control-plane version-ceiling programme has a reviewed restricted R+A compar
 <!-- SECTION:PLAN:BEGIN -->
 Apply the root-frozen reviewed batch, implement only schemas/sole limits/generator and authoritative shared expected-fixture foundation under one isolated writer; no handwritten comparator/strict codec, consumer/pin, advertisement or activation. Return durable uncommitted handoff for root review before language owners and final integration.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Rob authorised loop188 closeout on 2026-10-19 after safe drain. All source lanes/watchers terminal and wakes cancelled; preserve unlanded candidates. No new acceptance/AC/TaskDone from component reviews. Resume under a new explicit scope from /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop188/LANES.md and final closeout; do not restart old pending operations or reset convergence history. Three-language comparison/policy-v4/tagged-candidate-v2 source and package artifacts preserved; fresh VERSION-GATE1 tree749d2653 has own locked dependencies. Owner Q188-1 declared full protocol/Linux-Swift gate route unanswered. No full-cut qualification, source publish, release, repin, advertised capability or product enforcement. Resume exact declared gate, not a partial/alternate binding.
+<!-- SECTION:NOTES:END -->

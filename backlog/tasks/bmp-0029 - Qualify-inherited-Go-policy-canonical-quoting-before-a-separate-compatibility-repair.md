@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-10-19 10:15'
+updated_date: '2026-10-19 16:07'
 labels: []
 dependencies: []
 references:
@@ -34,3 +35,9 @@ Strict-v4 peer review reproduced invalid or noncanonical JSON when unchanged leg
 - [ ] #1 just check
 - [ ] #2 just release-prepare (mandatory if anything under docs/ or release/ changed; fmt-check and secrets-check both pass while SHA256SUMS is stale)
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Rob authorised loop188 closeout on 2026-10-19 after safe drain. All source lanes/watchers terminal and wakes cancelled; preserve unlanded candidates. No new acceptance/AC/TaskDone from component reviews. Resume under a new explicit scope from /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop188/LANES.md and final closeout; do not restart old pending operations or reset convergence history. Separate inherited legacy Go quoting follow-up remains outside the current v4/candidate cut; no legacy compatibility repair grant or source change. Preserve actual reproduction/accepted-byte analysis requirement.
+<!-- SECTION:NOTES:END -->
