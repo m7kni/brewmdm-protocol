@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@loop190'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 04:56'
+updated_date: '2026-10-20 06:28'
 labels:
   - protocol
   - device-facts
@@ -63,4 +63,6 @@ CorrectiveCodeRabbit9399ae0c COMPLETE/findings0,23textpaths (includes corrective
 Timestamp correction: pure owner-only gate block starts2026-10-20T03:09:21Z, observedUTC at root status mutation; earlier3:05 approximation superseded and mustnot count. Source/focused/native/correctiveCRqualified, no fullgate attempted or sourcepush. Original00:56:16 taskclock is notreset; excludeonlyrecordedowner interval untilresolved.
 
 Original04:56:16fourhourwake reconciled04:56:31Z: RULINGkeepParkedOWNER Q190-5, no sourcewriter/repair/fullgate sinceexact03:09:21pureownerblock. Original00:56:16preblock2h13m05, remaining1h46m55 unchanged; timerfiringduringownerwait doesNOTconsumeit orresetattempts. Onactualowneranswerclosepreciseinterval/rearmONLYremainingbudget, notnew4h. CompatibleprocesslocalinstalledNode24.18gatechoice stillUNGRANTED; no unsupportedNode/wrapper/partialproof/substitution. Currentf6723c4d/native58d1/correctiveCR9399componentqualification retained, noAC/Done/sourcepush. Earlierapproximate03:05 superseded by exact03:09:21.
+
+Loop190drain: Q5compatibleNode24.18fixedfullgatechoice stillunanswered; exactfactsV2source/native/correctiveCRqualifiedNOTfullgate/sourcepublish/ACDone. Ownerblock03:09:21/original00:56:16 consumed2:13:05/remainder1:46:55 preserved, originalwakehandledD42/notfresh4h. No runtime/globaltool/node_modules guessedrollback. Resumeonlyexactownergrant+declaredrootfixedgate, preserveV1/solelimits/distinctV2. Finalcloseout /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/closeout-2026-10-19-loop190.md.
 <!-- SECTION:NOTES:END -->
