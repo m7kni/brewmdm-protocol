@@ -1,11 +1,11 @@
 ---
 id: BMP-0030
 title: Cut macOS facts v2 with optional fixed prefix-topology observations
-status: In Progress
+status: Parked
 assignee:
   - '@loop190'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 01:34'
+updated_date: '2026-10-20 03:10'
 labels:
   - protocol
   - device-facts
@@ -57,4 +57,8 @@ Final CodeRabbit4542e253 COMPLETE18textpaths+1excludedbinary,4emitted major find
 Adversarial3aed3f2d FINAL disposition:CR1invalid/CR2invalid/CR3VALIDmajor/CR4stale-invalid. Prior overallPASS superseded; unchanged rejectedcandidate1e3d2796 NEVERlands. Normative schema-ID rule predates first facts and conflictingSeptemberprecedent. Root safeengineering newIDallocation D190-23 is macOS-only, no reservedLinuxfacts-v2wireID found. Contract senior d2b97782 active, no newsourcewriter or furthergate. No ownerpolicywaiver sought. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-CR-ADJUDICATION/return.md.
 
 Corrected V2 contractpacket1e727d55 independentdeltaPASS b49630eb. Root NEWcleansource tree /Users/rob/repos/brewmdm/worktrees/loop190-PREFIX-V2 fromce19536; correctedbatch frozenFIRST SHA256f1534819 then bounded worker0f007d25 active. Rejected1e3d2796 tree untouched/NEVERlands; originalattempts/00:56:16 taskclock retained. CurrentV1immutability, exactdistinctV2coordinates/solelimits, installed-package V2accept+V1refuse and receiver-before-producer dispositions mandatory. No CR/fullgate/consumer/core/pin/board/commit/push to writer; root native/corrective-deltaCR then exactfullgate later, Q190-5 stillheld. Review-only oldcandidate anchoref44f2c0 is never sourceancestry. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-V2-CONTRACT-REVIEW/return.md.
+
+CorrectiveCodeRabbit9399ae0c COMPLETE/findings0,23textpaths (includes correctivereverts/tracker)+1excludedbinary independentlyinspected; exactsourcef6723c4d and native58d1SOURCEPASS. Allchangedcurrenttext covered; oldsame-IDcandidate1e remainsrejected, V1restoration andnewV2identity explicit. Source/focused/packagequalification complete, NOTfullgate/landing/productacceptance. Remaining blocker ONLYownerQ190-5 compatible installedNode24.18 selection for ROOTfixedprotocoljustci. DoNOTsilentlyprefixwrapper/useunsupported24.11or26/proxycomponentproof, no sourcepush. Pureownerblocked interval begins at rootreceipt3:05Z (exactcurrentrecord governs), taskclockexcludesonlythisrecordedinterval untilowneranswer. Q190-3core graph separatelyholds laterproductpins. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-V2/coderabbit-corrective-retry3.log.
+
+Timestamp correction: pure owner-only gate block starts2026-10-20T03:09:21Z, observedUTC at root status mutation; earlier3:05 approximation superseded and mustnot count. Source/focused/native/correctiveCRqualified, no fullgate attempted or sourcepush. Original00:56:16 taskclock is notreset; excludeonlyrecordedowner interval untilresolved.
 <!-- SECTION:NOTES:END -->
