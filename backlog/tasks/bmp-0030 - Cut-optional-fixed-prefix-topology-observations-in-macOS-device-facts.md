@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@loop190'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 03:10'
+updated_date: '2026-10-20 04:56'
 labels:
   - protocol
   - device-facts
@@ -61,4 +61,6 @@ Corrected V2 contractpacket1e727d55 independentdeltaPASS b49630eb. Root NEWclean
 CorrectiveCodeRabbit9399ae0c COMPLETE/findings0,23textpaths (includes correctivereverts/tracker)+1excludedbinary independentlyinspected; exactsourcef6723c4d and native58d1SOURCEPASS. Allchangedcurrenttext covered; oldsame-IDcandidate1e remainsrejected, V1restoration andnewV2identity explicit. Source/focused/packagequalification complete, NOTfullgate/landing/productacceptance. Remaining blocker ONLYownerQ190-5 compatible installedNode24.18 selection for ROOTfixedprotocoljustci. DoNOTsilentlyprefixwrapper/useunsupported24.11or26/proxycomponentproof, no sourcepush. Pureownerblocked interval begins at rootreceipt3:05Z (exactcurrentrecord governs), taskclockexcludesonlythisrecordedinterval untilowneranswer. Q190-3core graph separatelyholds laterproductpins. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-V2/coderabbit-corrective-retry3.log.
 
 Timestamp correction: pure owner-only gate block starts2026-10-20T03:09:21Z, observedUTC at root status mutation; earlier3:05 approximation superseded and mustnot count. Source/focused/native/correctiveCRqualified, no fullgate attempted or sourcepush. Original00:56:16 taskclock is notreset; excludeonlyrecordedowner interval untilresolved.
+
+Original04:56:16fourhourwake reconciled04:56:31Z: RULINGkeepParkedOWNER Q190-5, no sourcewriter/repair/fullgate sinceexact03:09:21pureownerblock. Original00:56:16preblock2h13m05, remaining1h46m55 unchanged; timerfiringduringownerwait doesNOTconsumeit orresetattempts. Onactualowneranswerclosepreciseinterval/rearmONLYremainingbudget, notnew4h. CompatibleprocesslocalinstalledNode24.18gatechoice stillUNGRANTED; no unsupportedNode/wrapper/partialproof/substitution. Currentf6723c4d/native58d1/correctiveCR9399componentqualification retained, noAC/Done/sourcepush. Earlierapproximate03:05 superseded by exact03:09:21.
 <!-- SECTION:NOTES:END -->
