@@ -1,11 +1,11 @@
 ---
 id: BMP-0030
-title: Cut optional fixed prefix-topology observations in macOS device facts
+title: Cut macOS facts v2 with optional fixed prefix-topology observations
 status: In Progress
 assignee:
   - '@loop190'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 01:19'
+updated_date: '2026-10-20 01:21'
 labels:
   - protocol
   - device-facts
@@ -28,9 +28,9 @@ The delivered nonroot P-I topology probe has no immutable wire member, so authen
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Optional homebrewPrefixObservations contains exactly required optHomebrew and usrLocal closed present/absent/undetermined states; Go Swift and TypeScript strict raw-byte decoders agree, reject malformed/duplicate/null cases, and legacy omission remains omitted.
-- [ ] #2 Existing numeric limits, record identity/hash-revision semantics and all historical valid vectors remain unchanged; conformance tests witness the new-member rejection on base and acceptance on final source across all three languages.
-- [ ] #3 Frozen batch consumer dispositions, generated binding and release-archive parity, independent guarded source review, CodeRabbit and full root protocol just ci gate qualify the exact pushed source; protocol source only, not collector or consumer acceptance.
+- [ ] #1 A distinct macOS-only device-facts v2 schema ID and hashRevision, DeviceFactsV2 APIs and three strict raw decoders carry the optional closed optHomebrew/usrLocal present/absent/undetermined pair; v1 remains its exact currently consumed contract and rejects the new wire.
+- [ ] #2 Existing sole device-facts numeric limits and old v1 schema/decoder/vector/API encoding semantics remain unchanged; new v2 conformance witnesses intended base rejection then acceptance, revision separation, omission/null/partial/unknown/raw-duplicate failures and actual package/export parity.
+- [ ] #3 Corrected frozen batch and exact consumer revision-dispatch/deployment dispositions, generated/release parity, independent guarded review, valid CodeRabbit majors resolved and exact root protocol just ci qualify pushed source only; no core/product/collector/consumer or Linux acceptance inferred.
 <!-- AC:END -->
 
 ## Definition of Done
@@ -43,6 +43,8 @@ The delivered nonroot P-I topology probe has no immutable wire member, so authen
 
 <!-- SECTION:PLAN:BEGIN -->
 Freeze reviewed wire batch; extend schema and regenerate bindings; change only three handwritten facts decoders and discriminating shared conformance vectors/tests; preserve old documents/limits; release-prepare, focused RED/GREEN, guarded review/CodeRabbit, then root full sibling gate and exact source push. No consumer pins/core/agent/Linux source or workflow edits.
+
+D190-23 supersedes same-ID extension plan: preserve rejected1e3d2796 and attempts, re-freeze distinct urn:brewmdm:protocol:device-facts:v2 with brewmdm.device-facts/v2 and explicit new DeviceFactsV2 APIs alongside unchanged currentv1. No policyexception or Linuxwork. Senior correctionpacket then independent contractdelta review precedes newtree/source; reuse existing solelimits, freeze CPversiondispatch/API/readers/producer ordering. Exact review-only oldcandidateanchor enables correctiondelta review; full gate/Q190-5 Node selection remains required.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -51,4 +53,6 @@ Freeze reviewed wire batch; extend schema and regenerate bindings; change only t
 Loop190 cumulative source1e3d2796 at isolated tree basedcaeb6ab: actual base unknown-member RED in schema/Go/Swift/TS; closed optional pair all-language GREEN. Package exact vector entry/export closure has actual package RED then Node24.18 schema/package12+TS8/typecheck/generator/package/release GREEN, archive/shared/mirror vector byte parity and unchanged historical vectors/limits. Guarded source reviewer2c00ba59 active, no verdict yet; initial CodeRabbit rate_limit10/hour wait4m54 with0files reviewed, finalsame-route review root-owned after native verdict/cooldown. Full root justci not attempted, Q190-5 compatible installedNode24.18 process-local gate selection pending owner; no globalconfig/install or unsupportedNode substitution. No consumer/core/product acceptance. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-PROTOCOL/return-r2.md.
 
 Final CodeRabbit4542e253 COMPLETE18textpaths+1excludedbinary,4emitted major findings, NOTclean. Guarded native2c00ba59 SOURCE PASS included actual package/archive inspection but did not close exact schema-ID policy conflict. Root static evidence contradicts historical-checksum restore, explicitnull and wrong-current-package-digest findings: preceding exactObjectOptional rejects rawnull; actualpackage496dd275 and sourcearchive91b30600 bothmatch manifest; check-release reconstructs current inputs. Schema-ID finding potentiallyVALID versus current compatibility policy despite olderoptionalprecedent. Same reviewer3aed3f2d adversarially adjudicates; candidate1e3d2796 heldUNCHANGED, no fullgate/commit/push or policyoverride. D190-22 convergence newapproach is contractre-freeze only after normativeadjudication, not blindrepair; preserveattemptlineage. Q190-5 declaredNode gatepermission still independent. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-PROTOCOL/coderabbit-final.log.
+
+Adversarial3aed3f2d FINAL disposition:CR1invalid/CR2invalid/CR3VALIDmajor/CR4stale-invalid. Prior overallPASS superseded; unchanged rejectedcandidate1e3d2796 NEVERlands. Normative schema-ID rule predates first facts and conflictingSeptemberprecedent. Root safeengineering newIDallocation D190-23 is macOS-only, no reservedLinuxfacts-v2wireID found. Contract senior d2b97782 active, no newsourcewriter or furthergate. No ownerpolicywaiver sought. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-CR-ADJUDICATION/return.md.
 <!-- SECTION:NOTES:END -->
