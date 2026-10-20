@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@loop190'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 06:28'
+updated_date: '2026-10-20 20:46'
 labels:
   - protocol
   - device-facts
@@ -65,4 +65,6 @@ Timestamp correction: pure owner-only gate block starts2026-10-20T03:09:21Z, obs
 Original04:56:16fourhourwake reconciled04:56:31Z: RULINGkeepParkedOWNER Q190-5, no sourcewriter/repair/fullgate sinceexact03:09:21pureownerblock. Original00:56:16preblock2h13m05, remaining1h46m55 unchanged; timerfiringduringownerwait doesNOTconsumeit orresetattempts. Onactualowneranswerclosepreciseinterval/rearmONLYremainingbudget, notnew4h. CompatibleprocesslocalinstalledNode24.18gatechoice stillUNGRANTED; no unsupportedNode/wrapper/partialproof/substitution. Currentf6723c4d/native58d1/correctiveCR9399componentqualification retained, noAC/Done/sourcepush. Earlierapproximate03:05 superseded by exact03:09:21.
 
 Loop190drain: Q5compatibleNode24.18fixedfullgatechoice stillunanswered; exactfactsV2source/native/correctiveCRqualifiedNOTfullgate/sourcepublish/ACDone. Ownerblock03:09:21/original00:56:16 consumed2:13:05/remainder1:46:55 preserved, originalwakehandledD42/notfresh4h. No runtime/globaltool/node_modules guessedrollback. Resumeonlyexactownergrant+declaredrootfixedgate, preserveV1/solelimits/distinctV2. Finalcloseout /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/closeout-2026-10-19-loop190.md.
+
+Loop192 Q191-2 grant verified but exact root watch_start env PATH=/Users/rob/.local/share/mise/installs/node/24.18.0/bin:$PATH loop-gate-lock protocol was classifier-denied: declared gate requires direct name-only wrapper invocation; context-changing prefixes refused. No gate process, alternate route, globaltool change or source push. Q192-1 unanswered at20:46Z, authority park. Resume only owner clearance for that exact action and declared fixed gate; reconcile original owner interval at launch and subsequent new denial from native receipts before scheduling remaining original budget (last verified upper bound1:46:55, never fresh4h). Exact f6723c4d bytes retained; existing graph delivery is not facts-v2 acceptance.
 <!-- SECTION:NOTES:END -->
