@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@loop190'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 01:21'
+updated_date: '2026-10-20 01:34'
 labels:
   - protocol
   - device-facts
@@ -55,4 +55,6 @@ Loop190 cumulative source1e3d2796 at isolated tree basedcaeb6ab: actual base unk
 Final CodeRabbit4542e253 COMPLETE18textpaths+1excludedbinary,4emitted major findings, NOTclean. Guarded native2c00ba59 SOURCE PASS included actual package/archive inspection but did not close exact schema-ID policy conflict. Root static evidence contradicts historical-checksum restore, explicitnull and wrong-current-package-digest findings: preceding exactObjectOptional rejects rawnull; actualpackage496dd275 and sourcearchive91b30600 bothmatch manifest; check-release reconstructs current inputs. Schema-ID finding potentiallyVALID versus current compatibility policy despite olderoptionalprecedent. Same reviewer3aed3f2d adversarially adjudicates; candidate1e3d2796 heldUNCHANGED, no fullgate/commit/push or policyoverride. D190-22 convergence newapproach is contractre-freeze only after normativeadjudication, not blindrepair; preserveattemptlineage. Q190-5 declaredNode gatepermission still independent. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-PROTOCOL/coderabbit-final.log.
 
 Adversarial3aed3f2d FINAL disposition:CR1invalid/CR2invalid/CR3VALIDmajor/CR4stale-invalid. Prior overallPASS superseded; unchanged rejectedcandidate1e3d2796 NEVERlands. Normative schema-ID rule predates first facts and conflictingSeptemberprecedent. Root safeengineering newIDallocation D190-23 is macOS-only, no reservedLinuxfacts-v2wireID found. Contract senior d2b97782 active, no newsourcewriter or furthergate. No ownerpolicywaiver sought. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-CR-ADJUDICATION/return.md.
+
+Corrected V2 contractpacket1e727d55 independentdeltaPASS b49630eb. Root NEWcleansource tree /Users/rob/repos/brewmdm/worktrees/loop190-PREFIX-V2 fromce19536; correctedbatch frozenFIRST SHA256f1534819 then bounded worker0f007d25 active. Rejected1e3d2796 tree untouched/NEVERlands; originalattempts/00:56:16 taskclock retained. CurrentV1immutability, exactdistinctV2coordinates/solelimits, installed-package V2accept+V1refuse and receiver-before-producer dispositions mandatory. No CR/fullgate/consumer/core/pin/board/commit/push to writer; root native/corrective-deltaCR then exactfullgate later, Q190-5 stillheld. Review-only oldcandidate anchoref44f2c0 is never sourceancestry. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop190/PREFIX-V2-CONTRACT-REVIEW/return.md.
 <!-- SECTION:NOTES:END -->
