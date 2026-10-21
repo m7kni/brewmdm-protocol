@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-facts:v2",
+  "title": "BrewMDM device facts v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hashRevision", "collectedAt", "operatingSystem", "hardware", "runtime", "security"],
+  "properties": {
+    "hashRevision": {
+      "const": "brewmdm.device-facts/v2"
+    },
+    "collectedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "operatingSystem": {
+      "$ref": "#/$defs/operatingSystem"
+    },
+    "hardware": {
+      "$ref": "#/$defs/hardware"
+    },
+    "runtime": {
+      "$ref": "#/$defs/runtime"
+    },
+    "security": {
+      "$ref": "#/$defs/security"
+    },
+    "configurationProfiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/configurationProfile"
+      }
+    },
+    "homebrewPrefixObservations": {
+      "$ref": "#/$defs/homebrewPrefixObservations"
+    }
+  },
+  "$defs": {
+    "nullableString": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableInteger": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableBoolean": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "operatingSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "build"],
+      "properties": {
+        "name": {
+          "const": "macOS"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "hardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelIdentifier",
+        "marketingName",
+        "architecture",
+        "chip",
+        "physicalMemoryBytes",
+        "storageCapacityBytes",
+        "storageFreeBytes",
+        "serialNumber"
+      ],
+      "properties": {
+        "modelIdentifier": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "marketingName": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "architecture": {
+          "enum": ["arm64", "x86_64"]
+        },
+        "chip": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "physicalMemoryBytes": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "storageCapacityBytes": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "storageFreeBytes": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "serialNumber": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uptimeSeconds", "lastBootAt", "locale", "timeZone"],
+      "properties": {
+        "uptimeSeconds": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "lastBootAt": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "locale": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "timeZone": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "systemIntegrityProtectionEnabled",
+        "fileVaultEnabled",
+        "gatekeeperEnabled",
+        "firewallEnabled",
+        "secureBoot",
+        "xprotectVersion"
+      ],
+      "properties": {
+        "systemIntegrityProtectionEnabled": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "fileVaultEnabled": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "gatekeeperEnabled": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "firewallEnabled": {
+          "$ref": "#/$defs/nullableBoolean"
+        },
+        "secureBoot": {
+          "oneOf": [
+            {
+              "enum": ["full", "medium", "none"]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "xprotectVersion": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "daemonPrivacyGrants": {
+          "$ref": "#/$defs/daemonPrivacyGrants"
+        }
+      }
+    },
+    "grantState": {
+      "enum": ["granted", "denied", "undetermined"]
+    },
+    "daemonPrivacyGrants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fullDiskAccess", "appManagement"],
+      "properties": {
+        "fullDiskAccess": {
+          "$ref": "#/$defs/grantState"
+        },
+        "appManagement": {
+          "$ref": "#/$defs/grantState"
+        }
+      }
+    },
+    "configurationProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identifier", "uuid", "displayName", "organization", "installedAt", "scope"],
+      "properties": {
+        "identifier": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uuid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "organization": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "installedAt": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "scope": {
+          "enum": ["device", "user"]
+        }
+      }
+    },
+    "homebrewPrefixObservationState": {
+      "enum": ["present", "absent", "undetermined"]
+    },
+    "homebrewPrefixObservations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["optHomebrew", "usrLocal"],
+      "properties": {
+        "optHomebrew": {
+          "$ref": "#/$defs/homebrewPrefixObservationState"
+        },
+        "usrLocal": {
+          "$ref": "#/$defs/homebrewPrefixObservationState"
+        }
+      }
+    }
+  }
+}

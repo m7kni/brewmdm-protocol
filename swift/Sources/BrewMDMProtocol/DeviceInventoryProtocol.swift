@@ -13,6 +13,46 @@ public enum DeviceFactsProtocolV1 {
   public static func decode(_ data:Data)throws->DeviceFactsV1 { let root=try inventoryPreflight(data,DeviceFactsLimitsV1.outerIngressBytes,DeviceFactsLimitsV1.nestingDepth,DeviceFactsLimitsV1.aggregateJsonNodes); guard inventoryExactOptional(root,Set(["hashRevision","collectedAt","operatingSystem","hardware","runtime","security"]),Set(["configurationProfiles"])) != nil, inventoryExact(root["operatingSystem"],Set(["name","version","build"])) != nil, inventoryExact(root["hardware"],Set(["modelIdentifier","marketingName","architecture","chip","physicalMemoryBytes","storageCapacityBytes","storageFreeBytes","serialNumber"])) != nil, inventoryExact(root["runtime"],Set(["uptimeSeconds","lastBootAt","locale","timeZone"])) != nil, let security=inventoryExactOptional(root["security"],Set(["systemIntegrityProtectionEnabled","fileVaultEnabled","gatekeeperEnabled","firewallEnabled","secureBoot","xprotectVersion"]),Set(["daemonPrivacyGrants"])), security["daemonPrivacyGrants"] == nil || inventoryExact(security["daemonPrivacyGrants"],Set(["fullDiskAccess","appManagement"])) != nil, root["configurationProfiles"] == nil || inventoryExactArray(root["configurationProfiles"],Set(["identifier","uuid","displayName","organization","installedAt","scope"])) != nil else { throw DeviceInventoryProtocolError.invalidRecord }; do { let v=try JSONDecoder().decode(DeviceFactsV1.self,from:data); guard valid(v) else{throw DeviceInventoryProtocolError.invalidRecord};return v } catch { throw DeviceInventoryProtocolError.invalidRecord } }
   private static func valid(_ v:DeviceFactsV1)->Bool { guard v.hashRevision=="brewmdm.device-facts/v1",let collected=inventoryDate(v.collectedAt),v.operatingSystem.name=="macOS",inventoryText(v.operatingSystem.version,DeviceFactsLimitsV1.osVersionUtf8Bytes),inventoryText(v.operatingSystem.build,DeviceFactsLimitsV1.osBuildUtf8Bytes),inventoryText(v.hardware.modelIdentifier,DeviceFactsLimitsV1.modelIdentifierUtf8Bytes),inventoryText(v.hardware.marketingName,DeviceFactsLimitsV1.marketingNameUtf8Bytes),inventoryText(v.hardware.chip,DeviceFactsLimitsV1.chipUtf8Bytes),inventoryText(v.hardware.serialNumber,DeviceFactsLimitsV1.serialNumberUtf8Bytes),inventoryText(v.runtime.locale,DeviceFactsLimitsV1.localeUtf8Bytes),inventoryText(v.runtime.timeZone,DeviceFactsLimitsV1.timeZoneUtf8Bytes),inventoryText(v.security.xprotectVersion,DeviceFactsLimitsV1.xprotectVersionUtf8Bytes) else{return false}; for n in [v.hardware.physicalMemoryBytes,v.hardware.storageCapacityBytes,v.hardware.storageFreeBytes]{if let n,n>DeviceFactsLimitsV1.maximumByteQuantity{return false}};if let n=v.runtime.uptimeSeconds,n>DeviceFactsLimitsV1.maximumUptimeSeconds{return false};if let free=v.hardware.storageFreeBytes,let cap=v.hardware.storageCapacityBytes,free>cap{return false};if let boot=v.runtime.lastBootAt { guard let date=inventoryDate(boot),date<=collected else{return false} };if let profiles=v.configurationProfiles { guard UInt64(profiles.count)<=DeviceFactsLimitsV1.maximumConfigurationProfiles else{return false};var seen=Set<String>();for p in profiles { guard inventoryText(p.identifier,DeviceFactsLimitsV1.profileIdentifierUtf8Bytes),inventoryText(p.uuid,DeviceFactsLimitsV1.profileUuidUtf8Bytes),inventoryText(p.displayName,DeviceFactsLimitsV1.profileDisplayNameUtf8Bytes),inventoryText(p.organization,DeviceFactsLimitsV1.profileOrganizationUtf8Bytes),seen.insert(p.scope.rawValue+"\u{0}"+p.uuid).inserted else{return false};if let at=p.installedAt { guard let date=inventoryDate(at),date<=collected else{return false} } } };return true }
 }
+public enum DeviceFactsProtocolV2 {
+  public static func decode(_ data: Data) throws -> DeviceFactsV2 {
+    let root = try inventoryPreflight(data, DeviceFactsLimitsV1.outerIngressBytes, DeviceFactsLimitsV1.nestingDepth, DeviceFactsLimitsV1.aggregateJsonNodes)
+    guard inventoryExactOptional(root, Set(["hashRevision", "collectedAt", "operatingSystem", "hardware", "runtime", "security"]), Set(["configurationProfiles", "homebrewPrefixObservations"])) != nil,
+      inventoryExact(root["operatingSystem"], Set(["name", "version", "build"])) != nil,
+      inventoryExact(root["hardware"], Set(["modelIdentifier", "marketingName", "architecture", "chip", "physicalMemoryBytes", "storageCapacityBytes", "storageFreeBytes", "serialNumber"])) != nil,
+      inventoryExact(root["runtime"], Set(["uptimeSeconds", "lastBootAt", "locale", "timeZone"])) != nil,
+      let security = inventoryExactOptional(root["security"], Set(["systemIntegrityProtectionEnabled", "fileVaultEnabled", "gatekeeperEnabled", "firewallEnabled", "secureBoot", "xprotectVersion"]), Set(["daemonPrivacyGrants"])),
+      security["daemonPrivacyGrants"] == nil || inventoryExact(security["daemonPrivacyGrants"], Set(["fullDiskAccess", "appManagement"])) != nil,
+      root["configurationProfiles"] == nil || inventoryExactArray(root["configurationProfiles"], Set(["identifier", "uuid", "displayName", "organization", "installedAt", "scope"])) != nil,
+      root["homebrewPrefixObservations"] == nil || inventoryExact(root["homebrewPrefixObservations"], Set(["optHomebrew", "usrLocal"])) != nil
+    else { throw DeviceInventoryProtocolError.invalidRecord }
+    do {
+      let v = try JSONDecoder().decode(DeviceFactsV2.self, from: data)
+      guard valid(v) else { throw DeviceInventoryProtocolError.invalidRecord }
+      return v
+    } catch { throw DeviceInventoryProtocolError.invalidRecord }
+  }
+  private static func valid(_ v: DeviceFactsV2) -> Bool {
+    guard v.hashRevision == "brewmdm.device-facts/v2", let collected = inventoryDate(v.collectedAt), v.operatingSystem.name == "macOS",
+      inventoryText(v.operatingSystem.version, DeviceFactsLimitsV1.osVersionUtf8Bytes), inventoryText(v.operatingSystem.build, DeviceFactsLimitsV1.osBuildUtf8Bytes),
+      inventoryText(v.hardware.modelIdentifier, DeviceFactsLimitsV1.modelIdentifierUtf8Bytes), inventoryText(v.hardware.marketingName, DeviceFactsLimitsV1.marketingNameUtf8Bytes),
+      inventoryText(v.hardware.chip, DeviceFactsLimitsV1.chipUtf8Bytes), inventoryText(v.hardware.serialNumber, DeviceFactsLimitsV1.serialNumberUtf8Bytes),
+      inventoryText(v.runtime.locale, DeviceFactsLimitsV1.localeUtf8Bytes), inventoryText(v.runtime.timeZone, DeviceFactsLimitsV1.timeZoneUtf8Bytes),
+      inventoryText(v.security.xprotectVersion, DeviceFactsLimitsV1.xprotectVersionUtf8Bytes) else { return false }
+    for n in [v.hardware.physicalMemoryBytes, v.hardware.storageCapacityBytes, v.hardware.storageFreeBytes] { if let n, n > DeviceFactsLimitsV1.maximumByteQuantity { return false } }
+    if let n = v.runtime.uptimeSeconds, n > DeviceFactsLimitsV1.maximumUptimeSeconds { return false }
+    if let free = v.hardware.storageFreeBytes, let cap = v.hardware.storageCapacityBytes, free > cap { return false }
+    if let boot = v.runtime.lastBootAt { guard let date = inventoryDate(boot), date <= collected else { return false } }
+    if let profiles = v.configurationProfiles {
+      guard UInt64(profiles.count) <= DeviceFactsLimitsV1.maximumConfigurationProfiles else { return false }
+      var seen = Set<String>()
+      for p in profiles {
+        guard inventoryText(p.identifier, DeviceFactsLimitsV1.profileIdentifierUtf8Bytes), inventoryText(p.uuid, DeviceFactsLimitsV1.profileUuidUtf8Bytes), inventoryText(p.displayName, DeviceFactsLimitsV1.profileDisplayNameUtf8Bytes), inventoryText(p.organization, DeviceFactsLimitsV1.profileOrganizationUtf8Bytes), seen.insert(p.scope.rawValue + "\u{0}" + p.uuid).inserted else { return false }
+        if let at = p.installedAt { guard let date = inventoryDate(at), date <= collected else { return false } }
+      }
+    }
+    return true
+  }
+}
 private let attributeTypes:Set<CustomAttributeValueTypeV1>=[.string,.integer,.boolean,.dateTime]
 public enum CustomAttributesProtocolV1 {
   public static func decodeDefinitions(_ data:Data)throws->CustomAttributeDefinitionsV1 { let root=try inventoryPreflight(data,CustomAttributesLimitsV1.outerIngressBytes,CustomAttributesLimitsV1.nestingDepth,CustomAttributesLimitsV1.aggregateJsonNodes);guard inventoryExact(root,Set(["hashRevision","revision","issuedAt","definitions"])) != nil,inventoryExactArray(root["definitions"],Set(["definitionId","name","valueType"])) != nil else{throw DeviceInventoryProtocolError.invalidRecord};do{let v=try JSONDecoder().decode(CustomAttributeDefinitionsV1.self,from:data);var ids=Set<String>();guard v.hashRevision=="brewmdm.custom-attribute-definitions/v1",v.revision<=CustomAttributesLimitsV1.maximumRevision,inventoryDate(v.issuedAt) != nil,UInt64(v.definitions.count)<=CustomAttributesLimitsV1.maximumDefinitions,v.definitions.allSatisfy({UUID(uuidString:$0.definitionId) != nil && ids.insert($0.definitionId).inserted && inventoryText($0.name,CustomAttributesLimitsV1.definitionNameUtf8Bytes)&&attributeTypes.contains($0.valueType)})else{throw DeviceInventoryProtocolError.invalidRecord};return v}catch{throw DeviceInventoryProtocolError.invalidRecord}}

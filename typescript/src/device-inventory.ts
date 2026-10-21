@@ -1,13 +1,15 @@
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import {
-  customAttributesLimitsV1 as ca,
-  deviceFactsLimitsV1 as df,
-  homebrewDependencyEdgesLimitsV1 as de,
   type CustomAttributeDefinitionsV1,
   type CustomAttributeValuesV1,
+  customAttributesLimitsV1 as ca,
   type DeviceFactsV1,
+  type DeviceFactsV2,
+  homebrewDependencyEdgesLimitsV1 as de,
+  deviceFactsLimitsV1 as df,
   type HomebrewDependencyEdgesV1,
 } from "./device-inventory-generated.js";
+
 export * from "./device-inventory-generated.js";
 export class DeviceInventoryProtocolError extends Error {
   constructor() {
@@ -135,6 +137,87 @@ export function decodeDeviceFactsV1(raw: Uint8Array): DeviceFactsV1 {
   )
     throw new DeviceInventoryProtocolError();
   return v as unknown as DeviceFactsV1;
+}
+export function decodeDeviceFactsV2(raw: Uint8Array): DeviceFactsV2 {
+  const v = decode(raw, df);
+  const os = v.operatingSystem,
+    h = v.hardware,
+    r = v.runtime,
+    s = v.security;
+  if (
+    !exactOptional(
+      v,
+      ["hashRevision", "collectedAt", "operatingSystem", "hardware", "runtime", "security"],
+      ["configurationProfiles", "homebrewPrefixObservations"],
+    ) ||
+    v.hashRevision !== "brewmdm.device-facts/v2" ||
+    !date(v.collectedAt) ||
+    !exact(os, ["name", "version", "build"]) ||
+    os.name !== "macOS" ||
+    !bytes(os.version, df.osVersionUtf8Bytes) ||
+    !bytes(os.build, df.osBuildUtf8Bytes) ||
+    !exact(h, [
+      "modelIdentifier",
+      "marketingName",
+      "architecture",
+      "chip",
+      "physicalMemoryBytes",
+      "storageCapacityBytes",
+      "storageFreeBytes",
+      "serialNumber",
+    ]) ||
+    !bytes(h.modelIdentifier, df.modelIdentifierUtf8Bytes, true) ||
+    !bytes(h.marketingName, df.marketingNameUtf8Bytes, true) ||
+    !["arm64", "x86_64"].includes(h.architecture as string) ||
+    !bytes(h.chip, df.chipUtf8Bytes, true) ||
+    !uint(h.physicalMemoryBytes, df.maximumByteQuantity, true) ||
+    !uint(h.storageCapacityBytes, df.maximumByteQuantity, true) ||
+    !uint(h.storageFreeBytes, df.maximumByteQuantity, true) ||
+    !bytes(h.serialNumber, df.serialNumberUtf8Bytes, true) ||
+    (h.storageFreeBytes !== null &&
+      h.storageCapacityBytes !== null &&
+      (h.storageFreeBytes as number) > (h.storageCapacityBytes as number)) ||
+    !exact(r, ["uptimeSeconds", "lastBootAt", "locale", "timeZone"]) ||
+    !uint(r.uptimeSeconds, df.maximumUptimeSeconds, true) ||
+    !date(r.lastBootAt, true) ||
+    !bytes(r.locale, df.localeUtf8Bytes, true) ||
+    !bytes(r.timeZone, df.timeZoneUtf8Bytes, true) ||
+    (r.lastBootAt !== null &&
+      Date.parse(r.lastBootAt as string) > Date.parse(v.collectedAt as string)) ||
+    !exactOptional(
+      s,
+      [
+        "systemIntegrityProtectionEnabled",
+        "fileVaultEnabled",
+        "gatekeeperEnabled",
+        "firewallEnabled",
+        "secureBoot",
+        "xprotectVersion",
+      ],
+      ["daemonPrivacyGrants"],
+    ) ||
+    (s.daemonPrivacyGrants !== undefined &&
+      (!exact(s.daemonPrivacyGrants, ["fullDiskAccess", "appManagement"]) ||
+        !grantStates.includes(s.daemonPrivacyGrants.fullDiskAccess as string) ||
+        !grantStates.includes(s.daemonPrivacyGrants.appManagement as string))) ||
+    !nullableBool(s.systemIntegrityProtectionEnabled) ||
+    !nullableBool(s.fileVaultEnabled) ||
+    !nullableBool(s.gatekeeperEnabled) ||
+    !nullableBool(s.firewallEnabled) ||
+    !(s.secureBoot === null || ["full", "medium", "none"].includes(s.secureBoot as string)) ||
+    !bytes(s.xprotectVersion, df.xprotectVersionUtf8Bytes, true) ||
+    !configurationProfiles(v.configurationProfiles, v.collectedAt as string) ||
+    (v.homebrewPrefixObservations !== undefined &&
+      (!exact(v.homebrewPrefixObservations, ["optHomebrew", "usrLocal"]) ||
+        !["present", "absent", "undetermined"].includes(
+          v.homebrewPrefixObservations.optHomebrew as string,
+        ) ||
+        !["present", "absent", "undetermined"].includes(
+          v.homebrewPrefixObservations.usrLocal as string,
+        )))
+  )
+    throw new DeviceInventoryProtocolError();
+  return v as unknown as DeviceFactsV2;
 }
 function configurationProfiles(v: unknown, collectedAt: string): boolean {
   if (v === undefined) return true;
