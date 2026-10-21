@@ -1,11 +1,11 @@
 ---
 id: BMP-0030
 title: Cut macOS facts v2 with optional fixed prefix-topology observations
-status: Parked
+status: In Progress
 assignee:
-  - '@loop190'
+  - '@loop193'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-20 20:46'
+updated_date: '2026-10-21T22:16:00Z'
 labels:
   - protocol
   - device-facts
@@ -67,4 +67,6 @@ Original04:56:16fourhourwake reconciled04:56:31Z: RULINGkeepParkedOWNER Q190-5, 
 Loop190drain: Q5compatibleNode24.18fixedfullgatechoice stillunanswered; exactfactsV2source/native/correctiveCRqualifiedNOTfullgate/sourcepublish/ACDone. Ownerblock03:09:21/original00:56:16 consumed2:13:05/remainder1:46:55 preserved, originalwakehandledD42/notfresh4h. No runtime/globaltool/node_modules guessedrollback. Resumeonlyexactownergrant+declaredrootfixedgate, preserveV1/solelimits/distinctV2. Finalcloseout /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/closeout-2026-10-19-loop190.md.
 
 Loop192 Q191-2 grant verified but exact root watch_start env PATH=/Users/rob/.local/share/mise/installs/node/24.18.0/bin:$PATH loop-gate-lock protocol was classifier-denied: declared gate requires direct name-only wrapper invocation; context-changing prefixes refused. No gate process, alternate route, globaltool change or source push. Q192-1 unanswered at20:46Z, authority park. Resume only owner clearance for that exact action and declared fixed gate; reconcile original owner interval at launch and subsequent new denial from native receipts before scheduling remaining original budget (last verified upper bound1:46:55, never fresh4h). Exact f6723c4d bytes retained; existing graph delivery is not facts-v2 acceptance.
+
+Loop193 Q192-1 corrected protocol PATH row landed in control-plane d88342d5 after exact composedgate90bece7b. Retained sourcef6723c4d unchanged. Exact clock reconciliation: loop192 ownerlaunch20:07:19.005 to denial20:10:17.574 consumes2:58.569; remainder1:43:56.431 at loop193launch2026-10-21T20:44:41.037Z, original convergence deadline22:28:37.468Z, not reset. Root preparing one source-frozen declared bare fullgate; any red/new finding parks, no source repair.
 <!-- SECTION:NOTES:END -->
