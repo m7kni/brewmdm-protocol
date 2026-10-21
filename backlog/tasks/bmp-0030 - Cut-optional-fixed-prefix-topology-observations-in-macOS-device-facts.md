@@ -1,11 +1,11 @@
 ---
 id: BMP-0030
 title: Cut macOS facts v2 with optional fixed prefix-topology observations
-status: In Progress
+status: Parked
 assignee:
   - '@loop193'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-21T22:16:00Z'
+updated_date: '2026-10-21T22:21:00Z'
 labels:
   - protocol
   - device-facts
@@ -69,4 +69,6 @@ Loop190drain: Q5compatibleNode24.18fixedfullgatechoice stillunanswered; exactfac
 Loop192 Q191-2 grant verified but exact root watch_start env PATH=/Users/rob/.local/share/mise/installs/node/24.18.0/bin:$PATH loop-gate-lock protocol was classifier-denied: declared gate requires direct name-only wrapper invocation; context-changing prefixes refused. No gate process, alternate route, globaltool change or source push. Q192-1 unanswered at20:46Z, authority park. Resume only owner clearance for that exact action and declared fixed gate; reconcile original owner interval at launch and subsequent new denial from native receipts before scheduling remaining original budget (last verified upper bound1:46:55, never fresh4h). Exact f6723c4d bytes retained; existing graph delivery is not facts-v2 acceptance.
 
 Loop193 Q192-1 corrected protocol PATH row landed in control-plane d88342d5 after exact composedgate90bece7b. Retained sourcef6723c4d unchanged. Exact clock reconciliation: loop192 ownerlaunch20:07:19.005 to denial20:10:17.574 consumes2:58.569; remainder1:43:56.431 at loop193launch2026-10-21T20:44:41.037Z, original convergence deadline22:28:37.468Z, not reset. Root preparing one source-frozen declared bare fullgate; any red/new finding parks, no source repair.
+
+Loop193 bare fullgate582e8dcb on cleanf8129b1d exited1 at22:16:23.803Z beforeprojectchecks: Node24.18.0 correct, pnpmformatcheck cannotload /Users/rob/.cache/node/corepack/v1/pnpm/12.5.1/bin/pnpm.cjs (MODULE_NOT_FOUND). Existing packageManagerpnpm@12.5.1 unchanged. No fullgate/LinuxSwift/sourceacceptance. Preservedclean tree and exact20sourcebytes; NOtool/cache/globalconfig/PATHchange or retry. ParkdefectD193-20/Q193-3: resume exactownergrantforpinnedcacheprerequisite thenonenewbarefullgate, originalclock/historyretained, no fresh4h. Receipt /Users/rob/.loop-pi-personal/loop-wait/01a16035-7306-7788-b2d0-d187cab5b9c0/receipts/582e8dcb-7eb8-46a0-9d0e-e55eff562ab3.json.
 <!-- SECTION:NOTES:END -->
