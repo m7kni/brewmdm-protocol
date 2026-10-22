@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@loop193'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-22T02:04:00Z'
+updated_date: '2026-10-22T09:54:00Z'
 labels:
   - protocol
   - device-facts
@@ -75,4 +75,6 @@ Loop193 bare fullgate582e8dcb on cleanf8129b1d exited1 at22:16:23.803Z beforepro
 D193-22 exact conservative owner-only hold begins2026-10-21T22:21:36.371684Z after cache-restoration question; remaining ORIGINAL budget421.096seconds. Earlier1:43:56.431 was at loop193launch, NOTcurrentremainder. Exclude only this recorded owner interval until exactanswer; no new4h/sourceclock reset or toolrepair authority.
 
 Owner-directed loop193 closeout: facts-v2 f8129b1d retained clean/unpushed, bare protocol gate stopped before project checks on missing pinned pnpm12.5.1 Corepack cache despite correct Node24.18. Q193-3 exact nonglobal cache restoration/one bare full gate unanswered; no alternate route/retry/tool change. Original owner-only interval start2026-10-21T22:21:36.371684Z/421.096seconds remaining, no fresh4h. Preserve source/reviews/full Linux-Swift requirement; no wire publication or consumer repin accepted.
+
+Loop194 root restored ONLY pnpm12.5.1 Corepack cache through non-global project install after current documentation; old entry archived, global LastKnownGood SHA unchanged. Declared protocol gate with redirection was classifier-denied before starting; no alternate invocation, source publish, release or consumer pin. Owner clearance for exact bare declared action remains unanswered. Original421.096-second history at hold preserved, no fresh4h. Facts-v2f8129b1d retained clean at fixed gate tree; resume only exact authority and declared full gate including Linux Swift. Control-plane closeout /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/closeout-2026-10-22-loop194.md .
 <!-- SECTION:NOTES:END -->
