@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@loop193'
 created_date: '2026-10-20 00:55'
-updated_date: '2026-10-21T22:21:00Z'
+updated_date: '2026-10-22T02:04:00Z'
 labels:
   - protocol
   - device-facts
@@ -73,4 +73,6 @@ Loop193 Q192-1 corrected protocol PATH row landed in control-plane d88342d5 afte
 Loop193 bare fullgate582e8dcb on cleanf8129b1d exited1 at22:16:23.803Z beforeprojectchecks: Node24.18.0 correct, pnpmformatcheck cannotload /Users/rob/.cache/node/corepack/v1/pnpm/12.5.1/bin/pnpm.cjs (MODULE_NOT_FOUND). Existing packageManagerpnpm@12.5.1 unchanged. No fullgate/LinuxSwift/sourceacceptance. Preservedclean tree and exact20sourcebytes; NOtool/cache/globalconfig/PATHchange or retry. ParkdefectD193-20/Q193-3: resume exactownergrantforpinnedcacheprerequisite thenonenewbarefullgate, originalclock/historyretained, no fresh4h. Receipt /Users/rob/.loop-pi-personal/loop-wait/01a16035-7306-7788-b2d0-d187cab5b9c0/receipts/582e8dcb-7eb8-46a0-9d0e-e55eff562ab3.json.
 
 D193-22 exact conservative owner-only hold begins2026-10-21T22:21:36.371684Z after cache-restoration question; remaining ORIGINAL budget421.096seconds. Earlier1:43:56.431 was at loop193launch, NOTcurrentremainder. Exclude only this recorded owner interval until exactanswer; no new4h/sourceclock reset or toolrepair authority.
+
+Owner-directed loop193 closeout: facts-v2 f8129b1d retained clean/unpushed, bare protocol gate stopped before project checks on missing pinned pnpm12.5.1 Corepack cache despite correct Node24.18. Q193-3 exact nonglobal cache restoration/one bare full gate unanswered; no alternate route/retry/tool change. Original owner-only interval start2026-10-21T22:21:36.371684Z/421.096seconds remaining, no fresh4h. Preserve source/reviews/full Linux-Swift requirement; no wire publication or consumer repin accepted.
 <!-- SECTION:NOTES:END -->
