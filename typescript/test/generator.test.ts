@@ -1519,6 +1519,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/device-lifecycle-duplicate-key.raw",
       "./vectors/device-lifecycle-unpaired-surrogate.raw",
       "./vectors/device-facts-extended-v1.json",
+      "./vectors/device-facts-prefix-observations-v2.json",
       "./vectors/device-facts-v1.json",
       "./vectors/custom-attribute-definitions-v1.json",
       "./vectors/custom-attribute-values-v1.json",
