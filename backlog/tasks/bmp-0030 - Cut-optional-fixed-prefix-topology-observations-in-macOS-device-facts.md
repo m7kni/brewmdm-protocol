@@ -5,7 +5,7 @@ status: Parked
 assignee:
   - '@loop193'
 created_date: 2026-10-20 00:55
-updated_date: '2026-10-24T03:17:00Z'
+updated_date: '2026-10-24T04:22:00Z'
 labels:
   - protocol
   - device-facts
@@ -79,4 +79,6 @@ Owner-directed loop193 closeout: facts-v2 f8129b1d retained clean/unpushed, bare
 Loop194 root restored ONLY pnpm12.5.1 Corepack cache through non-global project install after current documentation; old entry archived, global LastKnownGood SHA unchanged. Declared protocol gate with redirection was classifier-denied before starting; no alternate invocation, source publish, release or consumer pin. Owner clearance for exact bare declared action remains unanswered. Original421.096-second history at hold preserved, no fresh4h. Facts-v2f8129b1d retained clean at fixed gate tree; resume only exact authority and declared full gate including Linux Swift. Control-plane closeout /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/closeout-2026-10-22-loop194.md .
 
 Loop195 Q195-3 exact bare protocol gate on clean f8129b1d ran54.631s and exited1, no deadline hit: TypeScript packaging expected export roster lacks new prefix-observations vector (generator.test.ts:1482),544other TS tests passed; Node98, Swift162+32 and Go race passed, Linux Swift unreached. No source fix/retry/publication/pin. Any-red park preserved. Original421.096s is task time, not gate runtime; no positive remaining allowance asserted after root receipt, no clock reset. Q195-10 asks explicit narrow expectation correction plus bounded additional qualification authority, otherwise remain parked. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop195/ROOT/protocol-gate.log SHA256946a9c4eaec12193646b170fbf1a94fdaacc0a6accf0e9a4c43853728e0ad07c.
+
+Loop195 closeout: exact bare protocol gate on clean f8129b1d RED1/54.631s, TS expected export roster omits intended prefix-observations vector;544otherTS/98Node/Swift162+32/Go-race pass, LinuxSwift unreached. No repair/retry/publication/tag/receiverpin. Earlier366.465s remainder explicitly withdrawn: original421.096s is task/convergence time, not gate-runtime budget. Q195-10 requires intended-export correction AND explicit bounded additional qualification allowance; no automatic clock reset. Evidence /Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop195/ROOT/protocol-gate.log.
 <!-- SECTION:NOTES:END -->
