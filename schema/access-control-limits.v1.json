@@ -1,0 +1,7 @@
+{
+  "formatVersion": 1,
+  "customRoleNameMaximumCodePoints": 64,
+  "liveCustomRolesMaximum": 64,
+  "sensitiveRevealBurstThreshold": 5,
+  "sensitiveRevealBurstWindowSeconds": 3600
+}

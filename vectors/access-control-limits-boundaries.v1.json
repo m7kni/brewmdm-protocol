@@ -1,0 +1,99 @@
+{
+  "schemaId": "urn:brewmdm:protocol:access-control-limits-boundaries:v1",
+  "limitsSource": "schema/access-control-limits.v1.json",
+  "ceilings": [
+    {
+      "id": "name-at-limit",
+      "key": "customRoleNameMaximumCodePoints",
+      "selector": "limit",
+      "accepted": true
+    },
+    {
+      "id": "name-below-limit",
+      "key": "customRoleNameMaximumCodePoints",
+      "selector": "limit-1",
+      "accepted": true
+    },
+    {
+      "id": "name-above-limit",
+      "key": "customRoleNameMaximumCodePoints",
+      "selector": "limit+1",
+      "accepted": false
+    },
+    {
+      "id": "name-empty",
+      "key": "customRoleNameMaximumCodePoints",
+      "selector": "zero",
+      "accepted": false
+    },
+    {
+      "id": "name-negative",
+      "key": "customRoleNameMaximumCodePoints",
+      "selector": "negative",
+      "accepted": false
+    },
+    {
+      "id": "roles-at-limit",
+      "key": "liveCustomRolesMaximum",
+      "selector": "limit",
+      "accepted": true
+    },
+    {
+      "id": "roles-below-limit",
+      "key": "liveCustomRolesMaximum",
+      "selector": "limit-1",
+      "accepted": true
+    },
+    {
+      "id": "roles-above-limit",
+      "key": "liveCustomRolesMaximum",
+      "selector": "limit+1",
+      "accepted": false
+    },
+    { "id": "roles-none", "key": "liveCustomRolesMaximum", "selector": "zero", "accepted": true },
+    {
+      "id": "roles-negative",
+      "key": "liveCustomRolesMaximum",
+      "selector": "negative",
+      "accepted": false
+    },
+    {
+      "id": "window-at-limit",
+      "key": "sensitiveRevealBurstWindowSeconds",
+      "selector": "limit",
+      "accepted": true
+    },
+    {
+      "id": "window-below-limit",
+      "key": "sensitiveRevealBurstWindowSeconds",
+      "selector": "limit-1",
+      "accepted": true
+    },
+    {
+      "id": "window-above-limit",
+      "key": "sensitiveRevealBurstWindowSeconds",
+      "selector": "limit+1",
+      "accepted": false
+    },
+    {
+      "id": "window-same-second",
+      "key": "sensitiveRevealBurstWindowSeconds",
+      "selector": "zero",
+      "accepted": true
+    },
+    {
+      "id": "window-negative",
+      "key": "sensitiveRevealBurstWindowSeconds",
+      "selector": "negative",
+      "accepted": false
+    }
+  ],
+  "refusedKeys": ["formatVersion", "sensitiveRevealBurstThreshold", "unknown", "constructor"],
+  "burst": [
+    { "id": "no-reveals", "selector": "zero", "outcome": "quiet" },
+    { "id": "below-threshold", "selector": "threshold-1", "outcome": "quiet" },
+    { "id": "at-threshold", "selector": "threshold", "outcome": "reached" },
+    { "id": "above-threshold", "selector": "threshold+1", "outcome": "reached" },
+    { "id": "negative", "selector": "negative", "outcome": "refused" }
+  ]
+}

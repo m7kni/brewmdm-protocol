@@ -198,6 +198,12 @@ export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
 export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
 export { accountDrivenLimitsV1 } from "./account-driven-limits-v1-generated.js";
 export { validateAccountDrivenBoundV1, type AccountDrivenBoundV1 } from "./account-driven.js";
+export { accessControlLimitsV1 } from "./access-control-limits-v1-generated.js";
+export {
+  sensitiveRevealBurstReachedV1,
+  validateAccessControlBoundV1,
+  type AccessControlBoundV1,
+} from "./access-control.js";
 export * from "./operation.js";
 export { operationCampaignLimitsV1 } from "./operation-campaign-limits-v1-generated.js";
 export { outboxRuntimeLimitsV1 } from "./outbox-runtime-limits-v1-generated.js";
