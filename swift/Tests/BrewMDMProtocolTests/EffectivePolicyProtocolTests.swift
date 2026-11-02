@@ -347,21 +347,13 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     func testCanonicalOriginRequiresFrozenHostAndPortGrammar() throws {
-        let root = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
-            + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
-        let fingerprint = try EffectivePolicyProtocolV2.keyFingerprint(root)
+        let template = try EffectivePolicyProtocolV2.decodeBootstrap(from: JSONSerialization.data(
+            withJSONObject: try vectorObject(try policyVector(), "bootstrap")
+        ))
         func bootstrap(origin: String) -> PolicyTrustBootstrapV2 {
-            PolicyTrustBootstrapV2(
-                instanceId: instanceId,
-                deviceId: deviceId,
-                deviceKeyFingerprint: fingerprint,
-                deviceAuthorityVersion: 4,
-                canonicalOrigin: origin,
-                policyKeyEpoch: 7,
-                policyRootPublicKey: root,
-                policyRootFingerprint: fingerprint,
-                signature: String(repeating: "A", count: 86)
-            )
+            var value = template
+            value.canonicalOrigin = origin
+            return value
         }
         let rootURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
