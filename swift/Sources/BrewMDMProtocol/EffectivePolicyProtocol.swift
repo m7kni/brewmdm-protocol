@@ -804,6 +804,13 @@ public enum EffectivePolicyProtocolV2 {
     return output
   }
 
+  /// Applies the existing bootstrap schema grammar and limits without normalization.
+  /// Local enrollment configuration may use this before binding an API origin;
+  /// syntax validity alone establishes neither enrollment nor browser approval trust.
+  public static func isCanonicalHTTPSOrigin(_ value: String) -> Bool {
+    (try? originBytes(value)) != nil
+  }
+
   private static func originBytes(_ value: String) throws -> Data {
     guard
       value.utf8.count <= EffectivePolicyV2SchemaV2.policyTrustBootstrapCanonicalOriginMaxLength,

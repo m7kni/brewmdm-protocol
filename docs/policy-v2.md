@@ -90,7 +90,36 @@ instance, device, active device-key fingerprint, device authority version,
 canonical HTTPS origin and policy epoch. The protocol does not authenticate a
 device session or authorize bootstrap issuance. A valid bootstrap self-signature
 demonstrates possession of the distributed policy root; the caller-bound
-enrollment/re-enrollment ceremony authorizes initially pinning it.
+enrollment/re-enrollment ceremony authorizes initially pinning it. Go's
+`VerifyPolicyTrustBootstrapSignatureV2` checks the signature only: the caller
+must separately compare every expected enrollment coordinate, including origin.
+TypeScript likewise separates context validation from signature verification;
+Swift's bootstrap verifier performs both.
+
+`canonicalOrigin` means the one explicitly locally provisioned agent API
+enrollment origin, retained in the immutable signed enrollment binding. It is
+not the browser console origin or an instance-identity substitute. Compare exact
+canonical bytes; do not normalize a response mismatch, derive authority from
+Host/forwarded headers or a response URL, redirect transport, or accept either
+of two origins. Configuration may select DeviceOrigin when present and
+PublicOrigin otherwise, but selects exactly one independently persisted agent
+origin before issuance; that is not a verification fallback.
+
+The browser approval origin is a distinct, explicitly provisioned LOCAL trust
+input (`approvalOrigin`), not a bootstrap field or alternate policy authority.
+The existing enrollment `verificationUri` stays on that trusted browser origin
+(PublicOrigin at the producer), with the exact literal `/activate-device` path
+and exactly one `code` query item bound to the claim. Reject encoded path
+substitutions, trailing or extra segments, duplicate or extra query items,
+userinfo, fragments and arbitrary same-origin paths. Never learn approval trust
+from the response. API and approval origins may be equal in non-split deployments.
+
+A newly selected API origin does not rewrite old entitlements, bindings, issued
+transport or digests. Old bootstrap context mismatches refuse, including before
+first bootstrap; an ordinary/reminted session is not recovery authority. This
+makes no claim of revoking old sessions or already-pinned policy trust. Moving
+an old agent requires an explicitly approved fresh enrollment ceremony, not
+silent origin migration, alias acceptance or root reset.
 
 The bootstrap signature frame sequence is its domain, protocol revision,
 instance UUID, device UUID, active device-key fingerprint, device-authority

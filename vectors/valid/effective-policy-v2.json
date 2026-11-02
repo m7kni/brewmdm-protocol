@@ -177,5 +177,64 @@
       "627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2f7632"
     ],
     "newKeyProofBytesHex": "0025627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2d70726f6f66000102001000112233445566778899aabbccddeeff000800000000000000030020a5ee5ab4ec52d6c7db0554f3d1b03999863b4d8f72737daa9bcccf5486235589000800000000000000040041049c10bf69d31a978c1508350d32c27fbc604c1f368698057e1958290de5784c58700d14cc628676320ebb34d06ad1fb9ebea030ae0316caeb1388f3474819655400209756ae5217c8b4180b726fb0d2916af6d7794d0c4ac7786386460156bea6f7730022627265776d646d2e706f6c6963792d74727573742d7472616e736974696f6e2f7632"
+  },
+  "splitOriginBootstrap": {
+    "description": "Fresh non-production signatures. Local bound API context is https://device.brewmdm.example; independent LOCAL browser approval is https://control.brewmdm.example. Valid signatures on approval/foreign origins are not context authority.",
+    "cases": [
+      {
+        "id": "split-api-origin",
+        "accepted": true,
+        "bootstrap": {
+          "schemaId": "urn:brewmdm:protocol:policy-trust-bootstrap:v2",
+          "protocolVersion": 2,
+          "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+          "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+          "deviceKeyFingerprint": "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0",
+          "deviceAuthorityVersion": 9,
+          "canonicalOrigin": "https://device.brewmdm.example",
+          "policyKeyEpoch": 3,
+          "policyRootPublicKey": "BNpzfHIp1JDhjHob_Ug6Q4tOAkhs03n3nJUAJ4PKDJIcoeCEm55RY_mod72MBxNq_PXTrWI81BOx0hU9wQzfYsw",
+          "policyRootFingerprint": "BQGZlVaOBomv-8rGShiiV1ki90p4vkmawDKyw6VVvCk",
+          "signature": "6g8yi5_OiXoYXT3nPscSyZ8g6FLFxpo9LX2JNMTrzxFpmiu6a8nBXCNCLdAwAR041AUBh2jz235JUYoSGik7pw"
+        },
+        "signedBytesHex": "001e627265776d646d2e706f6c6963792d74727573742d626f6f747374726170000102001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f00201f86fd37963779d0be1e493e4b40c2821f442bf413b61d5db195a8c117c0414d00080000000000000009001e68747470733a2f2f6465766963652e627265776d646d2e6578616d706c6500080000000000000003004104da737c7229d490e18c7a1bfd483a438b4e02486cd379f79c95002783ca0c921ca1e0849b9e5163f9a877bd8c07136afcf5d3ad623cd413b1d2153dc10cdf62cc002005019995568e0689affbcac64a18a2575922f74a78be499ac032b2c3a555bc29"
+      },
+      {
+        "id": "signed-approval-origin",
+        "accepted": false,
+        "bootstrap": {
+          "schemaId": "urn:brewmdm:protocol:policy-trust-bootstrap:v2",
+          "protocolVersion": 2,
+          "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+          "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+          "deviceKeyFingerprint": "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0",
+          "deviceAuthorityVersion": 9,
+          "canonicalOrigin": "https://control.brewmdm.example",
+          "policyKeyEpoch": 3,
+          "policyRootPublicKey": "BNpzfHIp1JDhjHob_Ug6Q4tOAkhs03n3nJUAJ4PKDJIcoeCEm55RY_mod72MBxNq_PXTrWI81BOx0hU9wQzfYsw",
+          "policyRootFingerprint": "BQGZlVaOBomv-8rGShiiV1ki90p4vkmawDKyw6VVvCk",
+          "signature": "O7e4VAIutQeUdg8I5hWR4-si7lfbXR0UYLzmZTFMBnADw1ZRCkGMaQIZXwMpGTdlrYaW5KY3_ILEcabqM1mG8Q"
+        },
+        "signedBytesHex": "001e627265776d646d2e706f6c6963792d74727573742d626f6f747374726170000102001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f00201f86fd37963779d0be1e493e4b40c2821f442bf413b61d5db195a8c117c0414d00080000000000000009001f68747470733a2f2f636f6e74726f6c2e627265776d646d2e6578616d706c6500080000000000000003004104da737c7229d490e18c7a1bfd483a438b4e02486cd379f79c95002783ca0c921ca1e0849b9e5163f9a877bd8c07136afcf5d3ad623cd413b1d2153dc10cdf62cc002005019995568e0689affbcac64a18a2575922f74a78be499ac032b2c3a555bc29"
+      },
+      {
+        "id": "signed-foreign-origin",
+        "accepted": false,
+        "bootstrap": {
+          "schemaId": "urn:brewmdm:protocol:policy-trust-bootstrap:v2",
+          "protocolVersion": 2,
+          "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+          "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+          "deviceKeyFingerprint": "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0",
+          "deviceAuthorityVersion": 9,
+          "canonicalOrigin": "https://foreign.brewmdm.example",
+          "policyKeyEpoch": 3,
+          "policyRootPublicKey": "BNpzfHIp1JDhjHob_Ug6Q4tOAkhs03n3nJUAJ4PKDJIcoeCEm55RY_mod72MBxNq_PXTrWI81BOx0hU9wQzfYsw",
+          "policyRootFingerprint": "BQGZlVaOBomv-8rGShiiV1ki90p4vkmawDKyw6VVvCk",
+          "signature": "ysUcYjQPaV_TgAICsbYcd1IjxwfsKb25g3s2UpG2SFMsowbpipF8D3CuwiN8ZCY0sBMAh2udD5l3hCmWHLcKRg"
+        },
+        "signedBytesHex": "001e627265776d646d2e706f6c6963792d74727573742d626f6f747374726170000102001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f00201f86fd37963779d0be1e493e4b40c2821f442bf413b61d5db195a8c117c0414d00080000000000000009001f68747470733a2f2f666f726569676e2e627265776d646d2e6578616d706c6500080000000000000003004104da737c7229d490e18c7a1bfd483a438b4e02486cd379f79c95002783ca0c921ca1e0849b9e5163f9a877bd8c07136afcf5d3ad623cd413b1d2153dc10cdf62cc002005019995568e0689affbcac64a18a2575922f74a78be499ac032b2c3a555bc29"
+      }
+    ]
   }
 }

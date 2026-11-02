@@ -66,11 +66,83 @@ const vectors = JSON.parse(
   readonly transition: Parameters<typeof buildPolicyTrustTransitionSignedBytesV2>[0];
   readonly signedEnvelope: { readonly canonicalPayload: string; readonly signedBytesHex: string };
   readonly bootstrapSignedBytes: { readonly signedBytesHex: string };
+  readonly splitOriginBootstrap: {
+    readonly cases: readonly {
+      readonly id: string;
+      readonly accepted: boolean;
+      readonly bootstrap: Parameters<typeof buildPolicyTrustBootstrapSignedBytesV2>[0];
+      readonly signedBytesHex: string;
+    }[];
+  };
   readonly transitionSignedBytes: {
     readonly rootSignedBytesHex: string;
     readonly newKeyProofBytesHex: string;
   };
 };
+
+describe("split-origin enrollment bootstrap", () => {
+  it("applies the normative origin byte bound before signing/decoding", () => {
+    const limits = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../schema/effective-policy-limits.v1.json"), "utf8"),
+    ) as { canonicalOriginUtf8Bytes: number };
+    expect(effectivePolicyProtocolLimitsV2.canonicalOriginUtf8Bytes).toBe(
+      limits.canonicalOriginUtf8Bytes,
+    );
+    for (const delta of [-1, 0, 1]) {
+      const size = limits.canonicalOriginUtf8Bytes + delta;
+      const prefix = `https://${"a".repeat(63)}.${"b".repeat(63)}.${"c".repeat(63)}.`;
+      const canonicalOrigin = prefix + "d".repeat(size - prefix.length);
+      const bootstrap = { ...vectors.bootstrap, canonicalOrigin };
+      if (delta <= 0) {
+        expect(() => buildPolicyTrustBootstrapSignedBytesV2(bootstrap)).not.toThrow();
+        expect(() =>
+          decodePolicyTrustBootstrapTransportV2(Buffer.from(JSON.stringify(bootstrap))),
+        ).not.toThrow();
+      } else {
+        expect(() => buildPolicyTrustBootstrapSignedBytesV2(bootstrap)).toThrow();
+        expect(() =>
+          decodePolicyTrustBootstrapTransportV2(Buffer.from(JSON.stringify(bootstrap))),
+        ).toThrow();
+      }
+    }
+  });
+  // Local binding context is independent of the signed response and approval URL.
+  const context = {
+    instanceId: "00112233-4455-6677-8899-aabbccddeeff",
+    deviceId: "10213243-5465-7687-98a9-bacbdcedfe0f",
+    deviceKeyFingerprint: "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0",
+    deviceAuthorityVersion: 9,
+    canonicalOrigin: "https://device.brewmdm.example",
+    policyKeyEpoch: 3,
+  };
+  for (const entry of vectors.splitOriginBootstrap.cases) {
+    it(`${entry.id}: valid signature is separate from exact API context`, () => {
+      const bootstrap = decodePolicyTrustBootstrapTransportV2(
+        Buffer.from(JSON.stringify(entry.bootstrap)),
+      );
+      expect(Buffer.from(buildPolicyTrustBootstrapSignedBytesV2(bootstrap)).toString("hex")).toBe(
+        entry.signedBytesHex,
+      );
+      expect(verifyPolicyTrustBootstrapSignatureV2(bootstrap)).toBe(true);
+      if (entry.accepted) {
+        expect(() => validatePolicyTrustBootstrapV2(bootstrap, context)).not.toThrow();
+        for (const canonicalOrigin of [
+          "https://control.brewmdm.example",
+          "https://foreign.brewmdm.example",
+          "https://device.brewmdm.example:8443",
+        ]) {
+          expect(() =>
+            validatePolicyTrustBootstrapV2(bootstrap, { ...context, canonicalOrigin }),
+          ).toThrow("context-mismatch");
+        }
+      } else {
+        expect(() => validatePolicyTrustBootstrapV2(bootstrap, context)).toThrow(
+          "context-mismatch",
+        );
+      }
+    });
+  }
+});
 
 const publicKey =
   "BFZAT9TlAGdaXki3RPVKk2jqoMnKUO7cVyDc_ju0lGks" + "VpyNh1XoJDo6BSQVNXZs8ZmpbgcSS1_wfqHKMAhmQok";
