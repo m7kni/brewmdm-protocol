@@ -232,6 +232,53 @@ final class EffectivePolicyProtocolTests: XCTestCase {
         XCTAssertEqual(postTransition.deviceId, deviceId)
     }
 
+    func testSplitOriginBootstrapRequiresLocalAPIContextDespiteValidSignatures() throws {
+        let vector = try policyVector()
+        let split = try vectorObject(vector, "splitOriginBootstrap")
+        let cases = try XCTUnwrap(split["cases"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+        // Fixed local signed-binding context, never learned from response/approval URI.
+        let context = PolicyTrustBootstrapContextV2(
+            instanceId: instanceId,
+            deviceId: deviceId,
+            activeDeviceKeyFingerprint: "H4b9N5Y3edC-Hkk-S0DCgh9EK_QTth1dsZWowRfAQU0",
+            deviceAuthorityVersion: 9,
+            canonicalOrigin: "https://device.brewmdm.example",
+            expectedPolicyKeyEpoch: 3
+        )
+        for entry in cases {
+            let bootstrap = try EffectivePolicyProtocolV2.decodeBootstrap(
+                from: JSONSerialization.data(withJSONObject: try vectorObject(entry, "bootstrap"))
+            )
+            let signedBytes = try EffectivePolicyProtocolV2.buildBootstrapBytes(bootstrap)
+            XCTAssertEqual(signedBytes.hexadecimalString, try vectorString(entry, "signedBytesHex"))
+            // Raw signature validity is not context authority. The positive context
+            // below validates that each negative is genuinely signed, not tampered.
+            var matchingContext = context
+            matchingContext.canonicalOrigin = bootstrap.canonicalOrigin
+            _ = try EffectivePolicyProtocolV2.verifyBootstrap(bootstrap, context: matchingContext)
+            let accepted = try XCTUnwrap(entry["accepted"] as? Bool)
+            if accepted {
+                _ = try EffectivePolicyProtocolV2.verifyBootstrap(bootstrap, context: context)
+                for origin in [
+                    "https://control.brewmdm.example",
+                    "https://foreign.brewmdm.example",
+                    "https://device.brewmdm.example:8443",
+                ] {
+                    var wrongContext = context
+                    wrongContext.canonicalOrigin = origin
+                    XCTAssertThrowsError(try EffectivePolicyProtocolV2.verifyBootstrap(bootstrap, context: wrongContext)) { error in
+                        XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidTrust)
+                    }
+                }
+            } else {
+                XCTAssertThrowsError(try EffectivePolicyProtocolV2.verifyBootstrap(bootstrap, context: context)) { error in
+                    XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidTrust)
+                }
+            }
+        }
+    }
+
     func testPinnedTrustVerificationBindsInstanceEpochAndCurrentRoot() throws {
         let vector = try policyVector()
         let envelope = try EffectivePolicyProtocolV2.decodeEffectivePolicyEnvelope(
@@ -300,22 +347,36 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     func testCanonicalOriginRequiresFrozenHostAndPortGrammar() throws {
-        let root = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
-            + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
-        let fingerprint = try EffectivePolicyProtocolV2.keyFingerprint(root)
+        let template = try EffectivePolicyProtocolV2.decodeBootstrap(from: JSONSerialization.data(
+            withJSONObject: try vectorObject(try policyVector(), "bootstrap")
+        ))
         func bootstrap(origin: String) -> PolicyTrustBootstrapV2 {
-            PolicyTrustBootstrapV2(
-                instanceId: instanceId,
-                deviceId: deviceId,
-                deviceKeyFingerprint: fingerprint,
-                deviceAuthorityVersion: 4,
-                canonicalOrigin: origin,
-                policyKeyEpoch: 7,
-                policyRootPublicKey: root,
-                policyRootFingerprint: fingerprint,
-                signature: String(repeating: "A", count: 86)
-            )
+            var value = template
+            value.canonicalOrigin = origin
+            return value
         }
+        let rootURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let limits = try XCTUnwrap(JSONSerialization.jsonObject(
+            with: Data(contentsOf: rootURL.appendingPathComponent("schema/effective-policy-limits.v1.json"))
+        ) as? [String: Any])
+        let maximum = try XCTUnwrap(limits["canonicalOriginUtf8Bytes"] as? Int)
+        XCTAssertEqual(EffectivePolicyV2Generated.canonicalOriginUtf8Bytes, maximum)
+        let prefix = "https://" + String(repeating: "a", count: 63) + "."
+            + String(repeating: "b", count: 63) + "." + String(repeating: "c", count: 63) + "."
+        for delta in [-1, 0, 1] {
+            let origin = prefix + String(repeating: "d", count: maximum + delta - prefix.utf8.count)
+            XCTAssertEqual(EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin(origin), delta <= 0)
+            if delta <= 0 {
+                _ = try EffectivePolicyProtocolV2.buildBootstrapBytes(bootstrap(origin: origin))
+            } else {
+                XCTAssertThrowsError(try EffectivePolicyProtocolV2.buildBootstrapBytes(bootstrap(origin: origin)))
+            }
+        }
+        XCTAssertTrue(EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin("https://device.brewmdm.example"))
+        XCTAssertTrue(EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin("https://device.brewmdm.example:8443"))
+        XCTAssertFalse(EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin("https://mdm.example.test:443"))
         XCTAssertThrowsError(try EffectivePolicyProtocolV2.buildBootstrapBytes(bootstrap(origin: "https://mdm.example.test:443")))
         for invalid in [
             "https://mdm.example.test:0443",
@@ -325,6 +386,7 @@ final class EffectivePolicyProtocolTests: XCTestCase {
             "https://mdm.example.test:",
             "https://mdm.example.test:65536",
         ] {
+            XCTAssertFalse(EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin(invalid), invalid)
             XCTAssertThrowsError(try EffectivePolicyProtocolV2.buildBootstrapBytes(bootstrap(origin: invalid)), invalid)
         }
     }
