@@ -419,8 +419,10 @@ jobs:
           fi
           echo "No additions or changes under backlog/."
 
-  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
+  # zizmor runs on pull requests only: a private repository without Code Security cannot
+  # upload SARIF on push. It fails a pull request on any finding (enforce).
   zizmor:
+    if: github.event_name == 'pull_request'
     permissions:
       contents: read
       security-events: write
@@ -451,8 +453,8 @@ jobs:
             if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then echo "a job did not succeed: $RESULTS"; exit 1; fi
           done
           if [ "$SWIFT" != "success" ]; then echo "Swift conformance did not succeed: $SWIFT"; exit 1; fi
-          if [ "$ZIZMOR" != "success" ]; then echo "zizmor did not succeed: $ZIZMOR"; exit 1; fi
           if [ "$EVENT" = "pull_request" ]; then
+            if [ "$ZIZMOR" != "success" ]; then echo "zizmor did not succeed: $ZIZMOR"; exit 1; fi
             if [ "$EVIDENCE" != "success" ]; then echo "acceptance evidence did not succeed: $EVIDENCE"; exit 1; fi
             if [ "$FREEZE" != "success" ]; then echo "backlog freeze did not succeed: $FREEZE"; exit 1; fi
           fi
