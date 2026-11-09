@@ -3,8 +3,6 @@
 JSON Schema plus generated Go, Swift and TypeScript, and hand-written strict decoders. **Immutable per
 revision**: consumers pin it by SHA.
 
-Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
-
 **Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. The one exception, external-manager detection's concrete name in the schema, is not extended. The full constraint list is in `brewmdm-control-plane/AGENTS.md`.
 
 **A change here is a change to other codebases.** Nothing here repins a consumer, so a cut is not done
@@ -49,26 +47,10 @@ repin proves compilation, not that a changed field is read.
   reverts to default on expiry, fetch failure and decode failure. Retaining a level through a
   failure breaks that argument.
 
-<!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.50.1 -->
-<CRITICAL_INSTRUCTION>
+## Tracking work
 
-## Backlog.md Workflow
-
-This project uses Backlog.md for task and project management.
-
-**For every user request in this project, run `backlog instructions overview` before answering or taking action.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Before task lifecycle actions, read the matching detailed guide:
-- `backlog instructions task-creation` before creating or splitting tasks
-- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
-- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
-<!-- BACKLOG.MD GUIDELINES END -->
+Work is tracked in this repository's GitHub issues. A pull request says `Closes #N` for each issue it
+completes, with the Acceptance evidence table from the pull request template (one row per acceptance
+criterion), or `Refs #N`, or `Task: none, <reason>` on a line of its own. Contributors need no Project
+access and no tracker tool. Task ids of the form `BMP-0001` in code, tests, commits and docs are the
+retired Backlog.md board's ids; each resolves to its issue through `.github/tracker/id-map.json`.
