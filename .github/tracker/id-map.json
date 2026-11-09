@@ -1,0 +1,158 @@
+{
+  "held": {},
+  "issues": {
+    "BMP-0001": {
+      "number": 70,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/70"
+    },
+    "BMP-0002": {
+      "number": 71,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/71"
+    },
+    "BMP-0003": {
+      "number": 72,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/72"
+    },
+    "BMP-0004": {
+      "number": 73,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/73"
+    },
+    "BMP-0005": {
+      "number": 74,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/74"
+    },
+    "BMP-0006": {
+      "number": 75,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/75"
+    },
+    "BMP-0007": {
+      "number": 76,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/76"
+    },
+    "BMP-0008": {
+      "number": 77,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/77"
+    },
+    "BMP-0009": {
+      "number": 78,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/78"
+    },
+    "BMP-0010": {
+      "number": 60,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/60"
+    },
+    "BMP-0011": {
+      "number": 79,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/79"
+    },
+    "BMP-0012": {
+      "number": 61,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/61"
+    },
+    "BMP-0013": {
+      "number": 80,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/80"
+    },
+    "BMP-0014": {
+      "number": 81,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/81"
+    },
+    "BMP-0015": {
+      "number": 82,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/82"
+    },
+    "BMP-0016": {
+      "number": 83,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/83"
+    },
+    "BMP-0017": {
+      "number": 84,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/84"
+    },
+    "BMP-0018": {
+      "number": 62,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/62"
+    },
+    "BMP-0019": {
+      "number": 63,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/63"
+    },
+    "BMP-0020": {
+      "number": 85,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/85"
+    },
+    "BMP-0021": {
+      "number": 64,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/64"
+    },
+    "BMP-0022": {
+      "number": 86,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/86"
+    },
+    "BMP-0023": {
+      "number": 87,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/87"
+    },
+    "BMP-0024": {
+      "number": 88,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/88"
+    },
+    "BMP-0025": {
+      "number": 89,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/89"
+    },
+    "BMP-0026": {
+      "number": 65,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/65"
+    },
+    "BMP-0027": {
+      "number": 66,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/66"
+    },
+    "BMP-0028": {
+      "number": 90,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/90"
+    },
+    "BMP-0028.01": {
+      "number": 91,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/91"
+    },
+    "BMP-0028.02": {
+      "number": 92,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/92"
+    },
+    "BMP-0028.03": {
+      "number": 93,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/93"
+    },
+    "BMP-0028.04": {
+      "number": 94,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/94"
+    },
+    "BMP-0028.05": {
+      "number": 95,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/95"
+    },
+    "BMP-0028.06": {
+      "number": 96,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/96"
+    },
+    "BMP-0029": {
+      "number": 67,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/67"
+    },
+    "BMP-0030": {
+      "number": 68,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/68"
+    },
+    "BMP-0031": {
+      "number": 69,
+      "url": "https://github.com/m7kni/brewmdm-protocol/issues/69"
+    }
+  },
+  "prefix": "BMP",
+  "repo": "m7kni/brewmdm-protocol",
+  "schema": 1,
+  "source_sha": "0362405343cf0e673be74e5dd86c2fda80aed80a",
+  "synthetic": []
+}
