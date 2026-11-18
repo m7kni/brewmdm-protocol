@@ -8,6 +8,10 @@ default:
 setup:
     node scripts/install-dependencies.mjs
 
+# Install the Cursor Cloud toolchain and build its test binaries.
+cloud-bootstrap:
+    bash .cursor/cloud-toolchain.sh bootstrap
+
 # Format repository sources and the justfile in place.
 [group('check')]
 fmt:
