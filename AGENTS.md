@@ -86,6 +86,17 @@ until each is repinned: control-plane (pseudo-version in `go.mod` plus full SHAs
 - **A docs-only commit can fail CI**: `docs/` is in the release archive, so a doc edit leaves
   `release/v1.0.0/SHA256SUMS` stale. Run `just release-prepare`. `fmt-check` and `secrets-check` still pass; only `just check` catches it.
 
+## Cursor Cloud specific instructions
+
+The environment runs `just cloud-bootstrap` before the agent starts. Re-run it after a toolchain
+or lockfile change. The wrapper exposes the cached toolchain for each command.
+
+- Run the fast Linux check with `bash .cursor/cloud-toolchain.sh just fmt-check typecheck schema-check </dev/null`.
+- Run the full Linux gate with `bash .cursor/cloud-toolchain.sh just check </dev/null`.
+
+The full Linux gate exercises Swift through Swift Crypto. The macOS CI job exercises Apple's
+CryptoKit path. The hosted Linux/arm64 Docker job also checks both Swift products.
+
 ## Cutting a change
 
 1. Write and freeze the batch document in `docs/` first: what changes, why, exact records, bounds and
