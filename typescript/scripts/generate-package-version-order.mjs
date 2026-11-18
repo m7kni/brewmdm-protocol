@@ -170,7 +170,7 @@ export type EffectivePolicyBundleV4 = Omit<import("./version-lock.js").Effective
 `,
   "go/packageversion/generated.go": goSource(
     "packageversion",
-    `const (\n${Object.entries(limits)
+    `// Package version bounds come from the shared limits file.\nconst (\n${Object.entries(limits)
       .map(([k, v]) => `${pascal(k)}V1 uint64 = ${v}`)
       .join(
         "\n",

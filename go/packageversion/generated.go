@@ -3,6 +3,7 @@
 
 package packageversion
 
+// Package version bounds come from the shared limits file.
 const (
 	FormatVersionV1           uint64 = 1
 	ComparisonTextUtf8BytesV1 uint64 = 256
