@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { describe, expect, it } from "vitest";
 import { decodeEffectivePolicyTransportV2 } from "../src/effective-policy.js";
 import { effectivePolicyProtocolLimitsV2 as limits } from "../src/effective-policy-generated.js";
@@ -316,7 +317,17 @@ describe("strict policy v4 shared signed contract", () => {
       canonicalPayloadSha256: createHash("sha256").update(canonical).digest("base64url"),
     };
     expect(render(value).length).toBe(registry.outerIngressBytes);
-    expect(Buffer.from(canonicalizeEffectivePolicyPayloadV4(payload))).toEqual(canonical);
+    // Compare both full buffers without rendering a megabyte-long diff on failure.
+    const actualCanonical = Buffer.from(canonicalizeEffectivePolicyPayloadV4(payload));
+    if (!isDeepStrictEqual(actualCanonical, canonical)) {
+      expect(actualCanonical.length, "canonical payload byte length").toBe(canonical.length);
+      const offset = actualCanonical.findIndex((byte, index) => byte !== canonical[index]);
+      throw new Error(
+        offset < 0
+          ? "canonical buffer properties differ"
+          : `canonical byte at offset ${offset}: expected ${canonical[offset]}, received ${actualCanonical[offset]}`,
+      );
+    }
     expect(buildEffectivePolicySignedBytesV4(value, c.capabilities).length).toBeGreaterThan(0);
     expect(decodeEffectivePolicyTransportV4(render(value), c.capabilities)).toEqual(value);
     const last = packages.at(-1);
