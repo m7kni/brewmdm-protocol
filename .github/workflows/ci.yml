@@ -247,23 +247,6 @@ jobs:
       - name: Build both products and run tests on Linux
         run: just swift-linux
 
-  swift:
-    name: Swift conformance
-    runs-on: arc-arm64
-    needs:
-      - swift-macos
-      - swift-linux
-    if: ${{ always() }}
-    timeout-minutes: 5
-    steps:
-      - name: Require both platform jobs
-        env:
-          MACOS_RESULT: ${{ needs.swift-macos.result }}
-          LINUX_RESULT: ${{ needs.swift-linux.result }}
-        run: |
-          test "$MACOS_RESULT" = success
-          test "$LINUX_RESULT" = success
-
   # Acceptance evidence: a pull request that closes an issue carries one table row per
   # acceptance criterion; every pull request carries `Closes #N` or `Task: none, <reason>`
   # (private repository, no outside contributors). Renovate's prFooter supplies that line.
@@ -317,11 +300,12 @@ jobs:
     with:
       enforce: true
 
-  # The ruleset requires this aggregate. The packed jobs and Swift must report success.
+  # The ruleset requires this aggregate. The packed jobs and both Swift platform jobs must report
+  # success; it reads the two Swift results itself, so no separate Swift aggregate job is needed.
   # Pull-request-only jobs must succeed on pull requests.
   ci-success:
     name: ci-success
-    needs: [source-checks, binding-checks, release, swift, ac-evidence, backlog-freeze, zizmor]
+    needs: [source-checks, binding-checks, release, swift-macos, swift-linux, ac-evidence, backlog-freeze, zizmor]
     if: always()
     runs-on: arc-arm64
     timeout-minutes: 5
@@ -335,14 +319,16 @@ jobs:
           ZIZMOR: ${{ needs.zizmor.result }}
           SOURCE: ${{ needs.source-checks.result }}
           BINDINGS: ${{ needs.binding-checks.result }}
-          SWIFT: ${{ needs.swift.result }}
+          SWIFT_MACOS: ${{ needs.swift-macos.result }}
+          SWIFT_LINUX: ${{ needs.swift-linux.result }}
         run: |
           for r in $RESULTS; do
             if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then echo "a job did not succeed: $RESULTS"; exit 1; fi
           done
           if [ "$SOURCE" != "success" ]; then echo "Node and Go checks did not succeed: $SOURCE"; exit 1; fi
           if [ "$BINDINGS" != "success" ]; then echo "TypeScript, bindings, and package checks did not succeed: $BINDINGS"; exit 1; fi
-          if [ "$SWIFT" != "success" ]; then echo "Swift conformance did not succeed: $SWIFT"; exit 1; fi
+          if [ "$SWIFT_MACOS" != "success" ]; then echo "Swift macOS conformance did not succeed: $SWIFT_MACOS"; exit 1; fi
+          if [ "$SWIFT_LINUX" != "success" ]; then echo "Swift Linux conformance did not succeed: $SWIFT_LINUX"; exit 1; fi
           if [ "$EVENT" = "pull_request" ]; then
             if [ "$ZIZMOR" != "success" ]; then echo "zizmor did not succeed: $ZIZMOR"; exit 1; fi
             if [ "$EVIDENCE" != "success" ]; then echo "acceptance evidence did not succeed: $EVIDENCE"; exit 1; fi
