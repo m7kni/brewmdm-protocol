@@ -25,3 +25,5 @@ public func sensitiveRevealBurstReachedV1(_ revealsInWindow: Int) throws -> Bool
     guard revealsInWindow >= 0 else { throw AccessControlBoundErrorV1.invalidBound }
     return revealsInWindow >= AccessControlLimitsV1.sensitiveRevealBurstThreshold
 }
+
+#error("disposable proof: the required check must fail when Swift fails")
