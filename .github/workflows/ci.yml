@@ -25,13 +25,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The short checks run on the own-hardware runner (label brewmdm-dagger; eight slots, each with its
-# own checkout and HOME, one shared Docker daemon) with the Go, module and tool caches kept on the
+# own checkout and HOME, one shared Docker daemon) with the Go build and module caches kept on the
 # host between jobs. The host is x86_64 and the ARC scale set is arm64, so no step here may assume
 # an architecture. FALLBACK: set the repository variable CI_FAST_RUNNER to arc-arm64 and the jobs
 # that read it run on the ARC scale set again, with no pull request. Every step works on both: the
 # actions' own caches are used only off the host. Nothing is installed on the host by a job; the
 # tools it needs (just 1.58.0, libatomic, a C compiler) come from the host, and Node, pnpm and Go
-# are fetched by their setup actions into the host's shared tool cache. Three jobs stay where they
+# are fetched by their setup actions into the runner's own tool cache. Three jobs stay where they
 # were: the generated bindings check needs a Swift toolchain the host does not have, the Swift
 # Linux job checks the linux/arm64 image on purpose, and the macOS job has its own pool.
 jobs:
@@ -47,7 +47,6 @@ jobs:
             printf '%s\n' \
               'GOCACHE=/opt/brewmdm-ci/cache/go-build' \
               'GOMODCACHE=/opt/brewmdm-ci/cache/go-mod' \
-              'RUNNER_TOOL_CACHE=/opt/brewmdm-ci/cache/toolcache' \
               "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           else
             echo 'GOMAXPROCS=4' >> "$GITHUB_ENV"
@@ -123,19 +122,6 @@ jobs:
     runs-on: arc-arm64
     timeout-minutes: 15
     steps:
-      - name: Use the host's persistent caches when present
-        run: |
-          if [ -d /opt/brewmdm-ci/cache ]; then
-            # Jobs share this host, so each gets a temporary directory of its own.
-            printf '%s\n' \
-              'GOCACHE=/opt/brewmdm-ci/cache/go-build' \
-              'GOMODCACHE=/opt/brewmdm-ci/cache/go-mod' \
-              'RUNNER_TOOL_CACHE=/opt/brewmdm-ci/cache/toolcache' \
-              "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
-          else
-            echo 'GOMAXPROCS=4' >> "$GITHUB_ENV"
-          fi
-
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -153,7 +139,6 @@ jobs:
         run: test "$(just --version)" = "just 1.58.0"
 
       - name: Restore Node modules
-        if: ${{ (vars.CI_FAST_RUNNER || 'brewmdm-dagger') != 'brewmdm-dagger' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
         with:
           path: |
@@ -175,15 +160,6 @@ jobs:
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: just typescript-check
 
-      # `just gen-check` runs swift/Scripts/generate-bindings.swift, so the runner needs a Swift
-      # toolchain. The arc-arm64 image carries one, and this job installs nothing. Package.swift
-      # declares tools version 6.1.
-      - name: Verify the Swift toolchain
-        run: |
-          command -v swift >/dev/null 2>&1 || { echo "::error::swift missing from the runner (the own-hardware host needs the Swift 6.1 toolchain for linux/arm64)"; exit 1; }
-          swift --version
-          swift --version 2>&1 | grep -q 'Swift version 6\.1' || { echo "::error::this repository declares swift-tools-version 6.1 and the runner carries another Swift"; exit 1; }
-
       - name: Check generated bindings
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: just gen-check
@@ -204,7 +180,6 @@ jobs:
             printf '%s\n' \
               'GOCACHE=/opt/brewmdm-ci/cache/go-build' \
               'GOMODCACHE=/opt/brewmdm-ci/cache/go-mod' \
-              'RUNNER_TOOL_CACHE=/opt/brewmdm-ci/cache/toolcache' \
               "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
           else
             echo 'GOMAXPROCS=4' >> "$GITHUB_ENV"
