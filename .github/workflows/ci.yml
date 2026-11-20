@@ -6,16 +6,23 @@ on:
       - main
     tags:
       - "v*"
+  # No `edited`: the checks that read the live pull request run in pr-metadata.yml under their
+  # own required sentinel, so a title or body edit no longer restarts this workflow.
   pull_request:
-    types: [opened, edited, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize, ready_for_review]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer revision of a pull request supersedes that pull request's older run. Every other run (a
+# push to main or to a tag, a manual dispatch) gets a group of its own, so none is cancelled and
+# none is replaced while it waits: consumers pin this repository by exact commit, and a release
+# needs a finished run for that commit. One shared group for main would keep only one waiting
+# run, so the middle of three quick merges would still be dropped.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   source-checks:
@@ -247,76 +254,20 @@ jobs:
       - name: Build both products and run tests on Linux
         run: just swift-linux
 
-  # Acceptance evidence: a pull request that closes an issue carries one table row per
-  # acceptance criterion; every pull request carries `Closes #N` or `Task: none, <reason>`
-  # (private repository, no outside contributors). Renovate's prFooter supplies that line.
-  # The check run is "ac-evidence / Acceptance evidence".
-  ac-evidence:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      issues: read
-      pull-requests: read
-    uses: rknightion/.github/.github/workflows/ac-evidence.yml@18c5119e3b14f88ba77d773a8bddd8b05b7b5dac # v1.30.12
-    with:
-      enforce-all-prs: true
-      runs-on: arc-arm64
-      harden: false
-
-  # The Backlog.md board is frozen history since the move to GitHub issues.
-  # A pull request may delete files under backlog/ (or move them out of it),
-  # never add or change one there.
-  backlog-freeze:
-    if: github.event_name == 'pull_request'
-    runs-on: arc-arm64
-    timeout-minutes: 5
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Refuse additions and changes under backlog/
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          touched=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
-            --jq '.[] | select(.filename | startswith("backlog/")) | select(.status != "removed") | "\(.status) \(.filename)"')
-          if [ -n "$touched" ]; then
-            echo "backlog/ is frozen: work is tracked in GitHub issues. Only deletions may touch it."
-            printf '%s\n' "$touched"
-            exit 1
-          fi
-          echo "No additions or changes under backlog/."
-
-  # zizmor runs on pull requests only: a private repository without Code Security cannot
-  # upload SARIF on push. It fails a pull request on any finding (enforce).
-  zizmor:
-    if: github.event_name == 'pull_request'
-    permissions:
-      contents: read
-      security-events: write
-      actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@18c5119e3b14f88ba77d773a8bddd8b05b7b5dac # v1.30.12
-    with:
-      enforce: true
-
-  # The ruleset requires this aggregate. The packed jobs and both Swift platform jobs must report
-  # success; it reads the two Swift results itself, so no separate Swift aggregate job is needed.
-  # Pull-request-only jobs must succeed on pull requests.
+  # The ruleset requires this aggregate for this workflow. The packed jobs and both Swift platform
+  # jobs must report success; it reads the two Swift results itself. The pull request metadata
+  # checks (acceptance evidence, backlog freeze, zizmor) run in pr-metadata.yml under their own
+  # required sentinel, pr-metadata-success.
   ci-success:
     name: ci-success
-    needs: [source-checks, binding-checks, release, swift-macos, swift-linux, ac-evidence, backlog-freeze, zizmor]
+    needs: [source-checks, binding-checks, release, swift-macos, swift-linux]
     if: always()
     runs-on: arc-arm64
     timeout-minutes: 5
     steps:
       - name: Verify all jobs passed
         env:
-          EVENT: ${{ github.event_name }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
-          EVIDENCE: ${{ needs.ac-evidence.result }}
-          FREEZE: ${{ needs.backlog-freeze.result }}
-          ZIZMOR: ${{ needs.zizmor.result }}
           SOURCE: ${{ needs.source-checks.result }}
           BINDINGS: ${{ needs.binding-checks.result }}
           SWIFT_MACOS: ${{ needs.swift-macos.result }}
@@ -329,9 +280,4 @@ jobs:
           if [ "$BINDINGS" != "success" ]; then echo "TypeScript, bindings, and package checks did not succeed: $BINDINGS"; exit 1; fi
           if [ "$SWIFT_MACOS" != "success" ]; then echo "Swift macOS conformance did not succeed: $SWIFT_MACOS"; exit 1; fi
           if [ "$SWIFT_LINUX" != "success" ]; then echo "Swift Linux conformance did not succeed: $SWIFT_LINUX"; exit 1; fi
-          if [ "$EVENT" = "pull_request" ]; then
-            if [ "$ZIZMOR" != "success" ]; then echo "zizmor did not succeed: $ZIZMOR"; exit 1; fi
-            if [ "$EVIDENCE" != "success" ]; then echo "acceptance evidence did not succeed: $EVIDENCE"; exit 1; fi
-            if [ "$FREEZE" != "success" ]; then echo "backlog freeze did not succeed: $FREEZE"; exit 1; fi
-          fi
           echo "CI passed: $RESULTS"
