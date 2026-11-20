@@ -1,16 +1,31 @@
 # Loop: brewmdm-protocol
 tier: guarded
 gate: just check
-ci-required: "Formatting, lint, and repository policy", Generated bindings, Go conformance, Package artifact, Release archive, Schema and vectors, Swift conformance, TypeScript conformance
+ci-required: ci-success
 release-on-push: no
 deploy-on-push: no
 grafana-stack: none
+tracker: github
+landing: pr
 
 Gate notes: `just check` is the pre-commit gate (every check that needs only the language toolchains, plus
 the local-only `catalogue-check`). `just ci` adds the Docker-backed Linux Swift leg. Run `just` with
 stdin from `/dev/null`; treat any `[confirm]` recipe as destructive. Tier is guarded because the repo is
 an immutable-per-revision wire contract: control-plane and macos-agent pin it by SHA, so a landed change
 that is later reverted orphans their pins.
+
+Maintainers: the tracker working model is `~/repos/agent-docs/docs/github-tracker.md`.
+
+## Queue
+
+- The queue is `just tracker queue`: open issues of `m7kni/brewmdm-protocol` at Status `Ready` on the
+  m7kni Project (number 2). The retired Backlog.md board's documents are frozen history in `.github/tracker/history/`, never the queue.
+- A charter selects work by labels and Project fields (Status, `Lane`, type, `Priority`), never by a
+  list of legacy ids.
+- Only the root writes issues and the Project, through `just tracker`. A lane returns the status
+  change and the AC ticks it wants.
+- A queue row names the issue as `#N`. A legacy id (`BMP-0031`) resolves with `just issue <ID>`.
+- Never queue the Renovate Dependency Dashboard (#28), and never queue a `needs-triage` issue.
 
 ## Credentials
 
@@ -22,7 +37,7 @@ None held. CI authenticates only the docs-sync trigger, through the OpenBao role
 - **A change here is a change to two other codebases.** A cut is not done until both consumers are
   repinned: control-plane carries 14 pins (one 12-character pseudo-version in `go.mod`, two in
   `go.sum`, eleven full SHAs in `.github/workflows/ci.yml`), macos-agent the full SHA in many files.
-  Count a pin with `rg --hidden -io -F <sha> . -g '!backlog/**' -g '!docs/history/**' | wc -l`: never
+  Count a pin with `rg --hidden -io -F <sha> . -g '!docs/history/**' | wc -l`: never
   `-c`, which counts lines. Acceptance is that the old SHA returns nothing in either consumer and the
   new count equals the old; historical citations inside task files are not pins and are never
   rewritten. The rest of the counting traps live in macos-agent's `AGENTS.md`.
@@ -47,6 +62,8 @@ None held. CI authenticates only the docs-sync trigger, through the OpenBao role
 - **`agent-diagnostics-configuration.v1` is unsigned on purpose.** The endpoint reverts to the default
   on expiry, on fetch failure and on decode failure; retaining a level through a failure breaks the
   argument that lets it be unsigned.
+- **Issue numbers `#1` to `#16` are the retired pre-board archive** in `docs/history/issues/`, not live
+  issues; new issue numbers start at `#60`. Never queue or cite one as a live issue.
 
 ## Mutexes
 

@@ -15,11 +15,11 @@ import (
 )
 
 type repositoryVectorV2 struct {
-	Bundle            EffectivePolicyBundleV2 `json:"bundle"`
-	Bootstrap         PolicyTrustBootstrapV2  `json:"bootstrap"`
-	Transition        PolicyTrustTransitionV2 `json:"transition"`
-	RootPublicKey     string                  `json:"rootPublicKey"`
-	NextRootPublicKey string                  `json:"nextRootPublicKey"`
+	Bundle                        EffectivePolicyBundleV2 `json:"bundle"`
+	Bootstrap                     PolicyTrustBootstrapV2  `json:"bootstrap"`
+	Transition                    PolicyTrustTransitionV2 `json:"transition"`
+	RootPublicKey                 string                  `json:"rootPublicKey"`
+	NextRootPublicKey             string                  `json:"nextRootPublicKey"`
 	UpgradeSafetyCanonicalization struct {
 		Payload                EffectivePolicyPayloadV2 `json:"payload"`
 		CanonicalPayload       string                   `json:"canonicalPayload"`
@@ -459,6 +459,89 @@ func TestEffectivePolicyV2SignedSubstitutionsFailTheNamedVerifier(t *testing.T) 
 		envelope := EffectivePolicySignedEnvelopeV2{InstanceID: candidate.InstanceID, DeviceID: candidate.DeviceID, BaselineRevision: candidate.BaselineRevision, EffectiveRevision: candidate.EffectiveRevision, SigningKeyEpoch: candidate.SigningKeyEpoch, IssuedAt: candidate.IssuedAt, CanonicalPayloadSHA256: candidate.CanonicalPayloadSHA256, CanonicalPayloadLength: candidate.CanonicalPayloadLength}
 		if verified, err := VerifyEffectivePolicySignatureV2(vector.RootPublicKey, candidate.Signatures[0].Signature, envelope); err != nil || verified {
 			t.Fatalf("accepted signed substitution: %v", err)
+		}
+	}
+}
+
+// This pins the signature-only API boundary, not CP context authorization.
+// CP must compare its persisted enrollment coordinates after signature verification.
+func TestPolicyTrustV2SplitOriginSignaturesAreNotContextAuthority(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "effective-policy-v2.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		SplitOriginBootstrap struct {
+			Cases []struct {
+				ID             string          `json:"id"`
+				Accepted       bool            `json:"accepted"`
+				Bootstrap      json.RawMessage `json:"bootstrap"`
+				SignedBytesHex string          `json:"signedBytesHex"`
+			} `json:"cases"`
+		} `json:"splitOriginBootstrap"`
+	}
+	mustUnmarshal(t, raw, &vector)
+	if len(vector.SplitOriginBootstrap.Cases) == 0 {
+		t.Fatal("missing signed split-origin cases")
+	}
+	for _, entry := range vector.SplitOriginBootstrap.Cases {
+		t.Run(entry.ID, func(t *testing.T) {
+			bootstrap, err := DecodePolicyTrustBootstrapTransportV2(entry.Bootstrap)
+			if err != nil {
+				t.Fatal(err)
+			}
+			framed, err := BuildPolicyTrustBootstrapSignedBytesV2(bootstrap)
+			if err != nil || hex.EncodeToString(framed) != entry.SignedBytesHex {
+				t.Fatalf("split-origin signed frames differ: %v", err)
+			}
+			if verified, err := VerifyPolicyTrustBootstrapSignatureV2(bootstrap); err != nil || !verified {
+				t.Fatalf("wrong-context negatives must still have VALID signatures: %v", err)
+			}
+			// Fixed local context, never copied from the response or approval URL.
+			if matches := bootstrap.CanonicalOrigin == "https://device.brewmdm.example"; matches != entry.Accepted {
+				t.Fatal("signature success did not establish the expected API origin")
+			}
+		})
+	}
+}
+
+func TestCanonicalHTTPSOriginV2PublicPredicateUsesBootstrapGrammar(t *testing.T) {
+	bootstrap := loadRepositoryVectorV2(t).Bootstrap
+	rawLimits, err := os.ReadFile(filepath.Join("..", "..", "schema", "effective-policy-limits.v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var limits struct {
+		CanonicalOriginUtf8Bytes int `json:"canonicalOriginUtf8Bytes"`
+	}
+	mustUnmarshal(t, rawLimits, &limits)
+	if limits.CanonicalOriginUtf8Bytes != int(policyTrustBootstrapCanonicalOriginMaxLength) {
+		t.Fatal("bootstrap origin limit differs from normative limits file")
+	}
+	for _, entry := range []struct {
+		origin string
+		valid  bool
+	}{
+		{"https://device.brewmdm.example", true},
+		{"https://device.brewmdm.example:8443", true},
+		{"https://device.brewmdm.example:443", false},
+		{"https://device.brewmdm.example:0443", false},
+		{"https://device.brewmdm.example:65536", false},
+		{"https://DEVICE.brewmdm.example", false},
+		{"https://device.brewmdm.example/", false},
+		{"https://user@device.brewmdm.example", false},
+		{"https://device.brewmdm.example?code=1", false},
+		{"https://device.brewmdm.example#fragment", false},
+		{"https://-device.example", false},
+		{"https://device..example", false},
+		{canonicalOriginOfLength(limits.CanonicalOriginUtf8Bytes - 1), true},
+		{canonicalOriginOfLength(limits.CanonicalOriginUtf8Bytes), true},
+		{canonicalOriginOfLength(limits.CanonicalOriginUtf8Bytes + 1), false},
+	} {
+		bootstrap.CanonicalOrigin = entry.origin
+		_, err := BuildPolicyTrustBootstrapSignedBytesV2(bootstrap)
+		if IsCanonicalHTTPSOriginV2(entry.origin) != entry.valid || (err == nil) != entry.valid {
+			t.Fatalf("predicate/bootstrap must enforce canonical grammar for %q", entry.origin)
 		}
 	}
 }

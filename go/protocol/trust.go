@@ -42,6 +42,9 @@ func BuildPolicyTrustBootstrapSignedBytesV2(value PolicyTrustBootstrapV2) ([]byt
 	return concatenateFrames([][]byte{[]byte(policyTrustBootstrapDomainV2), {policyTrustBootstrapProtocolVersionV2}, instance, device, fingerprint, unsigned64(value.DeviceAuthorityVersion), []byte(value.CanonicalOrigin), unsigned64(value.PolicyKeyEpoch), key, rootFingerprint})
 }
 
+// VerifyPolicyTrustBootstrapSignatureV2 verifies only the self-signature, not
+// enrollment context authority. Callers must independently compare the instance,
+// device, device key, authority version, canonical API origin and policy epoch.
 func VerifyPolicyTrustBootstrapSignatureV2(value PolicyTrustBootstrapV2) (bool, error) {
 	bytes, err := BuildPolicyTrustBootstrapSignedBytesV2(value)
 	if err != nil || !validBootstrap(value) {
@@ -116,7 +119,7 @@ func validBootstrapFields(value PolicyTrustBootstrapV2) bool {
 	_, d := decodeP256PublicKey(value.PolicyRootPublicKey)
 	_, e := decodeBase64URL32(value.PolicyRootFingerprint)
 	fingerprint, err := ComputePolicyKeyFingerprintV2(value.PolicyRootPublicKey)
-	return a == nil && b == nil && c == nil && d == nil && e == nil && err == nil && safe(value.DeviceAuthorityVersion) && safe(value.PolicyKeyEpoch) && canonicalOrigin(value.CanonicalOrigin) && fingerprint == value.PolicyRootFingerprint
+	return a == nil && b == nil && c == nil && d == nil && e == nil && err == nil && safe(value.DeviceAuthorityVersion) && safe(value.PolicyKeyEpoch) && IsCanonicalHTTPSOriginV2(value.CanonicalOrigin) && fingerprint == value.PolicyRootFingerprint
 }
 func validTransition(value PolicyTrustTransitionV2) bool {
 	if !validTransitionFields(value) {
@@ -137,7 +140,11 @@ func validTransitionFields(value PolicyTrustTransitionV2) bool {
 	fingerprint, err := ComputePolicyKeyFingerprintV2(value.NextPolicyRootPublicKey)
 	return a == nil && b == nil && c == nil && d == nil && err == nil && value.CurrentKeyFingerprint != value.NextKeyFingerprint && fingerprint == value.NextKeyFingerprint
 }
-func canonicalOrigin(value string) bool {
+
+// IsCanonicalHTTPSOriginV2 applies the existing bootstrap schema grammar and
+// limits without normalization. Use it before binding a local enrollment origin;
+// a valid origin alone does not establish enrollment or browser approval trust.
+func IsCanonicalHTTPSOriginV2(value string) bool {
 	if uint64(len(value)) > uint64(policyTrustBootstrapCanonicalOriginMaxLength) || !canonicalOriginPattern.MatchString(value) {
 		return false
 	}

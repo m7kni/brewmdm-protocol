@@ -1472,8 +1472,11 @@ describe("deterministic TypeScript generation", () => {
         "vectors/reader-capability-candidate-invalid-v2.json",
       ],
     ] as const) {
-      expect(readFileSync(new URL(packaged, packageRoot))).toEqual(
-        readFileSync(new URL(source, repositoryRoot)),
+      const actual = readFileSync(new URL(packaged, packageRoot));
+      const expected = readFileSync(new URL(source, repositoryRoot));
+      // Compare bytes directly instead of deeply traversing every Buffer index.
+      expect(actual.equals(expected), `Packaged vector ${packaged} differs from ${source}`).toBe(
+        true,
       );
     }
     const manifest = JSON.parse(readFileSync(new URL("package.json", packageRoot), "utf8")) as {

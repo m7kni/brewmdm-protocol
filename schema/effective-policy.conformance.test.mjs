@@ -122,6 +122,13 @@ test("the three policy schemas are closed and the limits freeze portable bounds"
     JSON.stringify(validateEffectivePolicy.errors),
   );
   assert.equal(validateBootstrap(valid.bootstrap), true, JSON.stringify(validateBootstrap.errors));
+  for (const entry of valid.splitOriginBootstrap.cases) {
+    assert.equal(
+      validateBootstrap(entry.bootstrap),
+      true,
+      JSON.stringify(validateBootstrap.errors),
+    );
+  }
   assert.equal(
     validateTransition(valid.transition),
     true,
