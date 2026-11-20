@@ -159,7 +159,7 @@ swift-linux:
     docker run --rm --platform linux/arm64 \
       --volume "$(pwd):/work" \
       --workdir /work \
-      swift:6.1@sha256:fddaf02db3d41844916167ef4d199d5ca14c6003d052a0b9ab579646a9c720ec \
+      public.ecr.aws/docker/library/swift:6.1@sha256:fddaf02db3d41844916167ef4d199d5ca14c6003d052a0b9ab579646a9c720ec \
       sh -c 'swift build --product BrewMDMProtocol &&
         swift build --product BrewMDMProtocolTestTrust &&
         swift test'
