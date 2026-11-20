@@ -4,8 +4,9 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
-# Install the locked pnpm workspace dependencies.
+# Install the pre-push hook and the locked pnpm workspace dependencies.
 setup:
+    if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then git config core.hooksPath .githooks; fi
     node scripts/install-dependencies.mjs
 
 # Install the Cursor Cloud toolchain and build its test binaries.
@@ -167,6 +168,12 @@ swift-linux:
 [group('check')]
 [no-exit-message]
 check: fmt-check lint typecheck test gen-check policy-check license-check secrets-check catalogue-check package-check release-check
+
+# The fast local tier run by the pre-push hook: format, lint, typecheck, schema, TypeScript and policy tests, and the catalogue vectors.
+[group('check')]
+[no-exit-message]
+check-fast: fmt-check lint typecheck schema-check policy-check catalogue-check
+    cd typescript && pnpm test
 
 # Run the CI superset, adding the Docker-backed Linux Swift check.
 [group('check')]
