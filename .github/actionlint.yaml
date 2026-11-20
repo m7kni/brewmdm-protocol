@@ -1,0 +1,10 @@
+# actionlint validates `runs-on` against GitHub's own hosted-runner labels and fails on anything it
+# does not recognise. The self-hosted runners are addressed by label, so each one used in a
+# workflow here has to be declared.
+self-hosted-runner:
+  labels:
+    - arc-arm64
+    # The own-hardware runner VM (brewmdm-ci-1). Runner group brewmdm-dagger; see
+    # m7kni/brewmdm-environments hosts/brewmdm-ci/README.md.
+    - brewmdm-dagger
+    - macos-pool
