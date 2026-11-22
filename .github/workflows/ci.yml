@@ -99,9 +99,9 @@ jobs:
 
   binding-checks:
     name: TypeScript, bindings, and package checks
-    # Stays on the scale set: `just gen-check` needs a Swift toolchain, which the arc-arm64 image
-    # carries and the fleet does not.
-    runs-on: arc-arm64
+    # `just gen-check` needs a Swift toolchain, which only the fleet's arm64 image carries
+    # (m7kni/ci-fleet: an arm64 VM on mbp14).
+    runs-on: ci-fleet-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -248,7 +248,7 @@ jobs:
 
   swift-linux:
     name: Swift Linux conformance
-    runs-on: arc-arm64
+    runs-on: ci-fleet-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
