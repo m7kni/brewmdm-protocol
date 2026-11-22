@@ -156,11 +156,14 @@ go-test: _go-test
 [no-exit-message]
 [script('bash')]
 swift-linux:
-    docker run --rm --platform linux/arm64 \
-      --volume "$(pwd):/work" \
-      --workdir /work \
+    # The checkout goes in over stdin rather than a bind mount: on a CI fleet host the Docker daemon
+    # is the host's, which would resolve "$(pwd)" on the host rather than in the runner.
+    set -euo pipefail
+    tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
+      docker run --rm -i --platform linux/arm64 \
       public.ecr.aws/docker/library/swift:6.1@sha256:fddaf02db3d41844916167ef4d199d5ca14c6003d052a0b9ab579646a9c720ec \
-      sh -c 'swift build --product BrewMDMProtocol &&
+      sh -c 'mkdir -p /work && tar -xf - -C /work && cd /work &&
+        swift build --product BrewMDMProtocol &&
         swift build --product BrewMDMProtocolTestTrust &&
         swift test'
 
