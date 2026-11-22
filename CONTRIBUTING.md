@@ -11,7 +11,7 @@ facts is edited here; changes to the rest go to that repository.
 ## This repository
 
 <!-- vended:repo-facts:begin -->
-Use Node 24.18.0, pnpm 11.18.0, Just 1.58.0 and Swift 6.1 or newer. `just setup` installs the
+Use the Node and pnpm versions pinned in `.node-version` and `package.json` `packageManager`, Just 1.58.0 and Swift 6.1 or newer. `just setup` installs the
 dependencies; `just check` is the pre-commit gate and needs the language toolchains only. `just ci`
 adds the Docker-backed Linux Swift leg, which pull request CI also runs, together with the macOS
 Swift leg.

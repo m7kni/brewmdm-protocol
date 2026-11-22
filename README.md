@@ -82,8 +82,7 @@ only.
 
 Requirements:
 
-- Node 24.18.0
-- pnpm 11.18.0 through Corepack
+- Node and pnpm as pinned in `.node-version` and `package.json` `packageManager` (pnpm through Corepack)
 - Just 1.58.0
 - Swift 6.1 or newer
 - Go 1.26 or newer

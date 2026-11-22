@@ -118,8 +118,11 @@ repin proves compilation, not that a changed field is read.
 
 ## Existing shape worth knowing
 
-- `operation.v1.schema.json` carries 9 records; only `operationRequest` and `operationOffer` hold
-  `operation`/`target`. The other 7 key off `operationId`, `deliveryAttemptId` and `offerDigest`.
+- `operation.v1.schema.json` lists 19 records in its top-level `oneOf`.
+  `operationRequest` and `operationOffer` hold `operation` and `target`; `commandRequest` and
+  `commandOffer` hold `target`. Every other record except `operationTargetSnapshot` and
+  `outputManifest` keys off `operationId` (the receipts, results and journal also off
+  `deliveryAttemptId` and `offerDigest`).
 - `$defs.commandRequest` / `$defs.commandOffer` use a closed 16-term `subcommand` enum (ten
   read-only, six mutating), and the decoder enforces `commands[subcommand] == mutating`. An
   out-of-vocabulary subcommand cannot be decoded, so test agent-side refusal with a valid

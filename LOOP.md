@@ -35,8 +35,8 @@ None held. CI authenticates only the docs-sync trigger, through the OpenBao role
 ## Traps
 
 - **A change here is a change to two other codebases.** A cut is not done until both consumers are
-  repinned: control-plane carries 14 pins (one 12-character pseudo-version in `go.mod`, two in
-  `go.sum`, eleven full SHAs in `.github/workflows/ci.yml`), macos-agent the full SHA in many files.
+  repinned: control-plane carries the pin in `go.mod`, `go.sum` and `.github/workflows/ci.yml`,
+  macos-agent the full SHA in many files; neither count is written here, so count them.
   Count a pin with `rg --hidden -io -F <sha> . -g '!docs/history/**' | wc -l`: never
   `-c`, which counts lines. Acceptance is that the old SHA returns nothing in either consumer and the
   new count equals the old; historical citations inside task files are not pins and are never

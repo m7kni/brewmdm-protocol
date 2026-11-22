@@ -76,7 +76,7 @@ test filter="": schema-check swift-check go-test
 policy-check:
     pnpm policy:test
 
-# Verify licence headers across tracked sources.
+# Verify the Apache-2.0 licence files and manifest declarations.
 [group('check')]
 [no-exit-message]
 license-check:
