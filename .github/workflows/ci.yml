@@ -248,7 +248,9 @@ jobs:
 
   swift-linux:
     name: Swift Linux conformance
-    runs-on: ci-fleet-arm64
+    # Stays on ARC: `just swift-linux` bind-mounts the checkout into a Swift container, which a
+    # host-socket pool cannot do (the host daemon resolves the runner's path on the host).
+    runs-on: arc-arm64
     timeout-minutes: 15
     steps:
       - name: Check out repository
