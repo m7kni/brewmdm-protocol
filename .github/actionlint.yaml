@@ -3,7 +3,6 @@
 # workflow here has to be declared.
 self-hosted-runner:
   labels:
-    - arc-arm64
     - macos-pool
     # The Zoomies runner fleet (x86_64, runner group zoomies-private); see m7kni/ci-fleet.
     - ci-fleet-x64
