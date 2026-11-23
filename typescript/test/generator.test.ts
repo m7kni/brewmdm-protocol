@@ -1393,6 +1393,10 @@ describe("deterministic TypeScript generation", () => {
       ["vectors/valid/device-facts-extended-v1.json", "vectors/device-facts-extended-v1.json"],
       ["vectors/valid/device-facts-v1.json", "vectors/device-facts-v1.json"],
       [
+        "vectors/valid/device-facts-prefix-observations-v2.json",
+        "vectors/device-facts-prefix-observations-v2.json",
+      ],
+      [
         "vectors/valid/custom-attribute-definitions-v1.json",
         "vectors/custom-attribute-definitions-v1.json",
       ],

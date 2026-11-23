@@ -34,6 +34,8 @@ test("homebrew mirror configuration v1 is closed and uses the established bounds
   ];
   for (const value of validVariants)
     assert.equal(validate(value), true, JSON.stringify(validate.errors));
+  assert.equal(invalid.cases.length, 56);
+  assert.equal(invalid.cases.filter((item) => item.classification === "strictDecoder").length, 2);
   for (const item of invalid.cases) {
     if (item.classification === "strictDecoder") continue;
     const value = item.value ?? recipeValue(item.recipe);

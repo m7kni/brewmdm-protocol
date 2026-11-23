@@ -61,6 +61,7 @@ test("command result records are closed and keep exit status separate from targe
   assert.equal(validate(commandResult.receipt), true, JSON.stringify(validate.errors));
   assert.equal(commandResult.result.exitStatus, command.exitStatusMaximum);
   assert.equal(commandResult.receipt.targetState, "succeeded");
+  assert.equal(invalidCommandResult.cases.length, 3);
   for (const item of invalidCommandResult.cases) {
     assert.equal(validate(item.value), false, `${item.reason}: ${JSON.stringify(validate.errors)}`);
   }
@@ -84,7 +85,9 @@ test("operation offer and standalone manifest vectors are closed schema members"
     false,
     "truncated output has exactly one summary chunk",
   );
-  for (const item of invalid.cases.filter((item) => item.type === "manifest")) {
+  const invalidManifests = invalid.cases.filter((item) => item.type === "manifest");
+  assert.equal(invalidManifests.length, 6);
+  for (const item of invalidManifests) {
     assert.equal(validate(item.value), false, "invalid operation manifest was accepted by schema");
   }
   assert.equal(validate(vector.outputChunk), true, JSON.stringify(validate.errors));
@@ -185,7 +188,9 @@ test("operation journal terminal matrix is schema-enforced", () => {
       assert.equal(item.value.outputCaptureStarted, false);
     }
   }
-  for (const item of invalid.cases.filter((item) => item.type === "journal")) {
+  const invalidJournals = invalid.cases.filter((item) => item.type === "journal");
+  assert.equal(invalidJournals.length, 10);
+  for (const item of invalidJournals) {
     assert.equal(validate(item.value), false, "invalid operation journal was accepted by schema");
   }
   const received = canonical.cases.find(
@@ -224,9 +229,11 @@ test("operation failure request and receipt contracts are schema-enforced", () =
   )) {
     assert.equal(validate(item.value), true, JSON.stringify(validate.errors));
   }
-  for (const item of invalid.cases.filter(
+  const invalidFailures = invalid.cases.filter(
     (item) => item.type === "failureRequest" || item.type === "failureReceipt",
-  )) {
+  );
+  assert.equal(invalidFailures.length, 6);
+  for (const item of invalidFailures) {
     assert.equal(
       validate(item.value),
       false,

@@ -28,6 +28,7 @@ test("brew command telemetry v1 is closed and bounded", () => {
   );
   // Window ordering and duration are arithmetic rules enforced by each strict
   // decoder; JSON Schema deliberately cannot express them.
+  assert.equal(invalid.cases.length, 10);
   for (const item of invalid.cases) {
     const deferred = [
       "ended-not-after-started",
