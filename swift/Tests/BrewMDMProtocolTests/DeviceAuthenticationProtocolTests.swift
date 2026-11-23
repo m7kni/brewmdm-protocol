@@ -222,6 +222,65 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
         XCTAssertThrowsError(try DeviceAuthenticationProtocolV1.buildSignedBytes(bounded))
     }
 
+    func testGeneratedLimitsEqualTheLimitsFile() throws {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("schema/device-authentication-limits.v1.json")
+        let source = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        func limit(_ key: String) throws -> Int {
+            try XCTUnwrap(source[key] as? NSNumber, key).intValue
+        }
+        XCTAssertEqual(source.count, 17)
+        XCTAssertEqual(
+            DeviceAuthenticationLimitsV1.enrollmentIngressBytes, try limit("enrollmentIngressBytes"))
+        XCTAssertEqual(
+            DeviceAuthenticationLimitsV1.authenticationIngressBytes,
+            try limit("authenticationIngressBytes"))
+        XCTAssertEqual(DeviceAuthenticationLimitsV1.nestingDepth, try limit("nestingDepth"))
+        XCTAssertEqual(
+            DeviceAuthenticationLimitsV1.aggregateJsonNodes, try limit("aggregateJsonNodes"))
+    }
+
+    func testDecodersApplyTheLimitsFileBounds() throws {
+        func code(_ data: Data, _ decode: (Data) throws -> Any) -> String {
+            do {
+                _ = try decode(data)
+                return "accepted"
+            } catch let error as DeviceAuthenticationProtocolError {
+                return error.rawValue
+            } catch {
+                return "other"
+            }
+        }
+        let limits = DeviceAuthenticationLimitsV1.self
+        let decoders: [(Int, (Data) throws -> Any)] = [
+            (limits.enrollmentIngressBytes, { try DeviceAuthenticationProtocolV1.decodeEnrollmentTransport($0) }),
+            (limits.authenticationIngressBytes, { try DeviceAuthenticationProtocolV1.decodeAuthenticationTransport($0) }),
+        ]
+        for (ingress, decode) in decoders {
+            let padding = { (count: Int) in Data("{}".utf8) + Data(repeating: 0x20, count: count) }
+            XCTAssertEqual(code(padding(ingress - 1), decode), "limit-exceeded")
+            XCTAssertNotEqual(code(padding(ingress - 2), decode), "limit-exceeded")
+            let nest = { (depth: Int) in
+                Data(("{\"a\":" + String(repeating: "[", count: depth - 1)
+                    + String(repeating: "]", count: depth - 1) + "}").utf8)
+            }
+            XCTAssertEqual(code(nest(limits.nestingDepth + 1), decode), "limit-exceeded")
+            XCTAssertNotEqual(code(nest(limits.nestingDepth), decode), "limit-exceeded")
+            let flat = { (nodes: Int) in
+                Data(("{\"a\":[" + Array(repeating: "0", count: nodes - 2).joined(separator: ",")
+                    + "]}").utf8)
+            }
+            // A document of N nodes needs about 2N bytes, so a smaller ingress bound rejects on bytes first.
+            if 2 * limits.aggregateJsonNodes + 8 <= ingress {
+                XCTAssertEqual(code(flat(limits.aggregateJsonNodes + 1), decode), "limit-exceeded")
+                XCTAssertNotEqual(code(flat(limits.aggregateJsonNodes), decode), "limit-exceeded")
+            }
+        }
+    }
+
     func testDecodesStrictBoundedEnrollmentAndAuthenticationJSONBytes() throws {
         let enrollment: [String: Any] = [
             "messageType": "interactive-claim-initiation",

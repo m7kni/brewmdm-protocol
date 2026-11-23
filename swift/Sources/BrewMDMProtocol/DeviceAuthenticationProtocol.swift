@@ -246,13 +246,13 @@ public enum DeviceAuthenticationProtocolV1 {
     }
 
     public static func decodeEnrollmentTransport(_ data: Data) throws -> [String: Any] {
-        let value = try decodeTransportJSON(data, maximumBytes: 16_384)
+        let value = try decodeTransportJSON(data, maximumBytes: DeviceAuthenticationLimitsV1.enrollmentIngressBytes)
         try validateEnrollmentTransport(value)
         return value
     }
 
     public static func decodeAuthenticationTransport(_ data: Data) throws -> [String: Any] {
-        let value = try decodeTransportJSON(data, maximumBytes: 8_192)
+        let value = try decodeTransportJSON(data, maximumBytes: DeviceAuthenticationLimitsV1.authenticationIngressBytes)
         try validateAuthenticationTransport(value)
         return value
     }
@@ -613,7 +613,7 @@ private struct DeviceJSONPreflight {
     }
 
     private mutating func value(containerDepth: Int) throws {
-        guard aggregateNodes < 4_096 else {
+        guard aggregateNodes < DeviceAuthenticationLimitsV1.aggregateJsonNodes else {
             throw DeviceAuthenticationProtocolError.limitExceeded
         }
         aggregateNodes += 1
@@ -621,13 +621,13 @@ private struct DeviceJSONPreflight {
         switch current {
         case 0x7B:
             let nextDepth = containerDepth + 1
-            guard nextDepth <= 8 else {
+            guard nextDepth <= DeviceAuthenticationLimitsV1.nestingDepth else {
                 throw DeviceAuthenticationProtocolError.limitExceeded
             }
             try object(containerDepth: nextDepth)
         case 0x5B:
             let nextDepth = containerDepth + 1
-            guard nextDepth <= 8 else {
+            guard nextDepth <= DeviceAuthenticationLimitsV1.nestingDepth else {
                 throw DeviceAuthenticationProtocolError.limitExceeded
             }
             try array(containerDepth: nextDepth)

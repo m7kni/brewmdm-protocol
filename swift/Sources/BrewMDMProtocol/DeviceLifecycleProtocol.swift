@@ -224,13 +224,13 @@ public enum DeviceLifecycleProtocolV1 {
   }
 
   public static func decodeRotationTransport(_ data: Data) throws -> [String: Any] {
-    let value = try decodeTransportJSON(data, maximumBytes: 8_192)
+    let value = try decodeTransportJSON(data, maximumBytes: DeviceLifecycleLimitsV1.rotationIngressBytes)
     try validateRotationTransport(value)
     return value
   }
 
   public static func decodeReEnrollmentTransport(_ data: Data) throws -> [String: Any] {
-    let value = try decodeTransportJSON(data, maximumBytes: 16_384)
+    let value = try decodeTransportJSON(data, maximumBytes: DeviceLifecycleLimitsV1.reEnrollmentIngressBytes)
     try validateReEnrollmentTransport(value)
     return value
   }
@@ -374,7 +374,7 @@ public enum DeviceLifecycleProtocolV1 {
       let proof = try proofChallenge(value, "possessionProof")
       guard proof.proofKind == .deviceReEnrollmentPossession,
         proof.operationId == claimId,
-        expiresAt == proof.issuedAt + 600
+        expiresAt == proof.issuedAt + UInt64(DeviceLifecycleLimitsV1.reEnrollmentClaimLifetimeSeconds)
       else { throw invalidTransport() }
     case "device-re-enrollment-possession":
       try validateSubmission(value, expected: .deviceReEnrollmentPossession, flat: true)
@@ -694,19 +694,19 @@ private struct LifecycleJSONPreflight {
   }
 
   private mutating func value(containerDepth: Int) throws {
-    guard aggregateNodes < 4_096 else {
+    guard aggregateNodes < DeviceLifecycleLimitsV1.aggregateJsonNodes else {
       throw DeviceLifecycleProtocolError.limitExceeded
     }
     aggregateNodes += 1
     guard let current else { throw invalid() }
     switch current {
     case 0x7B:
-      guard containerDepth + 1 <= 8 else {
+      guard containerDepth + 1 <= DeviceLifecycleLimitsV1.nestingDepth else {
         throw DeviceLifecycleProtocolError.limitExceeded
       }
       try object(containerDepth: containerDepth + 1)
     case 0x5B:
-      guard containerDepth + 1 <= 8 else {
+      guard containerDepth + 1 <= DeviceLifecycleLimitsV1.nestingDepth else {
         throw DeviceLifecycleProtocolError.limitExceeded
       }
       try array(containerDepth: containerDepth + 1)

@@ -1,4 +1,5 @@
 import { createPublicKey, ECDH, verify } from "node:crypto";
+import { deviceAuthenticationLimitsV1 } from "./device-authentication-limits-v1-generated.js";
 
 export const deviceAuthenticationDomainV1 = "brewmdm.device-authentication";
 
@@ -194,7 +195,7 @@ export type DeviceEnrollmentTransportV1 = Readonly<Record<string, unknown>>;
 export type DeviceAuthenticationTransportV1 = Readonly<Record<string, unknown>>;
 
 export function decodeDeviceEnrollmentTransportV1(bytes: Uint8Array): DeviceEnrollmentTransportV1 {
-  const value = decodeTransportJson(bytes, 16_384);
+  const value = decodeTransportJson(bytes, deviceAuthenticationLimitsV1.enrollmentIngressBytes);
   validateEnrollmentTransport(value);
   return value;
 }
@@ -202,7 +203,7 @@ export function decodeDeviceEnrollmentTransportV1(bytes: Uint8Array): DeviceEnro
 export function decodeDeviceAuthenticationTransportV1(
   bytes: Uint8Array,
 ): DeviceAuthenticationTransportV1 {
-  const value = decodeTransportJson(bytes, 8_192);
+  const value = decodeTransportJson(bytes, deviceAuthenticationLimitsV1.authenticationIngressBytes);
   validateAuthenticationTransport(value);
   return value;
 }
@@ -354,18 +355,19 @@ class DeviceJsonPreflight {
   }
 
   private value(containerDepth: number): void {
-    if (this.aggregateNodes >= 4096) fail("limit-exceeded");
+    if (this.aggregateNodes >= deviceAuthenticationLimitsV1.aggregateJsonNodes)
+      fail("limit-exceeded");
     this.aggregateNodes += 1;
     const current = this.text[this.index];
     if (current === "{") {
       const nextDepth = containerDepth + 1;
-      if (nextDepth > 8) fail("limit-exceeded");
+      if (nextDepth > deviceAuthenticationLimitsV1.nestingDepth) fail("limit-exceeded");
       this.object(nextDepth);
       return;
     }
     if (current === "[") {
       const nextDepth = containerDepth + 1;
-      if (nextDepth > 8) fail("limit-exceeded");
+      if (nextDepth > deviceAuthenticationLimitsV1.nestingDepth) fail("limit-exceeded");
       this.array(nextDepth);
       return;
     }

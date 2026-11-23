@@ -5,6 +5,7 @@ import {
   validateP256PublicKeyV1,
   validateP1363SignatureV1,
 } from "./device-authentication.js";
+import { deviceLifecycleLimitsV1 } from "./device-lifecycle-limits-v1-generated.js";
 
 export const deviceLifecycleDomainV1 = "brewmdm.device-lifecycle";
 
@@ -214,7 +215,7 @@ export function isDeviceLifecycleProofFreshV1(
 export function decodeDeviceKeyRotationTransportV1(
   bytes: Uint8Array,
 ): Readonly<Record<string, unknown>> {
-  const value = decodeTransportJson(bytes, 8_192);
+  const value = decodeTransportJson(bytes, deviceLifecycleLimitsV1.rotationIngressBytes);
   validateRotationTransport(value);
   return value;
 }
@@ -222,7 +223,7 @@ export function decodeDeviceKeyRotationTransportV1(
 export function decodeDeviceReEnrollmentTransportV1(
   bytes: Uint8Array,
 ): Readonly<Record<string, unknown>> {
-  const value = decodeTransportJson(bytes, 16_384);
+  const value = decodeTransportJson(bytes, deviceLifecycleLimitsV1.reEnrollmentIngressBytes);
   validateReEnrollmentTransport(value);
   return value;
 }
@@ -343,7 +344,8 @@ function validateReEnrollmentTransport(value: Record<string, unknown>): void {
     if (proof.proofKind !== "device-re-enrollment-possession" || proof.operationId !== claimId) {
       fail("invalid-transport");
     }
-    if (expiresAt !== proof.issuedAt + 600) fail("invalid-transport");
+    if (expiresAt !== proof.issuedAt + deviceLifecycleLimitsV1.reEnrollmentClaimLifetimeSeconds)
+      fail("invalid-transport");
     return;
   }
   if (type === "device-re-enrollment-possession") {
@@ -555,16 +557,16 @@ class LifecycleJsonPreflight {
   }
 
   private value(containerDepth: number): void {
-    if (this.aggregateNodes >= 4096) fail("limit-exceeded");
+    if (this.aggregateNodes >= deviceLifecycleLimitsV1.aggregateJsonNodes) fail("limit-exceeded");
     this.aggregateNodes += 1;
     const current = this.text[this.index];
     if (current === "{") {
-      if (containerDepth + 1 > 8) fail("limit-exceeded");
+      if (containerDepth + 1 > deviceLifecycleLimitsV1.nestingDepth) fail("limit-exceeded");
       this.object(containerDepth + 1);
       return;
     }
     if (current === "[") {
-      if (containerDepth + 1 > 8) fail("limit-exceeded");
+      if (containerDepth + 1 > deviceLifecycleLimitsV1.nestingDepth) fail("limit-exceeded");
       this.array(containerDepth + 1);
       return;
     }
