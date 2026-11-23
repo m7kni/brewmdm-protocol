@@ -358,6 +358,8 @@ describe("device authentication v2 transport", () => {
           );
         } else if (source.kind === "hex-bytes") {
           bytes = Buffer.from(String(source.hex), "hex");
+        } else if (source.kind === "inline-text") {
+          bytes = Buffer.from(String(source.text), "utf8");
         } else if (source.kind === "generated-spaces") {
           bytes = new Uint8Array(Number(source.encodedBytes)).fill(0x20);
         } else if (source.kind === "nested-arrays") {

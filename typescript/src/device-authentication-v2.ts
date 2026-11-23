@@ -139,32 +139,12 @@ export function verifyDeviceAuthenticationSignatureV2(
 export type DeviceEnrollmentTransportV2 = Readonly<Record<string, unknown>>;
 export type DeviceAuthenticationTransportV2 = Readonly<Record<string, unknown>>;
 
-const preauthorisedEnrollmentMessageTypesV2 = new Set([
-  "preauthorized-claim-initiation",
-  "preauthorized-claim-created",
-  "preauthorized-claim-refused",
-  "preauthorized-prepare-initiation",
-  "preauthorized-prepare-created",
-  "preauthorized-reconciliation-request",
-  "preauthorized-reconciliation-disposition",
-]);
-
 /**
  * Decodes a complete enrollment message before any application-level processing.
  * The UTF-8, duplicate-key, and nesting checks intentionally precede JSON.parse.
  */
 export function decodeDeviceEnrollmentTransportV2(bytes: Uint8Array): DeviceEnrollmentTransportV2 {
   const value = decodeTransportJsonV2(bytes, deviceAuthenticationLimitsV2.enrollmentIngressBytes);
-  if (preauthorisedEnrollmentMessageTypesV2.has(String(value.messageType))) {
-    decodeStrictProtocolJSONObject(
-      bytes,
-      deviceAuthenticationLimitsV2.enrollmentIngressBytes,
-      deviceAuthenticationLimitsV2.nestingDepth,
-      deviceAuthenticationLimitsV2.aggregateJsonNodes,
-      new Set(),
-      true,
-    );
-  }
   validateTransportV2(() => validateEnrollmentTransportV2(value));
   return value;
 }
@@ -364,6 +344,8 @@ function decodeTransportJsonV2(bytes: Uint8Array, maximumBytes: number): Record<
     maximumBytes,
     deviceAuthenticationLimitsV2.nestingDepth,
     deviceAuthenticationLimitsV2.aggregateJsonNodes,
+    new Set(),
+    true,
   );
 }
 

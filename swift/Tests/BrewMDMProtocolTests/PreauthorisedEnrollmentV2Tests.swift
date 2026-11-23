@@ -154,6 +154,9 @@ func preauthorisedEnrolmentV2RefusesEveryInvalidCase() throws {
     let comment = Comment(rawValue: id)
     let klass = item["class"] as! String
     let layer = item["layer"] as! String
+    // A negative or fractional number is refused by the shared predecode before any branch rule
+    // reads it, whichever entry point the caller used.
+    let refusedByPredecode = layer == "predecode" || id.hasSuffix("-negative") || id.hasSuffix("-fractional")
     var rejected = false
 
     switch item["operation"] as! String {
@@ -164,13 +167,13 @@ func preauthorisedEnrolmentV2RefusesEveryInvalidCase() throws {
       let data = try JSONSerialization.data(withJSONObject: patched)
       rejected = preauthRefuses(comment) {
         _ = try PreauthorisedEnrollmentProtocolV2.decodeTransport(data)
-      } expecting: { layer == "predecode" ? predecodeErrors.contains($0) : $0 == .invalidTransport }
+      } expecting: { refusedByPredecode ? predecodeErrors.contains($0) : $0 == .invalidTransport }
 
     case "reject-raw":
       let data = try preauthData(hex: item["rawHex"] as! String)
       rejected = preauthRefuses(comment) {
         _ = try PreauthorisedEnrollmentProtocolV2.decodeTransport(data)
-      } expecting: { layer == "predecode" ? predecodeErrors.contains($0) : $0 == .invalidTransport }
+      } expecting: { refusedByPredecode ? predecodeErrors.contains($0) : $0 == .invalidTransport }
 
     case "reject-frames":
       let bytes = try preauthData(hex: item["signedBytesHex"] as! String)

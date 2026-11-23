@@ -297,6 +297,114 @@
       }
     },
     {
+      "id": "raw-auth-protocol-version-exponent",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"proof-challenge\",\"protocolVersion\":2e0,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"device-session\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/authentication/session\",\"issuedAt\":1785753600,\"expiresAt\":1785753900,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"}"
+      }
+    },
+    {
+      "id": "raw-auth-protocol-version-fraction",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"proof-challenge\",\"protocolVersion\":2.0,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"device-session\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/authentication/session\",\"issuedAt\":1785753600,\"expiresAt\":1785753900,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"}"
+      }
+    },
+    {
+      "id": "raw-auth-protocol-version-leading-zero",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"proof-challenge\",\"protocolVersion\":02,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"device-session\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/authentication/session\",\"issuedAt\":1785753600,\"expiresAt\":1785753900,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"}"
+      }
+    },
+    {
+      "id": "raw-auth-issued-at-exponent",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"proof-challenge\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"device-session\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/authentication/session\",\"issuedAt\":1785753600e0,\"expiresAt\":1785753900,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"}"
+      }
+    },
+    {
+      "id": "raw-auth-expires-at-fraction",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"proof-challenge\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"device-session\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/authentication/session\",\"issuedAt\":1785753600,\"expiresAt\":1785753900.0,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\"}"
+      }
+    },
+    {
+      "id": "raw-auth-session-issued-at-uppercase-exponent",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"device-session\",\"protocolVersion\":2,\"authorizationScheme\":\"Bearer\",\"sessionToken\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"issuedAt\":1785753600E+0,\"idleExpiresAt\":1785753700,\"expiresAt\":1785753900}"
+      }
+    },
+    {
+      "id": "raw-auth-session-expires-at-negative-zero",
+      "operation": "decode-authentication-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"device-session\",\"protocolVersion\":2,\"authorizationScheme\":\"Bearer\",\"sessionToken\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"issuedAt\":1785753600,\"idleExpiresAt\":1785753700,\"expiresAt\":-0}"
+      }
+    },
+    {
+      "id": "raw-enrollment-protocol-version-exponent",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"interactive-claim-status\",\"protocolVersion\":2e0,\"claimId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"status\":\"pending\",\"expiresAt\":1785753900}"
+      }
+    },
+    {
+      "id": "raw-enrollment-expires-at-fraction",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"interactive-claim-status\",\"protocolVersion\":2,\"claimId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"status\":\"pending\",\"expiresAt\":1785753900.0}"
+      }
+    },
+    {
+      "id": "raw-enrollment-expires-at-negative-zero",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"interactive-claim-status\",\"protocolVersion\":2,\"claimId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"status\":\"pending\",\"expiresAt\":-0}"
+      }
+    },
+    {
+      "id": "raw-enrollment-expires-at-leading-zero",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"interactive-claim-status\",\"protocolVersion\":2,\"claimId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"status\":\"pending\",\"expiresAt\":01785753900}"
+      }
+    },
+    {
+      "id": "raw-enrollment-preauthorised-protocol-version-exponent",
+      "operation": "decode-enrollment-raw",
+      "expectedError": "invalid-json",
+      "source": {
+        "kind": "inline-text",
+        "text": "{\"messageType\":\"preauthorized-claim-refused\",\"protocolVersion\":2e0}"
+      }
+    },
+    {
       "id": "verification-uri-bare-scheme",
       "operation": "reject-verification-uri",
       "expectedError": "invalid-transport",

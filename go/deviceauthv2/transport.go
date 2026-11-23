@@ -496,37 +496,25 @@ func (p *deviceJSONPreflightV2) literal(expected string) error {
 	return nil
 }
 
+// number accepts only the canonical unsigned decimal spelling of an integer: every
+// number a v2 transport message carries is an integer, so a sign, a leading zero, a
+// fraction or an exponent is a non-canonical spelling and never reaches the decoders.
 func (p *deviceJSONPreflightV2) number() error {
-	start := p.position
-	if p.take('-') && p.position == len(p.raw) {
-		return ErrInvalidProtocol
-	}
 	if p.take('0') {
-		if p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-			return ErrInvalidProtocol
-		}
-	} else {
-		if p.position >= len(p.raw) || p.raw[p.position] < '1' || p.raw[p.position] > '9' {
-			return ErrInvalidProtocol
-		}
-		p.position++
-		for p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-			p.position++
-		}
+		return p.endOfNumber()
 	}
-	if p.take('.') && !p.digits() {
+	if !p.digits() {
 		return ErrInvalidProtocol
 	}
-	if p.position < len(p.raw) && (p.raw[p.position] == 'e' || p.raw[p.position] == 'E') {
-		p.position++
-		p.take('+')
-		p.take('-')
-		if !p.digits() {
+	return p.endOfNumber()
+}
+
+func (p *deviceJSONPreflightV2) endOfNumber() error {
+	if p.position < len(p.raw) {
+		switch p.raw[p.position] {
+		case '.', 'e', 'E', '-', '+', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			return ErrInvalidProtocol
 		}
-	}
-	if p.position == start {
-		return ErrInvalidProtocol
 	}
 	return nil
 }
