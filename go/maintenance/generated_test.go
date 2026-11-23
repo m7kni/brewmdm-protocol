@@ -17,8 +17,8 @@ func TestGeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	generated := map[string]any{
-		"formatVersion":                       RetentionMaintenanceV1FormatVersion,
-		"rawEvidenceRetentionDays":            RetentionMaintenanceV1RawEvidenceRetentionDays,
+		"formatVersion":                        RetentionMaintenanceV1FormatVersion,
+		"rawEvidenceRetentionDays":             RetentionMaintenanceV1RawEvidenceRetentionDays,
 		"compactedHistoryDefaultRetentionDays": RetentionMaintenanceV1CompactedHistoryDefaultRetentionDays,
 		"retentionConfigurationMinimumDays":    RetentionMaintenanceV1RetentionConfigurationMinimumDays,
 		"retentionConfigurationMaximumDays":    RetentionMaintenanceV1RetentionConfigurationMaximumDays,
@@ -26,18 +26,18 @@ func TestGeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
 		"maintenanceCadenceMaximumSeconds":     RetentionMaintenanceV1MaintenanceCadenceMaximumSeconds,
 		"maintenanceBatchSizeMinimum":          RetentionMaintenanceV1MaintenanceBatchSizeMinimum,
 		"maintenanceBatchSizeMaximum":          RetentionMaintenanceV1MaintenanceBatchSizeMaximum,
-		"retentionCompactionCadenceSeconds":   RetentionMaintenanceV1RetentionCompactionCadenceSeconds,
-		"retentionCompactionBatchSize":        RetentionMaintenanceV1RetentionCompactionBatchSize,
-		"retentionDeletionCadenceSeconds":     RetentionMaintenanceV1RetentionDeletionCadenceSeconds,
-		"retentionDeletionBatchSize":          RetentionMaintenanceV1RetentionDeletionBatchSize,
-		"invitationMaintenanceCadenceSeconds": RetentionMaintenanceV1InvitationMaintenanceCadenceSeconds,
-		"invitationMaintenanceBatchSize":      RetentionMaintenanceV1InvitationMaintenanceBatchSize,
-		"quotaMaintenanceCadenceSeconds":      RetentionMaintenanceV1QuotaMaintenanceCadenceSeconds,
-		"quotaMaintenanceBatchSize":           RetentionMaintenanceV1QuotaMaintenanceBatchSize,
-		"transientMaintenanceCadenceSeconds":  RetentionMaintenanceV1TransientMaintenanceCadenceSeconds,
-		"transientMaintenanceBatchSize":       RetentionMaintenanceV1TransientMaintenanceBatchSize,
-		"transientStateRetentionSeconds":      RetentionMaintenanceV1TransientStateRetentionSeconds,
-		"cursorLeaseSeconds":                  RetentionMaintenanceV1CursorLeaseSeconds,
+		"retentionCompactionCadenceSeconds":    RetentionMaintenanceV1RetentionCompactionCadenceSeconds,
+		"retentionCompactionBatchSize":         RetentionMaintenanceV1RetentionCompactionBatchSize,
+		"retentionDeletionCadenceSeconds":      RetentionMaintenanceV1RetentionDeletionCadenceSeconds,
+		"retentionDeletionBatchSize":           RetentionMaintenanceV1RetentionDeletionBatchSize,
+		"invitationMaintenanceCadenceSeconds":  RetentionMaintenanceV1InvitationMaintenanceCadenceSeconds,
+		"invitationMaintenanceBatchSize":       RetentionMaintenanceV1InvitationMaintenanceBatchSize,
+		"quotaMaintenanceCadenceSeconds":       RetentionMaintenanceV1QuotaMaintenanceCadenceSeconds,
+		"quotaMaintenanceBatchSize":            RetentionMaintenanceV1QuotaMaintenanceBatchSize,
+		"transientMaintenanceCadenceSeconds":   RetentionMaintenanceV1TransientMaintenanceCadenceSeconds,
+		"transientMaintenanceBatchSize":        RetentionMaintenanceV1TransientMaintenanceBatchSize,
+		"transientStateRetentionSeconds":       RetentionMaintenanceV1TransientStateRetentionSeconds,
+		"cursorLeaseSeconds":                   RetentionMaintenanceV1CursorLeaseSeconds,
 	}
 	want, err := json.Marshal(source)
 	if err != nil {
