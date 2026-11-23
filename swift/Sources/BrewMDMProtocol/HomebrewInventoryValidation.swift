@@ -237,7 +237,7 @@ enum HomebrewInventoryValidator {
         var previous = ""
         for (index, record) in records.enumerated() {
             guard record.identity.utf8.count <= 229,
-                  record.identity.range(of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$", options: .regularExpression) != nil,
+                  fullyMatches(record.identity, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"),
                   !record.displayName.isEmpty,
                   record.displayName.utf8.count <= CatalogueLimitsV1.displayNameUtf8BytesMaximum,
                   record.description.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.descriptionUtf8BytesMaximum }) ?? true,
@@ -246,7 +246,7 @@ enum HomebrewInventoryValidator {
                   ["macos", "linux"].contains(record.availability.platform),
                   ["arm64", "x86_64"].contains(record.availability.architecture),
                   ["bottle", "no-bottle", "hard-refused"].contains(record.availability.status),
-                  record.availability.bottleTag == nil || (record.availability.bottleTag!.utf8.count <= HomebrewInventoryLimits.maximumBottleTagAsciiBytes && record.availability.bottleTag!.range(of: "^[a-z0-9]+(?:_[a-z0-9]+)*$", options: .regularExpression) != nil),
+                  record.availability.bottleTag == nil || (record.availability.bottleTag!.utf8.count <= HomebrewInventoryLimits.maximumBottleTagAsciiBytes && fullyMatches(record.availability.bottleTag!, "^[a-z0-9]+(?:_[a-z0-9]+)*$")),
                   record.availability.bottleTag == nil || availabilityTagMatches(record.availability),
                   (record.availability.status == "bottle") == (record.availability.bottleTag != nil),
                   record.availability.status != "hard-refused" || (record.kind == .cask && record.availability.platform == "linux" && record.availability.bottleTag == nil),

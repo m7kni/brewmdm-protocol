@@ -730,18 +730,12 @@ public enum HomebrewMirrorAssignmentProtocolV1 {
 
   private static func validUUID(_ value: String) -> Bool {
     value.utf8.count == Int(HomebrewMirrorAssignmentLimitsV1.uuidUTF8Bytes)
-      && value.range(
-        of: HomebrewMirrorAssignmentV1Schema.uuidPattern,
-        options: .regularExpression
-      ) == value.startIndex..<value.endIndex
+      && fullyMatches(value, HomebrewMirrorAssignmentV1Schema.uuidPattern)
   }
 
   private static func validDigest(_ value: String) -> Bool {
     guard value.utf8.count == Int(HomebrewMirrorAssignmentLimitsV1.sha256Base64URLUTF8Bytes),
-      value.range(
-        of: HomebrewMirrorAssignmentV1Schema.sha256Base64URLPattern,
-        options: .regularExpression
-      ) == value.startIndex..<value.endIndex
+      fullyMatches(value, HomebrewMirrorAssignmentV1Schema.sha256Base64URLPattern)
     else { return false }
 
     let translated = value
@@ -753,8 +747,7 @@ public enum HomebrewMirrorAssignmentProtocolV1 {
   }
 
   private static func validRFC3339(_ value: String) -> Bool {
-    guard value.range(of: timestampPattern, options: .regularExpression)
-      == value.startIndex..<value.endIndex
+    guard fullyMatches(value, timestampPattern)
     else {
       return false
     }

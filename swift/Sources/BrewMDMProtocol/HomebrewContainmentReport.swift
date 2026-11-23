@@ -300,10 +300,7 @@ private func isHomebrewContainmentOperationTargetV1(
     if operation == .tapAdd {
         return target.kind == .tap
             && target.identity.utf8.count <= TapOperationLimitsV1.tapNameUTF8Bytes
-            && target.identity.range(
-                of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
-                options: .regularExpression
-            ) != nil
+            && fullyMatches(target.identity, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$")
     }
     guard target.kind != .tap,
           let packageKind = HomebrewPackageKindV1(rawValue: target.kind.rawValue)

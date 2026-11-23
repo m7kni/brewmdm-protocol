@@ -260,7 +260,7 @@ public enum EndpointUpdateProtocolV1 {
     return number.uint64Value
   }
   private static func validVersion(_ value: String, maximum: Int) -> Bool { valid(value, pattern: "^[0-9A-Za-z][0-9A-Za-z.+_-]*$", maximum: maximum) }
-  private static func valid(_ value: String, pattern: String, maximum: Int) -> Bool { value.lengthOfBytes(using: .utf8) <= maximum && value.range(of: pattern, options: .regularExpression) != nil && value.range(of: "^" + pattern + "$", options: .regularExpression) != nil }
+  private static func valid(_ value: String, pattern: String, maximum: Int) -> Bool { value.lengthOfBytes(using: .utf8) <= maximum && fullyMatches(value, pattern) }
   private static func validDigest(_ value: String) -> Bool { (try? DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(value, expectedByteCount: EndpointUpdateLimitsV1.digestBytes)) != nil }
   private static func validSignature(_ value: String) -> Bool { (try? DeviceAuthenticationProtocolV1.validateP1363Signature(value)) != nil }
   private static func digest(_ value: String) throws -> Data { try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(value, expectedByteCount: EndpointUpdateLimitsV1.digestBytes) }

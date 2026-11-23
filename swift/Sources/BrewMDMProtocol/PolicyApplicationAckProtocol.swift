@@ -31,5 +31,5 @@ public enum PolicyApplicationAcknowledgementProtocolV1 {
     let days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
     return day >= 1 && day <= days[month - 1]
   }
-  private static func uuid(_ value: String) -> Bool { value.range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", options: .regularExpression) != nil }
+  private static func uuid(_ value: String) -> Bool { fullyMatches(value, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$") }
 }

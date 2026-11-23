@@ -486,7 +486,7 @@ public enum DeviceAuthenticationProtocolV2 {
   private static func validateLocatorCode(_ value: [String: Any]) throws {
     let code = try text(value, "locatorCode", maximumBytes: DeviceAuthenticationV2Limits.locatorCodeCharacters)
     guard code.utf8.count == DeviceAuthenticationV2Limits.locatorCodeCharacters,
-      code.range(of: "^[0-9A-HJKMNP-TV-Z]+$", options: .regularExpression) != nil
+      fullyMatches(code, "^[0-9A-HJKMNP-TV-Z]+$")
     else { throw DeviceAuthenticationProtocolError.invalidTransport }
   }
 

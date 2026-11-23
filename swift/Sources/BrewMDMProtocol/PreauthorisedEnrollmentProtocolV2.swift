@@ -650,9 +650,7 @@ public enum PreauthorisedEnrollmentProtocolV2 {
   private static func uuid(_ value: Any?) throws -> Data {
     let text = try text(value)
     guard
-      text.range(
-        of: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
-        options: .regularExpression) != nil,
+      fullyMatches(text, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"),
       let parsed = UUID(uuidString: text)
     else { throw invalid }
     var raw = parsed.uuid

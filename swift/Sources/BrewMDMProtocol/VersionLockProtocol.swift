@@ -222,11 +222,11 @@ public enum VersionLockProtocolV1 {
   private static func hex(_ s:String)throws->Data{guard digest(s) else{throw VersionLockProtocolError.invalidProtocol};var out=Data();var i=s.startIndex;while i<s.endIndex{let j=s.index(i,offsetBy:2);guard let b=UInt8(s[i..<j],radix:16)else{throw VersionLockProtocolError.invalidProtocol};out.append(b);i=j};return out}
   private static func digest(_ s:String)->Bool{lowercaseASCIIHex(s,byteCount:Int(VersionLockVisibilityLimitsV1.digestBytes*2))}
   private static func lowercaseASCIIHex(_ value:String,byteCount:Int)->Bool{value.utf8.count==byteCount&&value.utf8.allSatisfy{($0>=48&&$0<=57)||($0>=97&&$0<=102)}}
-  private static func identity(_ value:String)->Bool{ascii(value,Int(VersionLockVisibilityLimitsV1.packageIdentityUtf8Bytes))&&value.range(of:VersionLockVisibilityPatternsV1.packageIdentity,options:.regularExpression) != nil}
-  private static func canonicalBase64URL(_ value:String,expectedBytes:Int,pattern:String)throws->Data{guard value.range(of:pattern,options:.regularExpression) != nil else{throw VersionLockProtocolError.invalidProtocol};let decoded=try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(value,expectedByteCount:expectedBytes);guard DeviceAuthenticationProtocolV1.encodeCanonicalBase64URL(decoded)==value else{throw VersionLockProtocolError.invalidProtocol};return decoded}
+  private static func identity(_ value:String)->Bool{ascii(value,Int(VersionLockVisibilityLimitsV1.packageIdentityUtf8Bytes))&&fullyMatches(value,VersionLockVisibilityPatternsV1.packageIdentity)}
+  private static func canonicalBase64URL(_ value:String,expectedBytes:Int,pattern:String)throws->Data{guard fullyMatches(value,pattern) else{throw VersionLockProtocolError.invalidProtocol};let decoded=try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(value,expectedByteCount:expectedBytes);guard DeviceAuthenticationProtocolV1.encodeCanonicalBase64URL(decoded)==value else{throw VersionLockProtocolError.invalidProtocol};return decoded}
   private static func ascii(_ s:String,_ max:Int)->Bool{!s.isEmpty&&s.utf8.count<=max&&s.utf8.allSatisfy{$0>=0x20&&$0<=0x7e}}
   private static func validTimestamp(_ value: String) -> Bool {
-    guard value.range(of: VersionLockVisibilityPatternsV1.timestamp, options: .regularExpression) != nil else { return false }
+    guard fullyMatches(value, VersionLockVisibilityPatternsV1.timestamp) else { return false }
     let formatter = ISO8601DateFormatter()
     if value.contains(".") { formatter.formatOptions.insert(.withFractionalSeconds) }
     return formatter.date(from: value) != nil
