@@ -175,10 +175,7 @@ private func isHomebrewDependencyPlanIdentity(_ value: String) -> Bool {
 
 private func isHomebrewDependencyPlanTapIdentity(_ value: String) -> Bool {
     value.utf8.count <= TapOperationLimitsV1.tapNameUTF8Bytes
-        && value.range(
-            of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$",
-            options: .regularExpression
-        ) != nil
+        && fullyMatches(value, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$")
 }
 
 private func frameHomebrewDependencyPlan(_ frames: [Data]) throws -> Data {

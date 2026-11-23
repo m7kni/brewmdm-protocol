@@ -366,8 +366,7 @@ public enum DeviceLifecycleProtocolV1 {
         ])
       let claimId = try uuid(value, "claimId")
       guard
-        try text(value, "locatorCode", maximumBytes: 8)
-          .range(of: "^[0-9A-HJKMNP-TV-Z]{8}$", options: .regularExpression) != nil
+        try fullyMatches(text(value, "locatorCode", maximumBytes: 8), "^[0-9A-HJKMNP-TV-Z]{8}$")
       else { throw invalidTransport() }
       let uri = try text(value, "verificationUri", maximumBytes: 2_048)
       guard isVerificationURI(uri) else { throw invalidTransport() }

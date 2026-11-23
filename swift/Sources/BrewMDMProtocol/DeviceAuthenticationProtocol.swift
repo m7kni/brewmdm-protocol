@@ -322,7 +322,7 @@ public enum DeviceAuthenticationProtocolV1 {
             try exactKeys(value, ["messageType", "protocolVersion", "claimId", "claimSecret", "locatorCode", "verificationUri", "expiresAt"] + enrollmentProofKeys(expiry: "challengeExpiresAt"))
             try uuid(value, "claimId")
             _ = try decodeCanonicalBase64URL(text(value, "claimSecret", maximumBytes: 43), expectedByteCount: 32)
-            guard try text(value, "locatorCode", maximumBytes: 8).range(of: "^[0-9A-HJKMNP-TV-Z]{8}$", options: .regularExpression) != nil else { throw invalidTransport() }
+            guard try fullyMatches(text(value, "locatorCode", maximumBytes: 8), "^[0-9A-HJKMNP-TV-Z]{8}$") else { throw invalidTransport() }
             let verificationURI = try text(value, "verificationUri", maximumBytes: 2048)
             guard verificationURI.hasPrefix("https://"),
                   verificationURI.utf8.count > 8,
@@ -345,7 +345,7 @@ public enum DeviceAuthenticationProtocolV1 {
             try exactKeys(value, ["messageType", "protocolVersion", "claimId", "locatorCode", "organizationId", "deviceId", "keyId", "keyFingerprint", "approvedDeviceName", "approvedPlacement", "expiresAt"])
             for key in ["claimId", "organizationId", "deviceId", "keyId"] { try uuid(value, key) }
             _ = try decodeCanonicalBase64URL(text(value, "keyFingerprint", maximumBytes: 43), expectedByteCount: 32)
-            guard try text(value, "locatorCode", maximumBytes: 8).range(of: "^[0-9A-HJKMNP-TV-Z]{8}$", options: .regularExpression) != nil else { throw invalidTransport() }
+            guard try fullyMatches(text(value, "locatorCode", maximumBytes: 8), "^[0-9A-HJKMNP-TV-Z]{8}$") else { throw invalidTransport() }
             _ = try text(value, "approvedDeviceName", maximumBytes: 128)
             try nullableText(value, "approvedPlacement", maximumBytes: 256)
             _ = try unix(value, "expiresAt")

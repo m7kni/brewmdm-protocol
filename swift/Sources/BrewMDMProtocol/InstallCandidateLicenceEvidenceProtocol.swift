@@ -50,5 +50,5 @@ public enum LicenceEvidenceProtocolV1 {
   }
   private static func key(_ value: InstallCandidatePackageReferenceV1) -> String { value.kind.rawValue + "\0" + value.identity }
   private static func exact(_ object: [String: Any], _ fields: [String]) -> Bool { Set(object.keys) == Set(fields) }
-  private static func match(_ value: String, _ pattern: String) -> Bool { value.range(of: pattern, options: .regularExpression) != nil }
+  private static func match(_ value: String, _ pattern: String) -> Bool { fullyMatches(value, pattern) }
 }

@@ -829,9 +829,7 @@ public enum EffectivePolicyProtocolV2 {
   }
 
   private static func matchesSchemaPattern(_ value: String, _ pattern: String) -> Bool {
-    guard let expression = try? NSRegularExpression(pattern: pattern) else { return false }
-    let range = NSRange(value.startIndex..<value.endIndex, in: value)
-    return expression.firstMatch(in: value, range: range)?.range == range
+    fullyMatches(value, pattern)
   }
 
   private static func sortedUnique(_ values: [String]) -> [String] {

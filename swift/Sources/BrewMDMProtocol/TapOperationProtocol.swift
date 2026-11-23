@@ -93,7 +93,7 @@ private func tapOperationObjectV1(_ data: Data, schema: String, keys: [String], 
 }
 
 private func validateTapNestedV1(_ object: [String: Any]) throws {
-    guard let tap = object["tap"] as? [String: Any], Set(tap.keys) == Set(["name", "gitRemoteURL", "connectionTrust", "credentialHandoff"]), let name = tap["name"] as? String, name.utf8.count <= TapOperationLimitsV1.tapNameUTF8Bytes, name.range(of: "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$", options: .regularExpression) != nil, let remote = tap["gitRemoteURL"] as? String, remote.utf8.count <= TapOperationLimitsV1.gitRemoteURLUTF8Bytes, canonicalPublicTapRemoteV1(remote), tap["connectionTrust"] as? String == tapConnectionTrustV1, tap["credentialHandoff"] as? String == tapCredentialHandoffV1 else { throw TapOperationProtocolError.invalidProtocol }
+    guard let tap = object["tap"] as? [String: Any], Set(tap.keys) == Set(["name", "gitRemoteURL", "connectionTrust", "credentialHandoff"]), let name = tap["name"] as? String, name.utf8.count <= TapOperationLimitsV1.tapNameUTF8Bytes, fullyMatches(name, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$"), let remote = tap["gitRemoteURL"] as? String, remote.utf8.count <= TapOperationLimitsV1.gitRemoteURLUTF8Bytes, canonicalPublicTapRemoteV1(remote), tap["connectionTrust"] as? String == tapConnectionTrustV1, tap["credentialHandoff"] as? String == tapCredentialHandoffV1 else { throw TapOperationProtocolError.invalidProtocol }
     if let creator = object["creator"] as? [String: Any] {
         switch creator["kind"] as? String {
         case "console-user": guard Set(creator.keys) == Set(["kind", "userId"]), isTapUUIDV1(creator["userId"] as? String) else { throw TapOperationProtocolError.invalidProtocol }
@@ -118,15 +118,15 @@ private func canonicalPublicTapRemoteV1(_ value: String) -> Bool {
     guard value.utf8.allSatisfy({ $0 < 0x80 }), value.hasPrefix("https://"), let slash = value.dropFirst(8).firstIndex(of: "/") else { return false }
     let authority = value[value.index(value.startIndex, offsetBy: 8)..<slash]
     let labels = authority.split(separator: ".", omittingEmptySubsequences: false)
-    guard !authority.contains("@"), !authority.contains(":"), authority == authority.lowercased(), !authority.hasSuffix("."), authority != "localhost", !authority.hasSuffix(".local"), labels.count >= 2, authority.range(of: "^[0-9]+(?:\\.[0-9]+){3}$", options: .regularExpression) == nil else { return false }
-    for label in labels where String(label).range(of: "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$", options: .regularExpression) == nil { return false }
+    guard !authority.contains("@"), !authority.contains(":"), authority == authority.lowercased(), !authority.hasSuffix("."), authority != "localhost", !authority.hasSuffix(".local"), labels.count >= 2, !fullyMatches(String(authority), "^[0-9]+(?:\\.[0-9]+){3}$") else { return false }
+    for label in labels where !fullyMatches(String(label), "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$") { return false }
     guard let components = URLComponents(string: value), components.scheme == "https", components.user == nil, components.password == nil, components.port == nil, components.query == nil, components.fragment == nil, components.string == value else { return false }
     let path = components.percentEncodedPath
     guard path.hasPrefix("/"), path != "/", !path.hasSuffix("/"), !path.contains("\\"), !path.contains("%") else { return false }
     return path.dropFirst().split(separator: "/", omittingEmptySubsequences: false).allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
 }
 
-private func isTapUUIDV1(_ value: String?) -> Bool { value?.range(of: "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", options: .regularExpression) != nil }
+private func isTapUUIDV1(_ value: String?) -> Bool { value.map { fullyMatches($0, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$") } ?? false }
 private func isTapDigestV1(_ value: String?) -> Bool { guard let value else { return false }; return (try? DeviceAuthenticationProtocolV2.decodeCanonicalBase64URL(value, expectedByteCount: Int(CommandLimitsV1.digestBytes))) != nil }
 private func tapIntegerV1(_ value: Any?) -> UInt64? { guard let number = value as? NSNumber, number.doubleValue >= 0, number.doubleValue.rounded(.towardZero) == number.doubleValue, number.doubleValue <= Double(CommandLimitsV1.maximumSafeInteger) else { return nil }; return number.uint64Value }
 private func jsonObjectV1<T: Encodable>(_ value: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) }

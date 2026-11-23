@@ -64,5 +64,5 @@ public enum EndpointSecretProtocolV1 {
   private static func common(_ operation: String, _ attempt: String, _ offer: String, _ delivery: String) -> Bool { match(operation, uuid) && match(attempt, uuid) && match(offer, digest) && match(delivery, uuid) }
   private static func validName(_ value: String) -> Bool { value.utf8.count <= EndpointSecretLimitsV1.environmentVariableNameAsciiBytesMaximum && match(value, environmentName) }
   private static func exact(_ object: [String: Any], _ fields: [String]) -> Bool { Set(object.keys) == Set(fields) }
-  private static func match(_ value: String, _ pattern: String) -> Bool { value.range(of: pattern, options: .regularExpression) != nil }
+  private static func match(_ value: String, _ pattern: String) -> Bool { fullyMatches(value, pattern) }
 }
