@@ -216,6 +216,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/endpoint-secret-delivery-v1.json",
     "package/vectors/endpoint-update-invalid-v1.json",
     "package/vectors/endpoint-update-package-size-boundaries.v1.json",
+    "package/vectors/endpoint-update-validity-boundaries.v1.json",
     "package/vectors/endpoint-update-v1.json",
     "package/vectors/endpoint-log-stream-configuration-v1.json",
     "package/vectors/endpoint-log-stream-configuration-disabled-v1.json",
@@ -280,6 +281,8 @@ export const expectedExports = {
   "./vectors/endpoint-update-invalid-v1.json": "./vectors/endpoint-update-invalid-v1.json",
   "./vectors/endpoint-update-package-size-boundaries.v1.json":
     "./vectors/endpoint-update-package-size-boundaries.v1.json",
+  "./vectors/endpoint-update-validity-boundaries.v1.json":
+    "./vectors/endpoint-update-validity-boundaries.v1.json",
   "./vectors/device-authentication-v1.json": "./vectors/device-authentication-v1.json",
   "./vectors/device-authentication-v2.json": "./vectors/device-authentication-v2.json",
   "./vectors/homebrew-mirror-configuration-v1.json":

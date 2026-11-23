@@ -187,6 +187,46 @@ final class EndpointUpdateProtocolTests: XCTestCase {
     }
   }
 
+  func testEndpointUpdateEnforcesSharedValidityBoundaryVectors() throws {
+    let vector = try EndpointUpdatePublishedTestVectorsV1.endpointUpdateV1()
+    let boundaries = try JSONDecoder().decode(ValidityBoundaries.self, from: Data(contentsOf: root().appendingPathComponent("vectors/endpoint-update-validity-boundaries.v1.json")))
+    XCTAssertEqual(boundaries.schemaId, "urn:brewmdm:protocol:endpoint-update-validity-boundaries:v1")
+    XCTAssertEqual(boundaries.cases.count, 4)
+    let bound = UInt64(EndpointUpdateLimitsV1.manifestValiditySeconds)
+    XCTAssertLessThanOrEqual(vector.manifest.expiresAt - vector.manifest.issuedAt, bound)
+    XCTAssertLessThanOrEqual(vector.rollbackDirective.expiresAt - vector.rollbackDirective.issuedAt, bound)
+    for boundary in boundaries.cases {
+      let window: UInt64
+      switch boundary.selector {
+      case "at-bound": window = bound
+      case "above-bound": window = bound + 1
+      default: XCTFail("unexpected validity selector \(boundary.selector)"); continue
+      }
+      let decode: () throws -> Void
+      let build: () throws -> Void
+      switch boundary.document {
+      case "manifest":
+        var manifest = vector.manifest
+        manifest.expiresAt = manifest.issuedAt + window
+        decode = { _ = try EndpointUpdateProtocolV1.decodeManifest(JSONEncoder().encode(manifest)) }
+        build = { _ = try EndpointUpdateProtocolV1.manifestSignedBytes(manifest) }
+      case "rollbackDirective":
+        var directive = vector.rollbackDirective
+        directive.expiresAt = directive.issuedAt + window
+        decode = { _ = try EndpointUpdateProtocolV1.decodeRollbackDirective(JSONEncoder().encode(directive)) }
+        build = { _ = try EndpointUpdateProtocolV1.rollbackDirectiveSignedBytes(directive) }
+      default: XCTFail("unexpected validity document \(boundary.document)"); continue
+      }
+      if boundary.accepted {
+        XCTAssertNoThrow(try decode(), boundary.id)
+        XCTAssertNoThrow(try build(), boundary.id)
+      } else {
+        XCTAssertThrowsError(try decode(), boundary.id)
+        XCTAssertThrowsError(try build(), boundary.id)
+      }
+    }
+  }
+
   func testRolloutDecodeEnforcesThreeClosedRingsAndHistory() throws {
     let rollout = rolloutDocument()
     XCTAssertEqual(try EndpointUpdateProtocolV1.decodeRollout(JSONEncoder().encode(rollout)), rollout)
@@ -270,6 +310,18 @@ private struct PackageSizeBoundaries: Decodable {
 
   struct Case: Decodable {
     let id: String
+    let selector: String
+    let accepted: Bool
+  }
+}
+
+private struct ValidityBoundaries: Decodable {
+  let schemaId: String
+  let cases: [Case]
+
+  struct Case: Decodable {
+    let id: String
+    let document: String
     let selector: String
     let accepted: Bool
   }

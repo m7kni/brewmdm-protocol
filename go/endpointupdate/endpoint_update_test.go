@@ -288,6 +288,82 @@ func TestManifestEnforcesSharedPackageSizeBoundaryVectors(t *testing.T) {
 	}
 }
 
+func TestEndpointUpdateEnforcesSharedValidityBoundaryVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          ManifestV1          `json:"manifest"`
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	boundariesRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "endpoint-update-validity-boundaries.v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var boundaries struct {
+		SchemaID string `json:"schemaId"`
+		Cases    []struct {
+			ID       string `json:"id"`
+			Document string `json:"document"`
+			Selector string `json:"selector"`
+			Accepted bool   `json:"accepted"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(boundariesRaw, &boundaries); err != nil {
+		t.Fatal(err)
+	}
+	if boundaries.SchemaID != "urn:brewmdm:protocol:endpoint-update-validity-boundaries:v1" || len(boundaries.Cases) != 4 {
+		t.Fatal("unexpected validity boundary vector")
+	}
+	if vector.Manifest.ExpiresAt-vector.Manifest.IssuedAt > EndpointUpdateV1ManifestValiditySeconds ||
+		vector.RollbackDirective.ExpiresAt-vector.RollbackDirective.IssuedAt > EndpointUpdateV1ManifestValiditySeconds {
+		t.Fatal("a shared valid vector exceeds the validity bound")
+	}
+	for _, boundary := range boundaries.Cases {
+		window := EndpointUpdateV1ManifestValiditySeconds
+		switch boundary.Selector {
+		case "at-bound":
+		case "above-bound":
+			window++
+		default:
+			t.Fatalf("unknown selector %q", boundary.Selector)
+		}
+		var decodeErr, buildErr error
+		switch boundary.Document {
+		case "manifest":
+			manifest := vector.Manifest
+			manifest.ExpiresAt = manifest.IssuedAt + window
+			encoded, err := json.Marshal(manifest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, decodeErr = DecodeManifestV1(encoded)
+			_, buildErr = BuildManifestSignedBytesV1(manifest)
+		case "rollbackDirective":
+			directive := vector.RollbackDirective
+			directive.ExpiresAt = directive.IssuedAt + window
+			encoded, err := json.Marshal(directive)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, decodeErr = DecodeRollbackDirectiveV1(encoded)
+			_, buildErr = BuildRollbackDirectiveSignedBytesV1(directive)
+		default:
+			t.Fatalf("unknown document %q", boundary.Document)
+		}
+		if boundary.Accepted && (decodeErr != nil || buildErr != nil) {
+			t.Fatalf("%s: accepted window refused: decode=%v build=%v", boundary.ID, decodeErr, buildErr)
+		}
+		if !boundary.Accepted && (decodeErr == nil || buildErr == nil) {
+			t.Fatalf("%s: refused window accepted: decode=%v build=%v", boundary.ID, decodeErr, buildErr)
+		}
+	}
+}
+
 func TestDecodersRejectDuplicateKeysAndUnknownFields(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
 	if err != nil {

@@ -524,7 +524,7 @@ func validText(value string, pattern *regexp.Regexp, maximum uint64) bool {
 	return utf8.ValidString(value) && uint64(len([]byte(value))) <= maximum && pattern.MatchString(value)
 }
 func validTimes(issuedAt, expiresAt uint64) bool {
-	return issuedAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt > issuedAt
+	return issuedAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt > issuedAt && expiresAt-issuedAt <= EndpointUpdateV1ManifestValiditySeconds
 }
 func validDigest(value string) bool { return validEncoded(value, int(EndpointUpdateV1DigestBytes)) }
 func validSignature(value string) bool {

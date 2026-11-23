@@ -71,6 +71,20 @@ const packageSizeBoundaries = JSON.parse(
   schemaId: string;
   cases: { id: string; selector: "minimum" | "maximum" | "above-maximum"; accepted: boolean }[];
 };
+const validityBoundaries = JSON.parse(
+  readFileSync(
+    new URL("../../vectors/endpoint-update-validity-boundaries.v1.json", import.meta.url),
+    "utf8",
+  ),
+) as {
+  schemaId: string;
+  cases: {
+    id: string;
+    document: "manifest" | "rollbackDirective";
+    selector: "at-bound" | "above-bound";
+    accepted: boolean;
+  }[];
+};
 const delivery = JSON.parse(
   readFileSync(
     new URL("../../vectors/valid/endpoint-update-delivery-v1.json", import.meta.url),
@@ -284,6 +298,46 @@ describe("endpoint update v1", () => {
         buildEndpointUpdateManifestSignedBytesV1({ ...valid.manifest, packageSizeBytes });
       if (boundary.accepted) expect(build).not.toThrow();
       else expect(build).toThrow("invalid-envelope");
+    }
+  });
+
+  it("enforces shared validity-window boundary vectors in decoders and builders", () => {
+    expect(validityBoundaries.schemaId).toBe(
+      "urn:brewmdm:protocol:endpoint-update-validity-boundaries:v1",
+    );
+    expect(validityBoundaries.cases).toHaveLength(4);
+    for (const document of [valid.manifest, valid.rollbackDirective]) {
+      expect(document.expiresAt - document.issuedAt).toBeLessThanOrEqual(
+        endpointUpdateLimitsV1.manifestValiditySeconds,
+      );
+    }
+    for (const boundary of validityBoundaries.cases) {
+      const window =
+        endpointUpdateLimitsV1.manifestValiditySeconds +
+        (boundary.selector === "above-bound" ? 1 : 0);
+      const run =
+        boundary.document === "manifest"
+          ? (() => {
+              const manifest = { ...valid.manifest, expiresAt: valid.manifest.issuedAt + window };
+              return [
+                () => decodeEndpointUpdateManifestV1(Buffer.from(JSON.stringify(manifest))),
+                () => buildEndpointUpdateManifestSignedBytesV1(manifest),
+              ];
+            })()
+          : (() => {
+              const directive = {
+                ...valid.rollbackDirective,
+                expiresAt: valid.rollbackDirective.issuedAt + window,
+              };
+              return [
+                () => decodeRollbackDirectiveV1(Buffer.from(JSON.stringify(directive))),
+                () => buildRollbackDirectiveSignedBytesV1(directive),
+              ];
+            })();
+      for (const attempt of run) {
+        if (boundary.accepted) expect(attempt, boundary.id).not.toThrow();
+        else expect(attempt, boundary.id).toThrow();
+      }
     }
   });
 
