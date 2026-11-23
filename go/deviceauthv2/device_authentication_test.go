@@ -19,7 +19,7 @@ func TestSharedV2InvalidCorpus(t *testing.T) {
 			Value                                                     any
 			ExpectedByteCount                                         int `json:"expectedByteCount"`
 			Source                                                    struct {
-				Kind, File, Hex                  string
+				Kind, File, Hex, Text            string
 				EncodedBytes, Depth, ScalarNodes int
 			}
 		}
@@ -111,7 +111,7 @@ func TestSharedV2InvalidCorpus(t *testing.T) {
 					t.Fatal("accepted expiry equality")
 				}
 			case "decode-authentication-raw", "decode-enrollment-raw":
-				value := invalidRawV2(t, vector.Source.Kind, vector.Source.File, vector.Source.Hex, vector.Source.EncodedBytes, vector.Source.Depth, vector.Source.ScalarNodes)
+				value := invalidRawV2(t, vector.Source.Kind, vector.Source.File, vector.Source.Hex, vector.Source.Text, vector.Source.EncodedBytes, vector.Source.Depth, vector.Source.ScalarNodes)
 				if vector.Operation == "decode-authentication-raw" {
 					_, err = DecodeDeviceAuthenticationTransportV2(value)
 				} else {
@@ -429,7 +429,7 @@ func ownerProjectionV2(envelope SignedEnvelope) map[string]any {
 	}
 }
 
-func invalidRawV2(t *testing.T, kind, file, hexValue string, encodedBytes, depth, scalarNodes int) []byte {
+func invalidRawV2(t *testing.T, kind, file, hexValue, text string, encodedBytes, depth, scalarNodes int) []byte {
 	t.Helper()
 	switch kind {
 	case "raw-file":
@@ -444,6 +444,8 @@ func invalidRawV2(t *testing.T, kind, file, hexValue string, encodedBytes, depth
 			t.Fatal(err)
 		}
 		return value
+	case "inline-text":
+		return []byte(text)
 	case "generated-spaces":
 		return []byte(strings.Repeat(" ", encodedBytes))
 	case "nested-arrays":

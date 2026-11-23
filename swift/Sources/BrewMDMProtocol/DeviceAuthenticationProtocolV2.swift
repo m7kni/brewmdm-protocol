@@ -719,27 +719,20 @@ private struct DeviceAuthenticationV2JSONPreflight {
     return value
   }
 
+  /// Accepts only the canonical unsigned decimal spelling of an integer. Every number a v2 transport
+  /// message carries is an integer, so a sign, a leading zero, a fraction or an exponent is a
+  /// non-canonical spelling and never reaches the decoders.
   private mutating func number() throws {
-    let start = position
-    if take(0x2D), current == nil { throw invalid() }
     if take(0x30) {
-      if let current, (0x30...0x39).contains(current) { throw invalid() }
+      // A lone zero.
     } else {
       guard let first = current, (0x31...0x39).contains(first) else { throw invalid() }
       position += 1
       while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
     }
-    if take(0x2E) {
-      guard let first = current, (0x30...0x39).contains(first) else { throw invalid() }
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
+    if let next = current, [0x2E, 0x65, 0x45, 0x2B, 0x2D].contains(next) || (0x30...0x39).contains(next) {
+      throw invalid()
     }
-    if current == 0x65 || current == 0x45 {
-      position += 1
-      if current == 0x2B || current == 0x2D { position += 1 }
-      guard let first = current, (0x30...0x39).contains(first) else { throw invalid() }
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
-    }
-    guard position > start else { throw invalid() }
   }
 
   private mutating func literal(_ expected: [UInt8]) throws {

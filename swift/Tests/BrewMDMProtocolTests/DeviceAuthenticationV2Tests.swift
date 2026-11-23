@@ -461,6 +461,7 @@ private func invalidRawV2(_ source: [String: Any], root: URL) throws -> Data {
   switch source["kind"] as! String {
   case "raw-file": return try Data(contentsOf: root.appendingPathComponent("vectors/invalid/\(source["file"] as! String)"))
   case "hex-bytes": return try v2Data(hex: source["hex"] as! String)
+  case "inline-text": return Data((source["text"] as! String).utf8)
   case "generated-spaces": return Data(repeating: 0x20, count: source["encodedBytes"] as! Int)
   case "nested-arrays":
     let depth = source["depth"] as! Int
