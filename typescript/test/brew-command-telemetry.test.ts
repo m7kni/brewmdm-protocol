@@ -30,7 +30,12 @@ describe("brew command telemetry v1", () => {
     });
   });
   it("refuses every published invalid vector and over-limit counters", () => {
-    for (const item of invalid.cases.filter((item) => item.name !== "too-many-counter-records"))
+    expect(invalid.cases).toHaveLength(10);
+    const tooMany = invalid.cases.find((item) => item.name === "too-many-counter-records");
+    expect(tooMany?.value.counters).toHaveLength(
+      brewCommandTelemetryLimitsV1.maximumCounterRecords + 1,
+    );
+    for (const item of invalid.cases)
       expect(
         () => decodeBrewCommandTelemetryV1(Buffer.from(JSON.stringify(item.value))),
         item.name,

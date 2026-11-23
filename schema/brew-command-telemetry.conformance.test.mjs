@@ -34,7 +34,6 @@ test("brew command telemetry v1 is closed and bounded", () => {
       "ended-not-after-started",
       "window-shorter-than-minimum",
       "window-longer-than-maximum",
-      "too-many-counter-records",
     ].includes(item.name);
     assert.equal(validate(item.value), deferred, item.name);
   }
