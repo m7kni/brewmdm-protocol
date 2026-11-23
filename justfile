@@ -18,15 +18,19 @@ cloud-bootstrap:
 fmt:
     just --fmt
     pnpm format
-    gofmt -w go/accountdriven/*.go go/accesscontrol/*.go
+    gofmt -w go
 
 # Verify repository and justfile formatting without modifying files.
 [group('check')]
 [no-exit-message]
+[script('bash')]
 fmt-check:
+    set -euo pipefail
     just --fmt --check
     pnpm format:check
-    test -z "$(gofmt -l go/accountdriven/*.go go/accesscontrol/*.go)"
+    command -v gofmt >/dev/null || { echo "fmt-check: gofmt is not on PATH; install Go" >&2; exit 1; }
+    out="$(gofmt -l go)"
+    if [ -n "$out" ]; then echo "fmt-check: gofmt -l go lists unformatted files:" >&2; echo "$out" >&2; exit 1; fi
 
 [private]
 _lint-node:

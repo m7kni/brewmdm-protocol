@@ -9,7 +9,7 @@ tracker: github
 landing: pr
 
 Gate notes: `just check` is the pre-commit gate (every check that needs only the language toolchains, plus
-the local-only `catalogue-check`). `just ci` adds the Docker-backed Linux Swift leg. Run `just` with
+`catalogue-check`, which CI also runs). `just ci` adds the Docker-backed Linux Swift leg. Run `just` with
 stdin from `/dev/null`; treat any `[confirm]` recipe as destructive. Tier is guarded because the repo is
 an immutable-per-revision wire contract: control-plane and macos-agent pin it by SHA, so a landed change
 that is later reverted orphans their pins.
