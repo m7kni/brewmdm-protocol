@@ -167,6 +167,7 @@ test("endpoint log stream configuration v1 is closed and absolute-expiry bounded
     assert.equal(strictConfiguration(value, value.issuedAt), true);
   }
 
+  assert.equal(invalidConfiguration.cases.length, 3);
   for (const item of invalidConfiguration.cases) {
     if (item.classification === "schema") {
       assert.equal(validateConfiguration(item.value), false, item.name);
@@ -218,6 +219,7 @@ test("endpoint log batches are closed OTLP JSON with a whole-batch receipt bound
   assert.equal(strictReceipt(batch, acceptedReceipt, undefined, publicKey), true);
   assert.equal(strictReceipt(batch, refusedReceipt, undefined, publicKey), true);
 
+  assert.equal(invalidBatch.cases.length, 13);
   for (const item of invalidBatch.cases) {
     if (item.classification === "schema") {
       assert.equal(validateBatch(item.value), false, item.name);

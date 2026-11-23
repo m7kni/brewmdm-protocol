@@ -337,8 +337,14 @@ test("v4 policy shared fixtures validate schemas and genuine literal preimages",
       vector.id,
     );
   }
-  for (const vector of invalid.cases.filter((v) => v.expectedFailure === "schema")) {
-    assert.equal(validate(JSON.parse(vector.rawJson)), false, vector.id);
+  // Cases without a schemaValid member (raw bytes, recipes, envelope and
+  // signature cases) are refused outside the schema and are not checked here.
+  const schemaChecked = invalid.cases.filter((v) => typeof v.schemaValid === "boolean");
+  assert.equal(schemaChecked.length, 34);
+  assert.equal(schemaChecked.filter((v) => v.schemaValid).length, 7);
+  for (const vector of schemaChecked) {
+    assert.equal(validate(JSON.parse(vector.rawJson)), vector.schemaValid, vector.id);
+    assert.equal(vector.schemaValid, vector.expectedFailure !== "schema", vector.id);
   }
 });
 

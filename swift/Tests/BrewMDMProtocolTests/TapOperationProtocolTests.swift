@@ -62,6 +62,26 @@ final class TapOperationProtocolTests: XCTestCase {
         }
     }
 
+    func testSharedInvalidTapOperationVectorsV1() throws {
+        let data = try Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/invalid/tap-operation-v1.json"))
+        let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let cases = try XCTUnwrap(manifest["cases"] as? [[String: Any]])
+        XCTAssertEqual(cases.count, 3)
+        for item in cases {
+            let name = item["name"] as? String ?? "invalid"
+            let value = try XCTUnwrap(item["value"] as? [String: Any], name)
+            let encoded = try JSONSerialization.data(withJSONObject: value)
+            switch value["schemaId"] as? String {
+            case "urn:brewmdm:protocol:tap-operation-request:v1":
+                XCTAssertThrowsError(try decodeTapOperationRequestV1(encoded), name)
+            case "urn:brewmdm:protocol:tap-operation-offer:v1":
+                XCTAssertThrowsError(try decodeTapOperationOfferV1(encoded), name)
+            default:
+                XCTFail("unexpected schemaId in \(name)")
+            }
+        }
+    }
+
     func testRejectsNoncanonicalUnsignedIntegerTokens() throws {
         let raw = try String(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"), encoding: .utf8)
         for malformed in [

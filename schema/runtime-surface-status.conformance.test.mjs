@@ -29,19 +29,32 @@ test("runtime-surface status v1 is closed and bound by its limits", () => {
 
 test("runtime-surface status invalid vectors are refused by the schema where applicable", () => {
   const validate = new Ajv2020({ strict: true }).compile(schema);
+  // JSON Schema validates the parsed value, so it cannot observe duplicate
+  // names or distinguish canonical integer spellings from equivalent JSON
+  // numbers. Those strict transport cases are exercised by each decoder.
+  const strictDecoderOnly = [
+    "duplicate-member",
+    "fractional-protocol-version",
+    "exponent-timestamp",
+  ];
+  // Deliberately not JSON text or not a text member: each decoder refuses them.
+  const notJSON = ["leading-zero-timestamp", "trailing-content"];
+  const notRaw = ["invalid-utf8", "oversized-document"];
+  assert.equal(invalid.cases.length, 15);
+  let refused = 0;
   for (const item of invalid.cases) {
-    // JSON Schema validates the parsed value, so it cannot observe duplicate
-    // names or distinguish canonical integer spellings from equivalent JSON
-    // numbers. Those strict transport cases are exercised by each decoder.
-    if (["duplicate-member", "fractional-protocol-version", "exponent-timestamp"].includes(item.id))
-      continue;
-    if (typeof item.raw !== "string") continue;
-    let value;
-    try {
-      value = JSON.parse(item.raw);
-    } catch {
+    if (strictDecoderOnly.includes(item.id)) continue;
+    if (notRaw.includes(item.id)) {
+      assert.notEqual(typeof item.raw, "string", item.id);
       continue;
     }
-    assert.equal(validate(value), false, item.id);
+    assert.equal(typeof item.raw, "string", item.id);
+    if (notJSON.includes(item.id)) {
+      assert.throws(() => JSON.parse(item.raw), SyntaxError, item.id);
+      continue;
+    }
+    assert.equal(validate(JSON.parse(item.raw)), false, item.id);
+    refused += 1;
   }
+  assert.equal(refused, 15 - strictDecoderOnly.length - notRaw.length - notJSON.length);
 });

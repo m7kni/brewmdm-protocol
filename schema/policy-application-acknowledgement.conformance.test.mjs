@@ -44,6 +44,7 @@ test("policy application acknowledgement v1 is closed and conditional", () => {
     .addFormat("date-time", validDateTime)
     .compile(schema);
   for (const value of valid) assert.equal(validate(value), true, JSON.stringify(validate.errors));
+  assert.equal(invalid.cases.length, 10);
   for (const item of invalid.cases) assert.equal(validate(item.value), false, item.name);
   assert.equal(validate({ ...valid[0], occurredAt: "2026-08-12T10:15:30,123Z" }), false);
   assert.equal(validate({ ...valid[0], occurredAt: "2026-02-30T10:15:30Z" }), false);

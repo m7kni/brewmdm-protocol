@@ -142,3 +142,42 @@ func regexpReplaceTapTest(t *testing.T, source, replacement string) string {
 	}
 	return strings.Replace(source, `"createdAt": 1770768000`, replacement, 1)
 }
+
+func TestSharedInvalidTapOperationVectorsV1(t *testing.T) {
+	raw, err := os.ReadFile("../../vectors/invalid/tap-operation-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Cases []struct {
+			Name  string          `json:"name"`
+			Value json.RawMessage `json:"value"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Cases) != 3 {
+		t.Fatalf("invalid tap operation vector count = %d, want 3", len(manifest.Cases))
+	}
+	for _, item := range manifest.Cases {
+		var header struct {
+			SchemaID string `json:"schemaId"`
+		}
+		if err := json.Unmarshal(item.Value, &header); err != nil {
+			t.Fatalf("%s: %v", item.Name, err)
+		}
+		switch header.SchemaID {
+		case TapOperationRequestV1SchemaID:
+			if _, err := DecodeTapOperationRequestV1(item.Value); err == nil {
+				t.Fatalf("request decoder accepted %s", item.Name)
+			}
+		case TapOperationOfferV1SchemaID:
+			if _, err := DecodeTapOperationOfferV1(item.Value); err == nil {
+				t.Fatalf("offer decoder accepted %s", item.Name)
+			}
+		default:
+			t.Fatalf("%s: unexpected schemaId %q", item.Name, header.SchemaID)
+		}
+	}
+}

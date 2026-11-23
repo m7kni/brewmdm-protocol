@@ -19,6 +19,7 @@ test("tap operation v1 is closed, public-only, and bound by its limits file", ()
     .addSchema(operation)
     .compile(schema);
   for (const value of valid) assert.equal(validate(value), true, JSON.stringify(validate.errors));
+  assert.equal(invalid.cases.length, 3);
   for (const item of invalid.cases) assert.equal(validate(item.value), false, item.name);
   assert.equal(schema.$defs.tap.properties.name.maxLength, limits.tapNameUTF8Bytes);
   assert.equal(schema.$defs.tap.properties.gitRemoteURL.maxLength, limits.gitRemoteURLUTF8Bytes);

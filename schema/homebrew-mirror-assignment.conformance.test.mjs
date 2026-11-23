@@ -128,6 +128,7 @@ test("homebrew mirror assignment lifecycle v1 publishes schema and strict-decode
       assert.equal(validators[record](value), false, `missing ${record}.${member}`);
     }
   }
+  assert.equal(invalid.cases.length, 35);
   for (const item of invalid.cases) {
     const value = withMutation(base[item.record], item.mutation);
     const identityMismatch = item.id.includes("-mismatch");

@@ -12,7 +12,12 @@ final class BrewCommandTelemetryProtocolTests: XCTestCase {
     let invalidData = try Data(contentsOf: root.appendingPathComponent("vectors/invalid/brew-command-telemetry-v1.json"))
     let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: invalidData) as? [String: Any])
     let cases = try XCTUnwrap(manifest["cases"] as? [[String: Any]])
-    for item in cases where item["name"] as? String != "too-many-counter-records" {
+    XCTAssertEqual(cases.count, 10)
+    for item in cases {
+      if item["name"] as? String == "too-many-counter-records" {
+        let counters = try XCTUnwrap((item["value"] as? [String: Any])?["counters"] as? [Any])
+        XCTAssertEqual(counters.count, BrewCommandTelemetryLimitsV1.maximumCounterRecords + 1)
+      }
       let value = try XCTUnwrap(item["value"])
       let data = try JSONSerialization.data(withJSONObject: value)
       XCTAssertThrowsError(try BrewCommandTelemetryProtocolV1.decode(data), item["name"] as? String ?? "invalid")

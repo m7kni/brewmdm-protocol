@@ -65,3 +65,30 @@ func TestStrictTelemetryV1(t *testing.T) {
 		t.Fatal("decoded more than maximumCounterRecords counters")
 	}
 }
+
+func TestSharedInvalidTelemetryVectorsV1(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "invalid", "brew-command-telemetry-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var manifest struct {
+		Cases []struct {
+			Name  string          `json:"name"`
+			Value json.RawMessage `json:"value"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(raw, &manifest); err != nil {
+		t.Fatal(err)
+	}
+	if len(manifest.Cases) != 10 {
+		t.Fatalf("invalid telemetry vector count = %d, want 10", len(manifest.Cases))
+	}
+	for _, item := range manifest.Cases {
+		if len(item.Value) == 0 {
+			t.Fatalf("%s: empty value", item.Name)
+		}
+		if _, err := DecodeV1(item.Value); err == nil {
+			t.Fatalf("accepted invalid vector %s", item.Name)
+		}
+	}
+}
