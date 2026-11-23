@@ -160,6 +160,10 @@ const sourcePaths = {
     repositoryRoot,
     "schema/device-authentication.v2.schema.json",
   ),
+  deviceAuthenticationLimits: resolve(
+    repositoryRoot,
+    "schema/device-authentication-limits.v1.json",
+  ),
   deviceLifecycleLimits: resolve(repositoryRoot, "schema/device-lifecycle-limits.v1.json"),
   deviceLifecycleSchema: resolve(repositoryRoot, "schema/device-lifecycle.v1.schema.json"),
   deviceEnrollmentV2Schema: resolve(repositoryRoot, "schema/device-enrollment.v2.schema.json"),
@@ -286,6 +290,20 @@ const browserAuthOutputs = {
   go: resolve(repositoryRoot, "go/browserauth/generated.go"),
 } as const;
 const wave4AuthOutputs = {
+  deviceAuthenticationV1: {
+    typescript: resolve(typescriptRoot, "src/device-authentication-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/DeviceAuthenticationLimitsV1.swift",
+    ),
+  },
+  deviceLifecycleV1: {
+    typescript: resolve(typescriptRoot, "src/device-lifecycle-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/DeviceLifecycleLimitsV1.swift",
+    ),
+  },
   accessControl: {
     typescript: resolve(typescriptRoot, "src/access-control-limits-v1-generated.ts"),
     swift: resolve(
@@ -2663,6 +2681,22 @@ const generatedBrowserAuth = renderBrowserAuthLimitBindings(
   readSource(sourcePaths.browserAuthLimits).json,
 );
 const generatedWave4Auth = {
+  deviceAuthenticationV1: renderWave4AuthLimitBindings(
+    readSource(sourcePaths.deviceAuthenticationLimits).json,
+    {
+      typescript: "deviceAuthenticationLimitsV1",
+      swift: "DeviceAuthenticationLimitsV1",
+      go: "DeviceAuthenticationV1",
+    },
+  ),
+  deviceLifecycleV1: renderWave4AuthLimitBindings(
+    readSource(sourcePaths.deviceLifecycleLimits).json,
+    {
+      typescript: "deviceLifecycleLimitsV1",
+      swift: "DeviceLifecycleLimitsV1",
+      go: "DeviceLifecycleV1",
+    },
+  ),
   accessControl: renderWave4AuthLimitBindings(readSource(sourcePaths.accessControlLimits).json, {
     typescript: "accessControlLimitsV1",
     swift: "AccessControlLimitsV1",

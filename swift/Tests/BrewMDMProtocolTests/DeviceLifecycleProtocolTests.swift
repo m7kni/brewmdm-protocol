@@ -4,6 +4,50 @@ import XCTest
 @testable import BrewMDMProtocol
 
 final class DeviceLifecycleProtocolTests: XCTestCase {
+  func testGeneratedLimitsEqualTheLimitsFile() throws {
+    let source = try lifecycleJSONObject("schema/device-lifecycle-limits.v1.json")
+    func limit(_ key: String) throws -> Int {
+      try XCTUnwrap(source[key] as? NSNumber, key).intValue
+    }
+    XCTAssertEqual(source.count, 20)
+    XCTAssertEqual(DeviceLifecycleLimitsV1.rotationIngressBytes, try limit("rotationIngressBytes"))
+    XCTAssertEqual(
+      DeviceLifecycleLimitsV1.reEnrollmentIngressBytes, try limit("reEnrollmentIngressBytes"))
+    XCTAssertEqual(DeviceLifecycleLimitsV1.nestingDepth, try limit("nestingDepth"))
+    XCTAssertEqual(DeviceLifecycleLimitsV1.aggregateJsonNodes, try limit("aggregateJsonNodes"))
+    XCTAssertEqual(
+      DeviceLifecycleLimitsV1.reEnrollmentClaimLifetimeSeconds,
+      try limit("reEnrollmentClaimLifetimeSeconds"))
+  }
+
+  func testDecodersApplyTheLimitsFileBounds() throws {
+    let limits = DeviceLifecycleLimitsV1.self
+    for (ingress, decode) in [
+      (limits.rotationIngressBytes, { try DeviceLifecycleProtocolV1.decodeRotationTransport($0) }),
+      (
+        limits.reEnrollmentIngressBytes, { try DeviceLifecycleProtocolV1.decodeReEnrollmentTransport($0) }
+      ),
+    ] as [(Int, (Data) throws -> Any)] {
+      let over = Data("{}".utf8) + Data(repeating: 0x20, count: ingress - 1)
+      XCTAssertEqual(try lifecycleLimitCode(over, decode), "limit-exceeded")
+      let exact = Data("{}".utf8) + Data(repeating: 0x20, count: ingress - 2)
+      XCTAssertNotEqual(try lifecycleLimitCode(exact, decode), "limit-exceeded")
+      func nest(_ depth: Int) -> Data {
+        Data(("{\"a\":" + String(repeating: "[", count: depth - 1) + String(repeating: "]", count: depth - 1) + "}").utf8)
+      }
+      XCTAssertEqual(try lifecycleLimitCode(nest(limits.nestingDepth + 1), decode), "limit-exceeded")
+      XCTAssertNotEqual(try lifecycleLimitCode(nest(limits.nestingDepth), decode), "limit-exceeded")
+      func flat(_ nodes: Int) -> Data {
+        Data(("{\"a\":[" + Array(repeating: "0", count: nodes - 2).joined(separator: ",") + "]}").utf8)
+      }
+      // A document of N nodes needs about 2N bytes, so a smaller ingress bound rejects on bytes first.
+      if 2 * limits.aggregateJsonNodes + 8 <= ingress {
+        XCTAssertEqual(try lifecycleLimitCode(flat(limits.aggregateJsonNodes + 1), decode), "limit-exceeded")
+        XCTAssertNotEqual(try lifecycleLimitCode(flat(limits.aggregateJsonNodes), decode), "limit-exceeded")
+      }
+    }
+  }
+
   func testSharedVectorsBuildParseAndVerifyAllFourGenuineProofs() throws {
     let vectors = try lifecycleJSONObject("vectors/valid/device-lifecycle-v1.json")
     XCTAssertEqual(try lifecycleString(vectors, "domain"), "brewmdm.device-lifecycle")
@@ -342,6 +386,15 @@ private func lifecycleRawData(_ source: [String: Any]) throws -> Data {
     let count = try lifecycleInteger(source, "scalarNodes")
     return Data(("[" + Array(repeating: "0", count: count).joined(separator: ",") + "]").utf8)
   default: throw LifecycleVectorError("unknown raw source")
+  }
+}
+
+private func lifecycleLimitCode(_ data: Data, _ decode: (Data) throws -> Any) throws -> String {
+  do {
+    _ = try decode(data)
+    return "accepted"
+  } catch let error as DeviceLifecycleProtocolError {
+    return error.rawValue
   }
 }
 

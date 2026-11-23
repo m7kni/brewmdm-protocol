@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { deviceAuthenticationLimitsV1 } from "../src/device-authentication-limits-v1-generated.js";
 import {
   buildDeviceAuthenticationSignedBytesV1,
   type DeviceAuthenticationSignedEnvelopeV1,
@@ -530,4 +531,59 @@ describe("shared device authentication vectors", () => {
       }
     }
   });
+});
+
+describe("device-authentication generated limits", () => {
+  it("equal the limits file", () => {
+    const source = JSON.parse(
+      readFileSync(
+        resolve(import.meta.dirname, "../../schema/device-authentication-limits.v1.json"),
+        "utf8",
+      ),
+    ) as Record<string, number>;
+    expect(deviceAuthenticationLimitsV1).toEqual(source);
+  });
+});
+
+function codeOf(run: () => unknown): string | undefined {
+  try {
+    run();
+  } catch (error) {
+    return (error as { code?: string }).code;
+  }
+  return undefined;
+}
+
+const encodeText = (text: string): Uint8Array => new TextEncoder().encode(text);
+
+const limits = deviceAuthenticationLimitsV1;
+
+describe("v1 decoders apply the limits file values", () => {
+  const cases = [
+    ["enrollment", decodeDeviceEnrollmentTransportV1, "enrollmentIngressBytes"],
+    ["authentication", decodeDeviceAuthenticationTransportV1, "authenticationIngressBytes"],
+  ] as const;
+  for (const [label, decode, ingressKey] of cases) {
+    it(`${label} ingress bytes`, () => {
+      const limit: number = limits[ingressKey];
+      const padded = (bytes: number): Uint8Array => encodeText(`{}${" ".repeat(bytes - 2)}`);
+      expect(codeOf(() => decode(padded(limit + 1)))).toBe("limit-exceeded");
+      expect(codeOf(() => decode(padded(limit)))).not.toBe("limit-exceeded");
+    });
+    it(`${label} nesting depth`, () => {
+      const nest = (depth: number): Uint8Array =>
+        encodeText(`{"a":${"[".repeat(depth - 1)}${"]".repeat(depth - 1)}}`);
+      expect(codeOf(() => decode(nest(limits.nestingDepth + 1)))).toBe("limit-exceeded");
+      expect(codeOf(() => decode(nest(limits.nestingDepth)))).not.toBe("limit-exceeded");
+    });
+    it(`${label} aggregate JSON nodes`, () => {
+      // The smallest document of N nodes is about 2N bytes, so a decoder whose ingress
+      // bound is below that rejects on bytes first and cannot show the node bound.
+      if (2 * limits.aggregateJsonNodes + 8 > limits[ingressKey]) return;
+      const flat = (nodes: number): Uint8Array =>
+        encodeText(`{"a":[${Array.from({ length: nodes - 2 }, () => "0").join(",")}]}`);
+      expect(codeOf(() => decode(flat(limits.aggregateJsonNodes + 1)))).toBe("limit-exceeded");
+      expect(codeOf(() => decode(flat(limits.aggregateJsonNodes)))).not.toBe("limit-exceeded");
+    });
+  }
 });
