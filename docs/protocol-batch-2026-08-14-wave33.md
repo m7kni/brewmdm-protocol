@@ -107,7 +107,7 @@ invalid.
 bytes and structural depth, outbox bytes and records, batch bytes and records, batch age, retry
 delays, loss-ledger entries, diagnostic and audit retention, bounded query windows, and per-tenant
 storage quota. No schema, decoder, vector explanation or implementation source duplicates those
-numbers. All three generated bindings expose the same named values and strict decoders apply them.
+numbers. All three generated bindings expose the same named values; the protocol publishes only types and limits for this contract, and the receiving implementation applies them in its own strict decoder (the control plane for batches, the macOS agent for configuration).
 
 ### 2.4 Signature and custody
 
