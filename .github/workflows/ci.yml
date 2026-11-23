@@ -65,17 +65,16 @@ jobs:
         id: dependencies
         run: just setup
 
-      - name: Run node quality gate
-        run: just node-quality
-
-      # The Go check has its own prerequisites and can report after a Node failure.
+      # fmt-check inside the node quality gate runs gofmt, so Go is installed first.
       - name: Install Go
-        if: ${{ !cancelled() && steps.just.outcome == 'success' }}
         id: go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go/go.mod
           cache: false
+
+      - name: Run node quality gate
+        run: just node-quality
 
       - name: Restore Go module and build cache
         if: ${{ !cancelled() && steps.go.outcome == 'success' }}
@@ -92,6 +91,10 @@ jobs:
       - name: Run schema and vector gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.go.outcome == 'success' }}
         run: just schema-check
+
+      - name: Run catalogue vector gate
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: just catalogue-check
 
       - name: Run Go conformance gate
         if: ${{ !cancelled() && steps.go.outcome == 'success' && (steps.go-cache.outcome == 'success' || steps.go-cache.outcome == 'skipped') }}

@@ -10,11 +10,11 @@ import (
 
 type invalidVectorV1 struct {
 	Cases []struct {
-		ID         string `json:"id"`
-		Raw        string `json:"raw"`
-		Hex        string `json:"hex"`
-		Generator  string `json:"generator"`
-		MinimumBytes int `json:"minimumBytes"`
+		ID           string `json:"id"`
+		Raw          string `json:"raw"`
+		Hex          string `json:"hex"`
+		Generator    string `json:"generator"`
+		MinimumBytes int    `json:"minimumBytes"`
 	} `json:"cases"`
 }
 

@@ -40,7 +40,7 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			name:   "device enrollment runtime",
 			source: "device-enrollment-runtime-limits.v1.json",
 			generated: map[string]any{
-				"formatVersion":                         DeviceEnrollmentRuntimeV1FormatVersion,
+				"formatVersion":                          DeviceEnrollmentRuntimeV1FormatVersion,
 				"enrollmentReadinessDeadlineSeconds":     DeviceEnrollmentRuntimeV1EnrollmentReadinessDeadlineSeconds,
 				"enrollmentReadinessPollIntervalSeconds": DeviceEnrollmentRuntimeV1EnrollmentReadinessPollIntervalSeconds,
 			},
@@ -49,7 +49,7 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			name:   "outbox runtime",
 			source: "outbox-runtime-limits.v1.json",
 			generated: map[string]any{
-				"formatVersion":      OutboxRuntimeV1FormatVersion,
+				"formatVersion":       OutboxRuntimeV1FormatVersion,
 				"leaseSeconds":        OutboxRuntimeV1LeaseSeconds,
 				"pollIntervalSeconds": OutboxRuntimeV1PollIntervalSeconds,
 			},
@@ -58,7 +58,7 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			name:   "daemon runtime",
 			source: "daemon-runtime-limits.v1.json",
 			generated: map[string]any{
-				"formatVersion":                       DaemonRuntimeV1FormatVersion,
+				"formatVersion":                      DaemonRuntimeV1FormatVersion,
 				"inventoryChangeScanIntervalSeconds": DaemonRuntimeV1InventoryChangeScanIntervalSeconds,
 				"policyRefreshMaximumAttempts":       DaemonRuntimeV1PolicyRefreshMaximumAttempts,
 				"policyRefreshRetryBaseSeconds":      DaemonRuntimeV1PolicyRefreshRetryBaseSeconds,
@@ -78,11 +78,11 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			name:   "operation campaign",
 			source: "operation-campaign-limits.v1.json",
 			generated: map[string]any{
-				"formatVersion":                           OperationCampaignV1FormatVersion,
-				"maximumCampaignTargets":                  OperationCampaignV1MaximumCampaignTargets,
-				"maximumStages":                           OperationCampaignV1MaximumStages,
-				"globalActiveTargetSlots":                 OperationCampaignV1GlobalActiveTargetSlots,
-				"stagedRatioBasisPointsDenominator":       OperationCampaignV1StagedRatioBasisPointsDenominator,
+				"formatVersion":                        OperationCampaignV1FormatVersion,
+				"maximumCampaignTargets":               OperationCampaignV1MaximumCampaignTargets,
+				"maximumStages":                        OperationCampaignV1MaximumStages,
+				"globalActiveTargetSlots":              OperationCampaignV1GlobalActiveTargetSlots,
+				"stagedRatioBasisPointsDenominator":    OperationCampaignV1StagedRatioBasisPointsDenominator,
 				"automaticHaltFailureRatioBasisPoints": OperationCampaignV1AutomaticHaltFailureRatioBasisPoints,
 			},
 		},
