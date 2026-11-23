@@ -195,7 +195,7 @@ public enum EndpointUpdateProtocolV1 {
       && validVersion(value.compatibility.minimumMacOSVersion, maximum: EndpointUpdateLimitsV1.compatibilityVersionUtf8Bytes)
       && validVersion(value.compatibility.maximumMacOSVersion, maximum: EndpointUpdateLimitsV1.compatibilityVersionUtf8Bytes)
       && (value.channel == .stable || value.channel == .beta)
-      && value.expiresAt > value.issuedAt && value.expiresAt <= EndpointUpdateLimitsV1.maximumSafeInteger
+      && value.expiresAt > value.issuedAt && value.expiresAt - value.issuedAt <= UInt64(EndpointUpdateLimitsV1.manifestValiditySeconds) && value.expiresAt <= EndpointUpdateLimitsV1.maximumSafeInteger
       && value.rollbackFloor <= EndpointUpdateLimitsV1.maximumSafeInteger
       && validRolloutRing(value.rolloutRing)
       && (!signature || validSignature(value.signature))
@@ -206,6 +206,7 @@ public enum EndpointUpdateProtocolV1 {
       && value.protocolVersion == EndpointUpdateLimitsV1.protocolVersion
       && validUUID(value.directiveId) && rollbackRoot(value.rollbackTrustRootId) != nil && validDigest(value.fromManifestDigest) && validDigest(value.toManifestDigest)
       && value.fromManifestDigest != value.toManifestDigest && value.expiresAt > value.issuedAt
+      && value.expiresAt - value.issuedAt <= UInt64(EndpointUpdateLimitsV1.manifestValiditySeconds)
       && value.expiresAt <= EndpointUpdateLimitsV1.maximumSafeInteger && value.rollbackFloor <= EndpointUpdateLimitsV1.maximumSafeInteger && (!signature || validSignature(value.signature))
   }
 

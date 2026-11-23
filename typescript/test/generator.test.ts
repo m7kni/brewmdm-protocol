@@ -1320,6 +1320,10 @@ describe("deterministic TypeScript generation", () => {
         "vectors/endpoint-update-package-size-boundaries.v1.json",
         "vectors/endpoint-update-package-size-boundaries.v1.json",
       ],
+      [
+        "vectors/endpoint-update-validity-boundaries.v1.json",
+        "vectors/endpoint-update-validity-boundaries.v1.json",
+      ],
       ["vectors/valid/device-authentication-v2.json", "vectors/device-authentication-v2.json"],
       [
         "vectors/valid/homebrew-mirror-configuration-v1.json",
@@ -1502,6 +1506,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/endpoint-update-v1.json",
       "./vectors/endpoint-update-invalid-v1.json",
       "./vectors/endpoint-update-package-size-boundaries.v1.json",
+      "./vectors/endpoint-update-validity-boundaries.v1.json",
       "./vectors/device-authentication-v1.json",
       "./vectors/device-authentication-v2.json",
       "./vectors/homebrew-mirror-configuration-v1.json",

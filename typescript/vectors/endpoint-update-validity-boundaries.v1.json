@@ -1,0 +1,24 @@
+{
+  "schemaId": "urn:brewmdm:protocol:endpoint-update-validity-boundaries:v1",
+  "cases": [
+    { "id": "manifest-at-bound", "document": "manifest", "selector": "at-bound", "accepted": true },
+    {
+      "id": "manifest-above-bound",
+      "document": "manifest",
+      "selector": "above-bound",
+      "accepted": false
+    },
+    {
+      "id": "rollback-directive-at-bound",
+      "document": "rollbackDirective",
+      "selector": "at-bound",
+      "accepted": true
+    },
+    {
+      "id": "rollback-directive-above-bound",
+      "document": "rollbackDirective",
+      "selector": "above-bound",
+      "accepted": false
+    }
+  ]
+}

@@ -358,6 +358,7 @@ function validManifest(value: unknown, requireSignature = true): value is Endpoi
     integer(m.issuedAt) &&
     integer(m.expiresAt) &&
     Number(m.expiresAt) > Number(m.issuedAt) &&
+    Number(m.expiresAt) - Number(m.issuedAt) <= endpointUpdateLimitsV1.manifestValiditySeconds &&
     (!requireSignature || base64(m.signature, endpointUpdateLimitsV1.signatureBytes))
   );
 }
@@ -554,6 +555,7 @@ function validRollback(value: unknown, requireSignature = true): value is Rollba
     integer(d.issuedAt) &&
     integer(d.expiresAt) &&
     Number(d.expiresAt) > Number(d.issuedAt) &&
+    Number(d.expiresAt) - Number(d.issuedAt) <= endpointUpdateLimitsV1.manifestValiditySeconds &&
     (!requireSignature || base64(d.signature, endpointUpdateLimitsV1.signatureBytes))
   );
 }

@@ -288,6 +288,82 @@ func TestManifestEnforcesSharedPackageSizeBoundaryVectors(t *testing.T) {
 	}
 }
 
+func TestEndpointUpdateEnforcesSharedValidityBoundaryVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          ManifestV1          `json:"manifest"`
+		RollbackDirective RollbackDirectiveV1 `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	boundariesRaw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "endpoint-update-validity-boundaries.v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var boundaries struct {
+		SchemaID string `json:"schemaId"`
+		Cases    []struct {
+			ID       string `json:"id"`
+			Document string `json:"document"`
+			Selector string `json:"selector"`
+			Accepted bool   `json:"accepted"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(boundariesRaw, &boundaries); err != nil {
+		t.Fatal(err)
+	}
+	if boundaries.SchemaID != "urn:brewmdm:protocol:endpoint-update-validity-boundaries:v1" || len(boundaries.Cases) != 4 {
+		t.Fatal("unexpected validity boundary vector")
+	}
+	if vector.Manifest.ExpiresAt-vector.Manifest.IssuedAt > EndpointUpdateV1ManifestValiditySeconds ||
+		vector.RollbackDirective.ExpiresAt-vector.RollbackDirective.IssuedAt > EndpointUpdateV1ManifestValiditySeconds {
+		t.Fatal("a shared valid vector exceeds the validity bound")
+	}
+	for _, boundary := range boundaries.Cases {
+		window := EndpointUpdateV1ManifestValiditySeconds
+		switch boundary.Selector {
+		case "at-bound":
+		case "above-bound":
+			window++
+		default:
+			t.Fatalf("unknown selector %q", boundary.Selector)
+		}
+		var decodeErr, buildErr error
+		switch boundary.Document {
+		case "manifest":
+			manifest := vector.Manifest
+			manifest.ExpiresAt = manifest.IssuedAt + window
+			encoded, err := json.Marshal(manifest)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, decodeErr = DecodeManifestV1(encoded)
+			_, buildErr = BuildManifestSignedBytesV1(manifest)
+		case "rollbackDirective":
+			directive := vector.RollbackDirective
+			directive.ExpiresAt = directive.IssuedAt + window
+			encoded, err := json.Marshal(directive)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, decodeErr = DecodeRollbackDirectiveV1(encoded)
+			_, buildErr = BuildRollbackDirectiveSignedBytesV1(directive)
+		default:
+			t.Fatalf("unknown document %q", boundary.Document)
+		}
+		if boundary.Accepted && (decodeErr != nil || buildErr != nil) {
+			t.Fatalf("%s: accepted window refused: decode=%v build=%v", boundary.ID, decodeErr, buildErr)
+		}
+		if !boundary.Accepted && (decodeErr == nil || buildErr == nil) {
+			t.Fatalf("%s: refused window accepted: decode=%v build=%v", boundary.ID, decodeErr, buildErr)
+		}
+	}
+}
+
 func TestDecodersRejectDuplicateKeysAndUnknownFields(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
 	if err != nil {
@@ -310,6 +386,107 @@ func TestDecodersRejectDuplicateKeysAndUnknownFields(t *testing.T) {
 	unknown := append(encoded[:len(encoded)-1], []byte(`,"unknown":true}`)...)
 	if _, err := DecodeManifestV1(unknown); err == nil {
 		t.Fatal("unknown field was accepted")
+	}
+}
+
+func TestManifestAndRollbackDecodersRequireExactMembers(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "endpoint-update-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vector struct {
+		Manifest          map[string]json.RawMessage `json:"manifest"`
+		RollbackDirective map[string]json.RawMessage `json:"rollbackDirective"`
+	}
+	if err := json.Unmarshal(raw, &vector); err != nil {
+		t.Fatal(err)
+	}
+	var compatibility map[string]json.RawMessage
+	if err := json.Unmarshal(vector.Manifest["compatibility"], &compatibility); err != nil {
+		t.Fatal(err)
+	}
+	encode := func(t *testing.T, value map[string]json.RawMessage) []byte {
+		t.Helper()
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return encoded
+	}
+	clone := func(value map[string]json.RawMessage) map[string]json.RawMessage {
+		copied := make(map[string]json.RawMessage, len(value))
+		for key, member := range value {
+			copied[key] = member
+		}
+		return copied
+	}
+	withCompatibility := func(t *testing.T, change func(map[string]json.RawMessage)) []byte {
+		t.Helper()
+		manifest := clone(vector.Manifest)
+		changed := clone(compatibility)
+		change(changed)
+		manifest["compatibility"] = json.RawMessage(encode(t, changed))
+		return encode(t, manifest)
+	}
+	decoders := []struct {
+		name   string
+		value  map[string]json.RawMessage
+		decode func([]byte) error
+	}{
+		{"manifest", vector.Manifest, func(raw []byte) error { _, err := DecodeManifestV1(raw); return err }},
+		{"rollback directive", vector.RollbackDirective, func(raw []byte) error { _, err := DecodeRollbackDirectiveV1(raw); return err }},
+	}
+	for _, decoder := range decoders {
+		if err := decoder.decode(encode(t, decoder.value)); err != nil {
+			t.Fatalf("%s: shared valid vector refused: %v", decoder.name, err)
+		}
+		for key, member := range decoder.value {
+			missing := clone(decoder.value)
+			delete(missing, key)
+			if decoder.decode(encode(t, missing)) == nil {
+				t.Errorf("%s accepted a document missing %q", decoder.name, key)
+			}
+			null := clone(decoder.value)
+			null[key] = json.RawMessage("null")
+			if decoder.decode(encode(t, null)) == nil {
+				t.Errorf("%s accepted a null %q", decoder.name, key)
+			}
+			variant := clone(decoder.value)
+			delete(variant, key)
+			variant[strings.ToUpper(key)] = member
+			if decoder.decode(encode(t, variant)) == nil {
+				t.Errorf("%s accepted the case-variant key %q", decoder.name, strings.ToUpper(key))
+			}
+			duplicate := clone(decoder.value)
+			duplicate[strings.ToUpper(key)] = member
+			if decoder.decode(encode(t, duplicate)) == nil {
+				t.Errorf("%s accepted the case-variant duplicate of %q", decoder.name, key)
+			}
+			encoded := encode(t, decoder.value)
+			repeated := append([]byte(`{"`+key+`":`), member...)
+			repeated = append(append(repeated, ','), encoded[1:]...)
+			if decoder.decode(repeated) == nil {
+				t.Errorf("%s accepted a repeated %q", decoder.name, key)
+			}
+		}
+		unknown := clone(decoder.value)
+		unknown["unknown"] = json.RawMessage("true")
+		if decoder.decode(encode(t, unknown)) == nil {
+			t.Errorf("%s accepted an unknown member", decoder.name)
+		}
+	}
+	for key, member := range compatibility {
+		for name, mutate := range map[string]func(map[string]json.RawMessage){
+			"missing":  func(value map[string]json.RawMessage) { delete(value, key) },
+			"null":     func(value map[string]json.RawMessage) { value[key] = json.RawMessage("null") },
+			"case-key": func(value map[string]json.RawMessage) { delete(value, key); value[strings.ToUpper(key)] = member },
+			"case-dup": func(value map[string]json.RawMessage) { value[strings.ToUpper(key)] = member },
+			"unknown":  func(value map[string]json.RawMessage) { value["unknown"] = json.RawMessage("true") },
+		} {
+			if _, err := DecodeManifestV1(withCompatibility(t, mutate)); err == nil {
+				t.Errorf("manifest accepted compatibility %s variant of %q", name, key)
+			}
+		}
 	}
 }
 

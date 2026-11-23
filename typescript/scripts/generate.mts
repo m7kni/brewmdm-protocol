@@ -197,6 +197,10 @@ const sourcePaths = {
     repositoryRoot,
     "vectors/endpoint-update-package-size-boundaries.v1.json",
   ),
+  endpointUpdateValidityBoundaries: resolve(
+    repositoryRoot,
+    "vectors/endpoint-update-validity-boundaries.v1.json",
+  ),
   deviceAuthentication: resolve(repositoryRoot, "vectors/valid/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(repositoryRoot, "vectors/valid/device-authentication-v2.json"),
   homebrewMirrorConfiguration: resolve(
@@ -579,6 +583,10 @@ const vectorOutputs = {
   endpointUpdatePackageSizeBoundaries: resolve(
     typescriptRoot,
     "vectors/endpoint-update-package-size-boundaries.v1.json",
+  ),
+  endpointUpdateValidityBoundaries: resolve(
+    typescriptRoot,
+    "vectors/endpoint-update-validity-boundaries.v1.json",
   ),
   deviceAuthentication: resolve(typescriptRoot, "vectors/device-authentication-v1.json"),
   deviceAuthenticationV2: resolve(typescriptRoot, "vectors/device-authentication-v2.json"),
@@ -2897,6 +2905,9 @@ const vectorCopies = {
   [vectorOutputs.endpointUpdateInvalid]: readFileSync(sourcePaths.endpointUpdateInvalid),
   [vectorOutputs.endpointUpdatePackageSizeBoundaries]: readFileSync(
     sourcePaths.endpointUpdatePackageSizeBoundaries,
+  ),
+  [vectorOutputs.endpointUpdateValidityBoundaries]: readFileSync(
+    sourcePaths.endpointUpdateValidityBoundaries,
   ),
   [vectorOutputs.deviceAuthentication]: readFileSync(sourcePaths.deviceAuthentication),
   [vectorOutputs.deviceAuthenticationV2]: readFileSync(sourcePaths.deviceAuthenticationV2),

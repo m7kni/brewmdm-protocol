@@ -39,6 +39,9 @@ func DecodeManifestV1(raw []byte) (ManifestV1, error) {
 	if !validEndpointUpdateTransport(raw) {
 		return ManifestV1{}, ErrInvalidProtocol
 	}
+	if !validManifestTransport(raw) {
+		return ManifestV1{}, ErrInvalidProtocol
+	}
 	var value ManifestV1
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
@@ -54,6 +57,9 @@ func DecodeManifestV1(raw []byte) (ManifestV1, error) {
 
 func DecodeRollbackDirectiveV1(raw []byte) (RollbackDirectiveV1, error) {
 	if !validEndpointUpdateTransport(raw) {
+		return RollbackDirectiveV1{}, ErrInvalidProtocol
+	}
+	if !validRollbackTransport(raw) {
 		return RollbackDirectiveV1{}, ErrInvalidProtocol
 	}
 	var value RollbackDirectiveV1
@@ -309,6 +315,32 @@ func validRolloutTransport(raw []byte) bool {
 	return true
 }
 
+// validManifestTransport requires the exact member set, matched case-sensitively and never null,
+// because encoding/json would otherwise match keys case-insensitively and leave an absent or null
+// member at its zero value.
+func validManifestTransport(raw []byte) bool {
+	root, ok := rawObject(raw, []string{"schemaId", "protocolVersion", "manifestId", "projectTrustRootId", "packageIdentifier", "developerTeamIdentifier", "releaseVersion", "packageSizeBytes", "packageSha256", "compatibility", "channel", "rolloutRing", "rollbackFloor", "issuedAt", "expiresAt", "signature"})
+	if !ok || !noNullMembers(root) {
+		return false
+	}
+	compatibility, ok := rawObject(root["compatibility"], []string{"minimumAgentVersion", "maximumAgentVersion", "minimumMacOSVersion", "maximumMacOSVersion"})
+	return ok && noNullMembers(compatibility)
+}
+
+func validRollbackTransport(raw []byte) bool {
+	root, ok := rawObject(raw, []string{"schemaId", "protocolVersion", "directiveId", "rollbackTrustRootId", "fromManifestDigest", "toManifestDigest", "rollbackFloor", "issuedAt", "expiresAt", "signature"})
+	return ok && noNullMembers(root)
+}
+
+func noNullMembers(members map[string]json.RawMessage) bool {
+	for _, member := range members {
+		if bytes.Equal(bytes.TrimSpace(member), []byte("null")) {
+			return false
+		}
+	}
+	return true
+}
+
 func rawObject(raw []byte, fields []string) (map[string]json.RawMessage, bool) {
 	var value map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &value); err != nil || len(value) != len(fields) {
@@ -492,7 +524,7 @@ func validText(value string, pattern *regexp.Regexp, maximum uint64) bool {
 	return utf8.ValidString(value) && uint64(len([]byte(value))) <= maximum && pattern.MatchString(value)
 }
 func validTimes(issuedAt, expiresAt uint64) bool {
-	return issuedAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt > issuedAt
+	return issuedAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt <= EndpointUpdateV1MaximumSafeInteger && expiresAt > issuedAt && expiresAt-issuedAt <= EndpointUpdateV1ManifestValiditySeconds
 }
 func validDigest(value string) bool { return validEncoded(value, int(EndpointUpdateV1DigestBytes)) }
 func validSignature(value string) bool {
