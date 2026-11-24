@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   companionAppRuntimeLimitsV1,
   daemonRuntimeLimitsV1,
+  destructiveOSFactLimitsV1,
   deviceEnrollmentRuntimeLimitsV1,
   homebrewContainmentRuntimeLimitsV1,
   operationCampaignLimitsV1,
@@ -16,6 +17,7 @@ describe("Homebrew containment runtime generated limits", () => {
     ["device-enrollment-runtime-limits.v1.json", deviceEnrollmentRuntimeLimitsV1],
     ["outbox-runtime-limits.v1.json", outboxRuntimeLimitsV1],
     ["daemon-runtime-limits.v1.json", daemonRuntimeLimitsV1],
+    ["destructive-os-fact-limits.v1.json", destructiveOSFactLimitsV1],
     ["operation-campaign-limits.v1.json", operationCampaignLimitsV1],
   ] as const) {
     it(`matches the authoritative ${sourceFilename}`, () => {

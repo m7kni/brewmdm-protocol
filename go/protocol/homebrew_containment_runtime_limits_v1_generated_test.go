@@ -75,6 +75,15 @@ func TestHomebrewContainmentRuntimeV1GeneratedLimitsMatchAuthoritativeSource(t *
 			},
 		},
 		{
+			name:   "destructive OS fact",
+			source: "destructive-os-fact-limits.v1.json",
+			generated: map[string]any{
+				"formatVersion":            DestructiveOSFactLimitsV1FormatVersion,
+				"osFactMaximumAgeSeconds":  DestructiveOSFactLimitsV1OsFactMaximumAgeSeconds,
+				"osFactRefreshWaitSeconds": DestructiveOSFactLimitsV1OsFactRefreshWaitSeconds,
+			},
+		},
+		{
 			name:   "operation campaign",
 			source: "operation-campaign-limits.v1.json",
 			generated: map[string]any{
