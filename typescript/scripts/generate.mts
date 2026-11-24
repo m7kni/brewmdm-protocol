@@ -84,6 +84,7 @@ const sourcePaths = {
   ),
   outboxRuntimeLimits: resolve(repositoryRoot, "schema/outbox-runtime-limits.v1.json"),
   daemonRuntimeLimits: resolve(repositoryRoot, "schema/daemon-runtime-limits.v1.json"),
+  destructiveOSFactLimits: resolve(repositoryRoot, "schema/destructive-os-fact-limits.v1.json"),
   runtimeSurfaceStatusLimits: resolve(
     repositoryRoot,
     "schema/runtime-surface-status-limits.v1.json",
@@ -413,6 +414,14 @@ const wave4AuthOutputs = {
       "swift/Sources/BrewMDMProtocol/Generated/EndpointUpdateApplyLimitsV1.swift",
     ),
     go: resolve(repositoryRoot, "go/protocol/endpoint_update_apply_limits_v1_generated.go"),
+  },
+  destructiveOSFact: {
+    typescript: resolve(typescriptRoot, "src/destructive-os-fact-limits-v1-generated.ts"),
+    swift: resolve(
+      repositoryRoot,
+      "swift/Sources/BrewMDMProtocol/Generated/DestructiveOSFactLimitsV1.swift",
+    ),
+    go: resolve(repositoryRoot, "go/protocol/destructive_os_fact_limits_v1_generated.go"),
   },
   operationCampaign: {
     typescript: resolve(typescriptRoot, "src/operation-campaign-limits-v1-generated.ts"),
@@ -1911,6 +1920,31 @@ export function renderWave4AuthLimitBindings(
   return { typescript, swift, go };
 }
 
+/** Validates and renders the closed build-time limits for destructive preflight. */
+export function renderDestructiveOSFactLimitBindings(
+  limits: JsonObject,
+): ReturnType<typeof renderWave4AuthLimitBindings> {
+  const { formatVersion, osFactMaximumAgeSeconds, osFactRefreshWaitSeconds } = limits;
+  if (
+    Object.keys(limits).length !== 3 ||
+    formatVersion !== 1 ||
+    ![osFactMaximumAgeSeconds, osFactRefreshWaitSeconds].every(
+      (value) => typeof value === "number" && Number.isSafeInteger(value) && value > 0,
+    )
+  ) {
+    throw new Error("unsupported destructive OS-fact limits");
+  }
+  return renderWave4AuthLimitBindings(
+    { formatVersion, osFactMaximumAgeSeconds, osFactRefreshWaitSeconds },
+    {
+      typescript: "destructiveOSFactLimitsV1",
+      swift: "DestructiveOSFactLimitsV1",
+      go: "DestructiveOSFactLimitsV1",
+      goPackage: "protocol",
+    },
+  );
+}
+
 const runtimeSurfaceStatusExpectedLimits = {
   formatVersion: 1,
   protocolVersion: 1,
@@ -2802,6 +2836,9 @@ const generatedWave4Auth = {
       go: "EndpointUpdateApplyLimitsV1",
       goPackage: "protocol",
     },
+  ),
+  destructiveOSFact: renderDestructiveOSFactLimitBindings(
+    readSource(sourcePaths.destructiveOSFactLimits).json,
   ),
   operationCampaign: renderWave4AuthLimitBindings(
     readSource(sourcePaths.operationCampaignLimits).json,

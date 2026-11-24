@@ -13,6 +13,7 @@ const {
   renderDeviceAuthenticationV2Bindings,
   renderDeviceLifecycleV1Bindings,
   renderDeviceEnrollmentRecordBindings,
+  renderDestructiveOSFactLimitBindings,
   renderRuntimeSurfaceStatusBindings,
   renderRuntimeSurfaceStatusSchema,
   renderWave4AuthLimitBindings,
@@ -31,6 +32,28 @@ const { renderHomebrewMirrorAssignmentBindings } = await import(
 );
 
 describe("deterministic TypeScript generation", () => {
+  it("refuses a malformed destructive OS-fact limits record before generating bindings", () => {
+    const source = {
+      formatVersion: 1,
+      osFactMaximumAgeSeconds: 12,
+      osFactRefreshWaitSeconds: 3,
+    };
+    const { osFactRefreshWaitSeconds: _, ...missing } = source;
+    for (const invalid of [
+      missing,
+      { ...source, unexpected: 1 },
+      { ...source, formatVersion: 2 },
+      { ...source, osFactMaximumAgeSeconds: 0 },
+      { ...source, osFactMaximumAgeSeconds: "12" },
+      { ...source, osFactRefreshWaitSeconds: 1.5 },
+      { ...source, osFactRefreshWaitSeconds: Number.MAX_SAFE_INTEGER + 1 },
+    ]) {
+      expect(() => renderDestructiveOSFactLimitBindings(invalid)).toThrow(
+        "unsupported destructive OS-fact limits",
+      );
+    }
+  });
+
   it("binds runtime-surface status limits, schema shape, and closed states", () => {
     const readSchema = (path: string) =>
       JSON.parse(readFileSync(new URL(`../../schema/${path}`, import.meta.url), "utf8")) as Record<

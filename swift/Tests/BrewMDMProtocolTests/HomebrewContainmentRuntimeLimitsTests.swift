@@ -63,6 +63,14 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 ]
             ),
             (
+                "destructive-os-fact-limits.v1.json",
+                [
+                    "formatVersion": DestructiveOSFactLimitsV1.formatVersion,
+                    "osFactMaximumAgeSeconds": DestructiveOSFactLimitsV1.osFactMaximumAgeSeconds,
+                    "osFactRefreshWaitSeconds": DestructiveOSFactLimitsV1.osFactRefreshWaitSeconds,
+                ]
+            ),
+            (
                 "operation-campaign-limits.v1.json",
                 [
                     "formatVersion": OperationCampaignLimitsV1.formatVersion,
