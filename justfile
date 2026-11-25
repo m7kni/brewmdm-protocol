@@ -155,7 +155,7 @@ go-check: _go-vet _go-test
 [no-exit-message]
 go-test: _go-test
 
-# Run the Linux/arm64 Swift conformance check; requires a Docker daemon.
+# Run the Linux/amd64 Swift conformance check; requires a Docker daemon.
 [group('check')]
 [no-exit-message]
 [script('bash')]
@@ -164,8 +164,8 @@ swift-linux:
     # is the host's, which would resolve "$(pwd)" on the host rather than in the runner.
     set -euo pipefail
     tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
-      docker run --rm -i --platform linux/arm64 \
-      public.ecr.aws/docker/library/swift:6.1@sha256:fddaf02db3d41844916167ef4d199d5ca14c6003d052a0b9ab579646a9c720ec \
+      docker run --rm -i --platform linux/amd64 \
+      public.ecr.aws/docker/library/swift:6.1@sha256:87bc13f72650015951b6a00d9ab6086651507eb4e73814a237731f9a2e343799 \
       sh -c 'mkdir -p /work && tar -xf - -C /work && cd /work &&
         swift build --product BrewMDMProtocol &&
         swift build --product BrewMDMProtocolTestTrust &&

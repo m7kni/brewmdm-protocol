@@ -26,10 +26,10 @@ concurrency:
 
 # The short checks run on the ci-fleet-x64 runners (Linux x86_64, ephemeral, one job per runner; see
 # m7kni/ci-fleet). The actions' own caches are used for Node modules and Go. Node, pnpm and Go are
-# fetched by their setup actions; just 1.58.0, libatomic and a C compiler come from the runner. Three
-# jobs stay where they were: the generated bindings check needs a Swift toolchain the fleet does not
-# have, the Swift Linux job checks the linux/arm64 image on purpose, and the macOS job has its own
-# pool.
+# fetched by their setup actions; just 1.58.0, libatomic and a C compiler come from the runner. Two
+# jobs stay where they were: the generated bindings check needs a Swift toolchain that only the
+# fleet's arm64 image carries, and the macOS job has its own pool. The Swift Linux job runs on the x64
+# pool and checks the linux/amd64 image.
 jobs:
   source-checks:
     name: Node and Go checks
@@ -103,7 +103,7 @@ jobs:
   binding-checks:
     name: TypeScript, bindings, and package checks
     # `just gen-check` needs a Swift toolchain, which only the fleet's arm64 image carries
-    # (m7kni/ci-fleet: an arm64 VM on mbp14).
+    # (m7kni/ci-fleet: an arm64 VM on mbp14). The x64 image installs none, so this job stays here.
     runs-on: ci-fleet-arm64
     timeout-minutes: 15
     steps:
@@ -251,8 +251,8 @@ jobs:
 
   swift-linux:
     name: Swift Linux conformance
-    # `just swift-linux` streams the checkout into an arm64 Swift container on the host's daemon.
-    runs-on: ci-fleet-arm64
+    # `just swift-linux` streams the checkout into an amd64 Swift container on the host's daemon.
+    runs-on: ci-fleet-x64
     timeout-minutes: 15
     steps:
       - name: Check out repository
