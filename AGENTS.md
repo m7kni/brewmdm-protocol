@@ -96,7 +96,7 @@ or lockfile change. The wrapper exposes the cached toolchain for each command.
 - Run the full Linux gate with `bash .cursor/cloud-toolchain.sh just check </dev/null`.
 
 The full Linux gate exercises Swift through Swift Crypto. The macOS CI job exercises Apple's
-CryptoKit path. The hosted Linux/arm64 Docker job also checks both Swift products.
+CryptoKit path. The hosted Linux/amd64 Docker job also checks both Swift products.
 
 ## Cutting a change
 
