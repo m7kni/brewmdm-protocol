@@ -55,8 +55,9 @@ inherit the frame/prefix and ingress bounds from `schema/device-enrollment-commi
 and the existing claim/authentication ingress bounds for those contexts. Custody is a constant per
 branch, not an open-ended string supplied by an operator.
 
-**Distinguish classification from signed enrolment.** Control-plane #236 (platform migration)
-uses a one-time `macos` classification for the existing legacy macOS cohort. Record that it came
+**Distinguish classification from signed enrolment.** The owner approved a one-time `macos`
+classification for the existing legacy macOS cohort in control-plane #236 (platform migration).
+Record that it came
 from the migration rather than a signed enrolment. Preserve existing signed platform and prefix
 values, and retain approved legacy macOS behaviour; do not fill a missing prefix or custody
 value, rewrite old proofs or receipts, or let the classification satisfy a new authority check.
