@@ -2,8 +2,8 @@
 
 ## Status and cut boundary
 
-**Frozen design, no schema yet.** This batch settles the two Linux shapes that earlier designs
-held open: device identity custody for
+**Frozen design, no schema yet.** This batch designs the two Linux shapes that earlier designs held
+open: device identity custody for
 [protocol #61 (platform-discriminated custody, BMP-0012)](https://github.com/m7kni/brewmdm-protocol/issues/61)
 and the Linux security branch of device facts for
 [protocol #60 (platform-keyed security facts, BMP-0010)](https://github.com/m7kni/brewmdm-protocol/issues/60).
@@ -12,38 +12,47 @@ It supersedes sections 1 and 2 of the
 disagree, and keeps that batch's sections 3 to 5 (mirror manifest, attestation configuration, read
 proofs) unchanged. The historical
 [August assessment](protocol-batch-2026-08-21-linux-device-security-and-custody.md) stays as it is.
-An unlanded draft from the previous run, which held both shapes open pending an eight-cell host
-matrix, is not landed; this document replaces it.
+An unlanded draft from the previous run, which held both shapes open, is not landed; this document
+replaces it.
 
-The earlier designs refused to name a Linux custody or security vocabulary until a full host or
-VM matrix existed. That condition was set by an earlier run, not by an owner ruling or a
-standing constraint. This batch settles both shapes the way established endpoint management
-does: name what a Linux agent can truthfully claim, mark that claim's strength explicitly on the
-wire, and keep Linux completion refused until the implementation behind the claim passes its
-proofs. Three things carry over unchanged: Linux completion stays denied until custody is proven,
+**Owner gates that stand.** Both issues record a programme decision by the owner on 2026-09-09:
+Linux custody stays parked until a reboot-persistent Linux custody implementation passes the native
+host or full-VM matrix and receives a fresh independent review. This document does not change that
+gate. Two further owner rulings are needed before anything is built:
+
+- **The signer account.** Section 2 designs a separate unprivileged signer service under its own
+  system account. The #61 triage says "no new hardware-security or privilege path". A second
+  service account and a signing socket are a new privilege-separation path, so the design needs the
+  owner's ruling against that line before any implementation. The root is parking that question.
+- **Narrowing the matrix.** The root recommends narrowing the custody bar to the proofs in section
+  4 on native amd64 and arm64 venues. That is a recommendation only. Until the owner rules, the
+  eight-cell matrix and the reboot proof are conditions for lifting the Linux refusal.
+
+Three properties carry over unchanged: Linux completion stays denied until custody is proven,
 platform and custody are compared for exact equality, and unknown is said explicitly. Secure
 Enclave stays out of every path.
 
 No schema, limits file, generated code, decoder, vector, consumer pin or enrolment admission
-changes in this commit. The cut follows section 9.
+changes in this commit. The cut waits for the signer-account ruling (section 9).
 
 ## Evidence
 
 | Source | What it shows | What it does not show |
 | --- | --- | --- |
-| macOS agent `docs/device-identity.md` and `Launchd/uk.brewmdm.daemon.plist` on its main branch | One custody path, `system-keychain-root-helper/v1`: the root helper holds one P-256 key in the System keychain; the daemon runs as the non-root `brewmdm` account and only asks for the public key or a signature over XPC. No assurance field exists. | Any hardware binding. The key is a software key behind an account boundary. |
-| Control plane `internal/endpoint/initiation.go`, `consumption_challenge.go` and `completion.go` on main | The server assigns the custody constant at claim time; the agent never declares it. Linux is refused at the consumption challenge and at completion. | That any enrolled Mac declared its custody. |
+| macOS agent `docs/device-identity.md`, `Sources/BrewMDMXPC/RootHelperXPC.swift` and both launchd plists on its main branch | One custody path, `system-keychain-root-helper/v1`: the root helper holds one P-256 key in the System keychain. The daemon and the containment coordinator both run as the non-root `brewmdm` account, and the helper admits a caller only when it has both the signed same-team identity and that uid. Its purpose enum is closed; the helper signs any non-empty, bounded message whatever the purpose. No assurance field exists. | Any hardware binding. The key is a software key behind an account boundary. |
+| Control plane `internal/endpoint/initiation.go`, `consumption_challenge.go` and `completion.go` on main | The server assigns the custody constant at claim time; the agent never declares it. Any platform other than macOS is refused at the consumption challenge and at completion. | That any enrolled Mac declared its custody. |
 | Linux agent at `917f4b2` | A dependency manifest and policy checks; no product target, key store, enrolment client or facts collector. | Anything about custody. |
-| One native aarch64 VM with an Ubuntu-family kernel `7.0` and systemd `259`, read as uid 1000 (the lane workstation, 2026-11-26) | As a non-root user these are readable: `/sys/firmware/efi/efivars/SecureBoot-*` (mode 0644), `/sys/kernel/security/lsm` (0444), `/sys/kernel/security/lockdown` (0644), `/sys/module/apparmor/parameters/enabled` (0444), `/sys/class/dmi/id/product_name` (0444) and `/proc/self/mountinfo`. `/sys/class/dmi/id/product_serial` (0400) is not. `/sys/kernel/security/apparmor/profiles` refuses a read despite mode 0444. Reading the nftables ruleset fails with "Operation not permitted". The VM has no TPM device. | Product evidence. It is one cell and shows only which sources a non-root service can read. SELinux sources were not present on it. |
-| Established practice (public documentation, no product named) | Device-trust signals report a key's trust level as hardware or software (OS) in a separate, explicit field. Enterprise certificate issuance with TPM key attestation grades trust by what the issuer verified: an endorsement-key allowlist, an endorsement-key certificate chain, or trust in the caller's credentials alone, which proves nothing about where the key lives. Linux compliance checks for device encryption recognise dm-crypt. Linux configuration and endpoint agents keep identity private keys in files owned by the service account, and privilege-separated signers (OpenSSH privilege separation, agent sockets with peer-credential checks) keep keys out of the network-facing process. | A design for this protocol. These set the norms the decisions below follow. |
+| One native aarch64 VM with an Ubuntu-family kernel `7.0` and systemd `259`, read as uid 1000 (the lane workstation, 2026-11-26) | As a non-root user these are readable: `/sys/firmware/efi/efivars/SecureBoot-*` (mode 0644), `/sys/kernel/security/lsm` (0444), `/sys/kernel/security/lockdown` (0644), `/sys/module/apparmor/parameters/enabled` (0444), `/sys/class/dmi/id/product_name` (0444), `/proc/self/mountinfo` and another uid's `/proc/<pid>/cgroup` (0444). `/sys/class/dmi/id/product_serial` (0400) is not, nor is another uid's `/proc/<pid>/exe`. `/sys/kernel/security/apparmor/profiles` refuses a read despite mode 0444. Reading the nftables ruleset fails with "Operation not permitted". The VM has no TPM device. | Product evidence. It is one cell and shows only which sources a non-root service can read. SELinux sources were not present on it. |
+| Established practice (public documentation, no product named) | Device-trust signals report a key's trust level as hardware or software (OS) in a separate, explicit field. Enterprise certificate issuance with TPM key attestation grades trust by what the issuer verified: an endorsement-key allowlist, an endorsement-key certificate chain, or trust in the caller's credentials alone, which proves nothing about where the key lives. Linux compliance checks for device encryption recognise dm-crypt. Privilege-separated signers (OpenSSH privilege separation, agent sockets with peer-credential checks) keep keys out of the network-facing process. | A design for this protocol. These set the norms the decisions below follow. |
 
 Sources: [Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux) (default prefix and bottles),
 [efivarfs](https://www.kernel.org/doc/html/latest/filesystems/efivarfs.html) (four attribute
 bytes, then data),
 [TCG TPM 2.0 keys for device identity and attestation](https://trustedcomputinggroup.org/wp-content/uploads/TPM-2p0-Keys-for-Device-Identity-and-Attestation_v1_r12_pub10082021.pdf)
-(`fixedTPM`, `fixedParent`, `sensitiveDataOrigin`) and
+(`fixedTPM`, `fixedParent`, `sensitiveDataOrigin`),
 [TPM key attestation](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/tpm-key-attestation)
-(graded attestation levels).
+(graded attestation levels) and cryptsetup's device-mapper uuid format (`CRYPT-<type>-...` for
+every type, including `VERITY` and `INTEGRITY`).
 
 ## 1. What a Linux agent can attest
 
@@ -70,11 +79,11 @@ a server-side verifier with a pinned manufacturer root set, and its own security
 **TPM in this batch: none.** Many Linux hosts and VMs have no TPM (the evidence VM has none), so
 "TPM where present" would make custody a per-device runtime branch hidden behind one literal.
 Sealing the file key with a TPM would add a distinction the server cannot see. The agent has one
-mechanism, the same on every host. Disk encryption, reported through facts, protects the key file
-at rest.
+mechanism, the same on every host. **No at-rest protection of the key file is asserted.** The
+encryption fact in section 5 describes the root volume only, not the volume that holds the key.
 
-**Pair table.** The table is closed and is the only source of a class. Decoded values are compared
-exactly: no trimming, case folding, aliases or defaults.
+**Pair table.** The table is closed. Decoded values are compared exactly: no trimming, case folding,
+aliases or defaults.
 
 | `platform` | `deviceIdentityCustody` | `deviceIdentityCustodyClass` |
 | --- | --- | --- |
@@ -82,63 +91,109 @@ exactly: no trimming, case folding, aliases or defaults.
 | `linux` | `state-file-signer-service/v1` (new) | `software-unattested` |
 
 Every decoder refuses any other combination, including a crossed pair, an empty string, `null` or
-`unknown`.
+`unknown`. A class is written **only** from a completed v2 commitment, through this table. It is
+never derived from a literal the server assigned, from a migration or from any other record.
 
-## 2. The Linux mechanism: `state-file-signer-service/v1`
+**The literal is a declaration too.** The agent declares its platform and literal; the server checks
+only that they form a row. A modified agent could declare a row it does not implement, for example a
+Linux host declaring `macos` with the root-helper literal. Its class would still be
+`software-unattested`, but the stored literal would be false. The owner's approval of the claim is
+the real gate on which hosts enrol. Neither the literal nor the class is evidence of the mechanism.
 
-The literal follows the macOS pattern (store, then custodian) and commits the Linux agent to these
-properties. They are what the custody proofs in section 4 test and what the security review checks.
+## 2. The Linux mechanism: `state-file-signer-service/v1` (needs the owner's ruling)
 
-- **Two accounts, neither of them root.** The network-facing daemon runs as a `brewmdm` system
-  account. A separate signer service runs as its own `brewmdm-identity` system account with no
-  login shell. The package's install scripts create both accounts. Nothing runs as root at runtime,
-  and no capability, setuid file or new privilege path is added.
-- **The signer holds the key; the daemon never does.** The signer is a systemd service with
-  `StateDirectory=brewmdm-identity` and `StateDirectoryMode=0700`, no network
-  (`PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`), `NoNewPrivileges=yes`, an empty
-  capability bounding set, `ProtectSystem=strict`, `ProtectHome=yes` and no core dumps. It listens
-  on one Unix socket and serves a peer only when that peer's `SO_PEERCRED` uid is the daemon
-  account. Its closed purpose set is the same set of protocol signing domains the macOS root helper
-  accepts. It takes no caller-chosen key, path, algorithm or purpose. It exports only the
-  uncompressed X9.63 public key and low-S IEEE P1363 signatures, which it verifies before release.
-- **One key file, written safely.** The signer creates one P-256 private key with
-  `O_CREAT | O_EXCL | O_NOFOLLOW` and mode 0600 under a temporary name, calls `fsync` on the file,
-  renames it into place and calls `fsync` on the directory.
+This is the proposed design. It needs the owner's ruling on the signer account (see Status) before
+any implementation. The literal follows the macOS pattern (store, then custodian) and commits the
+Linux agent to the properties below. Each has a proof in section 4.
+
+**Accounts.** Three system accounts, none of them root, none with a login shell:
+
+| Account | Runs | Admitted by the signer |
+| --- | --- | --- |
+| `brewmdm` | The network-facing daemon unit only. | Yes, and only from the daemon unit (below). |
+| `brewmdm-identity` | The signer service only. It holds the key. | Not applicable. |
+| `linuxbrew` | Homebrew, the containment coordinator unit and every Homebrew child, including formula `post_install`. It owns `/home/linuxbrew/.linuxbrew`. | No. |
+
+The package's install scripts create the accounts. Nothing runs as root at runtime, and no
+capability or setuid file is added. On macOS Homebrew and the coordinator run as `brewmdm`; on Linux
+they must not, because a uid is the only caller identity the kernel gives a non-root signer. Any
+signature the coordinator needs is requested through the daemon, which builds the framed bytes from
+its own state.
+
+**Caller proof, two parts.** macOS admits a caller on signed code identity and uid. Linux has no
+code signature a non-root process can check, so the signer requires both of these on every request:
+
+1. **Uid.** The peer's `SO_PEERCRED` uid is `brewmdm`.
+2. **Unit membership.** The peer's cgroup, read from `/proc/<pid>/cgroup` for the pid of the peer's
+   `SO_PEERPIDFD` (and re-checked live through that pidfd after the read), is exactly the daemon
+   unit's cgroup. Only systemd, as root, places processes in a unit's cgroup, and the daemon unit
+   has no delegation. The daemon installs a seccomp filter refusing `execve` and `execveat` before
+   it reads any input, so every process in that cgroup is the daemon binary. The unit file and the
+   binary are root-owned and not writable by any of the three accounts.
+
+A non-root signer cannot read another uid's `/proc/<pid>/exe`, so the executable path is not used.
+
+**Socket.** systemd creates the socket from a `.socket` unit: one path socket,
+`/run/brewmdm-identity/signer.sock`, owner `brewmdm-identity`, group `brewmdm`, mode 0660, in a
+directory systemd creates as root that no service account can write. No abstract socket. The daemon
+checks the other end too: before it sends a request, the server's `SO_PEERCRED` uid must be
+`brewmdm-identity`, and it refuses any other answer, including at enrolment. So a process that
+manages to listen elsewhere cannot answer the public-key request with its own key.
+
+**Purposes.** The closed purpose set is enumerated, not borrowed from another platform:
+`device-authentication-v2`, `device-lifecycle-v1`, `device-enrollment-commitment-v2`,
+`endpoint-log-batch-v1` and `version-lock-application-receipt-v1`. The caller names one purpose per
+request. The Linux signer signs only bytes that parse as that purpose's protocol framing: the exact
+signing domain, the frame layout and the frame count from that purpose's limits file. Anything else
+is refused. Even so, the signer is a **signing oracle for the admitted caller** within those
+purposes: it cannot tell a genuine server challenge from a forged one. A compromised daemon can get
+valid signatures for any well-formed message of those purposes, as on macOS. Unlike the macOS root
+helper, which signs any bounded bytes, the Linux signer cannot be used to sign bytes outside the
+purposes.
+
+**Key file.**
+
+- Under `StateDirectory=brewmdm-identity` with `StateDirectoryMode=0700`. The signer unit has no
+  network (`PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`), `NoNewPrivileges=yes`, an
+  empty capability bounding set, `ProtectSystem=strict`, `ProtectHome=yes` and no core dumps.
+- Created with `O_CREAT | O_EXCL | O_NOFOLLOW` and mode 0600 under a temporary name. The signer
+  calls `fsync` on the file, renames it into place and calls `fsync` on the directory.
+- **Persistent backing only.** The state directory must be on an allowlisted persistent local
+  filesystem (ext4, XFS or btrfs, by `statfs` magic), and the kernel command line must not set
+  `systemd.volatile`. Anything else is refused, including tmpfs, ramfs, overlayfs (for example a
+  tmpfs upper layer on live media) and squashfs.
 - **Fail closed on open.** The key file must be a regular file opened with `O_NOFOLLOW`, owned by
   the signer account, mode exactly 0600, with one link, in a directory with the exact owner and
-  mode. It must not be on `tmpfs` or `ramfs` (an identity must outlive a reboot), and it must decode
-  to a valid P-256 key whose public point equals the stored public key. Any failure is a fixed,
-  secret-free error.
+  mode. It must decode to a valid P-256 key whose public point equals the stored public key. Any
+  failure is a fixed, secret-free error.
 - **No silent replacement.** The signer generates a key only when there is no key and no enrolment
   binding. A missing, corrupt or substituted key on an enrolled host means a new device identity,
   which needs a new claim and owner approval, as the macOS recovery path already does.
 - **No secret exposure.** No private bytes in argv, the environment, logs, the journal or a core
   dump.
 
-**What the class does not claim.** It does not protect against root or a kernel compromise. It does
-not protect the key against disk theft without disk encryption, and it has no hardware binding.
-That is the same assurance as the macOS root helper: a software key that the network-facing process
-cannot read. One class means one thing on both platforms.
+**What the class does not claim.** It does not protect against root or a kernel compromise, it says
+nothing about the key at rest, and it has no hardware binding. Like the macOS root helper, it is a
+software key that the network-facing process cannot read. One class means one thing on both
+platforms.
 
-**Why a separate signer, not a key file in the daemon's own account.** The daemon parses untrusted
-input (control-plane responses, Homebrew JSON). If it held the key file, an attacker who
-compromised it could copy the identity to another machine. With the signer, the attacker gets only
-a signing oracle for closed purposes, which is the macOS boundary. A dedicated unprivileged account
-gives that isolation without root.
+**Why a separate signer.** The daemon parses untrusted input (control-plane responses, Homebrew
+JSON). If it held the key file, an attacker who compromised it could copy the identity to another
+machine. With the signer, the attacker gets only the oracle above.
 
-**The agent does not enrol inside a container.** A container namespace is not a managed host. The
-Linux agent refuses enrolment when systemd reports a container environment. This rule lives in the
-Linux agent; the protocol carries no field for it.
+**No enrolment inside a container.** A container namespace is not a managed host. The Linux agent
+refuses enrolment when systemd reports a container environment. This rule lives in the Linux
+agent; the protocol carries no field for it.
 
 ## 3. Enrolment wire shapes
 
-The successor inventory from the November batch stands, with these settled additions. All records
-are closed, every named member is required and non-null, and every existing schema, limits file,
-signed byte and vector stays as it is.
+The successor inventory from the November batch stands, with these additions. All records are
+closed, every named member is required and non-null, and every existing schema, limits file, signed
+byte and vector stays as it is.
 
 | Record | Change |
 | --- | --- |
-| `device-enrollment:v3`, `$defs.interactiveClaimInitiation` | `protocolVersion: 3`, adds `platform` and `deviceIdentityCustody`. The agent declares the pair from its actual key backing. Before it allocates a pending claim or a preapproval challenge, the server checks the pair against the pair table and against the control plane's Linux refusal (section 4). It keeps the exact pair with the raw claim `bodyDigest`. |
+| `device-enrollment:v3`, `$defs.interactiveClaimInitiation` | `protocolVersion: 3`, adds `platform` and `deviceIdentityCustody`. The agent declares the pair from its key backing. Before it allocates a pending claim or a preapproval challenge, the server checks the pair against the pair table, the Linux refusal (section 4) and the duplicate-key refusal below. It keeps the exact pair with the raw claim `bodyDigest`. |
 | `device-enrollment-record:v2` | Required `platform`, `deviceIdentityCustody` and `deviceIdentityCustodyClass`. The schema is a `oneOf` of the exact pair-table rows, so a class can only be the one its row gives. The server builds this record from the table; the agent never sends a class. |
 | `device-enrollment-platform-prefix-proposal:v2` | Required `platform`, `deviceIdentityCustody` and `homebrewPrefix`, with the pair equal to the retained claim pair. macOS keeps `/opt/homebrew`. **Linux is now exactly `/home/linuxbrew/.linuxbrew`**, Homebrew's default Linux prefix and the one its bottles are built for. This replaces v1's "anything but `/opt/homebrew`". |
 | `device-enrollment-commitment:v2`, `challenge` and `submission` | `protocolVersion: 2`. Adds `deviceIdentityCustody` to both key sets. One length-prefixed UTF-8 custody frame sits between the `platform` and `homebrewPrefix` frames; the other frames keep their relative order. The signed domain, method and route stay. A v2 proof is never retried as v1. |
@@ -149,46 +204,61 @@ submission, completion, receipt and replay. Each check runs under the existing c
 any challenge is consumed and before any endpoint or receipt state changes. A replay returns the
 stored receipt only when the request fingerprint, claim, device, key, revision and triple all match.
 
+**Duplicate claim keys.** A VM image cloned before enrolment carries one key into every clone. The
+server must refuse a new claim whose public key matches an enrolled endpoint or another pending or
+approved claim, before allocation. This is a new control-plane obligation (section 9); this
+document does not claim that the current code already does it.
+
 **Explicit unknown in the control plane's read model.** Every endpoint read surface (API, OpenAPI,
 console, exports) carries `deviceIdentityCustodyClass` as a required, non-null value from the closed
 set `software-unattested | unknown`. It is `unknown` for every endpoint whose custody did not arrive
 through a v2 commitment: legacy claims where the server assigned the constant, the
 migration-classified macOS cohort, and preauthorised enrolment. It is never derived from platform,
-agent version, facts or a migration default, and existing rows are not backfilled. Nothing in this
-batch can produce `hardware-attested`, so no read surface, group or compliance rule may treat any
-device as having a hardware-bound identity.
+literal, agent version, facts or a migration default, and existing rows are not backfilled. Nothing
+in this batch can produce `hardware-attested`, so no read surface, group or compliance rule may
+treat any device as having a hardware-bound identity.
 
 **Preauthorised enrolment** keeps its macOS-only custody constant. Linux preauthorised enrolment
 stays refused and is out of this batch.
 
 ## 4. Linux completion stays denied until custody is proven
 
-The cut makes the Linux pair decodable. It does not admit Linux enrolment. The control plane keeps
-a code-level refusal of `platform: linux` at initiation, at the consumption challenge and at
-completion, before any allocation or mutation. There is no environment variable, configuration
-key or operator switch for it, because a switch would let a default stand in for proven custody.
+The cut would make the Linux pair decodable. It does not admit Linux enrolment. The control plane
+keeps a code-level refusal of every platform but macOS at initiation, at the consumption challenge
+and at completion, before any allocation or mutation. There is no environment variable,
+configuration key or operator switch for it, because a switch would let a default stand in for
+proven custody.
 
 Lifting the refusal is its own control-plane pull request, and it cites all of these:
 
-1. The Linux agent's signer, enrolment client and facts collector are on its main branch.
-2. The custody proofs below pass on a native amd64 and a native arm64 Linux CI venue, under real
-   systemd, with both service accounts. Each proof must fail on code that lacks the property:
-   - the same public key after both services restart;
-   - refusal of a key file with the wrong owner, mode 0640 or 0644, a symlink, a second hard link
-     or a non-regular file;
-   - refusal of a truncated key, and of a key whose public point does not match the stored one;
-   - refusal to create a key when the state directory is on `tmpfs`;
-   - no accepted partial key after a crash between write and rename;
-   - refusal of a peer whose uid is not the daemon account, and of a purpose outside the closed set;
-   - no key generation when an enrolment binding exists;
-   - no private bytes in the journal, argv or environment.
-3. A fresh independent security review passes on the exact Linux agent commit.
-
-This replaces the eight-cell host and full-VM matrix as the custody bar. The mechanism's properties
-rest on POSIX file semantics, account separation and systemd, which are the same on every supported
-distribution. Which distributions the agent supports is a packaging question for the Linux agent's
-own matrix. A reboot proof adds nothing that the non-volatile filesystem check does not already
-enforce, so it is not required.
+1. The owner's ruling on the signer account (Status).
+2. The Linux agent's signer, enrolment client and facts collector on its main branch.
+3. **The owner's gate:** a reboot-persistent implementation passing the native host or full-VM
+   matrix in the macOS agent's `docs/linux-device-security-and-custody-cell-specification.md`,
+   including the same public key after a full guest reboot. This stands until the owner rules on the
+   root's recommendation to narrow it to native amd64 and arm64 venues.
+4. The custody proofs below, under real systemd with all three accounts. Each must fail on code that
+   lacks the property:
+   - **caller uid:** a `brewmdm-identity` or `linuxbrew` peer is refused, including a Homebrew
+     `post_install` that connects to the socket;
+   - **caller unit:** a `brewmdm`-uid process outside the daemon unit (for example started with
+     `systemd-run --uid=brewmdm`) is refused, and the daemon's own `execve` after start-up fails;
+   - **socket:** the `brewmdm` and `linuxbrew` accounts cannot create, unlink or rename anything in
+     the socket directory, and no abstract socket is opened;
+   - **server uid:** the daemon refuses a listener whose uid is not `brewmdm-identity`, including
+     for the enrolment public-key request;
+   - **purposes:** each enumerated purpose signs its well-formed framed bytes; bytes with another
+     purpose's domain, a wrong frame count or no framing are refused, as is an unknown purpose;
+   - **persistence:** the same public key after both services restart and after a reboot;
+   - **backing:** refusal to create a key on tmpfs, ramfs, overlayfs or squashfs, and when
+     `systemd.volatile` is set;
+   - **file checks:** refusal of a key file with the wrong owner, mode 0640 or 0644, a symlink, a
+     second hard link or a non-regular file, a truncated key, or a key whose public point does not
+     match the stored one;
+   - **crash safety:** no accepted partial key after a crash between write and rename;
+   - **no replacement:** no key generation when an enrolment binding exists;
+   - **no exposure:** no private bytes in the journal, argv or environment.
+5. A fresh independent security review on the exact Linux agent commit.
 
 ## 5. Device facts v3
 
@@ -201,23 +271,29 @@ constant.
 `security.platform`: the Linux branch differs in `operatingSystem`, `security` and the top-level
 optional members, so one top-level discriminator lets each decoder pick the branch before it reads
 anything else. `operatingSystem.name` must be `macOS` with `macos` and `Linux` with `linux`. A
-crossed pair, an unknown platform or a member from the other branch refuses the whole report. After
-strict decoding and session authentication, the report's `platform` must equal the endpoint's
-immutable platform of record before insert or replay. That is the signed platform where one exists.
-For the legacy macOS cohort it is the approved `macos` classification, which can only ever admit a
-macOS report; a Linux report needs a signed `linux` platform.
+crossed pair, an unknown platform or a member from the other branch refuses the whole report.
+
+**Platform of record.** After strict decoding and session authentication, the report's `platform`
+must equal the endpoint's immutable platform of record before insert or replay. That is the signed
+platform where one exists. For the legacy macOS cohort it is the approved `macos` classification.
+**This changes a November 25 rule**, which said the classification does not supply a platform for a
+facts report. The change is deliberate: facts confer no authority, and the classification can only
+say `macos`, so it admits only the branch v2 already admits. A Linux report needs a signed `linux`
+platform. A v3 report from an endpoint with no platform of record is refused.
 
 **macOS branch.** The v2 members, types and null meanings are unchanged, plus `platform: "macos"`. A
 macOS `null` still means applicable but not collected. `daemonPrivacyGrants`,
 `configurationProfiles` and `homebrewPrefixObservations` stay macOS-only.
 
-**Linux branch, common members.**
+**Linux branch, common members.** In these members `null` means the source was missing,
+unreadable, malformed or over its byte bound. It is never a statement about the device. A source
+value over its bound becomes `null`; it does not refuse the report.
 
 | Member | Linux value |
 | --- | --- |
-| `operatingSystem` | `{name: "Linux", distributionId, version, kernelRelease}`. `distributionId` is os-release `ID` and matches `^[a-z0-9._-]+$`. `version` is os-release `VERSION_ID`, or `null` when the file has none. `kernelRelease` is the exact `uname` release. There is no `build` member: nothing stands in for a macOS build. |
-| `hardware` | The v2 keys and types. `architecture` maps `x86_64` to `x86_64` and `aarch64` to `arm64`; any other machine is refused. `modelIdentifier` is DMI `product_name`, `chip` is the CPU model name where the kernel gives one, and memory and storage come from the kernel and the root filesystem. `marketingName` is `null`. `serialNumber` is `null`: the DMI serial is root-only and this batch adds no privileged read. |
-| `runtime` | The v2 keys and types: uptime and boot time from `/proc`, the system locale without codeset or modifier, and the IANA zone that the `/etc/localtime` link names. Each is `null` when it cannot be resolved. |
+| `operatingSystem` | `{name: "Linux", distributionId, version, kernelRelease}`. `distributionId` is os-release `ID` matching `^[a-z0-9._-]+$`, or `null`. `version` is os-release `VERSION_ID`, or `null`. `kernelRelease` is the exact `uname` release, required and non-null. There is no `build` member: nothing stands in for a macOS build. |
+| `hardware` | The v2 keys and types. `architecture` maps `x86_64` to `x86_64` and `aarch64` to `arm64`; on any other machine the collector produces no report. `modelIdentifier` is DMI `product_name`, `chip` is the CPU model name where the kernel gives one, and memory and storage come from the kernel and the root filesystem. `marketingName` is `null`. `serialNumber` is `null`: the DMI serial is root-only and this batch adds no privileged read. |
+| `runtime` | The v2 keys and types: uptime and boot time from `/proc`, the system locale without codeset or modifier, and the IANA zone that the `/etc/localtime` link names. |
 
 **Linux branch, security.** Each member is required and is a closed string. None is nullable: an
 explicit `unknown` takes the place of null, so not applicable, not collected and off can never be
@@ -227,9 +303,13 @@ confused.
 | --- | --- | --- |
 | `uefiSecureBoot` | `enabled`, `disabled`, `not-uefi`, `unknown` | The single data byte after the four attribute bytes of the 5-byte `SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c` file in efivarfs: `1` is `enabled`, `0` is `disabled`. `not-uefi` only when `/sys/firmware` is present, `/sys/firmware/efi` is absent and the host is not a container. |
 | `kernelLockdown` | `none`, `integrity`, `confidentiality`, `unknown` | The bracketed mode in `/sys/kernel/security/lockdown`. Also `none` when securityfs is mounted and `/sys/kernel/security/lsm` is readable and lacks `lockdown`. An unmounted or unreadable securityfs is `unknown`. |
-| `selinux` | `enforcing`, `permissive`, `not-active`, `unknown` | With `selinux` in the readable LSM list, `/sys/fs/selinux/enforce` reads `1` or `0`. `not-active` when the readable LSM list lacks it. |
-| `appArmor` | `enabled`, `not-active`, `unknown` | `enabled` when the LSM list has `apparmor` and `/sys/module/apparmor/parameters/enabled` is `Y`. This says the module is active, not that any profile enforces: a non-root read of the profile list is refused. |
-| `rootVolumeEncryption` | `dm-crypt`, `none`, `unknown` | Find the root filesystem's backing block devices: the device number in `/proc/self/mountinfo`, or for btrfs, whose device number is anonymous, its members under `/sys/fs/btrfs/<fsid>/devices`. Walk each through the sysfs `slaves` links. `dm-crypt` only when every chain includes a device-mapper node whose `dm/uuid` starts with `CRYPT-`. `none` only when every chain reaches physical devices without one. A partly encrypted set, a root on ZFS, overlay, network or loop storage, or any unreadable link is `unknown`. |
+| `selinux` | `enforcing`, `permissive`, `not-active`, `unknown` | With `selinux` in the readable LSM list, `/sys/fs/selinux/enforce` reads `1` or `0`. `not-active` when the readable LSM list lacks `selinux`. |
+| `appArmor` | `enabled`, `not-active`, `unknown` | `enabled` when the readable LSM list has `apparmor` and `/sys/module/apparmor/parameters/enabled` is `Y`. `not-active` when the readable LSM list lacks `apparmor`. `enabled` says the module is active, not that any profile enforces: a non-root read of the profile list is refused. |
+| `rootVolumeEncryption` | `dm-crypt`, `none`, `unknown` | Find the root filesystem's backing block devices: the device number in `/proc/self/mountinfo`, or for btrfs, whose device number is anonymous, the members under the one `/sys/fs/btrfs/<fsid>/devices` directory that contains the mount source device. If no directory or more than one matches, the result is `unknown`. Walk each device through the sysfs `slaves` links, passing through device-mapper nodes of any type. A node counts as encrypting only when its `dm/uuid` starts with `CRYPT-LUKS1-`, `CRYPT-LUKS2-`, `CRYPT-PLAIN-`, `CRYPT-BITLK-` or `CRYPT-TCRYPT-`. Every other type, including `CRYPT-VERITY-`, `CRYPT-INTEGRITY-`, LVM and multipath, is passed through and never counts. `dm-crypt` only when every chain has an encrypting node. `none` only when every chain reaches physical devices without one. A partly encrypted set, a root on ZFS, overlay, network or loop storage, or any unreadable link is `unknown`. |
+
+`rootVolumeEncryption` describes the root volume only. It says nothing about other mounts, such as a
+separate `/var` that holds the signer's key, and nothing about unlock strength: a LUKS root that
+unlocks without a passphrase still reads `dm-crypt`.
 
 **Not in the Linux branch, and why.** A firewall fact is out: reading the effective nftables or
 iptables ruleset needs `CAP_NET_ADMIN`, which the non-root daemon does not have and this batch does
@@ -276,7 +356,12 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
   digest. For every Linux security member: every value, `null`, a missing member and a value outside
   the set. A macOS-only member on Linux, a Linux member on macOS, a crossed `operatingSystem.name`,
   a missing `platform` and a Linux `build`. `distributionId` and `kernelRelease` at 64 bytes and at
-  65, and a `distributionId` with a character outside its pattern.
+  65, a `distributionId` with a character outside its pattern, and a `null` `kernelRelease`.
+- **Collector fixtures (Linux agent, not protocol vectors).** Sysfs trees for root on
+  `CRYPT-LUKS2-` under LVM (`dm-crypt`), `CRYPT-VERITY-` (`none` when nothing beneath encrypts),
+  `CRYPT-INTEGRITY-` under `CRYPT-LUKS2-` (`dm-crypt`), `CRYPT-INTEGRITY-` alone (`none`), a
+  two-member btrfs with one encrypted member (`unknown`), and an ambiguous btrfs mapping
+  (`unknown`).
 
 ## 9. Consumers and the cut sequence
 
@@ -284,19 +369,20 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
 | --- | --- |
 | Protocol | Schemas, both limits files, generated Go, Swift and TypeScript, hand-written strict decoders that refuse every case in section 8, signed-byte builders and `just release-prepare`. |
 | Agent core | Behaviour unaffected: it holds inventory and build metadata, with no enrolment or facts code. Repin, then read back `compiledProtocolRevision` against the pin and run the inventory fixtures. |
-| macOS agent | Mechanism unchanged; no root-helper change. When it adopts initiation v3, proposal v2 and commitment v2 it sends its existing literal. Facts v3 adds only `platform: "macos"`. Until it adopts them, the control plane keeps reading its v2 reports. A repin alone proves compilation, not reading. |
-| Linux agent | Builds the two-account signer service, the enrolment client on initiation v3 and the collector for the Linux v3 branch, with the section 4 proofs. It refuses enrolment in a container. |
-| Control plane | Decodes by revision with no fallback. Applies the pair table and the Linux refusal before allocation. Persists the exact triple, and shows the class or `unknown` on every read surface. Dispatches facts v3 with the platform equality check before insert and replay. Switches console detail panels, exports, groups, fleet summaries and compliance rules on `platform`, tested with mixed-platform fixtures. Never renders a macOS-only row for Linux, and never exports `unknown` as `false`. |
+| macOS agent | Custody mechanism and key unchanged. Adopting commitment v2 adds one value, `device-enrollment-commitment-v2`, to the root helper's closed purpose enum. That is a root-helper change, but it adds no capability, since the helper's signing behaviour stays the same. It sends its existing literal in initiation v3, proposal v2 and commitment v2. Facts v3 adds only `platform: "macos"`. Until it adopts them, the control plane keeps reading its v2 reports. A repin alone proves compilation, not reading. |
+| Linux agent | After the owner's rulings: the three-account layout, the signer service and socket unit, the enrolment client on initiation v3 and the collector for the Linux v3 branch, with the section 4 proofs and the collector fixtures. It refuses enrolment in a container. |
+| Control plane | Decodes by revision with no fallback. Applies the pair table, the Linux refusal and a **new duplicate claim key refusal** before allocation. Persists the exact triple, and shows the class or `unknown` on every read surface, writing a class only from a v2 commitment. Dispatches facts v3 with the platform-of-record check before insert and replay, and refuses a report from an endpoint with none. Switches console detail panels, exports, groups, fleet summaries and compliance rules on `platform`, tested with mixed-platform fixtures. Never renders a macOS-only row for Linux, and never exports `unknown` as `false`. |
 
 1. Land this document, then get an independent design and security review of it.
-2. Cut the protocol in one pull request, in the order the protocol's `AGENTS.md` sets out, giving
+2. The owner rules on the signer account. If the ruling rejects it, this document is superseded
+   before any schema is cut.
+3. Cut the protocol in one pull request, in the order the protocol's `AGENTS.md` sets out, giving
    one immutable SHA.
-3. Repin agent core and read back its revision. The root tags that core release.
-4. Repin the macOS and Linux agents to the core tag and the same protocol SHA. Then repin the
+4. Repin agent core and read back its revision. The root tags that core release.
+5. Repin the macOS and Linux agents to the core tag and the same protocol SHA. Then repin the
    control plane, counting every pin site as its `AGENTS.md` describes.
-5. Consumer pull requests read the new shapes behind the revision dispatch. Linux stays refused.
-6. The Linux agent's implementation and proofs land and its security review passes. Then the
-   control-plane pull request in section 4 lifts the refusal.
+6. Consumer pull requests read the new shapes behind the revision dispatch. Linux stays refused.
+7. When every condition in section 4 is met, the control-plane pull request lifts the refusal.
 
 ## Out of this batch
 
