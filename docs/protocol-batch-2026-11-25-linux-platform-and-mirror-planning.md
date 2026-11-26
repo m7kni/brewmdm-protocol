@@ -2,6 +2,10 @@
 
 ## Status and cut boundary
 
+> Sections 1 and 2 are superseded where they disagree by the
+> [Linux custody and security facts batch](protocol-batch-2026-11-26-linux-custody-and-security-facts.md),
+> which moves the facts discriminator from `security.platform` to a top-level `platform`.
+
 This document freezes the design boundary for protocol #61 (platform custody) and #60 (Linux
 security facts) for review. It succeeds the [August assessment](protocol-batch-2026-08-21-linux-device-security-and-custody.md)
 without rewriting that historical record. The Linux runtime is in scope again; the paired wire cut
