@@ -107,6 +107,8 @@ try {
       "--input-type=module",
       "--eval",
       `
+        import assert from "node:assert/strict";
+        import { readFileSync } from "node:fs";
         import factsV2 from "@brewmdm/protocol/vectors/device-facts-prefix-observations-v2.json" with { type: "json" };
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
         import inventoryV2 from "@brewmdm/protocol/vectors/homebrew-inventory-v2.json" with { type: "json" };
@@ -119,21 +121,25 @@ try {
         import runtimeSurfaceStatusSchema from "@brewmdm/protocol/schema/runtime-surface-status.v1.schema.json" with { type: "json" };
         import operationOffer from "@brewmdm/protocol/vectors/operation-offer-v1.json" with { type: "json" };
         import {
+          BrewConfigurationProtocolError,
           buildEffectivePolicySignedBytesV2,
           buildHomebrewDependencyPlanBytesV1,
           buildDeviceAuthenticationSignedBytesV1,
           buildDeviceLifecycleSignedBytesV1,
           canonicalizeHomebrewInventoryContentV1,
           computeDeviceLifecycleKeyFingerprintV1,
+          decodeBrewConfigurationV2,
           decodeDeviceAuthenticationTransportV1,
           decodeDeviceFactsV1,
           decodeDeviceFactsV2,
           decodeOperationV1,
+          encodeBrewConfigurationV2,
           hashHomebrewInventoryContentV1,
           hashHomebrewDependencyPlanV1,
           hashHomebrewInventoryContentV2,
           parseDeviceAuthenticationSignedBytesV1,
           parseHomebrewInventoryContentV1,
+          validBrewConfigurationV2,
           validateP1363SignatureV1,
           validateP256PublicKeyV1,
           verifyDeviceAuthenticationSignatureV1,
@@ -151,6 +157,29 @@ try {
         if (runtimeSurfaceStatusLimits.maximumDocumentBytes !== 512 || runtimeSurfaceStatusSchema.$id !== "urn:brewmdm:protocol:runtime-surface-status:v1") {
           throw new Error("installed package differs from the runtime-surface status sources");
         }
+        const brewVectors = JSON.parse(readFileSync(process.argv[1], "utf8"));
+        const textEncoder = new TextEncoder();
+        const off = decodeBrewConfigurationV2(textEncoder.encode(brewVectors.valid.false));
+        const absent = decodeBrewConfigurationV2(textEncoder.encode(brewVectors.valid.absent));
+        const invalid = JSON.parse(brewVectors.invalid["string-false"]);
+        let iteratorCalls = 0;
+        for (const document of [off, invalid]) {
+          Object.defineProperty(document.settings, Symbol.iterator, {
+            value() {
+              iteratorCalls++;
+              return [][Symbol.iterator]();
+            },
+          });
+        }
+        assert.throws(() => encodeBrewConfigurationV2(invalid), BrewConfigurationProtocolError);
+        assert.equal(validBrewConfigurationV2(invalid), false, "v2 guard must refuse the invalid indexed setting");
+        assert.equal(validBrewConfigurationV2(off), true, "v2 guard must accept the valid indexed setting");
+        assert.deepEqual(decodeBrewConfigurationV2(encodeBrewConfigurationV2(off)).settings, [
+          { name: "HOMEBREW_VERIFY_ATTESTATIONS", value: false },
+        ]);
+        assert.deepEqual(decodeBrewConfigurationV2(encodeBrewConfigurationV2(absent)).settings, []);
+        assert.equal(iteratorCalls, 0, "v2 validation and encoding must not call input iterators");
+        console.log("installed package: v2 guard and encoder agree on indexed settings; false and absence preserved");
         const factsBytes = new TextEncoder().encode(JSON.stringify(factsV2));
         const decodedFactsV2 = decodeDeviceFactsV2(factsBytes);
         if (decodedFactsV2.hashRevision !== "brewmdm.device-facts/v2" || decodedFactsV2.homebrewPrefixObservations?.optHomebrew !== "present" || decodedFactsV2.homebrewPrefixObservations?.usrLocal !== "undetermined") {
@@ -272,6 +301,7 @@ try {
           throw new Error("installed package cannot consume the operation offer vector");
         }
       `,
+      path.join(root, "vectors", "brew-configuration-v2.json"),
     ],
     { cwd: consumerDirectory, stdio: "inherit" },
   );

@@ -1,0 +1,29 @@
+{
+  "valid": {
+    "true-at-capacity": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":9007199254740991,\"issuedAt\":\"2028-02-29T10:20:00.0123+01:30\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":true},{\"name\":\"HOMEBREW_NO_ANALYTICS\",\"value\":true},{\"name\":\"HOMEBREW_NO_AUTO_UPDATE\",\"value\":true},{\"name\":\"HOMEBREW_NO_INSTALL_CLEANUP\",\"value\":false},{\"name\":\"HOMEBREW_NO_INSTALL_UPGRADE\",\"value\":false},{\"name\":\"HOMEBREW_NO_ENV_HINTS\",\"value\":true},{\"name\":\"HOMEBREW_DISPLAY_INSTALL_TIMES\",\"value\":false},{\"name\":\"HOMEBREW_VERBOSE\",\"value\":false},{\"name\":\"HOMEBREW_BAT\",\"value\":true},{\"name\":\"HOMEBREW_NO_COLOR\",\"value\":true},{\"name\":\"HOMEBREW_NO_EMOJI\",\"value\":true},{\"name\":\"HOMEBREW_AUTO_UPDATE_SECS\",\"value\":604800},{\"name\":\"HOMEBREW_CLEANUP_MAX_AGE_DAYS\",\"value\":0},{\"name\":\"HOMEBREW_DOWNLOAD_CONCURRENCY\",\"value\":16}]}",
+    "false": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":false}]}",
+    "absent": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":0,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[]}"
+  },
+  "invalid": {
+    "v1-with-opt-in": "{\"hashRevision\":\"brewmdm.brew-configuration/v1\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":true}]}",
+    "missing-hash-revision": "{\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[]}",
+    "unknown-hash-revision": "{\"hashRevision\":\"brewmdm.brew-configuration/v3\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[]}",
+    "inverse-name": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_NO_VERIFY_ATTESTATIONS\",\"value\":true}]}",
+    "lowercase-name": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"homebrew_verify_attestations\",\"value\":true}]}",
+    "string-false": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":\"false\"}]}",
+    "number-zero": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":0}]}",
+    "null-value": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":null}]}",
+    "null-settings": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":null}",
+    "null-revision": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":null,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[]}",
+    "extra-evidence-field": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":true,\"verified\":true}]}",
+    "duplicate-name-different-values": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":true},{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"value\":false}]}",
+    "legacy-integer-out-of-range": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_DOWNLOAD_CONCURRENCY\",\"value\":17}]}",
+    "maximum-plus-one-revision": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":9007199254740992,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[]}",
+    "invalid-calendar-date": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2027-02-29T10:20:00Z\",\"settings\":[]}"
+  },
+  "rawInvalid": {
+    "escaped-duplicate-value-key": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_VERIFY_ATTESTATIONS\",\"v\\u0061lue\":true,\"value\":false}]}",
+    "exponent-revision": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8e0,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[]}",
+    "fraction-legacy-integer": "{\"hashRevision\":\"brewmdm.brew-configuration/v2\",\"revision\":8,\"issuedAt\":\"2026-11-26T10:20:00Z\",\"settings\":[{\"name\":\"HOMEBREW_DOWNLOAD_CONCURRENCY\",\"value\":2.0}]}"
+  }
+}
