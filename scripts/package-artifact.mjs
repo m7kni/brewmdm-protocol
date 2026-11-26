@@ -16,6 +16,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/brew-command-telemetry.js",
     "package/dist/brew-configuration-generated.d.ts",
     "package/dist/brew-configuration-generated.js",
+    "package/dist/brew-configuration-v2-generated.d.ts",
+    "package/dist/brew-configuration-v2-generated.js",
     "package/dist/brew-configuration.d.ts",
     "package/dist/brew-configuration.js",
     "package/dist/errors.d.ts",

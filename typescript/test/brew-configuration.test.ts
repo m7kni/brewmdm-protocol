@@ -2,8 +2,106 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { brewConfigurationLimitsV1, decodeBrewConfigurationV1 } from "../src/brew-configuration.js";
+import {
+  BrewConfigurationProtocolError,
+  type BrewConfigurationV2,
+  brewConfigurationLimitsV2,
+  decodeBrewConfigurationV2,
+  encodeBrewConfigurationV2,
+} from "../src/index.js";
+
 const root = resolve(import.meta.dirname, "../..");
 const read = (path: string) => new Uint8Array(readFileSync(resolve(root, path)));
+const corpus = JSON.parse(new TextDecoder().decode(read("vectors/brew-configuration-v2.json"))) as {
+  valid: Record<"true-at-capacity" | "false" | "absent", string>;
+  invalid: Record<string, string> & { "v1-with-opt-in": string };
+  rawInvalid: Record<string, string>;
+};
+const bytes = (text: string) => new TextEncoder().encode(text);
+
+describe("brew configuration v2", () => {
+  it.each([
+    ["true-at-capacity", true],
+    ["false", false],
+    ["absent", undefined],
+  ] as const)("preserves %s", (key, expected) => {
+    const raw = bytes(corpus.valid[key]);
+    const decoded = decodeBrewConfigurationV2(raw);
+    expect(decoded.settings.find((s) => s.name === "HOMEBREW_VERIFY_ATTESTATIONS")?.value).toBe(
+      expected,
+    );
+    expect(decodeBrewConfigurationV2(encodeBrewConfigurationV2(decoded))).toEqual(decoded);
+    expect(() => decodeBrewConfigurationV1(raw)).toThrow();
+  });
+
+  it("keeps explicit false distinct from absence even with inherited serializers", () => {
+    class Configuration {
+      constructor(
+        readonly hashRevision: BrewConfigurationV2["hashRevision"],
+        readonly revision: number,
+        readonly issuedAt: string,
+        readonly settings: BrewConfigurationV2["settings"],
+      ) {}
+
+      toJSON() {
+        return { ...this, settings: this.settings.filter((setting) => setting.value !== false) };
+      }
+    }
+
+    const off = decodeBrewConfigurationV2(bytes(corpus.valid.false));
+    const absent = decodeBrewConfigurationV2(bytes(corpus.valid.absent));
+    const input = new Configuration(off.hashRevision, off.revision, off.issuedAt, off.settings);
+    expect(decodeBrewConfigurationV2(encodeBrewConfigurationV2(input)).settings).toEqual(
+      off.settings,
+    );
+    expect(decodeBrewConfigurationV2(encodeBrewConfigurationV2(absent)).settings).toEqual(
+      absent.settings,
+    );
+  });
+
+  it("refuses a setting whose value can change between reads", () => {
+    const off = decodeBrewConfigurationV2(bytes(corpus.valid.false));
+    let current = false;
+    const setting = {
+      name: "HOMEBREW_VERIFY_ATTESTATIONS",
+      get value() {
+        const previous = current;
+        current = true;
+        return previous;
+      },
+    } as const;
+    expect(() => encodeBrewConfigurationV2({ ...off, settings: [setting] })).toThrow(
+      BrewConfigurationProtocolError,
+    );
+    expect(current).toBe(false);
+  });
+
+  it("reads a full document but refuses more than the setting or byte limits", () => {
+    const raw = corpus.valid["true-at-capacity"];
+    expect(decodeBrewConfigurationV2(bytes(raw)).settings).toHaveLength(
+      brewConfigurationLimitsV2.maximumSettingRecords,
+    );
+    const over = raw.replace("]}", ',{"name":"HOMEBREW_VERIFY_ATTESTATIONS","value":false}]}');
+    expect(() => decodeBrewConfigurationV2(bytes(over))).toThrow();
+    const padded = raw.padEnd(brewConfigurationLimitsV2.outerIngressBytes);
+    expect(decodeBrewConfigurationV2(bytes(padded))).toEqual(decodeBrewConfigurationV2(bytes(raw)));
+    expect(() => decodeBrewConfigurationV2(bytes(`${padded} `))).toThrow();
+  });
+
+  it.each(Object.entries({ ...corpus.invalid, ...corpus.rawInvalid }))("refuses %s", (_, raw) => {
+    expect(() => decodeBrewConfigurationV2(bytes(raw))).toThrow();
+  });
+
+  it("does not accept a v2 name in v1 or a valid v1 document in v2", () => {
+    const disguised = corpus.invalid["v1-with-opt-in"];
+    expect(disguised).toBeTypeOf("string");
+    expect(() => decodeBrewConfigurationV1(bytes(disguised))).toThrow();
+    expect(() =>
+      decodeBrewConfigurationV2(read("vectors/valid/brew-configuration-v1.json")),
+    ).toThrow();
+  });
+});
+
 describe("brew configuration v1", () => {
   it("accepts the mixed and empty vectors", () => {
     for (const name of ["brew-configuration-v1.json", "brew-configuration-empty-v1.json"])

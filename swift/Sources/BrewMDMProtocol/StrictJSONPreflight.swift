@@ -9,7 +9,8 @@ enum StrictJSONPreflight {
         canonicalUnsignedIntegerMemberNames: Set<Data> = [],
         canonicalNullableUnsignedIntegerMemberNames: Set<Data> = [],
         canonicalUnsignedIntegerOrStringMemberNames: Set<Data> = [],
-        jsonNumberMemberNames: Set<Data> = []
+        jsonNumberMemberNames: Set<Data> = [],
+        canonicalUnsignedIntegersEverywhere: Bool = false
     ) throws {
         guard data.count <= maximumBytes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
@@ -24,7 +25,8 @@ enum StrictJSONPreflight {
             canonicalUnsignedIntegerMemberNames: canonicalUnsignedIntegerMemberNames,
             canonicalNullableUnsignedIntegerMemberNames: canonicalNullableUnsignedIntegerMemberNames,
             canonicalUnsignedIntegerOrStringMemberNames: canonicalUnsignedIntegerOrStringMemberNames,
-            jsonNumberMemberNames: jsonNumberMemberNames
+            jsonNumberMemberNames: jsonNumberMemberNames,
+            canonicalUnsignedIntegersEverywhere: canonicalUnsignedIntegersEverywhere
         )
         try parser.parseDocument()
     }
@@ -40,13 +42,15 @@ private struct JSONPreflightParser {
     private let canonicalNullableUnsignedIntegerMemberNames: Set<Data>
     private let canonicalUnsignedIntegerOrStringMemberNames: Set<Data>
     private let jsonNumberMemberNames: Set<Data>
+    private let canonicalUnsignedIntegersEverywhere: Bool
 
     init(
         bytes: [UInt8], maximumNestingDepth: Int, maximumNodes: Int,
         canonicalUnsignedIntegerMemberNames: Set<Data>,
         canonicalNullableUnsignedIntegerMemberNames: Set<Data>,
         canonicalUnsignedIntegerOrStringMemberNames: Set<Data>,
-        jsonNumberMemberNames: Set<Data>
+        jsonNumberMemberNames: Set<Data>,
+        canonicalUnsignedIntegersEverywhere: Bool
     ) {
         self.bytes = bytes
         self.maximumNestingDepth = maximumNestingDepth
@@ -55,6 +59,7 @@ private struct JSONPreflightParser {
         self.canonicalNullableUnsignedIntegerMemberNames = canonicalNullableUnsignedIntegerMemberNames
         self.canonicalUnsignedIntegerOrStringMemberNames = canonicalUnsignedIntegerOrStringMemberNames
         self.jsonNumberMemberNames = jsonNumberMemberNames
+        self.canonicalUnsignedIntegersEverywhere = canonicalUnsignedIntegersEverywhere
     }
 
     mutating func parseDocument() throws {
@@ -116,7 +121,11 @@ private struct JSONPreflightParser {
         case 0x6E:
             try consumeLiteral([0x6E, 0x75, 0x6C, 0x6C])
         case 0x2D, 0x30 ... 0x39:
-            try parseNumber()
+            if canonicalUnsignedIntegersEverywhere {
+                try parseCanonicalUnsignedInteger()
+            } else {
+                try parseNumber()
+            }
         default:
             throw invalidJSON()
         }

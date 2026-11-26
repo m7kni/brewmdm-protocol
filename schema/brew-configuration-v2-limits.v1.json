@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 2,
+  "outerIngressBytes": 4096,
+  "nestingDepth": 4,
+  "aggregateJsonNodes": 128,
+  "maximumSettingRecords": 14,
+  "minimumRevision": 0,
+  "maximumRevision": 9007199254740991,
+  "integerBounds": {
+    "HOMEBREW_AUTO_UPDATE_SECS": [60, 604800],
+    "HOMEBREW_CLEANUP_MAX_AGE_DAYS": [0, 365],
+    "HOMEBREW_DOWNLOAD_CONCURRENCY": [1, 16]
+  }
+}

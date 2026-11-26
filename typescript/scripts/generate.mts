@@ -16,7 +16,10 @@ import {
 import { renderEnrollmentResponseSigningRootsBindings } from "./generate-enrollment-response-signing-roots.mjs";
 import { renderAgentDiagnosticsBindings } from "./generate-agent-diagnostics.mjs";
 import { renderBrewCommandTelemetryBindings } from "./generate-brew-command-telemetry.mjs";
-import { renderBrewConfigurationBindings } from "./generate-brew-configuration.mjs";
+import {
+  renderBrewConfigurationBindings,
+  renderBrewConfigurationV2Bindings,
+} from "./generate-brew-configuration.mjs";
 import { renderHomebrewMirrorConfigurationBindings } from "./generate-homebrew-mirror-configuration.mjs";
 import { renderHomebrewMirrorAssignmentBindings } from "./generate-homebrew-mirror-assignment.mjs";
 
@@ -116,6 +119,8 @@ const sourcePaths = {
   ),
   brewConfigurationLimits: resolve(repositoryRoot, "schema/brew-configuration-limits.v1.json"),
   brewConfigurationSchema: resolve(repositoryRoot, "schema/brew-configuration.v1.schema.json"),
+  brewConfigurationV2Limits: resolve(repositoryRoot, "schema/brew-configuration-v2-limits.v1.json"),
+  brewConfigurationV2Schema: resolve(repositoryRoot, "schema/brew-configuration.v2.schema.json"),
   homebrewMirrorConfigurationLimits: resolve(
     repositoryRoot,
     "schema/homebrew-mirror-configuration-limits.v1.json",
@@ -477,6 +482,14 @@ const brewConfigurationOutputs = {
     "swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV1.swift",
   ),
   go: resolve(repositoryRoot, "go/protocol/brew_configuration_generated.go"),
+} as const;
+const brewConfigurationV2Outputs = {
+  typescript: resolve(typescriptRoot, "src/brew-configuration-v2-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV2.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/brew_configuration_v2_generated.go"),
 } as const;
 const homebrewMirrorConfigurationOutputs = {
   typescript: resolve(typescriptRoot, "src/homebrew-mirror-configuration-generated.ts"),
@@ -2884,6 +2897,10 @@ const generatedBrewConfiguration = renderBrewConfigurationBindings(
   readSource(sourcePaths.brewConfigurationLimits).json,
   readSource(sourcePaths.brewConfigurationSchema).json,
 );
+const generatedBrewConfigurationV2 = renderBrewConfigurationV2Bindings(
+  readSource(sourcePaths.brewConfigurationV2Limits).json,
+  readSource(sourcePaths.brewConfigurationV2Schema).json,
+);
 const generatedHomebrewMirrorConfiguration = renderHomebrewMirrorConfigurationBindings(
   readSource(sourcePaths.homebrewMirrorConfigurationLimits).json,
   readSource(sourcePaths.homebrewMirrorConfigurationSchema).json,
@@ -3149,13 +3166,20 @@ if (invokedAsScript && process.argv.includes("--check")) {
       );
     }
   }
-  for (const [language, path] of Object.entries(brewConfigurationOutputs)) {
-    const expected =
-      language === "go"
-        ? execFileSync("gofmt", [], { input: generatedBrewConfiguration.go }).toString("utf8")
-        : generatedBrewConfiguration[language as keyof typeof generatedBrewConfiguration];
-    if (readFileSync(path, "utf8") !== expected) {
-      throw new Error(`Generated brew configuration source is stale at ${path}; run pnpm generate`);
+  for (const [outputs, generated] of [
+    [brewConfigurationOutputs, generatedBrewConfiguration],
+    [brewConfigurationV2Outputs, generatedBrewConfigurationV2],
+  ] as const) {
+    for (const [language, path] of Object.entries(outputs)) {
+      const expected =
+        language === "go"
+          ? execFileSync("gofmt", [], { input: generated.go }).toString("utf8")
+          : generated[language as keyof typeof generated];
+      if (readFileSync(path, "utf8") !== expected) {
+        throw new Error(
+          `Generated brew configuration source is stale at ${path}; run pnpm generate`,
+        );
+      }
     }
   }
   for (const [language, path] of Object.entries(homebrewMirrorConfigurationOutputs)) {
@@ -3346,13 +3370,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
-  for (const [language, path] of Object.entries(brewConfigurationOutputs)) {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(
-      path,
-      generatedBrewConfiguration[language as keyof typeof generatedBrewConfiguration],
-    );
-    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  for (const [outputs, generated] of [
+    [brewConfigurationOutputs, generatedBrewConfiguration],
+    [brewConfigurationV2Outputs, generatedBrewConfigurationV2],
+  ] as const) {
+    for (const [language, path] of Object.entries(outputs)) {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, generated[language as keyof typeof generated]);
+      if (language === "go") execFileSync("gofmt", ["-w", path]);
+    }
   }
   for (const [language, path] of Object.entries(homebrewMirrorConfigurationOutputs)) {
     mkdirSync(dirname(path), { recursive: true });

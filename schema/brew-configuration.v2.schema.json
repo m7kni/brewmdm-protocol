@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:brew-configuration:v2",
+  "$comment": "Numeric bounds mirror brew-configuration-v2-limits.v1.json. See the batch contract for strict raw JSON ingress.",
+  "title": "BrewMDM brew configuration bundle v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["hashRevision", "revision", "issuedAt", "settings"],
+  "properties": {
+    "hashRevision": { "const": "brewmdm.brew-configuration/v2" },
+    "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\\.[0-9]+)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$"
+    },
+    "settings": {
+      "type": "array",
+      "maxItems": 14,
+      "items": { "$ref": "#/$defs/setting" },
+      "allOf": [
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_ANALYTICS" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_AUTO_UPDATE" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_INSTALL_CLEANUP" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_INSTALL_UPGRADE" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_ENV_HINTS" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_DISPLAY_INSTALL_TIMES" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_VERBOSE" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": { "type": "object", "properties": { "name": { "const": "HOMEBREW_BAT" } } },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_COLOR" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_NO_EMOJI" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_VERIFY_ATTESTATIONS" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_AUTO_UPDATE_SECS" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_CLEANUP_MAX_AGE_DAYS" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "type": "object",
+            "properties": { "name": { "const": "HOMEBREW_DOWNLOAD_CONCURRENCY" } }
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": { "name": { "type": "string" }, "value": {} },
+      "oneOf": [
+        {
+          "properties": {
+            "name": {
+              "enum": [
+                "HOMEBREW_NO_ANALYTICS",
+                "HOMEBREW_NO_AUTO_UPDATE",
+                "HOMEBREW_NO_INSTALL_CLEANUP",
+                "HOMEBREW_NO_INSTALL_UPGRADE",
+                "HOMEBREW_NO_ENV_HINTS",
+                "HOMEBREW_DISPLAY_INSTALL_TIMES",
+                "HOMEBREW_VERBOSE",
+                "HOMEBREW_BAT",
+                "HOMEBREW_NO_COLOR",
+                "HOMEBREW_NO_EMOJI",
+                "HOMEBREW_VERIFY_ATTESTATIONS"
+              ]
+            },
+            "value": { "type": "boolean" }
+          }
+        },
+        {
+          "properties": {
+            "name": { "const": "HOMEBREW_AUTO_UPDATE_SECS" },
+            "value": { "type": "integer", "minimum": 60, "maximum": 604800 }
+          }
+        },
+        {
+          "properties": {
+            "name": { "const": "HOMEBREW_CLEANUP_MAX_AGE_DAYS" },
+            "value": { "type": "integer", "minimum": 0, "maximum": 365 }
+          }
+        },
+        {
+          "properties": {
+            "name": { "const": "HOMEBREW_DOWNLOAD_CONCURRENCY" },
+            "value": { "type": "integer", "minimum": 1, "maximum": 16 }
+          }
+        }
+      ]
+    }
+  }
+}
