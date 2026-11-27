@@ -240,20 +240,54 @@ it starts running can see that, so the window is closed in the kernel at `execve
 - The binary is execute-only for `brewmdm` (mode 0711 above). When a process executes a program it
   cannot read, the kernel again sets dumpability to `fs.suid_dumpable` instead of making it
   dumpable by its owner.
-- So, unless `fs.suid_dumpable` is 1, the daemon is never owner-dumpable from the uid change
-  onwards, and the kernel refuses every same-uid non-root attach or memory access whatever Yama
-  says. A value of 1 would make it owner-dumpable at `execve`; the gate's first step refuses that.
+- So, unless `fs.suid_dumpable` is 1 or the daemon holds a capability that lets it read the
+  binary, the daemon is never owner-dumpable from the uid change onwards, and the kernel refuses
+  every same-uid non-root attach or memory access whatever Yama says.
 
 This is how privileged processes get start-up custody (Evidence): from the kernel at `execve`,
 with an in-process `prctl` only as the fallback. A set-ID bit or file capability would also do it,
 but this design adds neither, and an execute-only file grants nothing.
+
+**Launch prerequisites, checked outside the daemon.** The kernel's protection holds only if the
+launch was safe, and the daemon cannot prove that about itself: on an unsafe launch a same-uid
+process can attach before the gate, rewrite the daemon, run `PR_SET_DUMPABLE(0)` in it and detach,
+and every later in-process check then passes. So the signer, which the daemon account cannot
+modify, checks the launch prerequisites, and an unsafe launch never gets a signature:
+
+1. The daemon binary, at the path the daemon unit's `ExecStart=` names in the signer's trusted
+   configuration, is a regular file owned by root with mode exactly 0711 and one link, and every
+   directory from `/` down to it is owned by root and not writable by group or other.
+2. `/proc/sys/fs/suid_dumpable` reads `0` or `2`. Both leave the daemon not owner-dumpable, which
+   is what `ptrace` checks; `2` is a common distribution default for crash reporting, so refusing
+   it would refuse stock hosts for no gain. `1` or an unreadable value refuses.
+3. The daemon peer's `/proc/<pid>/status` shows `CapInh`, `CapPrm`, `CapEff`, `CapBnd` and `CapAmb`
+   all zero and `NoNewPrivs` 1. With `CAP_DAC_READ_SEARCH` or `CAP_DAC_OVERRIDE` a process can read
+   the 0711 binary, so `execve` would leave it owner-dumpable. A process can only drop
+   capabilities, so this read shows the present; the daemon unit's empty `CapabilityBoundingSet=`,
+   absent `AmbientCapabilities=` and `NoNewPrivileges=yes` are what make it true at launch.
+
+The signer checks these when it starts, and fails its own start if any is false. The daemon unit
+has `Requires=` and `After=` on the signer unit, so systemd does not start the daemon when the
+signer fails, and restarts the daemon whenever the signer is explicitly restarted. The signer checks
+them again before it answers each new daemon connection. A failure there refuses that connection
+and every later one until the signer is restarted, which also restarts the daemon, so a daemon
+launched during a misconfiguration is never served after the fix.
+
+Why the signer, not a root `ExecStartPre=+` check in the daemon unit: the owner's signer ruling
+permits no root or extra privilege at runtime, the daemon unit has no start helpers, and a
+`brewmdm`-uid check could be attached to like the daemon itself. The signer already decides on
+every connection whether a daemon gets signatures, as the macOS root helper does, so the check
+sits at that decision. All three prerequisites can change only by root, so their state at
+connection is their state at launch unless root changed them in between. Root changing them back
+and forth while the signer runs, unseen by any connection, is outside this design's protection;
+after fixing a prerequisite, restart the signer.
 
 **Daemon startup gate.** Before starting workers, reading request input, opening its coordinator
 listener or contacting the signer (even for the public key), the daemon runs an early gate in its
 own single-threaded process, in this order:
 
 1. `prctl(PR_GET_DUMPABLE)` must succeed and return a value other than 1. A value of 1 means the
-   binary was readable or `fs.suid_dumpable` is 1, so the start-up window was open.
+   binary was readable, the daemon held a capability or `fs.suid_dumpable` is 1.
 2. `prctl(PR_SET_DUMPABLE, 0)` must succeed, so neither tracing nor core dumps depend on
    `fs.suid_dumpable` from here on.
 3. Only then it reads its own `/proc/self/status` from the trusted procfs view above. The one
@@ -261,16 +295,19 @@ own single-threaded process, in this order:
 
 A dumpable value of 1, a failed `prctl`, a nonzero `TracerPid`, a missing or duplicate field,
 invalid or incomplete data, a failed read or an untrusted view aborts startup with a fixed error and
-no access to signing. No earlier sample can satisfy step 3. Step 1 shows the kernel refused every
-same-uid non-root attach since the uid change. Step 3 catches a tracer the kernel admitted anyway,
-which needs `CAP_SYS_PTRACE`: root is outside this design's protection, but its tracer is refused,
-not trusted. Disabling dumpability does not detach a tracer already present, so the read comes after
-step 2 and no tracer can attach between the read and the hardening.
+no access to signing. No earlier sample can satisfy step 3. The gate is defence in depth, not the
+proof of a safe launch: a daemon already modified before the gate can make every step pass, which
+is why the signer checks the launch prerequisites. Unmodified, step 1 stops a daemon launched
+unsafely, and step 3 catches a tracer the kernel admitted anyway, which needs `CAP_SYS_PTRACE`:
+root is outside this design's protection, but its tracer is refused, not trusted. Disabling
+dumpability does not detach a tracer already present, so the read comes after step 2 and no tracer
+can attach between the read and the hardening.
 
 A same-uid process can still signal the daemon: killing or stopping it denies service but gives no
 access to the key or the signer. `brewmdm` has no login and only the daemon unit runs as it, so
 such a process already means root acted or a process left the daemon's cgroup. Section 4 requires
-evidence for the start-up race, the gate ordering and the post-hardening boundary.
+evidence for the launch prerequisites, the start-up race, the gate ordering and the post-hardening
+boundary.
 
 **Socket.** The signer binds and listens itself; there is no `.socket` unit. Peer credentials on
 a Unix socket are those of the process that called `listen()`, so socket activation would give the
@@ -449,11 +486,20 @@ systemd with all three accounts. Each must fail on code that lacks the property:
   the daemon starts normally: `EPERM` for `PTRACE_SEIZE`, `PTRACE_ATTACH` and `process_vm_writev`
   (which maps the memory-access refusal to `EPERM`), and `EACCES` for the `/proc/<pid>/mem` open.
   `ESRCH` counts only when the target has already exited, and ends that round. Run it with
-  `fs.suid_dumpable` at 0 and at 2; at 1 the daemon must abort at gate step 1. Two controls show the
-  harness can hit the window, so a pass is not a timing miss: with a test build that pauses before
-  its gate and the binary installed readable (0755), the same process must attach, and that daemon
-  must then abort at step 1; and on the correct install, a root tracer attached during the pause
-  must make the daemon abort at the `TracerPid` read;
+  `fs.suid_dumpable` at 0 and at 2. Two controls show the harness can hit the window, so a pass is
+  not a timing miss: with a test build that pauses before its gate, started without the signer,
+  and the binary installed readable (0755), the same process must attach, and that daemon left
+  unmodified must then abort at step 1; and on the correct install, a root tracer attached during
+  the pause must make the daemon abort at the `TracerPid` read;
+- **launch prerequisites:** under real systemd, each of these, made before boot and then again
+  while both services run, must leave the daemon without a signature: the daemon binary mode 0755,
+  0751 or 0715, owned by `brewmdm`, with a second hard link or under a directory writable by
+  `brewmdm`; `fs.suid_dumpable` set to 1; and a drop-in giving the daemon
+  `AmbientCapabilities=CAP_DAC_READ_SEARCH`. Before boot, the signer fails its start and systemd
+  does not start the daemon. While running, the next daemon connection is refused, later ones stay
+  refused after the setting is put right, and only a signer restart, which restarts the daemon,
+  restores service. Include an attacker that attaches during an unsafe launch, sets the daemon
+  non-dumpable and detaches: its gate passes, and the signer still refuses it;
 - **post-hardening isolation:** separately prove that outside same-uid non-root tracing and
   process-memory writes are denied without relying on Yama restrictions (`ptrace_scope` is 0);
 - **coordinator channel:** verify the daemon's service-only supplementary group and the exact
