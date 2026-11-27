@@ -1,0 +1,57 @@
+{
+  "schemaId": "urn:brewmdm:protocol:device-enrollment-commitment:v2",
+  "domain": "brewmdm.device-enrollment-commitment",
+  "publicKey": "BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0",
+  "cases": [
+    {
+      "name": "macos",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "enrollment-commitment",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "22334455-6677-8899-aabb-ccddeeff0011",
+        "keyId": "33445566-7788-99aa-bbcc-ddeeff001122",
+        "deviceAuthorityVersion": 7,
+        "expectedPolicyKeyEpoch": 3,
+        "platform": "macos",
+        "homebrewPrefix": "/opt/homebrew",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/enrollment/complete",
+        "issuedAt": 1785888000,
+        "expiresAt": 1785888300,
+        "bodyDigest": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+        "deviceIdentityCustody": "system-keychain-root-helper/v1"
+      },
+      "framedHex": "0024627265776d646d2e6465766963652d656e726f6c6c6d656e742d636f6d6d69746d656e74000102001000112233445566778899aabbccddeeff0015656e726f6c6c6d656e742d636f6d6d69746d656e740020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff0000102233445566778899aabbccddeeff0011001033445566778899aabbccddeeff001122000800000000000000070008000000000000000300056d61636f73001e73797374656d2d6b6579636861696e2d726f6f742d68656c7065722f7631000d2f6f70742f686f6d65627265770004504f5354001d2f6167656e742f76312f656e726f6c6c6d656e742f636f6d706c6574650008000000006a727d000008000000006a727e2c0020202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "signedBytesSha256": "43950fb107868ea6769d9c947194cb8a5c6610b891803bf2d745db1f81816ffe",
+      "signature": "kYpNlb0J4J4ydv-s00u7f37f2vS8O8cp1SFQ-gqhMnYIwEAadab_QPlIFnQJrQVNnDfydd5HCpgHxOyaMHd5pA"
+    },
+    {
+      "name": "linux",
+      "envelope": {
+        "protocolVersion": 2,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "proofKind": "enrollment-commitment",
+        "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+        "deviceId": "22334455-6677-8899-aabb-ccddeeff0011",
+        "keyId": "33445566-7788-99aa-bbcc-ddeeff001122",
+        "deviceAuthorityVersion": 7,
+        "expectedPolicyKeyEpoch": null,
+        "platform": "linux",
+        "homebrewPrefix": "/home/linuxbrew/.linuxbrew",
+        "method": "POST",
+        "registeredRoute": "/agent/v1/enrollment/complete",
+        "issuedAt": 1785888000,
+        "expiresAt": 1785888300,
+        "bodyDigest": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+        "deviceIdentityCustody": "state-file-signer-service/v1"
+      },
+      "framedHex": "0024627265776d646d2e6465766963652d656e726f6c6c6d656e742d636f6d6d69746d656e74000102001000112233445566778899aabbccddeeff0015656e726f6c6c6d656e742d636f6d6d69746d656e740020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff0000102233445566778899aabbccddeeff0011001033445566778899aabbccddeeff00112200080000000000000007000000056c696e7578001c73746174652d66696c652d7369676e65722d736572766963652f7631001a2f686f6d652f6c696e7578627265772f2e6c696e7578627265770004504f5354001d2f6167656e742f76312f656e726f6c6c6d656e742f636f6d706c6574650008000000006a727d000008000000006a727e2c0020202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "signedBytesSha256": "dbd55a746cfa5b5aa9375fdb48ab37b34f799ee7f28907a8619daf182430a604",
+      "signature": "op97JZeOzs6fsyWinOcxifowJDxOW2cVrSFiwpaMtAYTVHs2MahPA3B42pzNMMTFhNJLsWjkkPqYJNzeBwp-3A"
+    }
+  ]
+}

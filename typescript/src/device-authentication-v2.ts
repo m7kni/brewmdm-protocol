@@ -1,7 +1,13 @@
-import { createPublicKey, verify } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
 
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
+import {
+  type DeviceEnrollmentInteractiveClaimInitiationV3,
+  interactiveClaimInitiationMessageTypeV3,
+  interactiveClaimInitiationVersionV3,
+  matchesDeviceIdentityCustodyV2,
+} from "./device-enrollment-successors-generated.js";
 import { validatePreauthorisedEnrollmentTransportV2 } from "./preauthorised-enrollment-v2.js";
 
 export const deviceAuthenticationDomainV2 = "brewmdm.device-authentication";
@@ -147,6 +153,48 @@ export function decodeDeviceEnrollmentTransportV2(bytes: Uint8Array): DeviceEnro
   const value = decodeTransportJsonV2(bytes, deviceAuthenticationLimitsV2.enrollmentIngressBytes);
   validateTransportV2(() => validateEnrollmentTransportV2(value));
   return value;
+}
+
+/** Validates only initiation v3. This does not approve a claim or attest to custody. */
+export function decodeInteractiveClaimInitiationV3(
+  bytes: Uint8Array,
+): DeviceEnrollmentInteractiveClaimInitiationV3 {
+  const value = decodeTransportJsonV2(bytes, deviceAuthenticationLimitsV2.enrollmentIngressBytes);
+  validateTransportV2(() => {
+    exactKeysV2(value, [
+      "messageType",
+      "protocolVersion",
+      "endpointUpdateVariant",
+      "proposedDeviceName",
+      "proposedPlacement",
+      "publicKey",
+      "platform",
+      "deviceIdentityCustody",
+    ]);
+    if (
+      value.messageType !== interactiveClaimInitiationMessageTypeV3 ||
+      value.protocolVersion !== interactiveClaimInitiationVersionV3 ||
+      !matchesDeviceIdentityCustodyV2(value.platform, value.deviceIdentityCustody) ||
+      (value.endpointUpdateVariant !== "test" && value.endpointUpdateVariant !== "production")
+    )
+      fail("invalid-transport");
+    textFieldV2(value, "proposedDeviceName", deviceAuthenticationLimitsV2.deviceNameUtf8Bytes);
+    nullableTextFieldV2(
+      value,
+      "proposedPlacement",
+      deviceAuthenticationLimitsV2.placementUtf8Bytes,
+    );
+    validateP256PublicKeyV2(
+      textFieldV2(value, "publicKey", deviceAuthenticationLimitsV2.registeredRouteUtf8Bytes),
+    );
+  });
+  return value as DeviceEnrollmentInteractiveClaimInitiationV3;
+}
+
+/** Validates v3 and hashes the original JSON bytes for the existing preapproval proof. */
+export function interactiveClaimInitiationBodyDigestV3(bytes: Uint8Array): string {
+  decodeInteractiveClaimInitiationV3(bytes);
+  return createHash("sha256").update(bytes).digest("base64url");
 }
 
 /**

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-record:v2",
+  "title": "BrewMDM device enrollment record v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["platform", "deviceIdentityCustody", "deviceIdentityCustodyClass"],
+  "properties": {
+    "platform": { "type": "string" },
+    "deviceIdentityCustody": { "type": "string" },
+    "deviceIdentityCustodyClass": { "type": "string" }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "platform": { "const": "macos" },
+        "deviceIdentityCustody": { "const": "system-keychain-root-helper/v1" },
+        "deviceIdentityCustodyClass": { "const": "software-unattested" }
+      }
+    },
+    {
+      "properties": {
+        "platform": { "const": "linux" },
+        "deviceIdentityCustody": { "const": "state-file-signer-service/v1" },
+        "deviceIdentityCustodyClass": { "const": "software-unattested" }
+      }
+    }
+  ]
+}

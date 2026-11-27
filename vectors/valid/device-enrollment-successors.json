@@ -1,0 +1,258 @@
+{
+  "valid": [
+    {
+      "name": "macos",
+      "initiation": {
+        "raw": "\n {\"deviceIdentityCustody\": \"system-keychain-root-helper/v1\", \"platform\": \"macos\", \"publicKey\": \"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\", \"proposedPlacement\": null, \"proposedDeviceName\": \"Synthetic device\", \"endpointUpdateVariant\": \"test\", \"protocolVersion\": 3, \"messageType\": \"interactive-claim-initiation\"}\n",
+        "bodyDigest": "jVGBrdZUOlm99JoMrjQn2UgaCULerxghjEASIKW6UjI"
+      },
+      "record": {
+        "raw": "\n {\"deviceIdentityCustodyClass\": \"software-unattested\", \"deviceIdentityCustody\": \"system-keychain-root-helper/v1\", \"platform\": \"macos\"}\n"
+      },
+      "proposal": {
+        "raw": "\n {\"homebrewPrefix\": \"/opt/homebrew\", \"deviceIdentityCustody\": \"system-keychain-root-helper/v1\", \"platform\": \"macos\"}\n",
+        "bodyDigest": "38q0ZR16pYQPVr0VouucJZcLuReu1vRhMX8i2R1kWTQ"
+      }
+    },
+    {
+      "name": "linux",
+      "initiation": {
+        "raw": "\n {\"deviceIdentityCustody\": \"state-file-signer-service/v1\", \"platform\": \"linux\", \"publicKey\": \"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\", \"proposedPlacement\": \"Lab\", \"proposedDeviceName\": \"Synthetic device\", \"endpointUpdateVariant\": \"test\", \"protocolVersion\": 3, \"messageType\": \"interactive-claim-initiation\"}\n",
+        "bodyDigest": "K0CqwZw3Jev_nlok4M3NcPtQhfrX7YQ544eM7FSFgXc"
+      },
+      "record": {
+        "raw": "\n {\"deviceIdentityCustodyClass\": \"software-unattested\", \"deviceIdentityCustody\": \"state-file-signer-service/v1\", \"platform\": \"linux\"}\n"
+      },
+      "proposal": {
+        "raw": "\n {\"homebrewPrefix\": \"/home/linuxbrew/.linuxbrew\", \"deviceIdentityCustody\": \"state-file-signer-service/v1\", \"platform\": \"linux\"}\n",
+        "bodyDigest": "vw908I185M4PRVQ4MEjeQgZiEMC_iJ4B0XLkYt9xAd4"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "kind": "initiation",
+      "name": "macos-crossed",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"state-file-signer-service/v1\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-null-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":null}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-unknown-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"unknown\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-empty-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-case-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"SYSTEM-KEYCHAIN-ROOT-HELPER/V1\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-trailing-space-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1 \"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-missing-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-unknown-platform",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"unknown\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-duplicate-custody",
+      "raw": "{\"device\\u0049dentityCustody\":\"system-keychain-root-helper/v1\",\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}",
+      "transportOnly": true
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-predecessor",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":2,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-non-ascii-public-key-member",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-v2-with-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":2,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-v1-with-custody",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":1,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-noncanonical-version",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3e0,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}",
+      "transportOnly": true
+    },
+    {
+      "kind": "initiation",
+      "name": "macos-class-supplied",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":null,\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-crossed",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"state-file-signer-service/v1\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-null-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":null,\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-unknown-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"unknown\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-empty-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-case-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"SYSTEM-KEYCHAIN-ROOT-HELPER/V1\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-trailing-space-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1 \",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-missing-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-unknown-platform",
+      "raw": "{\"platform\":\"unknown\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-duplicate-custody",
+      "raw": "{\"device\\u0049dentityCustody\":\"system-keychain-root-helper/v1\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":\"software-unattested\"}",
+      "transportOnly": true
+    },
+    {
+      "kind": "record",
+      "name": "macos-predecessor",
+      "raw": "{\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-hardware-attested",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":\"hardware-attested\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-unknown-class",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":\"unknown\"}"
+    },
+    {
+      "kind": "record",
+      "name": "macos-null-class",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":null}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-crossed",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"state-file-signer-service/v1\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-null-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":null,\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-unknown-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"unknown\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-empty-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-case-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"SYSTEM-KEYCHAIN-ROOT-HELPER/V1\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-trailing-space-custody",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1 \",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-missing-custody",
+      "raw": "{\"platform\":\"macos\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-unknown-platform",
+      "raw": "{\"platform\":\"unknown\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-duplicate-custody",
+      "raw": "{\"device\\u0049dentityCustody\":\"system-keychain-root-helper/v1\",\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\"}",
+      "transportOnly": true
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-predecessor",
+      "raw": "{\"platform\":\"macos\",\"homebrewPrefix\":\"/opt/homebrew\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-wrong-macos-prefix",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/usr/local\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-wrong-linux-prefix",
+      "raw": "{\"platform\":\"linux\",\"deviceIdentityCustody\":\"state-file-signer-service/v1\",\"homebrewPrefix\":\"/home/linuxbrew/alternate\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "macos-class-supplied",
+      "raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "initiation",
+      "name": "linux-crossed",
+      "raw": "{\"messageType\":\"interactive-claim-initiation\",\"protocolVersion\":3,\"endpointUpdateVariant\":\"test\",\"proposedDeviceName\":\"Synthetic device\",\"proposedPlacement\":\"Lab\",\"publicKey\":\"BFpwQu0rGmbpFY42rpzrWyoufB2JYUANKEDPwGAaQSOy6rZSJpbxP55DWkIcZAw029Xjo6V75JiTEsS_g8e_8-0\",\"platform\":\"linux\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}"
+    },
+    {
+      "kind": "record",
+      "name": "linux-crossed",
+      "raw": "{\"platform\":\"linux\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"deviceIdentityCustodyClass\":\"software-unattested\"}"
+    },
+    {
+      "kind": "proposal",
+      "name": "linux-crossed",
+      "raw": "{\"platform\":\"linux\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\"}"
+    }
+  ]
+}

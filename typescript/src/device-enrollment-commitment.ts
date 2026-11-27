@@ -2,11 +2,15 @@ import { createPublicKey, verify } from "node:crypto";
 import {
   decodeCanonicalBase64urlV1,
   encodeCanonicalBase64urlV1,
-  validateP1363SignatureV1,
   validateP256PublicKeyV1,
+  validateP1363SignatureV1,
 } from "./device-authentication.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { deviceEnrollmentCommitmentLimitsV1 as limits } from "./device-enrollment-commitment-generated.js";
+import {
+  matchesCommitmentV2Row,
+  deviceEnrollmentCommitmentLimitsV2 as v2Limits,
+} from "./device-enrollment-commitment-v2-generated.js";
 
 export const deviceEnrollmentCommitmentDomainV1 = "brewmdm.device-enrollment-commitment";
 export const deviceEnrollmentCommitmentProofKindV1 = "enrollment-commitment";
@@ -32,6 +36,13 @@ export interface DeviceEnrollmentCommitmentSignedEnvelopeV1 {
   readonly bodyDigest: string;
 }
 
+/** A signed custody declaration is not attestation of the custody mechanism. */
+export interface DeviceEnrollmentCommitmentSignedEnvelopeV2
+  extends Omit<DeviceEnrollmentCommitmentSignedEnvelopeV1, "protocolVersion"> {
+  readonly protocolVersion: typeof v2Limits.protocolVersion;
+  readonly deviceIdentityCustody: string;
+}
+
 export interface DeviceEnrollmentPlatformPrefixProposalV1 {
   readonly platform: "macos" | "linux";
   readonly homebrewPrefix: string;
@@ -55,9 +66,27 @@ export function buildDeviceEnrollmentCommitmentSignedBytesV1(
   envelope: DeviceEnrollmentCommitmentSignedEnvelopeV1,
 ): Uint8Array {
   validateEnvelope(envelope);
-  return frame([
+  return frame(envelopeFrames(envelope));
+}
+
+/** Build only the v2 signing preimage, with custody between platform and prefix. */
+export function buildDeviceEnrollmentCommitmentSignedBytesV2(
+  envelope: DeviceEnrollmentCommitmentSignedEnvelopeV2,
+): Uint8Array {
+  validateEnvelopeV2(envelope);
+  const frames = envelopeFrames(envelope);
+  frames.splice(custodyFrameIndex, 0, encoder.encode(envelope.deviceIdentityCustody));
+  return frame(frames);
+}
+
+const custodyFrameIndex = 11;
+
+function envelopeFrames(
+  envelope: DeviceEnrollmentCommitmentSignedEnvelopeV1 | DeviceEnrollmentCommitmentSignedEnvelopeV2,
+): Uint8Array[] {
+  return [
     encoder.encode(deviceEnrollmentCommitmentDomainV1),
-    Uint8Array.of(limits.protocolVersion),
+    Uint8Array.of(envelope.protocolVersion),
     decodeUUID(envelope.instanceId),
     encoder.encode(envelope.proofKind),
     decodeCanonicalBase64urlV1(envelope.challenge, limits.challengeBytes),
@@ -75,7 +104,7 @@ export function buildDeviceEnrollmentCommitmentSignedBytesV1(
     uint64(envelope.issuedAt),
     uint64(envelope.expiresAt),
     decodeCanonicalBase64urlV1(envelope.bodyDigest, limits.digestBytes),
-  ]);
+  ];
 }
 
 export function parseDeviceEnrollmentCommitmentSignedBytesV1(
@@ -90,8 +119,32 @@ export function parseDeviceEnrollmentCommitmentSignedBytesV1(
     at(1)[0] !== limits.protocolVersion
   )
     invalid();
+  const envelope = envelopeFromFrames(values);
+  validateEnvelope(envelope);
+  return envelope;
+}
+
+/** Parse only v2 preimages and reject any byte-level normalisation. */
+export function parseDeviceEnrollmentCommitmentSignedBytesV2(
+  bytes: Uint8Array,
+): DeviceEnrollmentCommitmentSignedEnvelopeV2 {
+  const values = parseFrames(bytes, v2Limits.signedFrames);
+  if (values.length !== v2Limits.signedFrames) invalid();
+  const custody = values.splice(custodyFrameIndex, 1)[0] ?? invalid();
+  const envelope = {
+    ...envelopeFromFrames(values),
+    protocolVersion: v2Limits.protocolVersion,
+    deviceIdentityCustody: decoder.decode(custody),
+  };
+  if (Buffer.compare(bytes, buildDeviceEnrollmentCommitmentSignedBytesV2(envelope)) !== 0)
+    invalid();
+  return envelope;
+}
+
+function envelopeFromFrames(values: Uint8Array[]): DeviceEnrollmentCommitmentSignedEnvelopeV1 {
+  const at = (index: number) => values[index] ?? invalid();
   const epochFrame = at(9);
-  const envelope: DeviceEnrollmentCommitmentSignedEnvelopeV1 = {
+  return {
     protocolVersion: 1,
     instanceId: encodeUUID(at(2)),
     proofKind: ascii(at(3)) as "enrollment-commitment",
@@ -109,14 +162,32 @@ export function parseDeviceEnrollmentCommitmentSignedBytesV1(
     expiresAt: readUint64(at(15)),
     bodyDigest: fixed(at(16), limits.digestBytes),
   };
-  validateEnvelope(envelope);
-  return envelope;
 }
 
 export function verifyDeviceEnrollmentCommitmentSignatureV1(
   publicKey: string,
   signature: string,
   envelope: DeviceEnrollmentCommitmentSignedEnvelopeV1,
+): boolean {
+  return verifyFramedSignature(publicKey, signature, () =>
+    buildDeviceEnrollmentCommitmentSignedBytesV1(envelope),
+  );
+}
+
+export function verifyDeviceEnrollmentCommitmentSignatureV2(
+  publicKey: string,
+  signature: string,
+  envelope: DeviceEnrollmentCommitmentSignedEnvelopeV2,
+): boolean {
+  return verifyFramedSignature(publicKey, signature, () =>
+    buildDeviceEnrollmentCommitmentSignedBytesV2(envelope),
+  );
+}
+
+function verifyFramedSignature(
+  publicKey: string,
+  signature: string,
+  preimage: () => Uint8Array,
 ): boolean {
   try {
     const point = validateP256PublicKeyV1(publicKey);
@@ -131,12 +202,7 @@ export function verifyDeviceEnrollmentCommitmentSignatureV1(
       },
       format: "jwk",
     });
-    return verify(
-      "sha256",
-      buildDeviceEnrollmentCommitmentSignedBytesV1(envelope),
-      { key, dsaEncoding: "ieee-p1363" },
-      rawSignature,
-    );
+    return verify("sha256", preimage(), { key, dsaEncoding: "ieee-p1363" }, rawSignature);
   } catch {
     return false;
   }
@@ -152,6 +218,18 @@ export function decodeDeviceEnrollmentCommitmentSubmissionV1(
   bytes: Uint8Array,
 ): Readonly<Record<string, unknown>> {
   return decodeTransport(bytes, false);
+}
+
+export function decodeDeviceEnrollmentCommitmentChallengeV2(
+  bytes: Uint8Array,
+): Readonly<Record<string, unknown>> {
+  return decodeTransport(bytes, true, true);
+}
+
+export function decodeDeviceEnrollmentCommitmentSubmissionV2(
+  bytes: Uint8Array,
+): Readonly<Record<string, unknown>> {
+  return decodeTransport(bytes, false, true);
 }
 
 export function decodeDeviceEnrollmentPlatformPrefixProposalV1(
@@ -174,13 +252,19 @@ export function decodeDeviceEnrollmentPlatformPrefixProposalV1(
   }
 }
 
-function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, unknown> {
+function decodeTransport(
+  bytes: Uint8Array,
+  challenge: boolean,
+  v2 = false,
+): Record<string, unknown> {
   try {
     const value = decodeStrictProtocolJSONObject(
       bytes,
       limits.ingressBytes,
       limits.nestingDepth,
       limits.aggregateJsonNodes,
+      new Set(),
+      v2,
     );
     const expected = challenge
       ? [
@@ -216,10 +300,21 @@ function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, 
           "bodyDigest",
           "signature",
         ];
-    if (!exactKeys(value, expected) || value.protocolVersion !== limits.protocolVersion) invalid();
+    if (v2) expected.push("deviceIdentityCustody");
+    if (
+      !exactKeys(value, expected) ||
+      value.protocolVersion !== (v2 ? v2Limits : limits).protocolVersion
+    )
+      invalid();
     if (challenge) {
-      const envelope = envelopeFromObject(value);
-      buildDeviceEnrollmentCommitmentSignedBytesV1(envelope);
+      const envelope = envelopeFromObject(value, v2);
+      if (v2)
+        validateEnvelopeV2({
+          ...envelope,
+          protocolVersion: v2Limits.protocolVersion,
+          deviceIdentityCustody: text(value, "deviceIdentityCustody"),
+        });
+      else buildDeviceEnrollmentCommitmentSignedBytesV1(envelope);
       if (value.messageType !== "enrollment-commitment-challenge") invalid();
     } else {
       if (value.messageType !== "enrollment-commitment-submission") invalid();
@@ -228,7 +323,13 @@ function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, 
       decodeCanonicalBase64urlV1(text(value, "bodyDigest"), limits.digestBytes);
       validatePositive(value.deviceAuthorityVersion);
       validateNullablePositive(value.expectedPolicyKeyEpoch);
-      validatePlatformPrefix(text(value, "platform"), text(value, "homebrewPrefix"));
+      if (v2)
+        validateTripleV2(
+          text(value, "platform"),
+          text(value, "deviceIdentityCustody"),
+          text(value, "homebrewPrefix"),
+        );
+      else validatePlatformPrefix(text(value, "platform"), text(value, "homebrewPrefix"));
       validateP1363SignatureV1(text(value, "signature"));
     }
     return value;
@@ -239,6 +340,7 @@ function decodeTransport(bytes: Uint8Array, challenge: boolean): Record<string, 
 
 function envelopeFromObject(
   value: Record<string, unknown>,
+  v2: boolean,
 ): DeviceEnrollmentCommitmentSignedEnvelopeV1 {
   return {
     protocolVersion: 1,
@@ -254,15 +356,37 @@ function envelopeFromObject(
     homebrewPrefix: text(value, "homebrewPrefix"),
     method: text(value, "method") as "POST",
     registeredRoute: text(value, "registeredRoute") as "/agent/v1/enrollment/complete",
-    issuedAt: number(value, "issuedAt"),
-    expiresAt: number(value, "expiresAt"),
+    issuedAt: v2 ? unixSeconds(value.issuedAt) : number(value, "issuedAt"),
+    expiresAt: v2 ? unixSeconds(value.expiresAt) : number(value, "expiresAt"),
     bodyDigest: text(value, "bodyDigest"),
   };
 }
 
 function validateEnvelope(value: DeviceEnrollmentCommitmentSignedEnvelopeV1): void {
+  if (value.protocolVersion !== limits.protocolVersion) invalid();
+  validatePlatformPrefix(value.platform, value.homebrewPrefix);
+  validateCommonFields(value);
+}
+
+function validateEnvelopeV2(value: DeviceEnrollmentCommitmentSignedEnvelopeV2): void {
+  if (value.protocolVersion !== v2Limits.protocolVersion) invalid();
+  validateTripleV2(value.platform, value.deviceIdentityCustody, value.homebrewPrefix);
+  validateCommonFields(value);
+}
+
+function validateTripleV2(platform: string, custody: string, prefix: string): void {
   if (
-    value.protocolVersion !== limits.protocolVersion ||
+    encoder.encode(custody).length > v2Limits.deviceIdentityCustodyUtf8Bytes ||
+    encoder.encode(prefix).length > limits.homebrewPrefixUtf8Bytes ||
+    !matchesCommitmentV2Row(platform, custody, prefix)
+  )
+    invalid();
+}
+
+function validateCommonFields(
+  value: Omit<DeviceEnrollmentCommitmentSignedEnvelopeV1, "protocolVersion">,
+): void {
+  if (
     value.proofKind !== deviceEnrollmentCommitmentProofKindV1 ||
     value.method !== "POST" ||
     value.registeredRoute !== "/agent/v1/enrollment/complete"
@@ -276,7 +400,6 @@ function validateEnvelope(value: DeviceEnrollmentCommitmentSignedEnvelopeV1): vo
   decodeCanonicalBase64urlV1(value.bodyDigest, limits.digestBytes);
   validatePositive(value.deviceAuthorityVersion);
   validateNullablePositive(value.expectedPolicyKeyEpoch);
-  validatePlatformPrefix(value.platform, value.homebrewPrefix);
   if (
     !validUnixSeconds(value.issuedAt) ||
     !validUnixSeconds(value.expiresAt) ||
@@ -333,6 +456,10 @@ function validUnixSeconds(value: unknown): value is number {
     value >= limits.minimumUnixSeconds &&
     value <= limits.maximumUnixSeconds
   );
+}
+function unixSeconds(value: unknown): number {
+  if (!validUnixSeconds(value)) invalid();
+  return value;
 }
 function validatePositive(value: unknown): void {
   if (!validPositiveInteger(value)) invalid();
@@ -419,11 +546,12 @@ function frame(values: readonly Uint8Array[]): Uint8Array {
   }
   return output;
 }
-function parseFrames(bytes: Uint8Array): Uint8Array[] {
+function parseFrames(bytes: Uint8Array, maximumCount: number = limits.signedFrames): Uint8Array[] {
   const result: Uint8Array[] = [];
   let offset = 0;
   while (offset < bytes.length) {
-    if (offset + limits.frameLengthBytes > bytes.length) invalid();
+    if (result.length === maximumCount || offset + limits.frameLengthBytes > bytes.length)
+      invalid();
     let length = 0;
     for (let index = 0; index < limits.frameLengthBytes; index++)
       length = length * 256 + (bytes[offset + index] ?? 0);
@@ -439,3 +567,7 @@ export {
   deviceEnrollmentCommitmentLimitsV1,
   deviceEnrollmentCommitmentSchemaIdV1,
 } from "./device-enrollment-commitment-generated.js";
+export {
+  deviceEnrollmentCommitmentLimitsV2,
+  deviceEnrollmentCommitmentSchemaIdV2,
+} from "./device-enrollment-commitment-v2-generated.js";

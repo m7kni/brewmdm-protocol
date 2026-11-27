@@ -89,6 +89,10 @@ func BuildSignedBytes(value SignedEnvelope) ([]byte, error) {
 	if !validEnvelope(value) {
 		return nil, ErrInvalidProtocol
 	}
+	return frame(envelopeFrames(value))
+}
+
+func envelopeFrames(value SignedEnvelope) [][]byte {
 	instance, _ := decodeUUID(value.InstanceID)
 	challenge, _ := decodeBase64(value.Challenge, DeviceEnrollmentCommitmentV1ChallengeBytes)
 	challengeID, _ := decodeUUID(value.ChallengeID)
@@ -102,7 +106,7 @@ func BuildSignedBytes(value SignedEnvelope) ([]byte, error) {
 		epoch, _ = unsigned64(*value.ExpectedPolicyKeyEpoch)
 	}
 	digest, _ := decodeBase64(value.BodyDigest, DeviceEnrollmentCommitmentV1DigestBytes)
-	return frame([][]byte{[]byte(DeviceEnrollmentCommitmentV1Domain), {value.ProtocolVersion}, instance, []byte(value.ProofKind), challenge, challengeID, deviceID, keyID, authority, epoch, []byte(value.Platform), []byte(value.HomebrewPrefix), []byte(value.Method), []byte(value.RegisteredRoute), issued, expires, digest})
+	return [][]byte{[]byte(DeviceEnrollmentCommitmentV1Domain), {value.ProtocolVersion}, instance, []byte(value.ProofKind), challenge, challengeID, deviceID, keyID, authority, epoch, []byte(value.Platform), []byte(value.HomebrewPrefix), []byte(value.Method), []byte(value.RegisteredRoute), issued, expires, digest}
 }
 
 func ParseSignedBytes(raw []byte) (SignedEnvelope, error) {
@@ -110,6 +114,15 @@ func ParseSignedBytes(raw []byte) (SignedEnvelope, error) {
 	if err != nil || len(values) != int(DeviceEnrollmentCommitmentV1SignedFrames) || string(values[0]) != DeviceEnrollmentCommitmentV1Domain || len(values[1]) != 1 || values[1][0] != byte(DeviceEnrollmentCommitmentV1ProtocolVersion) {
 		return SignedEnvelope{}, ErrInvalidProtocol
 	}
+	value, err := envelopeFromFrames(values)
+	if err != nil || !validEnvelope(value) {
+		return SignedEnvelope{}, ErrInvalidProtocol
+	}
+	return value, nil
+}
+
+// envelopeFromFrames decodes the common fields after the caller checks the layout and version.
+func envelopeFromFrames(values [][]byte) (SignedEnvelope, error) {
 	instance, e1 := encodeUUID(values[2])
 	challenge, e2 := encodeBase64(values[4], DeviceEnrollmentCommitmentV1ChallengeBytes)
 	challengeID, e3 := encodeUUID(values[5])
@@ -131,9 +144,6 @@ func ParseSignedBytes(raw []byte) (SignedEnvelope, error) {
 		epoch = &decoded
 	}
 	value := SignedEnvelope{ProtocolVersion: values[1][0], InstanceID: instance, ProofKind: string(values[3]), Challenge: challenge, ChallengeID: challengeID, DeviceID: deviceID, KeyID: keyID, DeviceAuthorityVersion: authority, ExpectedPolicyKeyEpoch: epoch, Platform: string(values[10]), HomebrewPrefix: string(values[11]), Method: string(values[12]), RegisteredRoute: string(values[13]), IssuedAt: issued, ExpiresAt: expires, BodyDigest: digest}
-	if !validEnvelope(value) {
-		return SignedEnvelope{}, ErrInvalidProtocol
-	}
 	return value, nil
 }
 
@@ -142,6 +152,10 @@ func VerifySignature(publicKey, signature string, envelope SignedEnvelope) (bool
 	if err != nil {
 		return false, ErrInvalidProtocol
 	}
+	return verifyFramedSignature(publicKey, signature, message)
+}
+
+func verifyFramedSignature(publicKey, signature string, message []byte) (bool, error) {
 	keyBytes, err := decodeBase64(publicKey, DeviceEnrollmentCommitmentV1PublicKeyBytes)
 	if err != nil || len(keyBytes) == 0 || keyBytes[0] != 4 {
 		return false, ErrInvalidProtocol
@@ -181,31 +195,40 @@ func DecodeSubmissionTransport(raw []byte) (Submission, error) {
 	}
 	encoded, _ := json.Marshal(object)
 	var value Submission
-	if json.Unmarshal(encoded, &value) != nil || value.MessageType != "enrollment-commitment-submission" || uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger || !validPlatformPrefix(value.Platform, value.HomebrewPrefix) {
-		return Submission{}, ErrInvalidProtocol
-	}
-	if value.ExpectedPolicyKeyEpoch != nil && (*value.ExpectedPolicyKeyEpoch < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || *value.ExpectedPolicyKeyEpoch > DeviceEnrollmentCommitmentV1MaximumSafeInteger) {
-		return Submission{}, ErrInvalidProtocol
-	}
-	for _, id := range []string{value.ChallengeID, value.DeviceID, value.KeyID} {
-		if _, err := decodeUUID(id); err != nil {
-			return Submission{}, ErrInvalidProtocol
-		}
-	}
-	if _, err := decodeBase64(value.Challenge, DeviceEnrollmentCommitmentV1ChallengeBytes); err != nil {
-		return Submission{}, ErrInvalidProtocol
-	}
-	if _, err := decodeBase64(value.BodyDigest, DeviceEnrollmentCommitmentV1DigestBytes); err != nil {
-		return Submission{}, ErrInvalidProtocol
-	}
-	if _, _, err := decodeSignature(value.Signature); err != nil {
+	if json.Unmarshal(encoded, &value) != nil || uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || !validPlatformPrefix(value.Platform, value.HomebrewPrefix) || !validSubmissionFields(value) {
 		return Submission{}, ErrInvalidProtocol
 	}
 	return value, nil
 }
 
+func validSubmissionFields(value Submission) bool {
+	if value.MessageType != "enrollment-commitment-submission" || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger {
+		return false
+	}
+	if value.ExpectedPolicyKeyEpoch != nil && (*value.ExpectedPolicyKeyEpoch < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || *value.ExpectedPolicyKeyEpoch > DeviceEnrollmentCommitmentV1MaximumSafeInteger) {
+		return false
+	}
+	for _, id := range []string{value.ChallengeID, value.DeviceID, value.KeyID} {
+		if _, err := decodeUUID(id); err != nil {
+			return false
+		}
+	}
+	if _, err := decodeBase64(value.Challenge, DeviceEnrollmentCommitmentV1ChallengeBytes); err != nil {
+		return false
+	}
+	if _, err := decodeBase64(value.BodyDigest, DeviceEnrollmentCommitmentV1DigestBytes); err != nil {
+		return false
+	}
+	_, _, err := decodeSignature(value.Signature)
+	return err == nil
+}
+
 func validEnvelope(value SignedEnvelope) bool {
-	if uint64(value.ProtocolVersion) != DeviceEnrollmentCommitmentV1ProtocolVersion || value.ProofKind != DeviceEnrollmentCommitmentV1ProofKind || value.Method != DeviceEnrollmentCommitmentV1Method || value.RegisteredRoute != DeviceEnrollmentCommitmentV1RegisteredRoute || uint64(len(value.Method)) > DeviceEnrollmentCommitmentV1MethodAsciiBytes || uint64(len(value.RegisteredRoute)) > DeviceEnrollmentCommitmentV1RegisteredRouteUtf8Bytes || !validPlatformPrefix(value.Platform, value.HomebrewPrefix) || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger || value.IssuedAt < DeviceEnrollmentCommitmentV1MinimumUnixSeconds || value.ExpiresAt <= value.IssuedAt || value.ExpiresAt > DeviceEnrollmentCommitmentV1MaximumUnixSeconds {
+	return uint64(value.ProtocolVersion) == DeviceEnrollmentCommitmentV1ProtocolVersion && validPlatformPrefix(value.Platform, value.HomebrewPrefix) && validEnvelopeFields(value)
+}
+
+func validEnvelopeFields(value SignedEnvelope) bool {
+	if value.ProofKind != DeviceEnrollmentCommitmentV1ProofKind || value.Method != DeviceEnrollmentCommitmentV1Method || value.RegisteredRoute != DeviceEnrollmentCommitmentV1RegisteredRoute || uint64(len(value.Method)) > DeviceEnrollmentCommitmentV1MethodAsciiBytes || uint64(len(value.RegisteredRoute)) > DeviceEnrollmentCommitmentV1RegisteredRouteUtf8Bytes || value.DeviceAuthorityVersion < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || value.DeviceAuthorityVersion > DeviceEnrollmentCommitmentV1MaximumSafeInteger || value.IssuedAt < DeviceEnrollmentCommitmentV1MinimumUnixSeconds || value.ExpiresAt <= value.IssuedAt || value.ExpiresAt > DeviceEnrollmentCommitmentV1MaximumUnixSeconds {
 		return false
 	}
 	if value.ExpectedPolicyKeyEpoch != nil && (*value.ExpectedPolicyKeyEpoch < DeviceEnrollmentCommitmentV1MinimumPositiveInteger || *value.ExpectedPolicyKeyEpoch > DeviceEnrollmentCommitmentV1MaximumSafeInteger) {
@@ -332,9 +355,13 @@ func frame(values [][]byte) ([]byte, error) {
 	return result, nil
 }
 func parseFrames(raw []byte) ([][]byte, error) {
+	return parseBoundedFrames(raw, int(DeviceEnrollmentCommitmentV1SignedFrames))
+}
+
+func parseBoundedFrames(raw []byte, limit int) ([][]byte, error) {
 	var result [][]byte
 	for offset := 0; offset < len(raw); {
-		if offset+int(DeviceEnrollmentCommitmentV1FrameLengthBytes) > len(raw) {
+		if len(result) == limit || offset+int(DeviceEnrollmentCommitmentV1FrameLengthBytes) > len(raw) {
 			return nil, ErrInvalidProtocol
 		}
 		length := 0

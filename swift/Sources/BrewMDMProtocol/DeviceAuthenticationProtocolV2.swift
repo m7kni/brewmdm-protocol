@@ -562,6 +562,49 @@ public enum DeviceAuthenticationProtocolV2 {
   }
 }
 
+extension DeviceAuthenticationProtocolV2 {
+  /// Validates only initiation v3. This neither approves a claim nor attests to custody.
+  public static func decodeInteractiveClaimInitiationV3(
+    _ data: Data
+  ) throws -> DeviceEnrollmentInteractiveClaimInitiationV3 {
+    let keys = [
+      "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName",
+      "proposedPlacement", "publicKey", "platform", "deviceIdentityCustody",
+    ]
+    do {
+      try StrictJSONPreflight.validate(
+        data, maximumBytes: DeviceAuthenticationV2Limits.enrollmentIngressBytes,
+        maximumNestingDepth: DeviceAuthenticationV2Limits.nestingDepth,
+        maximumNodes: DeviceAuthenticationV2Limits.aggregateJsonNodes,
+        canonicalUnsignedIntegersEverywhere: true,
+        exactRootObjectMemberNames: Set(keys.map { Data($0.utf8) })
+      )
+      guard let value = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+        value["messageType"] as? String == DeviceEnrollmentV3Schema.messageType,
+        integer(value, "protocolVersion") == DeviceEnrollmentV3Schema.protocolVersion,
+        let platform = value["platform"] as? String, let custody = value["deviceIdentityCustody"] as? String,
+        matchesDeviceIdentityCustodyV2(platform, custody),
+        let variant = value["endpointUpdateVariant"] as? String, ["test", "production"].contains(variant)
+      else { throw DeviceAuthenticationProtocolError.invalidTransport }
+      let name = try text(value, "proposedDeviceName", maximumBytes: DeviceAuthenticationV2Limits.deviceNameUtf8Bytes)
+      try nullableText(value, "proposedPlacement", maximumBytes: DeviceAuthenticationV2Limits.placementUtf8Bytes)
+      let key = try text(value, "publicKey", maximumBytes: DeviceAuthenticationV2Limits.registeredRouteUtf8Bytes)
+      _ = try validateP256PublicKey(key)
+      return DeviceEnrollmentInteractiveClaimInitiationV3(
+        endpointUpdateVariant: variant, proposedDeviceName: name,
+        proposedPlacement: value["proposedPlacement"] as? String, publicKey: key,
+        platform: platform, deviceIdentityCustody: custody
+      )
+    } catch { throw DeviceAuthenticationProtocolError.invalidTransport }
+  }
+
+  /// Validates v3 and hashes the original JSON bytes for the existing preapproval proof.
+  public static func interactiveClaimInitiationBodyDigestV3(_ data: Data) throws -> String {
+    _ = try decodeInteractiveClaimInitiationV3(data)
+    return encodeCanonicalBase64URL(Data(SHA256.hash(data)))
+  }
+}
+
 private struct V2FrameReader {
   let data: Data; var offset = 0
   init(_ data: Data) { self.data = data }
