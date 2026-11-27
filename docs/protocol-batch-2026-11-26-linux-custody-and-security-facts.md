@@ -445,7 +445,10 @@ systemd with all three accounts. Each must fail on code that lacks the property:
   unit (the harness starts it as a separate transient unit) kills the daemon, waits for the
   restart and, from the first moment the new PID is visible, repeatedly tries `PTRACE_SEIZE`,
   `PTRACE_ATTACH`, opening `/proc/<pid>/mem` for writing and `process_vm_writev` until the daemon
-  is ready. Every attempt fails with `EPERM` and the daemon starts normally. Run it with
+  is ready. No attempt succeeds, each fails with the kernel's denial code for that operation, and
+  the daemon starts normally: `EPERM` for `PTRACE_SEIZE`, `PTRACE_ATTACH` and `process_vm_writev`
+  (which maps the memory-access refusal to `EPERM`), and `EACCES` for the `/proc/<pid>/mem` open.
+  `ESRCH` counts only when the target has already exited, and ends that round. Run it with
   `fs.suid_dumpable` at 0 and at 2; at 1 the daemon must abort at gate step 1. Two controls show the
   harness can hit the window, so a pass is not a timing miss: with a test build that pauses before
   its gate and the binary installed readable (0755), the same process must attach, and that daemon
