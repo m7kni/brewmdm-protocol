@@ -51,7 +51,7 @@ changes in this commit. The cut still waits for the proofs and review in section
 | Control plane `internal/endpoint/initiation.go`, `consumption_challenge.go` and `completion.go` on main | The server assigns the custody constant at claim time; the agent never declares it. Any platform other than macOS is refused at the consumption challenge and at completion. | That any enrolled Mac declared its custody. |
 | Linux agent at `917f4b2` | A dependency manifest and policy checks; no product target, key store, enrolment client or facts collector. | Anything about custody. |
 | One native aarch64 VM with an Ubuntu-family kernel `7.0` and systemd `259`, read as uid 1000 (the lane workstation, 2026-11-26) | As a non-root user these are readable: `/sys/firmware/efi/efivars/SecureBoot-*` (mode 0644), `/sys/kernel/security/lsm` (0444), `/sys/kernel/security/lockdown` (0644), `/sys/module/apparmor/parameters/enabled` (0444), `/sys/class/dmi/id/product_name` (0444), `/proc/self/mountinfo` and another uid's `/proc/<pid>/cgroup` (0444). `/sys/class/dmi/id/product_serial` (0400) is not, nor is another uid's `/proc/<pid>/exe`. `/sys/kernel/security/apparmor/profiles` refuses a read despite mode 0444. Reading the nftables ruleset fails with "Operation not permitted". The VM has no TPM device. | Product evidence. It is one cell and shows only which sources a non-root service can read. SELinux sources were not present on it. |
-| Established practice (public documentation, no product named) | Device-trust signals report a key's trust level as hardware or software (OS) in a separate, explicit field. Enterprise certificate issuance with TPM key attestation grades trust by what the issuer verified: an endorsement-key allowlist, an endorsement-key certificate chain, or trust in the caller's credentials alone, which proves nothing about where the key lives. Linux compliance checks for device encryption recognise dm-crypt. Privilege-separated signers (OpenSSH privilege separation, agent sockets with peer-credential checks) keep keys out of the network-facing process. | A design for this protocol. These set the norms the decisions below follow. |
+| Established practice (public documentation, no product named) | Device-trust signals report a key's trust level as hardware or software (OS) in a separate, explicit field. Enterprise certificate issuance with TPM key attestation grades trust by what the issuer verified: an endorsement-key allowlist, an endorsement-key certificate chain, or trust in the caller's credentials alone, which proves nothing about where the key lives. Linux compliance checks for device encryption recognise dm-crypt. Privilege-separated signers (OpenSSH privilege separation, agent sockets with peer-credential checks) keep keys out of the network-facing process. Privileged processes get start-up custody from the kernel at `execve` (a set-ID program or a credential change makes the process non-dumpable before its first instruction); an in-process `prctl` at start is the fallback, and OpenSSH's agent source marks its call as the path for Linux installs without the set-group-ID bit. | A design for this protocol. These set the norms the decisions below follow. |
 
 Sources: [Homebrew on Linux](https://docs.brew.sh/Homebrew-on-Linux) (default prefix and bottles),
 [efivarfs](https://www.kernel.org/doc/html/latest/filesystems/efivarfs.html) (four attribute
@@ -64,7 +64,19 @@ every type, including `VERITY` and `INTEGRITY`). The
 [systemd fstab generator manual](https://www.freedesktop.org/software/systemd/man/latest/systemd-fstab-generator.html#systemd.volatile=)
 defines `systemd.volatile` as a Boolean with additional volatile modes. The
 [systemd syntax manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.syntax.html)
-explicitly lists `0`, `no`, `false` and `off` as equivalent negative settings.
+lists `0`, `no`, `false` and `off` as equivalent negative settings, and the parser the generator
+uses for this option,
+[`parse_boolean`](https://github.com/systemd/systemd/blob/main/src/basic/parse-util.c), also reads
+`n` and `f` as false and compares without regard to letter case. The kernel's
+[`fs.suid_dumpable` documentation](https://www.kernel.org/doc/html/latest/admin-guide/sysctl/fs.html#suid-dumpable)
+says a process that "has changed privilege levels or is execute only" is not dumpable, and
+[ptrace(2)](https://man7.org/linux/man-pages/man2/ptrace.2.html) denies access without
+`CAP_SYS_PTRACE` to a target whose dumpable attribute is not 1. The
+[procfs documentation](https://www.kernel.org/doc/html/latest/filesystems/proc.html) defines the
+`hidepid` values, and [chown(2)](https://man7.org/linux/man-pages/man2/chown.2.html) lets a non-root
+owner change a file's group only to a group it belongs to.
+[Homebrew's installer](https://github.com/Homebrew/install/blob/HEAD/install.sh) gives the Linux
+prefix's directories group read, write and execute for the installing account's primary group.
 [proc_pid_status(5)](https://man7.org/linux/man-pages/man5/proc_pid_status.5.html) defines
 `TracerPid`, and the [systemd unit execution manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
 defines the procfs and cgroup namespace options.
@@ -136,16 +148,29 @@ Homebrew code.
 
 **Coordinator to daemon.** The daemon unit runs with `User=brewmdm`, `Group=brewmdm` and
 `SupplementaryGroups=linuxbrew`. Its root-owned unit supplies the supplementary group only to that
-service; the package does not add the `brewmdm` account to `linuxbrew` in the account database. The
-daemon's coordinator runtime directory is `brewmdm:linuxbrew`, mode 0750, and the sole group-accessible
-entry is the daemon-bound path socket, `brewmdm:linuxbrew`, mode 0660. The group permits directory
-listing and traversal and connection to that socket, not creating, renaming or removing entries.
-It gives `linuxbrew` no access to the signer's socket or state, nor to daemon state, unit files
-or binaries. The Linux Homebrew prefix is `/home/linuxbrew/.linuxbrew`, owned and
-operated by `linuxbrew` through the coordinator and its children. Neither the daemon nor the
-signer may read, write or execute from that prefix; their unit filesystem views must keep it
-inaccessible even if `linuxbrew` changes permissions inside it. No capability, setuid helper or
-other privilege is added for socket creation or access.
+service; the package does not add the `brewmdm` account to `linuxbrew` in the account database.
+The daemon needs the group for one thing: a non-root owner can give a file only a group it belongs
+to, and the daemon itself sets group `linuxbrew` on its coordinator runtime directory and socket.
+That directory is `brewmdm:linuxbrew`, mode 0750, and the sole group-accessible entry is the
+daemon-bound path socket, `brewmdm:linuxbrew`, mode 0660. The group permits directory listing and
+traversal and connection to that socket, not creating, renaming or removing entries. It gives
+`linuxbrew` no access to the signer's socket or state, nor to daemon state, unit files or
+binaries. No capability, setuid helper or other privilege is added for socket creation or access.
+
+**What the group would let the daemon write.** The Linux Homebrew prefix is
+`/home/linuxbrew/.linuxbrew`, owned and operated by `linuxbrew` through the coordinator and its
+children. Membership of `linuxbrew` gives the daemon the group permission bits of every
+`linuxbrew`-group file. Homebrew's installer leaves the prefix directories (`bin`, `lib`, `Cellar`
+and the rest) group-writable for the installing account's primary group, so on a stock prefix the
+group alone would let the daemon create, replace or remove files that Homebrew later runs as
+`linuxbrew`, and read and execute everything there. Prefix modes cannot bound this, because
+`linuxbrew` controls them. The daemon unit removes the reach instead: `ProtectHome=yes` makes
+`/home`, and so the prefix and the `linuxbrew` home, inaccessible (`read-only` is not enough: it
+still allows reading and executing); `PrivateTmp=yes` hides shared temporary files; and
+`ProtectSystem=strict` leaves only the daemon's own state and runtime directories writable. With
+those, the only place the group lets the daemon write is its own coordinator runtime directory. The signer has no `linuxbrew` membership and its
+unit already has `ProtectHome=yes`. Neither the daemon nor the signer may read, write or execute
+from the prefix, even if `linuxbrew` makes it world-writable.
 
 The daemon requires the `linuxbrew` peer uid and the coordinator unit's exact cgroup. A
 `post_install` runs in the same account and cgroup, so it can impersonate the coordinator.
@@ -168,16 +193,29 @@ checks the coordinator on its separate channel. Each verifier requires both:
    ambiguous membership, non-unified hierarchy or path mismatch refuses the exchange. No numeric
    PID, uid-only or path-suffix fallback is allowed.
 
-**Inspection prerequisites on both ends.** The verifier must run in the initial cgroup namespace
-of the managed host or full VM, with real procfs in the initial PID view and visibility of the other
-service uid's cgroup record. This applies to the daemon checking the signer as well as the signer
-checking the daemon, and to the daemon checking the coordinator. Root-owned system units must
-preserve that view. `ProtectProc=default` is not proof if the underlying procfs still hides the
-peer; neither private nor strict `ProtectControlGroups` is acceptable because those modes change
-the cgroup namespace. A read-only cgroup mount with `ProtectControlGroups=yes` is compatible if it
-preserves the initial view. An unavailable or unproven view is a refusal, not permission to weaken
-peer authentication, turn off dumpability protection or add inspection privilege. No process
-memory or executable access is required.
+**Inspection prerequisites on both ends.** Every verifier, the caller and the server alike, must
+run in the initial cgroup namespace and the initial PID namespace of the managed host or full VM,
+with real procfs and visibility of the other service uid's cgroup record. This applies to the daemon
+checking the signer as well as the signer checking the daemon, and to the daemon checking the
+coordinator. Root-owned system units must preserve that view:
+
+- Neither the daemon unit nor the signer unit sets `ProtectProc=` to `noaccess`, `invisible` or
+  `ptraceable`, and the procfs each sees carries no `hidepid` mount option other than `off`,
+  whatever its `gid=` says. Each of those values hides another uid's `/proc/<pid>` from the
+  verifier; `ptraceable` hides every peer, because neither service can trace the other.
+- Both keep `ProcSubset=all`: the signer reads the kernel command line and the daemon's collector
+  reads `/proc` uptime.
+- Neither private nor strict `ProtectControlGroups` is acceptable, because those modes change the
+  cgroup namespace. A read-only cgroup mount with `ProtectControlGroups=yes` is compatible if it
+  preserves the initial view.
+
+Unit configuration is not proof, because a host-wide mount option or a drop-in can change the view.
+Before its first peer check, each verifier checks its own view: `/proc` is procfs by `statfs` magic,
+the `/proc` entry in `/proc/self/mountinfo` shows no `hidepid` option (the kernel omits it only when
+it is `off`), and the `/proc/self/ns/cgroup` and `/proc/self/ns/pid` links name the kernel's fixed
+initial namespace inodes (`0xEFFFFFFB` and `0xEFFFFFFC`). An unavailable or unproven view is a
+refusal, not permission to weaken peer authentication, turn off dumpability protection or add
+inspection privilege. No process memory or executable access is required.
 
 The daemon unit keeps that cgroup to the daemon binary alone:
 
@@ -185,21 +223,91 @@ The daemon unit keeps that cgroup to the daemon binary alone:
   sets `KillMode=control-group`, so no helper process or surviving child shares the cgroup;
 - the daemon installs a seccomp filter refusing `execve` and `execveat` with
   `SECCOMP_FILTER_FLAG_TSYNC`, so it covers every thread, before it reads any request input;
-- the unit file and the binary are root-owned and not writable by any of the three accounts.
+- the unit file is root-owned and not writable by any of the three accounts, and the daemon binary
+  is root-owned with mode 0711: executable by `brewmdm`, readable and writable by none of the
+  three (see the start-up gate below). The daemon never opens its own executable.
+
+**Start-up attach window.** `execve` normally leaves a process dumpable by its own uid, and a
+non-root process of the same uid may then attach with `ptrace`, write `/proc/<pid>/mem` or use
+`process_vm_writev` until the process disables dumpability. For the daemon that is a window between
+`execve` and its first `prctl`: a same-uid process can kill the daemon, wait for the restart and
+attach inside it, then detach before the gate reads `TracerPid`. No check the daemon makes after
+it starts running can see that, so the window is closed in the kernel at `execve`:
+
+- The service manager changes the child from root to `brewmdm` before `execve`. The kernel resets
+  dumpability to `fs.suid_dumpable` on that credential change, and root cannot be traced by a
+  non-root process before it.
+- The binary is execute-only for `brewmdm` (mode 0711 above). When a process executes a program it
+  cannot read, the kernel again sets dumpability to `fs.suid_dumpable` instead of making it
+  dumpable by its owner.
+- So, unless `fs.suid_dumpable` is 1 or the daemon holds a capability that lets it read the
+  binary, the daemon is never owner-dumpable from the uid change onwards, and the kernel refuses
+  every same-uid non-root attach or memory access whatever Yama says.
+
+This is how privileged processes get start-up custody (Evidence): from the kernel at `execve`,
+with an in-process `prctl` only as the fallback. A set-ID bit or file capability would also do it,
+but this design adds neither, and an execute-only file grants nothing.
+
+**Launch prerequisites, checked outside the daemon.** The kernel's protection holds only if the
+launch was safe, and the daemon cannot prove that about itself: on an unsafe launch a same-uid
+process can attach before the gate, rewrite the daemon, run `PR_SET_DUMPABLE(0)` in it and detach,
+and every later in-process check then passes. So the signer, which the daemon account cannot
+modify, checks the launch prerequisites, and an unsafe launch never gets a signature:
+
+1. The daemon binary, at the path the daemon unit's `ExecStart=` names in the signer's trusted
+   configuration, is a regular file owned by root with mode exactly 0711 and one link, and every
+   directory from `/` down to it is owned by root and not writable by group or other.
+2. `/proc/sys/fs/suid_dumpable` reads `0` or `2`. Both leave the daemon not owner-dumpable, which
+   is what `ptrace` checks; `2` is a common distribution default for crash reporting, so refusing
+   it would refuse stock hosts for no gain. `1` or an unreadable value refuses.
+3. The daemon peer's `/proc/<pid>/status` shows `CapInh`, `CapPrm`, `CapEff`, `CapBnd` and `CapAmb`
+   all zero and `NoNewPrivs` 1. With `CAP_DAC_READ_SEARCH` or `CAP_DAC_OVERRIDE` a process can read
+   the 0711 binary, so `execve` would leave it owner-dumpable. A process can only drop
+   capabilities, so this read shows the present; the daemon unit's empty `CapabilityBoundingSet=`,
+   absent `AmbientCapabilities=` and `NoNewPrivileges=yes` are what make it true at launch.
+
+The signer checks these when it starts, and fails its own start if any is false. The daemon unit
+has `Requires=` and `After=` on the signer unit, so systemd does not start the daemon when the
+signer fails, and restarts the daemon whenever the signer is explicitly restarted. The signer checks
+them again before it answers each new daemon connection. A failure there refuses that connection
+and every later one until the signer is restarted, which also restarts the daemon, so a daemon
+launched during a misconfiguration is never served after the fix.
+
+Why the signer, not a root `ExecStartPre=+` check in the daemon unit: the owner's signer ruling
+permits no root or extra privilege at runtime, the daemon unit has no start helpers, and a
+`brewmdm`-uid check could be attached to like the daemon itself. The signer already decides on
+every connection whether a daemon gets signatures, as the macOS root helper does, so the check
+sits at that decision. All three prerequisites can change only by root, so their state at
+connection is their state at launch unless root changed them in between. Root changing them back
+and forth while the signer runs, unseen by any connection, is outside this design's protection;
+after fixing a prerequisite, restart the signer.
 
 **Daemon startup gate.** Before starting workers, reading request input, opening its coordinator
 listener or contacting the signer (even for the public key), the daemon runs an early gate in its
-own single-threaded process. First it successfully sets `prctl(PR_SET_DUMPABLE, 0)`. Only then it
-reads its own `/proc/self/status` from the trusted procfs view above. The one complete `TracerPid`
-field must be exactly zero as a parsed decimal PID. A nonzero value, missing or duplicate field,
-invalid or incomplete data, failed read, untrusted view or failed dumpability change aborts startup
-with a fixed error and no access to signing. No earlier sample can satisfy this check.
+own single-threaded process, in this order:
 
-A same-uid non-root process could already be observing the daemon when it enters the gate.
-Disabling dumpability denies new same-uid non-root tracing and process-memory access, but does not
-detach a tracer already present. Zero is an observation at the check, not proof of an untouched
-execution history. This gate cannot attest to a process already modified before it ran. Section 4 requires separate evidence for
-the startup ordering and the post-hardening boundary.
+1. `prctl(PR_GET_DUMPABLE)` must succeed and return a value other than 1. A value of 1 means the
+   binary was readable, the daemon held a capability or `fs.suid_dumpable` is 1.
+2. `prctl(PR_SET_DUMPABLE, 0)` must succeed, so neither tracing nor core dumps depend on
+   `fs.suid_dumpable` from here on.
+3. Only then it reads its own `/proc/self/status` from the trusted procfs view above. The one
+   complete `TracerPid` field must be exactly zero as a parsed decimal PID.
+
+A dumpable value of 1, a failed `prctl`, a nonzero `TracerPid`, a missing or duplicate field,
+invalid or incomplete data, a failed read or an untrusted view aborts startup with a fixed error and
+no access to signing. No earlier sample can satisfy step 3. The gate is defence in depth, not the
+proof of a safe launch: a daemon already modified before the gate can make every step pass, which
+is why the signer checks the launch prerequisites. Unmodified, step 1 stops a daemon launched
+unsafely, and step 3 catches a tracer the kernel admitted anyway, which needs `CAP_SYS_PTRACE`:
+root is outside this design's protection, but its tracer is refused, not trusted. Disabling
+dumpability does not detach a tracer already present, so the read comes after step 2 and no tracer
+can attach between the read and the hardening.
+
+A same-uid process can still signal the daemon: killing or stopping it denies service but gives no
+access to the key or the signer. `brewmdm` has no login and only the daemon unit runs as it, so
+such a process already means root acted or a process left the daemon's cgroup. Section 4 requires
+evidence for the launch prerequisites, the start-up race, the gate ordering and the post-hardening
+boundary.
 
 **Socket.** The signer binds and listens itself; there is no `.socket` unit. Peer credentials on
 a Unix socket are those of the process that called `listen()`, so socket activation would give the
@@ -242,9 +350,12 @@ purposes.
   empty capability bounding set, `ProtectSystem=strict`, `ProtectHome=yes` and no core dumps.
 - **Persistent backing only.** The state directory must be on an allowlisted persistent local
   filesystem (ext4, XFS or btrfs, by `statfs` magic). Before key use or creation, inspect the trusted
-  kernel command line. `systemd.volatile` must be absent, or every occurrence must have one of the
-  documented false values: `no`, `false`, `0`, `off`. Refuse bare, empty, unrecognised or volatile
-  values and unreadable or ambiguous input. Also refuse other filesystems, including tmpfs,
+  kernel command line. `systemd.volatile` must be absent, or every occurrence must have a value
+  that systemd's boolean parser reads as false: `0`, `no`, `n`, `false`, `f` or `off`, in any letter
+  case. The manual lists four of these; the parser decides, and refusing a spelling it accepts
+  would refuse a non-volatile host. Accepting one an older parser does not know is still safe,
+  because systemd ignores an unparsable value and every other occurrence must be false too. Refuse
+  bare, empty, unrecognised or volatile values and unreadable or ambiguous input. Also refuse other filesystems, including tmpfs,
   ramfs, overlayfs and squashfs. An allowed filesystem on volatile media (zram, a RAM disk or a
   loop file on tmpfs) can still pass this check; this is why the reboot proof is required.
 - **Atomic order.** The signer is the sole writer. It may generate a key only in a verified clean
@@ -261,7 +372,10 @@ purposes.
   whose public point equals the one in the marker. A restart must verify and establish durability
   before using even a complete pair. An absent marker with a present key, an absent key with a
   present marker, invalid state or a mismatch is a fixed, secret-free error. Neither object is
-  silently reconstructed or replaced.
+  silently reconstructed or replaced. Because the marker is always durable before the key exists,
+  the signer's own writes never leave a key without a marker. A key found with no marker is
+  therefore foreign or damaged state: the signer refuses and never writes a marker for it, since
+  that would adopt a key of unknown origin as its identity.
   If all signer state is lost, the signer cannot distinguish loss from first use. A surviving
   daemon binding must refuse a different public key, and a new identity never inherits the old
   enrolment.
@@ -359,23 +473,50 @@ systemd with all three accounts. Each must fail on code that lacks the property:
   the daemon's own `execve` after startup fails on every thread;
 - **startup regression (synthetic):** drive the startup gate with a controlled earlier-observation
   event and a fixture that would report zero before hardening but a nonzero `TracerPid` after it.
-  Assert that the earlier observation cannot satisfy the gate, dumpability is disabled before the
-  authoritative read, and the nonzero result aborts before readiness, listener or signer access.
-  Missing, unreadable, malformed and duplicate values, untrusted procfs and a failed dumpability
-  change must also abort. A valid post-hardening zero is the positive control. This proves the
-  check uses current evidence and runs before the daemon can use the signer; it does not need a
-  live tracer, reproduce an exploit or prove what happened before the check;
+  Assert that the earlier observation cannot satisfy the gate, the dumpable value is read before it
+  is changed, dumpability is disabled before the authoritative read, and the nonzero result aborts
+  before readiness, listener or signer access. A dumpable value of 1 at entry, missing, unreadable,
+  malformed and duplicate values, untrusted procfs and a failed `prctl` must also abort. A valid
+  non-1 entry value and a post-hardening zero are the positive control;
+- **start-up race (live):** with `ptrace_scope` at 0, a `brewmdm`-uid process outside the daemon
+  unit (the harness starts it as a separate transient unit) kills the daemon, waits for the
+  restart and, from the first moment the new PID is visible, repeatedly tries `PTRACE_SEIZE`,
+  `PTRACE_ATTACH`, opening `/proc/<pid>/mem` for writing and `process_vm_writev` until the daemon
+  is ready. No attempt succeeds, each fails with the kernel's denial code for that operation, and
+  the daemon starts normally: `EPERM` for `PTRACE_SEIZE`, `PTRACE_ATTACH` and `process_vm_writev`
+  (which maps the memory-access refusal to `EPERM`), and `EACCES` for the `/proc/<pid>/mem` open.
+  `ESRCH` counts only when the target has already exited, and ends that round. Run it with
+  `fs.suid_dumpable` at 0 and at 2. Two controls show the harness can hit the window, so a pass is
+  not a timing miss: with a test build that pauses before its gate, started without the signer,
+  and the binary installed readable (0755), the same process must attach, and that daemon left
+  unmodified must then abort at step 1; and on the correct install, a root tracer attached during
+  the pause must make the daemon abort at the `TracerPid` read;
+- **launch prerequisites:** under real systemd, each of these, made before boot and then again
+  while both services run, must leave the daemon without a signature: the daemon binary mode 0755,
+  0751 or 0715, owned by `brewmdm`, with a second hard link or under a directory writable by
+  `brewmdm`; `fs.suid_dumpable` set to 1; and a drop-in giving the daemon
+  `AmbientCapabilities=CAP_DAC_READ_SEARCH`. Before boot, the signer fails its start and systemd
+  does not start the daemon. While running, the next daemon connection is refused, later ones stay
+  refused after the setting is put right, and only a signer restart, which restarts the daemon,
+  restores service. Include an attacker that attaches during an unsafe launch, sets the daemon
+  non-dumpable and detaches: its gate passes, and the signer still refuses it;
 - **post-hardening isolation:** separately prove that outside same-uid non-root tracing and
   process-memory writes are denied without relying on Yama restrictions (`ptrace_scope` is 0);
 - **coordinator channel:** verify the daemon's service-only supplementary group and the exact
   directory and socket ownership and modes. The coordinator can connect but cannot change the
   directory. The same uid outside the coordinator unit is refused. Prove the daemon and signer
-  cannot access the Homebrew prefix, and the coordinator cannot access signer or daemon state;
+  cannot list, read, write or execute anything in the Homebrew prefix, on the installer's
+  group-writable layout and after `linuxbrew` makes the prefix mode 0777, and that the daemon can
+  write nowhere outside its own state and runtime directories. The coordinator cannot access
+  signer or daemon state;
 - **inspection and namespaces:** in both directions between daemon and signer, the shipping
   non-root units can read the peer's cgroup in the initial view, including the non-dumpable
   daemon. An unavailable pidfd, hidden or unreadable procfs, non-initial cgroup namespace,
   non-initial PID view or non-unified cgroup hierarchy causes refusal, including before the
-  daemon sends its public-key request. Apply the same admission check to the coordinator channel;
+  daemon sends its public-key request. Fixtures include `ProtectProc=noaccess`, `invisible` and
+  `ptraceable` added by drop-in to the daemon unit and then to the signer unit, and a `/proc`
+  remounted with `hidepid=invisible` and a `gid=` the verifier belongs to; each refuses at the
+  verifier's own view check. Apply the same admission check to the coordinator channel;
 - **socket directory:** the directory is `brewmdm-identity:brewmdm` mode 0750, and the `brewmdm`
   and `linuxbrew` accounts cannot create, unlink or rename anything in it; no abstract socket is
   opened;
@@ -389,8 +530,8 @@ systemd with all three accounts. Each must fail on code that lacks the property:
 - **persistence:** the same public key after both services restart and after a reboot;
 - **backing:** refusal to use or create a key on tmpfs, ramfs, overlayfs or squashfs, or with
   a volatile, unknown or unreadable boot setting. On allowed backing, an absent `systemd.volatile`
-  or any of `no`, `false`, `0` and `off` passes this check; a false entry alongside a volatile or
-  unknown entry does not;
+  or any of `0`, `no`, `n`, `false`, `f` and `off`, including an upper-case spelling such as `NO`,
+  passes this check; a bare entry, and a false entry alongside a volatile or unknown entry, do not;
 - **file checks:** refusal of a key file with the wrong owner, mode 0640 or 0644, a symlink, a
   second hard link or a non-regular file, a truncated key, or a key whose public point does not
   match the stored one;
