@@ -11,33 +11,46 @@ import (
 	"github.com/m7kni/brewmdm-protocol/go/enrollmentrecord"
 )
 
-func TestCustodySuccessorVectors(t *testing.T) {
-	type input struct{ Raw, BodyDigest string }
-	var vectors struct {
-		Valid []struct {
-			Name                         string
-			Initiation, Record, Proposal input
+type successorVectors struct {
+	Valid []struct {
+		Name                 string
+		Initiation, Proposal struct{ Raw, BodyDigest string }
+		Record               struct {
+			Value enrollmentrecord.DeviceEnrollmentRecordV2
 		}
-		Invalid []struct{ Kind, Name, Raw string }
 	}
+	Invalid []struct {
+		Kind, Name, Raw string
+		// Value is a typed record. JSON null or a missing member reads as the
+		// zero value, which is what a typed field holds in its place.
+		Value enrollmentrecord.DeviceEnrollmentRecordV2
+	}
+}
+
+func readSuccessorVectors(t *testing.T) successorVectors {
+	t.Helper()
 	raw, err := os.ReadFile("../../vectors/valid/device-enrollment-successors.json")
 	if err != nil {
 		t.Fatal(err)
 	}
+	var vectors successorVectors
 	if err := json.Unmarshal(raw, &vectors); err != nil {
 		t.Fatal(err)
 	}
+	return vectors
+}
+
+func TestCustodySuccessorVectors(t *testing.T) {
+	vectors := readSuccessorVectors(t)
 	for _, c := range vectors.Valid {
 		t.Run(c.Name, func(t *testing.T) {
 			i, ei := deviceauthv2.DecodeInteractiveClaimInitiationV3([]byte(c.Initiation.Raw))
-			r, er := enrollmentrecord.DecodeDeviceEnrollmentRecordV2([]byte(c.Record.Raw))
 			p, ep := enrollmentcommitment.DecodePlatformPrefixProposalV2([]byte(c.Proposal.Raw))
-			if ei != nil || er != nil || ep != nil {
-				t.Fatalf("decode: initiation=%v record=%v proposal=%v", ei, er, ep)
+			if ei != nil || ep != nil {
+				t.Fatalf("decode: initiation=%v proposal=%v", ei, ep)
 			}
-			if i.ProtocolVersion != 3 || i.Platform != c.Name || r.Platform != c.Name || p.Platform != c.Name ||
-				i.DeviceIdentityCustody != r.DeviceIdentityCustody || i.DeviceIdentityCustody != p.DeviceIdentityCustody ||
-				r.DeviceIdentityCustodyClass != "software-unattested" {
+			if i.ProtocolVersion != 3 || i.Platform != c.Name || p.Platform != c.Name ||
+				i.DeviceIdentityCustody != p.DeviceIdentityCustody {
 				t.Fatal("custody changed between records")
 			}
 			if _, err := deviceauthv2.DecodeDeviceEnrollmentTransportV2([]byte(c.Initiation.Raw)); err == nil {
@@ -47,22 +60,22 @@ func TestCustodySuccessorVectors(t *testing.T) {
 				t.Fatal("proposal v1 accepted v2")
 			}
 			for _, proof := range []struct {
-				input
-				digest func([]byte) (string, error)
-				limit  uint64
+				raw, bodyDigest string
+				digest          func([]byte) (string, error)
+				limit           uint64
 			}{
-				{c.Initiation, deviceauthv2.InteractiveClaimInitiationBodyDigestV3, deviceauthv2.DeviceAuthenticationV2EnrollmentIngressBytes},
-				{c.Proposal, enrollmentcommitment.PlatformPrefixProposalBodyDigestV2, enrollmentcommitment.DeviceEnrollmentCommitmentV1IngressBytes},
+				{c.Initiation.Raw, c.Initiation.BodyDigest, deviceauthv2.InteractiveClaimInitiationBodyDigestV3, deviceauthv2.DeviceAuthenticationV2EnrollmentIngressBytes},
+				{c.Proposal.Raw, c.Proposal.BodyDigest, enrollmentcommitment.PlatformPrefixProposalBodyDigestV2, enrollmentcommitment.DeviceEnrollmentCommitmentV1IngressBytes},
 			} {
-				got, err := proof.digest([]byte(proof.Raw))
-				if err != nil || got != proof.BodyDigest {
-					t.Fatalf("original-byte digest = %q, %v; want %q", got, err, proof.BodyDigest)
+				got, err := proof.digest([]byte(proof.raw))
+				if err != nil || got != proof.bodyDigest {
+					t.Fatalf("original-byte digest = %q, %v; want %q", got, err, proof.bodyDigest)
 				}
-				changed, err := proof.digest(bytes.TrimSpace([]byte(proof.Raw)))
+				changed, err := proof.digest(bytes.TrimSpace([]byte(proof.raw)))
 				if err != nil || changed == got {
 					t.Fatal("whitespace change did not change the digest")
 				}
-				padded := append([]byte(proof.Raw), bytes.Repeat([]byte{' '}, int(proof.limit)-len(proof.Raw))...)
+				padded := append([]byte(proof.raw), bytes.Repeat([]byte{' '}, int(proof.limit)-len(proof.raw))...)
 				if _, err := proof.digest(padded); err != nil {
 					t.Fatal("inherited ingress maximum refused", err)
 				}
@@ -70,23 +83,17 @@ func TestCustodySuccessorVectors(t *testing.T) {
 					t.Fatal("inherited ingress maximum plus one accepted")
 				}
 			}
-			paddedRecord := append([]byte(c.Record.Raw), bytes.Repeat([]byte{' '}, int(deviceauthv2.DeviceAuthenticationV2EnrollmentIngressBytes)-len(c.Record.Raw))...)
-			if _, err := enrollmentrecord.DecodeDeviceEnrollmentRecordV2(paddedRecord); err != nil {
-				t.Fatal("record ingress maximum refused", err)
-			}
-			if _, err := enrollmentrecord.DecodeDeviceEnrollmentRecordV2(append(paddedRecord, ' ')); err == nil {
-				t.Fatal("record ingress maximum plus one accepted")
-			}
 		})
 	}
 	for _, c := range vectors.Invalid {
+		if c.Kind == "record" {
+			continue // TestDeviceEnrollmentRecordV2IsBuiltFromThePairTable
+		}
 		t.Run(c.Kind+"/"+c.Name, func(t *testing.T) {
 			var err error
 			switch c.Kind {
 			case "initiation":
 				_, err = deviceauthv2.InteractiveClaimInitiationBodyDigestV3([]byte(c.Raw))
-			case "record":
-				_, err = enrollmentrecord.DecodeDeviceEnrollmentRecordV2([]byte(c.Raw))
 			case "proposal":
 				_, err = enrollmentcommitment.PlatformPrefixProposalBodyDigestV2([]byte(c.Raw))
 			default:
@@ -96,5 +103,45 @@ func TestCustodySuccessorVectors(t *testing.T) {
 				t.Fatal("accepted invalid successor")
 			}
 		})
+	}
+}
+
+// Record v2 is a typed value the server builds; it has no byte form and no
+// byte bound. The class comes from the pair table and never from the caller.
+func TestDeviceEnrollmentRecordV2IsBuiltFromThePairTable(t *testing.T) {
+	vectors := readSuccessorVectors(t)
+	for _, c := range vectors.Valid {
+		t.Run(c.Name, func(t *testing.T) {
+			i, err := deviceauthv2.DecodeInteractiveClaimInitiationV3([]byte(c.Initiation.Raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+			built, err := enrollmentrecord.NewDeviceEnrollmentRecordV2(i.Platform, i.DeviceIdentityCustody)
+			if err != nil || built != c.Record.Value {
+				t.Fatalf("built %+v, %v; want %+v", built, err, c.Record.Value)
+			}
+			if err := c.Record.Value.Validate(); err != nil {
+				t.Fatal("pair-table row refused", err)
+			}
+		})
+	}
+	records := 0
+	for _, c := range vectors.Invalid {
+		if c.Kind != "record" {
+			continue
+		}
+		records++
+		t.Run(c.Name, func(t *testing.T) {
+			if err := c.Value.Validate(); err == nil {
+				t.Fatalf("validated %+v", c.Value)
+			}
+			built, err := enrollmentrecord.NewDeviceEnrollmentRecordV2(c.Value.Platform, c.Value.DeviceIdentityCustody)
+			if err == nil && (built == c.Value || built.Validate() != nil) {
+				t.Fatalf("built %+v from an invalid record's pair", built)
+			}
+		})
+	}
+	if records == 0 {
+		t.Fatal("no record refusal vectors")
 	}
 }

@@ -40,8 +40,11 @@ Three properties carry over unchanged: Linux completion stays denied until custo
 platform and custody are compared for exact equality, and unknown is said explicitly. Secure
 Enclave stays out of every path.
 
-No schema, limits file, generated code, decoder, vector, consumer pin or enrolment admission
-changes in this commit. The cut still waits for the proofs and review in sections 4 and 9.
+A review draft of the section 3 enrolment records (schemas, the commitment v2 limits file,
+generated bindings, strict decoders, the record v2 builder and vectors) is kept beside this design
+so the wire shapes can be reviewed against it. It is not a cut: publishing it on the default branch
+is the cut, and that still waits for the proofs and review in sections 4 and 9. The facts v3 shapes
+in section 5 have no draft. No consumer pin or enrolment admission changes.
 
 ## Evidence
 
@@ -174,7 +177,10 @@ service uid's cgroup record. This applies to the daemon checking the signer as w
 checking the daemon, and to the daemon checking the coordinator. Root-owned system units must
 preserve that view. `ProtectProc=default` is not proof if the underlying procfs still hides the
 peer; neither private nor strict `ProtectControlGroups` is acceptable because those modes change
-the cgroup namespace. A read-only cgroup mount with `ProtectControlGroups=yes` is compatible if it
+the cgroup namespace. Neither the daemon unit nor the signer unit may set `ProtectProc=` to
+`invisible`, `noaccess` or `ptraceable`, and the host's procfs must not be mounted with a
+`hidepid=` value that hides or restricts other users' processes: each hides the peer from the
+verifier, and `ptraceable` hides the non-dumpable daemon from the signer. A read-only cgroup mount with `ProtectControlGroups=yes` is compatible if it
 preserves the initial view. An unavailable or unproven view is a refusal, not permission to weaken
 peer authentication, turn off dumpability protection or add inspection privilege. No process
 memory or executable access is required.
@@ -288,8 +294,10 @@ agent; the protocol carries no field for it.
 ## 3. Enrolment wire shapes
 
 The successor inventory from the November batch stands, with these additions. All records are
-closed, every named member is required and non-null, and every existing schema, limits file, signed
-byte and vector stays as it is.
+closed, every member this batch adds is required and non-null, and every existing schema, limits
+file, signed byte and vector stays as it is. A member inherited from a predecessor keeps its
+predecessor's meaning: initiation v3's `proposedPlacement` stays required and nullable, so an
+explicit `null` is accepted and an omitted member is refused.
 
 | Record | Change |
 | --- | --- |
@@ -298,6 +306,17 @@ byte and vector stays as it is.
 | `device-enrollment-platform-prefix-proposal:v2` | Required `platform`, `deviceIdentityCustody` and `homebrewPrefix`, with the pair equal to the retained claim pair. macOS keeps `/opt/homebrew`. **Linux is now exactly `/home/linuxbrew/.linuxbrew`**, Homebrew's default Linux prefix and the one its bottles are built for. This replaces v1's "anything but `/opt/homebrew`". |
 | `device-enrollment-commitment:v2`, `challenge` and `submission` | `protocolVersion: 2`. Adds `deviceIdentityCustody` to both key sets. One length-prefixed UTF-8 custody frame sits between the `platform` and `homebrewPrefix` frames; the other frames keep their relative order. The signed domain, method and route stay. A v2 proof is never retried as v1. |
 | Completion receipt and `enrollment-binding.v5` | As in the November batch: the receipt repeats `platform`, `homebrewPrefix` and `deviceIdentityCustody` from the immutable completion row, including on replay. The agent compares it with its retained context before it writes the signed local binding. |
+
+**Record v2 is a typed server value (owner ruling, 2026-11-27).** The server builds record v2 from
+the platform and custody of a verified v2 commitment and stores it; no device, browser or other
+party sends it, and it has no byte form. So the protocol gives it no decoder and no byte bound. The
+protocol owns the schema ID, the closed typed shape, the pair table and a builder that takes the
+pair and returns the row's class, refusing any pair outside the table, plus a check that refuses a
+typed record read back from storage unless it is exactly a row. The control plane owns storage and
+every read surface. The November batch's inherited ingress bounds govern the claim and commitment
+bytes that carry the pair, not this record. Carrying record v2 as bytes (an API body, an export or
+a stored blob decoded with a protocol decoder) would be a new boundary: it needs a superseding batch
+that names the producer, the reader, the byte boundary and its limits file before any code.
 
 Equality runs at every boundary the November batch names: initiation, proposal, challenge,
 submission, completion, receipt and replay. Each check runs under the existing claim lock, before
@@ -365,6 +384,11 @@ systemd with all three accounts. Each must fail on code that lacks the property:
   change must also abort. A valid post-hardening zero is the positive control. This proves the
   check uses current evidence and runs before the daemon can use the signer; it does not need a
   live tracer, reproduce an exploit or prove what happened before the check;
+- **startup race (live):** under real systemd, a same-uid process kills the daemon, waits for
+  the restart and tries to attach between `execve` and the `prctl`. Whichever side wins, the
+  daemon either aborts before readiness or runs with `TracerPid` zero and refuses the attach; it
+  never reaches the listener or the signer with a tracer present. The result does not depend on
+  winning the race, so the proof is not timing-sensitive;
 - **post-hardening isolation:** separately prove that outside same-uid non-root tracing and
   process-memory writes are denied without relying on Yama restrictions (`ptrace_scope` is 0);
 - **coordinator channel:** verify the daemon's service-only supplementary group and the exact
@@ -476,7 +500,10 @@ no older report fills in a member.
 | `schema/device-facts-v3-limits.v1.json` (new) | `distributionIdUtf8Bytes: 64` and `kernelReleaseUtf8Bytes: 64` (the kernel's release field holds at most 64 bytes). Linux `version` uses the existing `osVersionUtf8Bytes`. Every other bound, including ingress, depth, nodes and future skew, is read from `schema/device-facts-limits.v1.json`, which is unchanged. |
 
 Initiation v3, record v2 and proposal v2 add no numeric bound: custody is a closed enum, and the
-prefix bound stays where it is. All three languages must apply each value from its limits file,
+prefix bound stays where it is. Initiation v3 bytes keep the enrolment ingress bound in
+`schema/device-authentication-limits.v2.json`, and proposal v2 bytes keep the ingress and prefix
+bounds in `schema/device-enrollment-commitment-limits.v1.json`. Record v2 has no byte bound
+because it has no byte form (section 3). All three languages must apply each value from its limits file,
 proved at the maximum and at one past it.
 
 ## 7. Hash and version consequences
@@ -491,9 +518,11 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
 
 - **Enrolment.** A valid case for each pair-table row in initiation v3, record v2, proposal v2, and
   commitment v2 challenge and submission. Refusals: a crossed pair, a missing custody, `null`,
-  `unknown`, an empty string, a case variant, a class supplied in initiation, a wrong Linux prefix,
-  `hardware-attested` in the record, protocol version 1 with a custody member and version 2 without
-  one. Fixed commitment v2 signed bytes and a real P1363 signature per platform, and a v1 signature
+  `unknown`, an empty string, a case variant, a class supplied in initiation, an omitted
+  `proposedPlacement` in initiation v3, a wrong Linux prefix, `hardware-attested` in the record,
+  protocol version 1 with a custody member and version 2 without one. Record v2 vectors are typed
+  values, not bytes: the builder must produce each valid row from its pair, and no refused record
+  may come out of the builder. Fixed commitment v2 signed bytes and a real P1363 signature per platform, and a v1 signature
   that fails against v2 bytes. The frame count at 18 and at 19.
 - **Facts.** One full macOS v3 record and one full Linux v3 record, each with canonical bytes and
   digest. For every Linux security member: every value, `null`, a missing member and a value outside
@@ -512,11 +541,11 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
 
 | Consumer | Disposition |
 | --- | --- |
-| Protocol | Schemas, both limits files, generated Go, Swift and TypeScript, hand-written strict decoders that refuse every case in section 8, signed-byte builders and `just release-prepare`. |
+| Protocol | Schemas, both limits files, generated Go, Swift and TypeScript, hand-written strict decoders that refuse every case in section 8, the record v2 builder and read-back check (no record v2 decoder), signed-byte builders and `just release-prepare`. |
 | Agent core | Behaviour unaffected: it holds inventory and build metadata, with no enrolment or facts code. Repin, then read back `compiledProtocolRevision` against the pin and run the inventory fixtures. |
 | macOS agent | Custody mechanism and key unchanged. Adopting commitment v2 adds one value, `device-enrollment-commitment-v2`, to the root helper's closed purpose enum. That is a root-helper change, but it adds no capability, since the helper's signing behaviour stays the same. It sends its existing literal in initiation v3, proposal v2 and commitment v2. Facts v3 adds only `platform: "macos"`. Until it adopts them, the control plane keeps reading its v2 reports. A repin alone proves compilation, not reading. |
 | Linux agent | After independent design review: the three-account layout, the signer service binding its own socket, the coordinator channel, the root-run reset, the enrolment client on initiation v3 and the collector for the Linux v3 branch, with the section 4 proofs, the collector fixtures and the matrix evidence. It refuses enrolment in a container and has no key rotation or re-enrolment. |
-| Control plane | Decodes by revision with no fallback. Applies the pair table, the Linux refusal and a **new duplicate claim key refusal** (a uniqueness constraint) before allocation. Refuses every key rotation and re-enrolment request from a Linux endpoint. Persists the exact triple, and shows the class or `unknown` on every read surface, writing a class only from a v2 commitment. Dispatches facts v3 with the platform-of-record check before insert and replay, and refuses a report from an endpoint with none. Switches console detail panels, exports, groups, fleet summaries and compliance rules on `platform`, tested with mixed-platform fixtures. Never renders a macOS-only row for Linux, and never exports `unknown` as `false`. |
+| Control plane | Decodes by revision with no fallback. Applies the pair table, the Linux refusal and a **new duplicate claim key refusal** (a uniqueness constraint) before allocation. Refuses every key rotation and re-enrolment request from a Linux endpoint. Persists the exact triple built by the record v2 builder from the verified commitment's pair, checks it on read-back, and shows the class or `unknown` on every read surface, writing a class only from a v2 commitment. Dispatches facts v3 with the platform-of-record check before insert and replay, and refuses a report from an endpoint with none. Switches console detail panels, exports, groups, fleet summaries and compliance rules on `platform`, tested with mixed-platform fixtures. Never renders a macOS-only row for Linux, and never exports `unknown` as `false`. |
 
 1. Freeze this amended design and get independent design and security review before
    implementation. The owner has approved the separate signer account, not the implementation.

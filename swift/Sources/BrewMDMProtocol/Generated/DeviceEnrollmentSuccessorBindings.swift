@@ -40,3 +40,9 @@ func matchesEnrollmentRecordV2(_ platform: String, _ deviceIdentityCustody: Stri
   (platform.utf8.elementsEqual("macos".utf8) && deviceIdentityCustody.utf8.elementsEqual("system-keychain-root-helper/v1".utf8) && deviceIdentityCustodyClass.utf8.elementsEqual("software-unattested".utf8)) ||
     (platform.utf8.elementsEqual("linux".utf8) && deviceIdentityCustody.utf8.elementsEqual("state-file-signer-service/v1".utf8) && deviceIdentityCustodyClass.utf8.elementsEqual("software-unattested".utf8))
 }
+
+func enrollmentRecordV2CustodyClass(_ platform: String, _ deviceIdentityCustody: String) -> String? {
+  if platform.utf8.elementsEqual("macos".utf8) && deviceIdentityCustody.utf8.elementsEqual("system-keychain-root-helper/v1".utf8) { return "software-unattested" }
+  if platform.utf8.elementsEqual("linux".utf8) && deviceIdentityCustody.utf8.elementsEqual("state-file-signer-service/v1".utf8) { return "software-unattested" }
+  return nil
+}

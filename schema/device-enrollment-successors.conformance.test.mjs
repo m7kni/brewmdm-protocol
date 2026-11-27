@@ -20,9 +20,11 @@ for (const [kind, [predecessorFile, successorFile]] of Object.entries(schemas)) 
     const ajv = new Ajv2020({ strict: true });
     const legacy = ajv.compile(read(`./${predecessorFile}`));
     const successor = ajv.compile(read(`./${successorFile}`));
+    // Record v2 is a typed value with no byte form, so its vectors carry values, not raw bytes.
+    const parse = (entry) => entry.value ?? JSON.parse(entry.raw);
     for (const item of vectors.valid) {
       const entry = item[kind];
-      const value = JSON.parse(entry.raw);
+      const value = parse(entry);
       assert.equal(successor(value), true, JSON.stringify(successor.errors));
       assert.equal(legacy(value), false, item.name);
       if (entry.bodyDigest) {
@@ -35,9 +37,8 @@ for (const [kind, [predecessorFile, successorFile]] of Object.entries(schemas)) 
     }
     for (const entry of vectors.invalid.filter((entry) => entry.kind === kind)) {
       // Duplicate object keys and number spelling are transport checks, not JSON Schema checks.
-      if (!entry.transportOnly) assert.equal(successor(JSON.parse(entry.raw)), false, entry.name);
-      if (entry.name.endsWith("-predecessor"))
-        assert.equal(legacy(JSON.parse(entry.raw)), true, entry.name);
+      if (!entry.transportOnly) assert.equal(successor(parse(entry)), false, entry.name);
+      if (entry.name.endsWith("-predecessor")) assert.equal(legacy(parse(entry)), true, entry.name);
     }
   });
 }

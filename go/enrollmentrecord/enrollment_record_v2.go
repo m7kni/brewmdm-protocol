@@ -1,54 +1,32 @@
 package enrollmentrecord
 
-import (
-	"bytes"
-	"encoding/json"
-	"errors"
-	"io"
-	"unicode/utf8"
-
-	"github.com/m7kni/brewmdm-protocol/go/deviceauthv2"
-)
+import "errors"
 
 var errInvalidRecordV2 = errors.New("invalid BrewMDM device enrollment record v2")
 
-// DecodeDeviceEnrollmentRecordV2 checks the record shape only. It does not
-// verify that custody came from a completed v2 commitment.
-func DecodeDeviceEnrollmentRecordV2(raw []byte) (DeviceEnrollmentRecordV2, error) {
-	if uint64(len(raw)) > deviceauthv2.DeviceAuthenticationV2EnrollmentIngressBytes || !utf8.Valid(raw) {
+// NewDeviceEnrollmentRecordV2 builds the record the server stores for a
+// completed v2 commitment. Pass the platform and custody from that verified
+// commitment: the class comes from the pair table and cannot be supplied.
+// The record is a typed value with no byte form, so it has no decoder and no
+// byte bound; carrying it as bytes would need its own reviewed batch first.
+// It does not verify where the key lives.
+func NewDeviceEnrollmentRecordV2(platform, deviceIdentityCustody string) (DeviceEnrollmentRecordV2, error) {
+	custodyClass, ok := enrollmentRecordV2CustodyClass(platform, deviceIdentityCustody)
+	if !ok {
 		return DeviceEnrollmentRecordV2{}, errInvalidRecordV2
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	if token, err := decoder.Token(); err != nil || token != json.Delim('{') {
-		return DeviceEnrollmentRecordV2{}, errInvalidRecordV2
+	return DeviceEnrollmentRecordV2{
+		Platform:                   platform,
+		DeviceIdentityCustody:      deviceIdentityCustody,
+		DeviceIdentityCustodyClass: custodyClass,
+	}, nil
+}
+
+// Validate refuses a typed record, such as one read back from storage, that is
+// not exactly a row of the pair table.
+func (r DeviceEnrollmentRecordV2) Validate() error {
+	if !matchesEnrollmentRecordV2(r.Platform, r.DeviceIdentityCustody, r.DeviceIdentityCustodyClass) {
+		return errInvalidRecordV2
 	}
-	var record DeviceEnrollmentRecordV2
-	fields := map[string]*string{
-		"platform":                   &record.Platform,
-		"deviceIdentityCustody":      &record.DeviceIdentityCustody,
-		"deviceIdentityCustodyClass": &record.DeviceIdentityCustodyClass,
-	}
-	for decoder.More() {
-		key, err := decoder.Token()
-		name, _ := key.(string)
-		destination := fields[name]
-		if err != nil || destination == nil {
-			return DeviceEnrollmentRecordV2{}, errInvalidRecordV2
-		}
-		delete(fields, name) // An escaped spelling of the same member is a duplicate too.
-		token, err := decoder.Token()
-		value, ok := token.(string)
-		if err != nil || !ok {
-			return DeviceEnrollmentRecordV2{}, errInvalidRecordV2
-		}
-		*destination = value
-	}
-	if token, err := decoder.Token(); err != nil || token != json.Delim('}') {
-		return DeviceEnrollmentRecordV2{}, errInvalidRecordV2
-	}
-	if _, err := decoder.Token(); err != io.EOF || len(fields) != 0 ||
-		!matchesEnrollmentRecordV2(record.Platform, record.DeviceIdentityCustody, record.DeviceIdentityCustodyClass) {
-		return DeviceEnrollmentRecordV2{}, errInvalidRecordV2
-	}
-	return record, nil
+	return nil
 }

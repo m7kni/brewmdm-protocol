@@ -4,7 +4,6 @@ import {
   DeviceAuthenticationV2ProtocolError,
   decodeStrictProtocolJSONObject,
 } from "./device-authentication-v2.js";
-import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
 import { deviceEnrollmentCommitmentLimitsV1 } from "./device-enrollment-commitment-generated.js";
 import {
   deviceEnrollmentCommitmentLimitsV2,
@@ -13,6 +12,7 @@ import {
 import {
   type DeviceEnrollmentPlatformPrefixProposalV2,
   type DeviceEnrollmentRecordV2,
+  enrollmentRecordV2CustodyClass,
   matchesEnrollmentRecordV2,
 } from "./device-enrollment-successors-generated.js";
 
@@ -24,23 +24,47 @@ function exactKeys(value: Record<string, unknown>, fields: string[]): boolean {
   );
 }
 
-/** Checks the v2 record shape, not how it was produced. */
-export function decodeDeviceEnrollmentRecordV2(bytes: Uint8Array): DeviceEnrollmentRecordV2 {
-  const limits = deviceAuthenticationLimitsV2;
-  const value = decodeStrictProtocolJSONObject(
-    bytes,
-    limits.enrollmentIngressBytes,
-    limits.nestingDepth,
-    limits.aggregateJsonNodes,
+/**
+ * Builds the record the server stores for a completed v2 commitment. Pass the platform and custody
+ * from that verified commitment: the class comes from the pair table and cannot be supplied. The
+ * record is a typed value with no byte form, so it has no decoder and no byte bound. It does not
+ * verify where the key lives.
+ */
+export function deviceEnrollmentRecordV2(
+  platform: unknown,
+  deviceIdentityCustody: unknown,
+): DeviceEnrollmentRecordV2 {
+  const deviceIdentityCustodyClass = enrollmentRecordV2CustodyClass(
+    platform,
+    deviceIdentityCustody,
   );
+  if (deviceIdentityCustodyClass === undefined)
+    throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
+  return {
+    platform,
+    deviceIdentityCustody,
+    deviceIdentityCustodyClass,
+  } as DeviceEnrollmentRecordV2;
+}
+
+/** Refuses a typed record, such as one read back from storage, that is not exactly a pair-table row. */
+export function validateDeviceEnrollmentRecordV2(value: unknown): DeviceEnrollmentRecordV2 {
   if (
-    !exactKeys(value, ["platform", "deviceIdentityCustody", "deviceIdentityCustodyClass"]) ||
-    !matchesEnrollmentRecordV2(
-      value.platform,
-      value.deviceIdentityCustody,
-      value.deviceIdentityCustodyClass,
-    )
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    !exactKeys(value as Record<string, unknown>, [
+      "platform",
+      "deviceIdentityCustody",
+      "deviceIdentityCustodyClass",
+    ])
   )
+    throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
+  const { platform, deviceIdentityCustody, deviceIdentityCustodyClass } = value as Record<
+    string,
+    unknown
+  >;
+  if (!matchesEnrollmentRecordV2(platform, deviceIdentityCustody, deviceIdentityCustodyClass))
     throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
   return value as DeviceEnrollmentRecordV2;
 }

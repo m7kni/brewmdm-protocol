@@ -1,23 +1,15 @@
 import Foundation
 
 extension DeviceEnrollmentRecordV2 {
-  /// Checks the record shape, not whether custody was established by a commitment.
-  public static func decode(_ data: Data) throws -> Self {
-    typealias Limits = DeviceAuthenticationV2Limits
-    do {
-      try StrictJSONPreflight.validate(
-        data, maximumBytes: Limits.enrollmentIngressBytes,
-        maximumNestingDepth: Limits.nestingDepth, maximumNodes: Limits.aggregateJsonNodes,
-        exactRootObjectMemberNames: Set(["platform", "deviceIdentityCustody", "deviceIdentityCustodyClass"].map { Data($0.utf8) })
-      )
-      guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-        let platform = object["platform"] as? String,
-        let custody = object["deviceIdentityCustody"] as? String,
-        let custodyClass = object["deviceIdentityCustodyClass"] as? String,
-        matchesEnrollmentRecordV2(platform, custody, custodyClass)
-      else { throw DeviceAuthenticationProtocolError.invalidTransport }
-      return Self(platform: platform, deviceIdentityCustody: custody, deviceIdentityCustodyClass: custodyClass)
-    } catch { throw DeviceAuthenticationProtocolError.invalidTransport }
+  /// Builds the record the server stores for a completed v2 commitment. Pass the platform and
+  /// custody from that verified commitment: the class comes from the pair table and cannot be
+  /// supplied. The record is a typed value with no byte form, so it has no decoder and no byte
+  /// bound. It does not verify where the key lives.
+  public init(platform: String, deviceIdentityCustody: String) throws {
+    guard let custodyClass = enrollmentRecordV2CustodyClass(platform, deviceIdentityCustody) else {
+      throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+    }
+    self.init(platform: platform, deviceIdentityCustody: deviceIdentityCustody, deviceIdentityCustodyClass: custodyClass)
   }
 }
 

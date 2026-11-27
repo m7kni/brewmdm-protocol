@@ -80,6 +80,13 @@ export function syncEnrollmentSuccessorBindings(root: string, check: boolean): v
   function swiftMatch(name: string, keys: string[], values: string[][]): string {
     return `func ${name}(${keys.map((key) => `_ ${key}: String`).join(", ")}) -> Bool {\n  ${values.map((row) => `(${keys.map((key, i) => `${key}.utf8.elementsEqual(${q(row[i])}.utf8)`).join(" && ")})`).join(" ||\n    ")}\n}\n`;
   }
+  // The class is looked up from the record rows, so no caller can supply one.
+  function goClass(values: string[][]): string {
+    return `func enrollmentRecordV2CustodyClass(platform, deviceIdentityCustody string) (string, bool) {\n switch [2]string{platform, deviceIdentityCustody} {\n${values.map(([platform, custody, custodyClass]) => ` case [2]string{${q(platform)}, ${q(custody)}}:\n return ${q(custodyClass)}, true\n`).join("")} default:\n return "", false\n }\n}\n`;
+  }
+  function swiftClass(values: string[][]): string {
+    return `func enrollmentRecordV2CustodyClass(_ platform: String, _ deviceIdentityCustody: String) -> String? {\n${values.map(([platform, custody, custodyClass]) => `  if platform.utf8.elementsEqual(${q(platform)}.utf8) && deviceIdentityCustody.utf8.elementsEqual(${q(custody)}.utf8) { return ${q(custodyClass)} }\n`).join("")}  return nil\n}\n`;
+  }
   function goMatch(name: string, keys: string[], values: string[][]): string {
     const array = `[${keys.length}]string`;
     return `func ${name}(${keys.join(", ")} string) bool {\n switch ${array}{${keys.join(", ")}} {\n case ${values.map((row) => `${array}{${row.map(q).join(", ")}}`).join(",\n  ")}:\n return true\n default:\n return false\n }\n}\n`;
@@ -112,6 +119,10 @@ export function matchesDeviceIdentityCustodyV2(platform: unknown, deviceIdentity
 
 export function matchesEnrollmentRecordV2(platform: unknown, deviceIdentityCustody: unknown, deviceIdentityCustodyClass: unknown): boolean {
   return ${records.map(([platform, custody, custodyClass]) => `(platform === ${q(platform)} && deviceIdentityCustody === ${q(custody)} && deviceIdentityCustodyClass === ${q(custodyClass)})`).join(" ||\n    ")};
+}
+
+export function enrollmentRecordV2CustodyClass(platform: unknown, deviceIdentityCustody: unknown): DeviceEnrollmentRecordV2["deviceIdentityCustodyClass"] | undefined {
+${records.map(([platform, custody, custodyClass]) => `  if (platform === ${q(platform)} && deviceIdentityCustody === ${q(custody)}) return ${q(custodyClass)};\n`).join("")}  return undefined;
 }
 `,
     "swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentSuccessorBindings.swift": `${header}public enum DeviceEnrollmentV3Schema {
@@ -146,7 +157,8 @@ public struct DeviceEnrollmentPlatformPrefixProposalV2: Equatable, Sendable {
 }
 
 ${swiftMatch("matchesDeviceIdentityCustodyV2", pairKeys, pairs)}
-${swiftMatch("matchesEnrollmentRecordV2", recordKeys, records)}`,
+${swiftMatch("matchesEnrollmentRecordV2", recordKeys, records)}
+${swiftClass(records)}`,
     "go/deviceauthv2/generated_enrollment_v3.go": `${header}package deviceauthv2
 
 const (
@@ -177,7 +189,8 @@ type DeviceEnrollmentRecordV2 struct {
  DeviceIdentityCustodyClass string \`json:"deviceIdentityCustodyClass"\`
 }
 
-${goMatch("matchesEnrollmentRecordV2", recordKeys, records)}`,
+${goMatch("matchesEnrollmentRecordV2", recordKeys, records)}
+${goClass(records)}`,
     "go/enrollmentcommitment/generated_proposal_v2.go": `${header}package enrollmentcommitment
 
 const DeviceEnrollmentPlatformPrefixProposalV2SchemaID = ${proposalID}

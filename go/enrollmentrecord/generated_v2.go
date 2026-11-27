@@ -19,3 +19,14 @@ func matchesEnrollmentRecordV2(platform, deviceIdentityCustody, deviceIdentityCu
 		return false
 	}
 }
+
+func enrollmentRecordV2CustodyClass(platform, deviceIdentityCustody string) (string, bool) {
+	switch [2]string{platform, deviceIdentityCustody} {
+	case [2]string{"macos", "system-keychain-root-helper/v1"}:
+		return "software-unattested", true
+	case [2]string{"linux", "state-file-signer-service/v1"}:
+		return "software-unattested", true
+	default:
+		return "", false
+	}
+}

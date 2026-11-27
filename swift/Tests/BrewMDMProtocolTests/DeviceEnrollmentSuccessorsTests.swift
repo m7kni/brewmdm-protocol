@@ -9,14 +9,10 @@ final class DeviceEnrollmentSuccessorsTests: XCTestCase {
   func testExactCustodyAndOriginalByteDigests() throws {
     for item in try vectors().valid {
       let initiation = try Initiation.decodeInteractiveClaimInitiationV3(item.initiation.bytes)
-      let record = try DeviceEnrollmentRecordV2.decode(item.record.bytes)
       let proposal = try Proposal.decodePlatformPrefixProposal(item.proposal.bytes)
       XCTAssertEqual(initiation.platform, item.name)
-      XCTAssertEqual(record.platform, item.name)
       XCTAssertEqual(proposal.platform, item.name)
-      XCTAssertEqual(initiation.deviceIdentityCustody, record.deviceIdentityCustody)
       XCTAssertEqual(initiation.deviceIdentityCustody, proposal.deviceIdentityCustody)
-      XCTAssertEqual(record.deviceIdentityCustodyClass, "software-unattested")
       XCTAssertThrowsError(try Initiation.decodeEnrollmentTransport(item.initiation.bytes))
       XCTAssertThrowsError(try DeviceEnrollmentCommitmentProtocolV1.decodePlatformPrefixProposal(item.proposal.bytes))
       for (entry, digest) in [
@@ -30,23 +26,44 @@ final class DeviceEnrollmentSuccessorsTests: XCTestCase {
       try assertIngress(item.initiation, DeviceAuthenticationV2Limits.enrollmentIngressBytes) {
         _ = try Initiation.interactiveClaimInitiationBodyDigestV3($0)
       }
-      try assertIngress(item.record, DeviceAuthenticationV2Limits.enrollmentIngressBytes) {
-        _ = try DeviceEnrollmentRecordV2.decode($0)
-      }
       try assertIngress(item.proposal, Int(DeviceEnrollmentCommitmentV1Limits.ingressBytes)) {
         _ = try Proposal.platformPrefixProposalBodyDigest($0)
       }
     }
   }
 
+  /// Record v2 is a typed value the server builds, with no byte form and no byte bound. The class
+  /// comes from the pair table; the public API has no way to supply one.
+  func testRecordV2IsBuiltFromThePairTable() throws {
+    let vectors = try vectors()
+    for item in vectors.valid {
+      let initiation = try Initiation.decodeInteractiveClaimInitiationV3(item.initiation.bytes)
+      let record = try DeviceEnrollmentRecordV2(
+        platform: initiation.platform, deviceIdentityCustody: initiation.deviceIdentityCustody)
+      XCTAssertEqual(record, try XCTUnwrap(item.record.value).typed, item.name)
+    }
+    let refusals = vectors.invalid.filter { $0.kind == "record" }
+    XCTAssertFalse(refusals.isEmpty)
+    for item in refusals {
+      let value = try XCTUnwrap(item.value)
+      guard
+        let built = try? DeviceEnrollmentRecordV2(
+          platform: value.platform ?? "", deviceIdentityCustody: value.deviceIdentityCustody ?? "")
+      else { continue }
+      // A valid pair yields its own row, never the refused class.
+      XCTAssertNotEqual(built, value.typed, item.name)
+      XCTAssertTrue(
+        matchesEnrollmentRecordV2(built.platform, built.deviceIdentityCustody, built.deviceIdentityCustodyClass),
+        item.name)
+    }
+  }
+
   func testRefusalsIncludingPredecessors() throws {
-    for item in try vectors().invalid {
-      let raw = Data(item.raw.utf8)
+    for item in try vectors().invalid where item.kind != "record" {
+      let raw = Data(try XCTUnwrap(item.raw, item.name).utf8)
       switch item.kind {
       case "initiation":
         XCTAssertThrowsError(try Initiation.interactiveClaimInitiationBodyDigestV3(raw), item.name)
-      case "record":
-        XCTAssertThrowsError(try DeviceEnrollmentRecordV2.decode(raw), item.name)
       case "proposal":
         XCTAssertThrowsError(try Proposal.platformPrefixProposalBodyDigest(raw), item.name)
       default:
@@ -67,9 +84,20 @@ final class DeviceEnrollmentSuccessorsTests: XCTestCase {
     var bytes: Data { Data(raw.utf8) }
   }
 
+  /// A typed record; JSON null or a missing member reads as nil.
+  private struct RecordValue: Decodable {
+    let platform, deviceIdentityCustody, deviceIdentityCustodyClass: String?
+    var typed: DeviceEnrollmentRecordV2 {
+      DeviceEnrollmentRecordV2(
+        platform: platform ?? "", deviceIdentityCustody: deviceIdentityCustody ?? "",
+        deviceIdentityCustodyClass: deviceIdentityCustodyClass ?? "")
+    }
+  }
+
   private struct Vectors: Decodable {
-    struct Valid: Decodable { let name: String; let initiation, record, proposal: Entry }
-    struct Invalid: Decodable { let kind, name, raw: String }
+    struct Record: Decodable { let value: RecordValue? }
+    struct Valid: Decodable { let name: String; let initiation, proposal: Entry; let record: Record }
+    struct Invalid: Decodable { let kind, name: String; let raw: String?; let value: RecordValue? }
     let valid: [Valid]
     let invalid: [Invalid]
   }

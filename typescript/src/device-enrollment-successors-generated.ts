@@ -37,3 +37,9 @@ export function matchesEnrollmentRecordV2(platform: unknown, deviceIdentityCusto
   return (platform === "macos" && deviceIdentityCustody === "system-keychain-root-helper/v1" && deviceIdentityCustodyClass === "software-unattested") ||
     (platform === "linux" && deviceIdentityCustody === "state-file-signer-service/v1" && deviceIdentityCustodyClass === "software-unattested");
 }
+
+export function enrollmentRecordV2CustodyClass(platform: unknown, deviceIdentityCustody: unknown): DeviceEnrollmentRecordV2["deviceIdentityCustodyClass"] | undefined {
+  if (platform === "macos" && deviceIdentityCustody === "system-keychain-root-helper/v1") return "software-unattested";
+  if (platform === "linux" && deviceIdentityCustody === "state-file-signer-service/v1") return "software-unattested";
+  return undefined;
+}
