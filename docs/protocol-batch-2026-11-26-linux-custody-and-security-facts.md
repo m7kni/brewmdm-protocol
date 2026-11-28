@@ -1,5 +1,33 @@
 # Protocol batch design: Linux device identity custody and security facts
 
+## Current decisions (2026-11-28)
+
+The owner decided these on 2026-11-28, as recorded on
+[protocol #61](https://github.com/m7kni/brewmdm-protocol/issues/61) and
+[protocol #60](https://github.com/m7kni/brewmdm-protocol/issues/60). They come before the design
+below. Where the design disagrees, these win, and the conflicting text is marked historical.
+
+- **Custody (#61).** Linux device identity uses a root-owned key file at mode 0600, used by a root
+  signer. There is no separate `brewmdm-identity` signer account. macOS keeps
+  `system-keychain-root-helper/v1`. Claim, proposal, commitment and receipt still require exact
+  platform and custody equality. #61 drops the eight-cell matrix gate and the extra security pass.
+  Section 2's literal, `state-file-signer-service/v1`, and its account, socket, peer-check and
+  start-up rules were written for the separate signer account. They need revising for the
+  root-owned key before the cut.
+- **Security facts (#60).** Facts v3 has a closed platform enum, and the strict decoders refuse an
+  unknown platform. A decoder test proves that a macOS-only member cannot appear on a Linux record.
+  The Linux security members are those in section 5, each with an explicit `unknown`.
+- **Qualification scope (#60).** CI checks collectability on four images: one Debian-family and one
+  RHEL-family image on each of x86_64 (amd64) and aarch64 (arm64). This replaces the native host or
+  full-VM matrix in Status and section 4. If those runs use containers, section 5 makes every Linux
+  security member `unknown`, so they prove decoding and the unknown path, not the positive rules.
+- **Three stages stay separate.** A contract cut makes the Linux shapes decodable in protocol. A
+  consuming executable is a Linux agent or control-plane build that reads those shapes behind the
+  revision dispatch. A reported device is a real Linux host whose enrolment the control plane
+  completes and whose facts it stores. One does not prove the next. Today the control plane
+  completes enrolment only for the macOS custody and prefix binding (`internal/endpoint/completion.go`
+  in the control plane), so no Linux device can be reported yet.
+
 ## Status and cut boundary
 
 **Frozen design, no schema yet.** This batch designs the two Linux shapes that earlier designs held
@@ -17,7 +45,8 @@ replaces it. The [startup custody design review follow-up, #162](https://github.
 sharpens the Linux host contract and its proof requirements. It does not change the proposed wire
 shapes, versions, bounds or hashes.
 
-**Owner gates that stand.** This document freezes a design only. Neither of these gates has passed:
+**Earlier owner gates (2026-09-09), historical.** Current decisions above replace both gates. This
+document freezes a design only. As first written:
 
 1. **#61 custody gate (owner, 2026-09-09).** Linux custody stays parked until a reboot-persistent
    Linux custody implementation passes the native host or full-VM matrix and receives a fresh
@@ -28,20 +57,20 @@ shapes, versions, bounds or hashes.
    comes from one aarch64 cell, which had no SELinux sources, so it is a candidate until that
    evidence exists.
 
-**Signer account ruling (owner, 2026-11-27).** The owner approved the distinct unprivileged
-`brewmdm-identity` custodian. This permits the boundary in section 2, not root or extra privilege at
-runtime, and does not waive either evidence gate or permit Linux enrolment.
+**Signer account ruling (owner, 2026-11-27), superseded.** The owner first approved a distinct
+unprivileged `brewmdm-identity` custodian. #61 replaced it on 2026-11-28 with the root-owned 0600
+key file in Current decisions.
 
-The root recommends narrowing gates 1 and 2 to the proofs in section 4 on native amd64 and arm64
-venues. That is a recommendation only; until the owner rules, the full matrix and the reboot proof
-stand.
+The root recommended narrowing gates 1 and 2 to the proofs in section 4 on native amd64 and arm64
+venues. The owner ruled on 2026-11-28, and the qualification scope in Current decisions applies.
 
 Three properties carry over unchanged: Linux completion stays denied until custody is proven,
 platform and custody are compared for exact equality, and unknown is said explicitly. Secure
 Enclave stays out of every path.
 
 No schema, limits file, generated code, decoder, vector, consumer pin or enrolment admission
-changes in this commit. The cut still waits for the proofs and review in sections 4 and 9.
+changes in this commit. The cut still waits for the section 4 proofs that apply under Current
+decisions, and for the sequence in section 9.
 
 ## Evidence
 
@@ -130,8 +159,9 @@ the real gate on which hosts enrol. Neither the literal nor the class is evidenc
 ## 2. The Linux mechanism: `state-file-signer-service/v1`
 
 The literal follows the macOS pattern (store, then custodian) and commits the Linux agent to the
-properties below. Each has a proof in section 4. The owner has approved the signer account; the
-implementation and custody claim still need evidence.
+properties below. Each has a proof in section 4. This section was written for a separate signer
+account, which #61 replaced on 2026-11-28 with a root-owned 0600 key file and a root signer (see
+Current decisions). Read its account and signer-service rules as historical until they are revised.
 
 **Accounts.** Three system accounts, none of them root, none with a login shell:
 
@@ -442,6 +472,10 @@ stays refused and is out of this batch.
 
 ## 4. Gates, proofs and the Linux refusal
 
+Gates 3 to 5 below are historical. Current decisions replaces the matrix with the CI qualification
+scope and drops the extra security pass. The custody proofs were written for the three-account
+layout and need revising with section 2. The code-level Linux refusal still stands.
+
 Nothing in this batch is cut before the two evidence gates in Status and the review below pass.
 After the cut the Linux pair is decodable, but Linux enrolment is still not admitted. The control
 plane keeps a code-level refusal of every platform but macOS at initiation, at the consumption
@@ -660,10 +694,11 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
 | Control plane | Decodes by revision with no fallback. Applies the pair table, the Linux refusal and a **new duplicate claim key refusal** (a uniqueness constraint) before allocation. Refuses every key rotation and re-enrolment request from a Linux endpoint. Persists the exact triple, and shows the class or `unknown` on every read surface, writing a class only from a v2 commitment. Dispatches facts v3 with the platform-of-record check before insert and replay, and refuses a report from an endpoint with none. Switches console detail panels, exports, groups, fleet summaries and compliance rules on `platform`, tested with mixed-platform fixtures. Never renders a macOS-only row for Linux, and never exports `unknown` as `false`. |
 
 1. Freeze this amended design and get independent design and security review before
-   implementation. The owner has approved the separate signer account, not the implementation.
+   implementation. The owner has since replaced the separate signer account with a root-owned 0600
+   key file (Current decisions).
 2. The Linux agent builds the signer and the collector against the frozen, reviewed design.
-3. The #61 and #60 gates pass on the native host or full-VM matrix, and the fresh review passes
-   (section 4). If the evidence changes any member, a superseding document comes first.
+3. The qualification checks in Current decisions pass. If the evidence changes any member, a
+   superseding document comes first.
 4. Only then, cut the protocol in one pull request, in the order the protocol's `AGENTS.md` sets
    out, giving one immutable SHA.
 5. Repin agent core and read back its revision. The root tags that core release.
