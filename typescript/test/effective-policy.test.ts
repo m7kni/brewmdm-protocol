@@ -14,6 +14,7 @@ import {
   buildPolicyTrustTransitionNewKeyProofBytesV2,
   buildPolicyTrustTransitionSignedBytesV2,
   canonicalizeEffectivePolicyPayloadV2,
+  decodeEffectivePolicyPayloadV2,
   decodeEffectivePolicyTransportV2,
   decodePolicyTrustBootstrapTransportV2,
   decodePolicyTrustTransitionTransportV2,
@@ -60,6 +61,15 @@ const vectors = JSON.parse(
     readonly canonicalPayload: string;
     readonly canonicalPayloadSha256: string;
     readonly canonicalPayloadLength: number;
+  };
+  readonly canonicalQuoting: {
+    readonly cases: readonly {
+      readonly id: string;
+      readonly targetVersion: string;
+      readonly canonicalPayload: string;
+      readonly canonicalPayloadSha256: string;
+      readonly canonicalPayloadLength: number;
+    }[];
   };
   readonly bundle: EffectivePolicyBundleV2;
   readonly bootstrap: Parameters<typeof buildPolicyTrustBootstrapSignedBytesV2>[0];
@@ -549,6 +559,32 @@ describe("effective-policy v2 literal cross-language vectors", () => {
       Buffer.from(buildPolicyTrustTransitionNewKeyProofBytesV2(vectors.transition)).toString("hex"),
     ).toBe(vectors.transitionSignedBytes.newKeyProofBytesHex);
     expect(verifyPolicyTrustTransitionV2(vectors.rootPublicKey, vectors.transition)).toBe(true);
+  });
+
+  it("writes RFC 8785 targetVersion strings byte for byte with the shared quoting vector", () => {
+    expect(vectors.canonicalQuoting.cases).toHaveLength(17);
+    for (const entry of vectors.canonicalQuoting.cases) {
+      const base = vectors.upgradeSafetyCanonicalization.payload;
+      const [first, ...rest] = base.upgradeSafety?.packages ?? [];
+      if (base.upgradeSafety === undefined || first === undefined) {
+        throw new Error("shared payload has no upgrade-safety package");
+      }
+      const payload: EffectivePolicyPayloadV2 = {
+        ...base,
+        upgradeSafety: {
+          ...base.upgradeSafety,
+          packages: [{ ...first, targetVersion: entry.targetVersion }, ...rest],
+        },
+      };
+      const encoded = canonicalizeEffectivePolicyPayloadV2(
+        decodeEffectivePolicyPayloadV2(new TextEncoder().encode(JSON.stringify(payload))),
+      );
+      expect(Buffer.from(encoded).toString("utf8"), entry.id).toBe(entry.canonicalPayload);
+      expect(encoded.byteLength, entry.id).toBe(entry.canonicalPayloadLength);
+      expect(createHash("sha256").update(encoded).digest("base64url"), entry.id).toBe(
+        entry.canonicalPayloadSha256,
+      );
+    }
   });
 
   it("canonicalizes escaped upgrade-safety fields from the shared vector", () => {

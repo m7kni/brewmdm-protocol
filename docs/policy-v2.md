@@ -38,7 +38,12 @@ configured structural limits.
 admission strings. It is valid only after closed-schema and semantic validation.
 Its canonical UTF-8 bytes use RFC 8785 member ordering with no insignificant
 whitespace, retain array order, use ordinary JSON escaping, and perform no
-Unicode normalization. `canonicalPayloadSha256` and
+Unicode normalization. Strings are written as RFC 8785 strings: quotation mark
+and reverse solidus are escaped, the five C0 controls with short escapes use
+them, the other C0 controls use lowercase six-character escapes, and every
+other scalar (DEL, C1 controls, line and paragraph separators, non-BMP text) is
+literal UTF-8. The `canonicalQuoting` cases in
+`vectors/valid/effective-policy-v2.json` pin these bytes for every language. `canonicalPayloadSha256` and
 `canonicalPayloadLength` are recomputed rather than trusted from received
 values.
 
