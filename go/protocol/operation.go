@@ -966,7 +966,7 @@ func operationSchemasV1() map[string]bool {
 }
 func validFailureV1(stage, reason string) bool {
 	if stage == "prelaunch" {
-		return reason == "target-authority-changed" || reason == "policy-refresh-unavailable" || reason == "policy-changed" || reason == "authoritative-state-unavailable"
+		return reason == "target-authority-changed" || reason == "policy-refresh-unavailable" || reason == "policy-changed" || reason == "authoritative-state-unavailable" || reason == "mirror-admission-refused" || reason == "mirror-admission-unavailable"
 	}
 	return stage == "post-start" && (reason == "target-authority-changed" || reason == "policy-changed" || reason == "authoritative-state-unavailable" || reason == "report-construction-or-reservation-unavailable")
 }
@@ -1157,13 +1157,16 @@ func validJournalV1(value OperationJournalRecordV1) bool {
 	disposition := *value.TerminalDisposition
 	failureReason := value.FailureReason
 	validReason := func() bool {
-		return failureReason != nil && (*failureReason == "target-authority-changed" || *failureReason == "policy-refresh-unavailable" || *failureReason == "policy-changed" || *failureReason == "authoritative-state-unavailable" || *failureReason == "report-construction-or-reservation-unavailable")
+		return failureReason != nil && (*failureReason == "target-authority-changed" || *failureReason == "policy-refresh-unavailable" || *failureReason == "policy-changed" || *failureReason == "authoritative-state-unavailable" || *failureReason == "report-construction-or-reservation-unavailable" || *failureReason == "mirror-admission-refused" || *failureReason == "mirror-admission-unavailable")
 	}
 	switch disposition {
 	case "prelaunch-failed":
 		return validReason() && value.StartReceiptDigest == nil && value.ContainmentReportDigest == nil && value.ResultDigest == nil && value.NextOutputOrdinal == 0
 	case "post-start-failed":
-		return validReason() && value.PreStateDigest != nil && value.StartReceiptDigest != nil && value.ResultDigest == nil
+		// The mirror admission reasons happen before start (protocol batch
+		// 2026-11-29), so a post-start journal can never carry them.
+		return validReason() && *failureReason != "mirror-admission-refused" && *failureReason != "mirror-admission-unavailable" &&
+			value.PreStateDigest != nil && value.StartReceiptDigest != nil && value.ResultDigest == nil
 	case "report-pending":
 		return failureReason == nil && value.ContainmentReportDigest != nil && value.ResultDigest == nil
 	case "result-pending", "completed":

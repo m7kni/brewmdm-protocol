@@ -67,7 +67,9 @@ offer, and journal to a `stage` and `failureReason`; the request records
 `acceptedAt`. The only stage/reason pairs are:
 
 - `prelaunch`: `target-authority-changed`, `policy-refresh-unavailable`,
-  `policy-changed`, or `authoritative-state-unavailable`.
+  `policy-changed`, `authoritative-state-unavailable`, `mirror-admission-refused`
+  or `mirror-admission-unavailable` (the last two from
+  `protocol-batch-2026-11-29-homebrew-mirror-artefact-admission.md`).
 - `post-start`: `target-authority-changed`, `policy-changed`,
   `authoritative-state-unavailable`, or
   `report-construction-or-reservation-unavailable`.

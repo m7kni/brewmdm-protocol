@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission:v1",
+  "title": "BrewMDM Homebrew mirror artefact admission v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "operationId",
+    "deliveryAttemptId",
+    "offerDigest",
+    "materialisationJobId",
+    "materialisationJobDigest",
+    "assignmentId",
+    "assignmentRevision",
+    "assignmentDigest",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "formulaName",
+    "bottleTag",
+    "artefactSha256",
+    "mirrorUrl"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission:v1"
+    },
+    "protocolVersion": {
+      "const": 1
+    },
+    "operationId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "deliveryAttemptId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "offerDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "materialisationJobId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "materialisationJobDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "assignmentId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "assignmentRevision": {
+      "$ref": "#/$defs/assignmentRevision"
+    },
+    "assignmentDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "materialisationPlanId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "materialisationPlanDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "formulaName": {
+      "$ref": "#/$defs/formulaName"
+    },
+    "bottleTag": {
+      "$ref": "#/$defs/bottleTag"
+    },
+    "artefactSha256": {
+      "$ref": "#/$defs/artefactSha256"
+    },
+    "mirrorUrl": {
+      "$ref": "#/$defs/mirrorUrl"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "assignmentRevision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "sha256Base64URL": {
+      "type": "string",
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "formulaName": {
+      "type": "string",
+      "maxLength": 229,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+    },
+    "bottleTag": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"
+    },
+    "artefactSha256": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "mirrorUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https://(?:(?!(?:[0-9]+|0x[0-9a-f]*)(?:\\.(?:[0-9]+|0x[0-9a-f]*)){0,3}(?::[0-9]+)?(?:/|$))[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*|(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:\\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}|\\[[0-9a-f:]+\\])(?::(?!443(?:/|$))(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:/(?!\\.\\.?(/|$))[A-Za-z0-9!$&'()*+,;=:@._~-]+)+$"
+    }
+  }
+}

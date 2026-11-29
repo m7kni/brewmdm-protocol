@@ -1,0 +1,15 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 1,
+  "ingressBytes": 8192,
+  "nestingDepth": 1,
+  "offerRequestAggregateJsonNodes": 7,
+  "admissionAggregateJsonNodes": 17,
+  "maximumSafeInteger": 9007199254740991,
+  "uuidUTF8Bytes": 36,
+  "sha256Base64URLUTF8Bytes": 43,
+  "formulaNameUTF8Bytes": 229,
+  "bottleTagUTF8Bytes": 64,
+  "artefactSHA256HexUTF8Bytes": 64,
+  "mirrorURLUTF8Bytes": 2048
+}

@@ -277,7 +277,9 @@ export type OperationFailureReasonV1 =
   | "policy-refresh-unavailable"
   | "policy-changed"
   | "authoritative-state-unavailable"
-  | "report-construction-or-reservation-unavailable";
+  | "report-construction-or-reservation-unavailable"
+  | "mirror-admission-refused"
+  | "mirror-admission-unavailable";
 export type OperationFailureRequestV1 = Base &
   Readonly<{
     schemaId: (typeof operationSchemaIdsV1)["operation-failure-request"];
@@ -327,6 +329,8 @@ export type OperationJournalRecordV1 = Base &
       | "policy-changed"
       | "authoritative-state-unavailable"
       | "report-construction-or-reservation-unavailable"
+      | "mirror-admission-refused"
+      | "mirror-admission-unavailable"
       | null;
     nextOutputOrdinal: number;
     outputCaptureStarted: boolean;
@@ -1091,6 +1095,8 @@ function journal(value: Record<string, unknown>): void {
     "policy-changed",
     "authoritative-state-unavailable",
     "report-construction-or-reservation-unavailable",
+    "mirror-admission-refused",
+    "mirror-admission-unavailable",
   ]);
   if (phase !== "terminal") {
     if (
@@ -1117,8 +1123,11 @@ function journal(value: Record<string, unknown>): void {
         fail();
       return;
     case "post-start-failed":
+      // Mirror admission reasons happen before start (protocol batch 2026-11-29).
       if (
         failureReason === null ||
+        failureReason === "mirror-admission-refused" ||
+        failureReason === "mirror-admission-unavailable" ||
         value.preStateDigest === null ||
         value.startReceiptDigest === null ||
         value.resultDigest !== null
@@ -1152,6 +1161,8 @@ function validOperationFailureV1(stage: string, reason: string): boolean {
       "policy-refresh-unavailable",
       "policy-changed",
       "authoritative-state-unavailable",
+      "mirror-admission-refused",
+      "mirror-admission-unavailable",
     ].includes(reason);
   return [
     "target-authority-changed",

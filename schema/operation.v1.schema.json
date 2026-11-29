@@ -1175,7 +1175,9 @@
             "policy-refresh-unavailable",
             "policy-changed",
             "authoritative-state-unavailable",
-            "report-construction-or-reservation-unavailable"
+            "report-construction-or-reservation-unavailable",
+            "mirror-admission-refused",
+            "mirror-admission-unavailable"
           ]
         },
         "failedAt": {
@@ -1196,7 +1198,9 @@
                   "target-authority-changed",
                   "policy-refresh-unavailable",
                   "policy-changed",
-                  "authoritative-state-unavailable"
+                  "authoritative-state-unavailable",
+                  "mirror-admission-refused",
+                  "mirror-admission-unavailable"
                 ]
               }
             }
@@ -1266,7 +1270,9 @@
             "policy-refresh-unavailable",
             "policy-changed",
             "authoritative-state-unavailable",
-            "report-construction-or-reservation-unavailable"
+            "report-construction-or-reservation-unavailable",
+            "mirror-admission-refused",
+            "mirror-admission-unavailable"
           ]
         },
         "targetState": {
@@ -1290,7 +1296,9 @@
                   "target-authority-changed",
                   "policy-refresh-unavailable",
                   "policy-changed",
-                  "authoritative-state-unavailable"
+                  "authoritative-state-unavailable",
+                  "mirror-admission-refused",
+                  "mirror-admission-unavailable"
                 ]
               }
             }
@@ -1440,6 +1448,8 @@
             "policy-changed",
             "authoritative-state-unavailable",
             "report-construction-or-reservation-unavailable",
+            "mirror-admission-refused",
+            "mirror-admission-unavailable",
             null
           ]
         }
@@ -1626,7 +1636,9 @@
                   "policy-refresh-unavailable",
                   "policy-changed",
                   "authoritative-state-unavailable",
-                  "report-construction-or-reservation-unavailable"
+                  "report-construction-or-reservation-unavailable",
+                  "mirror-admission-refused",
+                  "mirror-admission-unavailable"
                 ]
               },
               "startReceiptDigest": {

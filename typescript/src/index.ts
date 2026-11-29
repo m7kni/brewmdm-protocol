@@ -154,6 +154,7 @@ export * from "./homebrew-containment-report.js";
 export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runtime-limits-v1-generated.js";
 export * from "./homebrew-mirror-configuration.js";
 export * from "./homebrew-mirror-assignment.js";
+export * from "./homebrew-mirror-artefact-admission.js";
 export {
   buildHomebrewDependencyPlanBytesV1,
   buildHomebrewDependencyPlanBytesV2,
