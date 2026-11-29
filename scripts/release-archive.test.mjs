@@ -141,8 +141,9 @@ test("collects only the public release surface", async () => {
   await writeFile(path.join(root, "swift/Scripts/generate.swift"), "generator\n");
   await writeFile(path.join(root, "swift/Tests/BrewMDMProtocolTests/Test.swift"), "test\n");
 
+  // CONTRIBUTING.md is vended from the shared repository on every sync, so it
+  // is written above but must stay out of the release file set.
   assert.deepEqual(await collectReleaseInputs(root), [
-    "CONTRIBUTING.md",
     "LICENSE",
     "NOTICE",
     "Package.swift",
