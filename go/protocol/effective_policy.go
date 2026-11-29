@@ -344,7 +344,7 @@ func CanonicalizeEffectivePolicyPayloadV2(payload EffectivePolicyPayloadV2) ([]b
 		fields = append(fields, "\"upgradeSafety\":"+canonicalUpgradeSafety(*payload.UpgradeSafety))
 	}
 	encoded := "{" + strings.Join(fields, ",") + "}"
-	if uint64(len(encoded)) > effectivePolicyCanonicalPayloadBytes {
+	if uint64(len(encoded)) > effectivePolicyCanonicalPayloadBytes || !utf8.ValidString(encoded) {
 		return nil, ErrInvalidProtocol
 	}
 	return []byte(encoded), nil
@@ -386,7 +386,18 @@ func canonicalStrings(values []string) string {
 	}
 	return "[" + strings.Join(parts, ",") + "]"
 }
-func quoteJSON(value string) string { return strconv.Quote(value) }
+
+// quoteJSON writes value as an RFC 8785 (JCS) string, the same bytes the
+// Swift and TypeScript writers emit and the v4 seam uses (issue #67). It
+// copies bytes verbatim apart from the C0 escapes, so a caller must refuse a
+// result that is not valid UTF-8, as CanonicalizeEffectivePolicyPayloadV2
+// and CanonicalizeEffectivePolicyPayloadV3 do.
+func quoteJSON(value string) string {
+	var output strings.Builder
+	output.Grow(len(value) + 2)
+	appendPolicyJSONStringV4(&output, value)
+	return output.String()
+}
 
 func BuildEffectivePolicySignedBytesV2(value EffectivePolicySignedEnvelopeV2) ([]byte, error) {
 	if !validSignedEnvelope(value) {

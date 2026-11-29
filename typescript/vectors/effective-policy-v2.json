@@ -62,6 +62,130 @@
     "canonicalPayloadSha256": "TJTjSRgsXWOifl5EuBeUU6gjZtu5w7W_Cpc2f1jPCuI",
     "canonicalPayloadLength": 562
   },
+  "canonicalQuoting": {
+    "description": "Each case replaces upgradeSafetyCanonicalization.payload upgradeSafety.packages[0].targetVersion with targetVersion and gives the canonical payload. RFC 8785 string escaping: only the C0 controls are escaped (the five short escapes, otherwise lowercase \\u00xx); DEL, C1 controls, U+2028, U+2029, format, private-use and non-BMP scalars are literal UTF-8. Every case is schema-valid; Go, Swift and TypeScript must emit these bytes exactly.",
+    "cases": [
+      {
+        "id": "control-u0001",
+        "targetVersion": "1.0\u0001beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\\u0001beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "Cl_3ud0t9AgX3uv-0ovigJyZSazTgbabw3pK_IrabwM",
+        "canonicalPayloadLength": 552
+      },
+      {
+        "id": "control-u001f",
+        "targetVersion": "1.0\u001fbeta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\\u001fbeta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "9Nc4W92cJzV5_ra-jNaA5B5y7M3XiYYvgiHpX2xKToc",
+        "canonicalPayloadLength": 552
+      },
+      {
+        "id": "control-u0000",
+        "targetVersion": "1.0\u0000beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\\u0000beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "eNVYU7BAlMbGEoyVPD5Bq8qYvq1Qs_Xgj_Bg8FrzeWs",
+        "canonicalPayloadLength": 552
+      },
+      {
+        "id": "vertical-tab-u000b",
+        "targetVersion": "1.0\u000bbeta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\\u000bbeta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "TZT3iZ-ecLgr8NOk9Ejjv1qQ16ztgNJJFE46LckrJns",
+        "canonicalPayloadLength": 552
+      },
+      {
+        "id": "delete-u007f",
+        "targetVersion": "1.0\u007fbeta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\u007fbeta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "3wuHfOzMgzXcbMUct2_Ej57Bo_uDvtcHFzfnWtTOjG8",
+        "canonicalPayloadLength": 547
+      },
+      {
+        "id": "next-line-u0085",
+        "targetVersion": "1.0\u0085beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\u0085beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "Ko6EFPE3BLTCzb4_xFD0PC32sksso-BYek_Vvf3SWng",
+        "canonicalPayloadLength": 548
+      },
+      {
+        "id": "line-separator-u2028",
+        "targetVersion": "1.0\u2028beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\u2028beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "uQLfjIbuBNmL6d-wMYaOEVzU1T2261gSzvzO8QFboGQ",
+        "canonicalPayloadLength": 549
+      },
+      {
+        "id": "paragraph-separator-u2029",
+        "targetVersion": "1.0\u2029beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\u2029beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "hwjBFFTSGkcee0ksctgsaz9CmRL1WD1IXFXmmWVjaeY",
+        "canonicalPayloadLength": 549
+      },
+      {
+        "id": "no-break-space-u00a0",
+        "targetVersion": "1.0\u00a0beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\u00a0beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "uJLfgAYjm-svKZFAWeCG3hVC12yrosTX5qYdkgCTkNc",
+        "canonicalPayloadLength": 548
+      },
+      {
+        "id": "soft-hyphen-u00ad",
+        "targetVersion": "1.0\u00adbeta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\u00adbeta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "5txC7fB4mESBLZQmvhPkCJR6_691gKs2gAb6DnKBP_M",
+        "canonicalPayloadLength": 548
+      },
+      {
+        "id": "byte-order-mark-ufeff",
+        "targetVersion": "1.0\ufeffbeta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\ufeffbeta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "4BctaN3vg3HLLfuVmsIYcxvDLvRTbyYQNqZ5b9r5NZ8",
+        "canonicalPayloadLength": 549
+      },
+      {
+        "id": "private-use-ue000",
+        "targetVersion": "1.0\ue000beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\ue000beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "_qCZ4o3E69rcuhMSqVSNselx2blg8pJF8I8vgst5pV4",
+        "canonicalPayloadLength": 549
+      },
+      {
+        "id": "language-tag-u-e0001",
+        "targetVersion": "1.0\udb40\udc01beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\udb40\udc01beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "w7auX69YLjdWu1JItnUlwqXnaQDhByaNg3t8PFF15pM",
+        "canonicalPayloadLength": 550
+      },
+      {
+        "id": "html-sensitive",
+        "targetVersion": "1.0<b>&rc'",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0<b>&rc'\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "qp41A883r7jkVXO5TSTiqrQeo0qfN89-6mXhS2H_yhk",
+        "canonicalPayloadLength": 549
+      },
+      {
+        "id": "escaped-literal",
+        "targetVersion": "2.0\"beta\"\\candidate\n\t\r\b\f1",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"2.0\\\"beta\\\"\\\\candidate\\n\\t\\r\\b\\f1\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "Nx7lWdGyKhxxmICRTRCRi_O8qp6eVEvK4BUX9cnrh_E",
+        "canonicalPayloadLength": 572
+      },
+      {
+        "id": "literal-backslash-u2028",
+        "targetVersion": "1.0\\u2028beta",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0\\\\u2028beta\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "jL_kJatqG9dlG52GUcqpC0m5rqeZMOmTwNN1r97Jzh8",
+        "canonicalPayloadLength": 553
+      },
+      {
+        "id": "printable-non-ascii",
+        "targetVersion": "1.0-\u00e9\u65e5\u672c\u8a9e\ud83d\ude00",
+        "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"upgradeSafety\":{\"packages\":[{\"blockingBehavior\":\"proceed\",\"blockingProcesses\":[],\"deadlineAt\":1785753600,\"package\":{\"identity\":\"homebrew/core/git\",\"kind\":\"formula\"},\"targetVersion\":\"1.0-\u00e9\u65e5\u672c\u8a9e\ud83d\ude00\",\"upgradeRequirementId\":\"00112233-4455-6677-8899-aabbccddeeff\"}],\"quietHours\":{\"endMinute\":120,\"startMinute\":60,\"timeZone\":\"Europe/London\"}}}",
+        "canonicalPayloadSha256": "YbSwqaENyMo0gTD9HlhwhSU1KDBIubHiJGNmVGjP7Zo",
+        "canonicalPayloadLength": 558
+      }
+    ]
+  },
   "bundle": {
     "schemaId": "urn:brewmdm:protocol:effective-policy:v2",
     "protocolVersion": 2,

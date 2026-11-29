@@ -192,3 +192,37 @@ describe("version-lock visibility v1", () => {
     ).toThrow();
   });
 });
+describe("effective-policy v3 canonical strings", () => {
+  it("writes the shared RFC 8785 quoting vector with only schemaRevision changed", () => {
+    const policy = JSON.parse(
+      readFileSync(resolve(root, "vectors/valid/effective-policy-v2.json"), "utf8"),
+    );
+    const cases = policy.canonicalQuoting.cases as readonly {
+      readonly id: string;
+      readonly targetVersion: string;
+      readonly canonicalPayload: string;
+    }[];
+    expect(cases).toHaveLength(17);
+    const base = policy.upgradeSafetyCanonicalization.payload;
+    const [first, ...rest] = base.upgradeSafety.packages;
+    for (const entry of cases) {
+      const payload = {
+        ...base,
+        schemaRevision: "brewmdm.effective-policy/v3",
+        upgradeSafety: {
+          ...base.upgradeSafety,
+          packages: [{ ...first, targetVersion: entry.targetVersion }, ...rest],
+        },
+      };
+      const expected = entry.canonicalPayload.replace(
+        '"schemaRevision":"brewmdm.effective-policy/v2"',
+        '"schemaRevision":"brewmdm.effective-policy/v3"',
+      );
+      expect(expected, entry.id).not.toBe(entry.canonicalPayload);
+      expect(
+        Buffer.from(canonicalizeEffectivePolicyPayloadV3(payload)).toString("utf8"),
+        entry.id,
+      ).toBe(expected);
+    }
+  });
+});
