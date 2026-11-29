@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	versionlock "github.com/m7kni/brewmdm-protocol/go/versionlock"
 )
@@ -100,7 +101,7 @@ func CanonicalizeEffectivePolicyPayloadV3(payload EffectivePolicyPayloadV3) ([]b
 		fields = append(fields, "\"versionLockAssignment\":"+canonicalVersionLockAssignmentV1(*assignment))
 	}
 	encoded := "{" + strings.Join(fields, ",") + "}"
-	if uint64(len(encoded)) > effectivePolicyCanonicalPayloadBytes {
+	if uint64(len(encoded)) > effectivePolicyCanonicalPayloadBytes || !utf8.ValidString(encoded) {
 		return nil, ErrInvalidProtocol
 	}
 	return []byte(encoded), nil
