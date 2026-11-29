@@ -112,6 +112,26 @@ describe("homebrew mirror artefact admission v1", () => {
     }
   });
 
+  it("accepts the two mirror admission journal reasons for prelaunch-failed records only", () => {
+    const corpus = JSON.parse(
+      read("vectors/valid/operation-canonical-v1.json").toString("utf8"),
+    ) as {
+      cases: { value: Record<string, unknown> }[];
+    };
+    const journal = (disposition: string): Record<string, unknown> => {
+      const found = corpus.cases.find((item) => item.value.terminalDisposition === disposition);
+      if (found === undefined) throw new Error(disposition);
+      return found.value;
+    };
+    const decodeWith = (disposition: string, reason: string): unknown =>
+      decodeOperationV1(utf8({ ...journal(disposition), failureReason: reason }));
+    expect(() => decodeWith("post-start-failed", "authoritative-state-unavailable")).not.toThrow();
+    for (const reason of ["mirror-admission-refused", "mirror-admission-unavailable"]) {
+      expect(decodeWith("prelaunch-failed", reason)).toMatchObject({ failureReason: reason });
+      expect(() => decodeWith("post-start-failed", reason)).toThrow();
+    }
+  });
+
   it("accepts the two mirror admission failure reasons at prelaunch only", () => {
     const body = (stage: string, reason: string): Uint8Array =>
       utf8({

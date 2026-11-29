@@ -182,6 +182,47 @@ func TestHomebrewMirrorArtefactAdmissionV1SharedInvalidVectors(t *testing.T) {
 	}
 }
 
+// The journal schema allows the mirror admission reasons for a
+// prelaunch-failed record only; the decoder must refuse them after start.
+func TestOperationJournalV1MirrorAdmissionReasonsArePrelaunchOnly(t *testing.T) {
+	var corpus struct {
+		Cases []struct {
+			Type  string                 `json:"type"`
+			Value map[string]interface{} `json:"value"`
+		} `json:"cases"`
+	}
+	if err := json.Unmarshal(readHomebrewMirrorArtefactVectorV1(t, "valid", "operation-canonical-v1.json"), &corpus); err != nil {
+		t.Fatal(err)
+	}
+	journals := map[string]map[string]interface{}{}
+	for _, item := range corpus.Cases {
+		if disposition, ok := item.Value["terminalDisposition"].(string); ok {
+			journals[disposition] = item.Value
+		}
+	}
+	decode := func(disposition, reason string) error {
+		value := map[string]interface{}{}
+		for key, member := range journals[disposition] {
+			value[key] = member
+		}
+		value["failureReason"] = reason
+		raw, _ := json.Marshal(value)
+		_, err := DecodeOperationJournalRecordV1(raw)
+		return err
+	}
+	if decode("post-start-failed", "authoritative-state-unavailable") != nil {
+		t.Fatal("the post-start-failed control journal was refused")
+	}
+	for _, reason := range []string{"mirror-admission-refused", "mirror-admission-unavailable"} {
+		if err := decode("prelaunch-failed", reason); err != nil {
+			t.Fatalf("prelaunch-failed %s refused: %v", reason, err)
+		}
+		if decode("post-start-failed", reason) == nil {
+			t.Fatalf("post-start-failed %s accepted", reason)
+		}
+	}
+}
+
 func TestOperationFailureV1MirrorAdmissionReasonsArePrelaunchOnly(t *testing.T) {
 	body := func(stage, reason string) []byte {
 		return []byte(`{"schemaId":"urn:brewmdm:protocol:operation-failure-request:v1","protocolVersion":1,"operationId":"018f3f66-2bd9-7b70-8000-000000000501","deliveryAttemptId":"018f3f66-2bd9-7b70-8000-000000000502","offerDigest":"Yq7eWLp1SAU4zy7d0PF7dwRjNRSc99V_9-V8OoPvl6o","journalDigest":"E2Stb-2Wax_Bns6u3iRSNwatmKOUH0DAgE1pbFUEzrY","stage":"` + stage + `","failureReason":"` + reason + `","failedAt":1}`)

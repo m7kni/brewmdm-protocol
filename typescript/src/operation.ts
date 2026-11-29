@@ -1123,8 +1123,11 @@ function journal(value: Record<string, unknown>): void {
         fail();
       return;
     case "post-start-failed":
+      // Mirror admission reasons happen before start (protocol batch 2026-11-29).
       if (
         failureReason === null ||
+        failureReason === "mirror-admission-refused" ||
+        failureReason === "mirror-admission-unavailable" ||
         value.preStateDigest === null ||
         value.startReceiptDigest === null ||
         value.resultDigest !== null

@@ -112,6 +112,24 @@ final class HomebrewMirrorArtefactAdmissionProtocolTests: XCTestCase {
     }
   }
 
+  func testMirrorAdmissionJournalReasonsArePrelaunchFailedOnly() throws {
+    let corpus = try json("vectors/valid/operation-canonical-v1.json")
+    let cases = try XCTUnwrap(corpus["cases"] as? [[String: Any]])
+    func journal(_ disposition: String) throws -> [String: Any] {
+      try XCTUnwrap(cases.compactMap { $0["value"] as? [String: Any] }.first { ($0["terminalDisposition"] as? String) == disposition })
+    }
+    func decode(_ disposition: String, _ reason: String) throws {
+      var value = try journal(disposition)
+      value["failureReason"] = reason
+      _ = try decodeOperationJournalRecordV1(body(value))
+    }
+    XCTAssertNoThrow(try decode("post-start-failed", "authoritative-state-unavailable"))
+    for reason in ["mirror-admission-refused", "mirror-admission-unavailable"] {
+      XCTAssertNoThrow(try decode("prelaunch-failed", reason), reason)
+      XCTAssertThrowsError(try decode("post-start-failed", reason), reason)
+    }
+  }
+
   func testMirrorAdmissionFailureReasonsArePrelaunchOnly() throws {
     func failure(_ stage: String, _ reason: String) -> Data {
       Data(

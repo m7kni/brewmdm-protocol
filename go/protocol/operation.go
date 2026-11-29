@@ -1163,7 +1163,10 @@ func validJournalV1(value OperationJournalRecordV1) bool {
 	case "prelaunch-failed":
 		return validReason() && value.StartReceiptDigest == nil && value.ContainmentReportDigest == nil && value.ResultDigest == nil && value.NextOutputOrdinal == 0
 	case "post-start-failed":
-		return validReason() && value.PreStateDigest != nil && value.StartReceiptDigest != nil && value.ResultDigest == nil
+		// The mirror admission reasons happen before start (protocol batch
+		// 2026-11-29), so a post-start journal can never carry them.
+		return validReason() && *failureReason != "mirror-admission-refused" && *failureReason != "mirror-admission-unavailable" &&
+			value.PreStateDigest != nil && value.StartReceiptDigest != nil && value.ResultDigest == nil
 	case "report-pending":
 		return failureReason == nil && value.ContainmentReportDigest != nil && value.ResultDigest == nil
 	case "result-pending", "completed":
