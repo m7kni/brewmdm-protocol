@@ -11,8 +11,10 @@ of through `strconv.Quote`. It now shares the v4 string writer (`appendPolicyJSO
 canonicalisers refuse a payload whose strings are not valid UTF-8 (a value built in Go rather than
 decoded), because RFC 8785 has no form for it.
 
-Swift (`canonicalJSONString` in `EffectivePolicyProtocol.swift`) and TypeScript (`JSON.stringify`
-in `effective-policy.ts`) already wrote RFC 8785 strings and do not change.
+Swift and TypeScript already wrote RFC 8785 strings and do not change: for v2
+`canonicalJSONString` in `EffectivePolicyProtocol.swift` and `JSON.stringify` in
+`effective-policy.ts`, for v3 `JSONEncoder` in `VersionLockProtocolV1.canonicalEffectivePolicyPayloadV3`
+and `JSON.stringify` in `version-lock.ts`.
 
 ## Why
 
@@ -33,7 +35,7 @@ write the canonical form.
 - Acceptance set: Go now accepts the bundles Swift and TypeScript accept for those inputs and
   refuses bundles whose digest covers the old Go bytes. No other payload changes.
 - Not in scope: v4 (already RFC 8785), the signed byte layout, the schemas and every
-  `*-limits.v1.json` file. No numeric bound moves. v3 has no Swift or TypeScript writer.
+  `*-limits.v1.json` file. No numeric bound moves.
 
 ## Proof
 
@@ -44,7 +46,8 @@ write the canonical form.
   payload and carries the canonical bytes, length and digest, computed independently of all three
   writers. The cases hold only the text, not a whole payload, so the vector file stays within the
   ingress nesting depth that `TestEffectivePolicyV2PreflightLimitBoundaries` applies to it. The
-  Go, Swift and TypeScript suites each run every case.
+  Go, Swift and TypeScript suites each run every case through their v2 writer and, with only
+  `schemaRevision` changed, through their v3 writer.
 - `go/protocol/effective_policy_canonical_quoting_test.go` keeps the legacy `strconv.Quote`
   fragment of each case as the change record and asserts the v2 and v3 output is the hand-written
   RFC 8785 form, that a digest over the RFC 8785 bytes is accepted and one over the legacy bytes is

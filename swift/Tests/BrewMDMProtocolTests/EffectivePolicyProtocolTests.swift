@@ -93,6 +93,36 @@ final class EffectivePolicyProtocolTests: XCTestCase {
         }
     }
 
+    func testSharedCanonicalQuotingVectorHoldsForTheV3Writer() throws {
+        let vector = try policyVector()
+        let cases = try XCTUnwrap(
+            try vectorObject(vector, "canonicalQuoting")["cases"] as? [[String: Any]], "missing canonicalQuoting cases"
+        )
+        XCTAssertEqual(cases.count, 17)
+        let base = try vectorObject(try vectorObject(vector, "upgradeSafetyCanonicalization"), "payload")
+        for entry in cases {
+            let id = try vectorString(entry, "id")
+            var object = base
+            object["schemaRevision"] = "brewmdm.effective-policy/v3"
+            var upgradeSafety = try vectorObject(object, "upgradeSafety")
+            var packages = try XCTUnwrap(upgradeSafety["packages"] as? [[String: Any]], id)
+            packages[0]["targetVersion"] = try vectorString(entry, "targetVersion")
+            upgradeSafety["packages"] = packages
+            object["upgradeSafety"] = upgradeSafety
+            let payload = try JSONDecoder().decode(
+                EffectivePolicyPayloadV3.self, from: JSONSerialization.data(withJSONObject: object)
+            )
+            let canonical = try VersionLockProtocolV1.canonicalEffectivePolicyPayloadV3(payload)
+            // The v3 canonical payload differs from v2 only in its schemaRevision value.
+            let expected = try vectorString(entry, "canonicalPayload").replacingOccurrences(
+                of: "\"schemaRevision\":\"brewmdm.effective-policy/v2\"",
+                with: "\"schemaRevision\":\"brewmdm.effective-policy/v3\""
+            )
+            XCTAssertNotEqual(expected, try vectorString(entry, "canonicalPayload"), id)
+            XCTAssertEqual(String(decoding: canonical, as: UTF8.self), expected, id)
+        }
+    }
+
     func testSharedUpgradeSafetyCanonicalizationAndInvalidPayload() throws {
         let vector = try policyVector()
         let sample = try vectorObject(vector, "upgradeSafetyCanonicalization")
