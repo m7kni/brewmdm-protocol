@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-mirror-artefact-offer-request:v1",
+  "title": "BrewMDM Homebrew mirror artefact offer request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "operationId",
+    "deliveryAttemptId",
+    "offerDigest",
+    "bottleTag"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:homebrew-mirror-artefact-offer-request:v1"
+    },
+    "protocolVersion": {
+      "const": 1
+    },
+    "operationId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "deliveryAttemptId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "offerDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "bottleTag": {
+      "$ref": "#/$defs/bottleTag"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sha256Base64URL": {
+      "type": "string",
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "bottleTag": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"
+    }
+  }
+}

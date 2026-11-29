@@ -1,0 +1,282 @@
+{
+  "offerRequestRequiredMembers": [
+    "schemaId",
+    "protocolVersion",
+    "operationId",
+    "deliveryAttemptId",
+    "offerDigest",
+    "bottleTag"
+  ],
+  "admissionRequiredMembers": [
+    "schemaId",
+    "protocolVersion",
+    "operationId",
+    "deliveryAttemptId",
+    "offerDigest",
+    "materialisationJobId",
+    "materialisationJobDigest",
+    "assignmentId",
+    "assignmentRevision",
+    "assignmentDigest",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "formulaName",
+    "bottleTag",
+    "artefactSha256",
+    "mirrorUrl"
+  ],
+  "cases": [
+    {
+      "id": "wrong-offer-request-schema-id",
+      "record": "offerRequest",
+      "mutation": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-artefact-offer-request:v2"
+      }
+    },
+    {
+      "id": "wrong-admission-schema-id",
+      "record": "admission",
+      "mutation": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission:v2"
+      }
+    },
+    {
+      "id": "admission-schema-id-on-offer-request",
+      "record": "offerRequest",
+      "mutation": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission:v1"
+      }
+    },
+    {
+      "id": "wrong-offer-request-protocol-version",
+      "record": "offerRequest",
+      "mutation": {
+        "protocolVersion": 2
+      }
+    },
+    {
+      "id": "wrong-admission-protocol-version",
+      "record": "admission",
+      "mutation": {
+        "protocolVersion": 0
+      }
+    },
+    {
+      "id": "unknown-offer-request-member",
+      "record": "offerRequest",
+      "mutation": {
+        "unknown": "unexpected"
+      }
+    },
+    {
+      "id": "unknown-admission-member",
+      "record": "admission",
+      "mutation": {
+        "unknown": "unexpected"
+      }
+    },
+    {
+      "id": "uppercase-operation-id",
+      "record": "offerRequest",
+      "mutation": {
+        "operationId": "018F3F66-2BD9-7B70-8000-000000000501"
+      }
+    },
+    {
+      "id": "malformed-delivery-attempt-id",
+      "record": "admission",
+      "mutation": {
+        "deliveryAttemptId": "not-a-uuid"
+      }
+    },
+    {
+      "id": "short-offer-digest",
+      "record": "offerRequest",
+      "mutation": {
+        "offerDigest": "Yq7eWLp1SAU4zy7d0PF7dwRjNRSc99V_9-V8OoPvl6"
+      }
+    },
+    {
+      "id": "padded-offer-digest",
+      "record": "admission",
+      "mutation": {
+        "offerDigest": "Yq7eWLp1SAU4zy7d0PF7dwRjNRSc99V_9-V8OoPvl6="
+      }
+    },
+    {
+      "id": "long-job-digest",
+      "record": "admission",
+      "mutation": {
+        "materialisationJobDigest": "E2Stb-2Wax_Bns6u3iRSNwatmKOUH0DAgE1pbFUEzrYA"
+      }
+    },
+    {
+      "id": "noncanonical-assignment-digest-pad-bits",
+      "record": "admission",
+      "mutation": {
+        "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Th"
+      }
+    },
+    {
+      "id": "zero-revision",
+      "record": "admission",
+      "mutation": {
+        "assignmentRevision": 0
+      }
+    },
+    {
+      "id": "unsafe-revision",
+      "record": "admission",
+      "mutation": {
+        "assignmentRevision": 9007199254740992
+      }
+    },
+    {
+      "id": "string-revision",
+      "record": "admission",
+      "mutation": {
+        "assignmentRevision": "42"
+      }
+    },
+    {
+      "id": "empty-bottle-tag",
+      "record": "offerRequest",
+      "mutation": {
+        "bottleTag": ""
+      }
+    },
+    {
+      "id": "uppercase-bottle-tag",
+      "record": "offerRequest",
+      "mutation": {
+        "bottleTag": "ARM64_tahoe"
+      }
+    },
+    {
+      "id": "long-bottle-tag",
+      "record": "admission",
+      "mutation": {
+        "bottleTag": "xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+    },
+    {
+      "id": "bottle-tag-with-slash",
+      "record": "admission",
+      "mutation": {
+        "bottleTag": "arm64/tahoe"
+      }
+    },
+    {
+      "id": "bare-formula-name",
+      "record": "admission",
+      "mutation": {
+        "formulaName": "wget"
+      }
+    },
+    {
+      "id": "uppercase-formula-name",
+      "record": "admission",
+      "mutation": {
+        "formulaName": "homebrew/core/Wget"
+      }
+    },
+    {
+      "id": "formula-name-with-space",
+      "record": "admission",
+      "mutation": {
+        "formulaName": "homebrew/core/wget two"
+      }
+    },
+    {
+      "id": "uppercase-artefact-sha256",
+      "record": "admission",
+      "mutation": {
+        "artefactSha256": "5438435829E5A1A620BC7DAA006F6EDC0C14AC4088D7BC8C3BC73027096A0963"
+      }
+    },
+    {
+      "id": "short-artefact-sha256",
+      "record": "admission",
+      "mutation": {
+        "artefactSha256": "5438435829e5a1a620bc7daa006f6edc0c14ac4088d7bc8c3bc73027096a096"
+      }
+    },
+    {
+      "id": "http-mirror-url",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "http://10.20.30.40/homebrew/v2/blob"
+      }
+    },
+    {
+      "id": "mirror-url-without-path",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40"
+      }
+    },
+    {
+      "id": "mirror-url-with-query",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/blob?x=1"
+      }
+    },
+    {
+      "id": "mirror-url-with-fragment",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/blob#x"
+      }
+    },
+    {
+      "id": "mirror-url-with-userinfo",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://user@10.20.30.40/blob"
+      }
+    },
+    {
+      "id": "mirror-url-default-port",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40:443/blob"
+      }
+    },
+    {
+      "id": "mirror-url-dot-segment",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/../blob"
+      }
+    },
+    {
+      "id": "mirror-url-uppercase-host",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://Mirror.example/blob"
+      }
+    },
+    {
+      "id": "long-mirror-url",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": "https://mirror.internal.example:8443/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "long-formula-name",
+      "record": "admission",
+      "mutation": {
+        "formulaName": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/cdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/effffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffg"
+      }
+    },
+    {
+      "id": "null-mirror-url",
+      "record": "admission",
+      "mutation": {
+        "mirrorUrl": null
+      }
+    }
+  ]
+}
