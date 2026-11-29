@@ -7,12 +7,13 @@ const ARCHIVE_ROOT = "brewmdm-protocol-v1.0.0";
 export const RELEASE_ARCHIVE_NAME = `${ARCHIVE_ROOT}.tar.gz`;
 export const PACKAGE_ARCHIVE_NAME = "brewmdm-protocol-1.0.0.tgz";
 const BLOCK_SIZE = 512;
+// CONTRIBUTING.md is vended from the shared repository and rewritten by every
+// sync, so it is not part of the protocol contract and stays out of this set.
 const ROOT_RELEASE_FILES = [
   "README.md",
   "LICENSE",
   "NOTICE",
   "SECURITY.md",
-  "CONTRIBUTING.md",
   "Package.swift",
   "typescript/package.json",
 ];
