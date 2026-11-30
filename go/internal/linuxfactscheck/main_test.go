@@ -50,26 +50,38 @@ func image(t *testing.T, changes map[string]string) string {
 
 func TestCheckAcceptsAnImageAndKeepsEverySecurityMemberUnknown(t *testing.T) {
 	var out bytes.Buffer
-	if err := check(image(t, nil), "debian", "arm64", "arm64", checkedAt, &out); err != nil {
+	root := image(t, nil)
+	if err := check(root, "debian", "arm64", "arm64", checkedAt, &out); err != nil {
 		t.Fatal(err)
 	}
-	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	facts, err := protocol.DecodeDeviceFactsV3([]byte(lines[len(lines)-1]))
-	if err != nil || facts.Linux == nil {
-		t.Fatal("the printed record does not decode", err)
+	facts, err := collect(root, "arm64", checkedAt)
+	if err != nil {
+		t.Fatal(err)
 	}
 	// The fixture has readable host security sources. Inside a container they say nothing.
-	if facts.Linux.Security != unknownSecurity() {
-		t.Fatalf("security = %+v", facts.Linux.Security)
+	if facts.Security != (protocol.LinuxSecurityV1{
+		UefiSecureBoot: "unknown", KernelLockdown: "unknown", Selinux: "unknown",
+		AppArmor: "unknown", RootVolumeEncryption: "unknown",
+	}) {
+		t.Fatalf("security = %+v", facts.Security)
 	}
-	if *facts.Linux.OperatingSystem.Version != "13" || *facts.Linux.Hardware.PhysicalMemoryBytes != 8589934592 ||
-		*facts.Linux.Runtime.UptimeSeconds != 3600 || *facts.Linux.Runtime.LastBootAt != "2026-11-30T11:00:00Z" ||
-		*facts.Linux.Hardware.Chip != "Example CPU" || *facts.Linux.Hardware.ModelIdentifier != "Example Virtual Machine" {
-		t.Fatalf("record = %s", lines[len(lines)-1])
+	if *facts.OperatingSystem.Version != "13" || *facts.Hardware.PhysicalMemoryBytes != 8589934592 ||
+		*facts.Runtime.UptimeSeconds != 3600 || *facts.Runtime.LastBootAt != "2026-11-30T11:00:00Z" ||
+		*facts.Hardware.Chip != "Example CPU" || *facts.Hardware.ModelIdentifier != "Example Virtual Machine" {
+		t.Fatalf("record = %+v", facts)
 	}
-	for _, want := range []string{"selinux /sys/fs/selinux/enforce readable", "rootVolumeEncryption /proc/self/mountinfo missing"} {
+	for _, want := range []string{
+		"selinux /sys/fs/selinux/enforce readable",
+		"rootVolumeEncryption /proc/self/mountinfo missing",
+		"device facts v3 accepted; all security states unknown",
+	} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("output lacks %q", want)
+		}
+	}
+	for _, forbidden := range []string{"Example CPU", "Example Virtual Machine", "6.12.57+deb13-arm64", "2026-11-30T11:00:00Z", "hashRevision"} {
+		if strings.Contains(out.String(), forbidden) {
+			t.Errorf("output exposes %q", forbidden)
 		}
 	}
 }
@@ -100,7 +112,7 @@ func TestCollectTurnsUnusableSourcesIntoNull(t *testing.T) {
 		"proc/meminfo":                  "MemTotal: unreadable\n",
 		"proc/uptime":                   "unreadable\n",
 		"proc/stat":                     "btime 4102444800\n",
-		"sys/class/dmi/id/product_name": "-",
+		"sys/class/dmi/id/product_name": "\xff",
 	})
 	facts, err := collect(root, "amd64", checkedAt)
 	if err != nil {
