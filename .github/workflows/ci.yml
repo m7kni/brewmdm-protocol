@@ -100,6 +100,10 @@ jobs:
         if: ${{ !cancelled() && steps.go.outcome == 'success' && (steps.go-cache.outcome == 'success' || steps.go-cache.outcome == 'skipped') }}
         run: just go-check
 
+      - name: Check Linux facts on native x86_64 images
+        if: ${{ !cancelled() && steps.go.outcome == 'success' }}
+        run: just linux-facts x86_64
+
   binding-checks:
     name: TypeScript, bindings, and package checks
     # `just gen-check` needs a Swift toolchain, which only the fleet's arm64 image carries
@@ -132,6 +136,7 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install Go for the generator toolchain
+        id: go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go/go.mod
@@ -152,6 +157,10 @@ jobs:
       - name: Check package artifact
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: just package-check
+
+      - name: Check Linux facts on native arm64 images
+        if: ${{ !cancelled() && steps.go.outcome == 'success' }}
+        run: just linux-facts arm64
 
   release:
     name: Release archive

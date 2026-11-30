@@ -177,14 +177,19 @@ swift-linux:
 [group('check')]
 [no-exit-message]
 [script('bash')]
-linux-facts:
+linux-facts expected_architecture="native":
     # The binary goes in over stdin for the same reason as swift-linux: the daemon may be another host's.
     set -euo pipefail
+    expected_architecture={{ quote(expected_architecture) }}
     case "$(docker info 2>/dev/null | awk '/^ *Architecture:/ { print $2 }')" in
         x86_64) go_arch=amd64 architecture=x86_64 ;;
         aarch64 | arm64) go_arch=arm64 architecture=arm64 ;;
         *) echo "linux-facts: the Docker daemon reports no supported architecture" >&2; exit 1 ;;
     esac
+    if [ "$expected_architecture" != native ] && [ "$architecture" != "$expected_architecture" ]; then
+        echo "linux-facts: expected a native $expected_architecture Docker daemon, got $architecture" >&2
+        exit 1
+    fi
     directory="$(mktemp -d)"
     trap 'rm -rf "$directory"' EXIT
     (cd go && CGO_ENABLED=0 GOOS=linux GOARCH="$go_arch" go build -trimpath -o "$directory/linuxfactscheck" ./internal/linuxfactscheck)
@@ -194,8 +199,10 @@ linux-facts:
         distribution="${entry%% *}"
         image="${entry#* }"
         echo "linux-facts: $distribution on $architecture"
-        docker run --rm -i --network none --user 65534:65534 --platform "linux/$go_arch" "$image" \
-            sh -c 'cat >/tmp/linuxfactscheck && chmod 0700 /tmp/linuxfactscheck && /tmp/linuxfactscheck "$1" "$2"' sh \
+        docker run --rm -i --network none --user 65534:65534 --cap-drop ALL \
+            --security-opt no-new-privileges --read-only --tmpfs /tmp:exec,nosuid,nodev,mode=1777 \
+            --platform "linux/$go_arch" --entrypoint /bin/sh "$image" \
+            -c 'cat >/tmp/linuxfactscheck && chmod 0700 /tmp/linuxfactscheck && /tmp/linuxfactscheck "$1" "$2"' sh \
             "$distribution" "$architecture" <"$directory/linuxfactscheck"
     done
 
