@@ -12,10 +12,8 @@ below. Where the design disagrees, these win, and the conflicting text is marked
   `system-keychain-root-helper/v1`. Claim, proposal, commitment and receipt still require exact
   platform and custody equality. #61 drops the eight-cell matrix gate and the extra security pass.
   Section 2's literal, `state-file-signer-service/v1`, and its account, socket, peer-check and
-  start-up rules were written for the separate signer account. The
-  [November 30 batch](protocol-batch-2026-11-30-linux-root-key-custody.md) replaces the literal with
-  `root-key-file-root-signer/v1`, revises those rules for the root-owned key, replaces section 4's
-  custody gates and cuts the section 3 enrolment records.
+  start-up rules were written for the separate signer account. They need revising for the
+  root-owned key before the cut.
 - **Security facts (#60).** Facts v3 has a closed platform enum, and the strict decoders refuse an
   unknown platform. A decoder test proves that a macOS-only member cannot appear on a Linux record.
   The Linux security members are those in section 5, each with an explicit `unknown`.
@@ -29,6 +27,15 @@ below. Where the design disagrees, these win, and the conflicting text is marked
   completes and whose facts it stores. One does not prove the next. Today the control plane
   completes enrolment only for the macOS custody and prefix binding (`internal/endpoint/completion.go`
   in the control plane), so no Linux device can be reported yet.
+
+**November 30 batch, not an owner ruling.** The
+[November 30 batch](protocol-batch-2026-11-30-linux-root-key-custody.md) makes that revision: it
+replaces the literal with `root-key-file-root-signer/v1` and revises section 2's rules for the
+root-owned key. It also makes one decision of its own, which **awaits owner confirmation**: it cuts
+the section 3 enrolment records before the Linux signer exists. If the owner confirms it, then for
+custody only it supersedes section 4 gates 1 and 2 and its opening sentence on when a cut may happen,
+the closing Status sentence on the same point, and the order of section 9 steps 1 to 4. Until then
+those stand. It says nothing about #60.
 
 ## Status and cut boundary
 
@@ -72,7 +79,8 @@ Enclave stays out of every path.
 
 No schema, limits file, generated code, decoder, vector, consumer pin or enrolment admission
 changes in this commit. The cut still waits for the section 4 proofs that apply under Current
-decisions, and for the sequence in section 9.
+decisions, and for the sequence in section 9. (Superseded for custody only if the owner confirms the
+November 30 custody batch's ordering.)
 
 ## Evidence
 
@@ -482,14 +490,17 @@ layout and need revising with section 2. The code-level Linux refusal still stan
 
 Nothing in this batch is cut before the two evidence gates in Status and the review below pass.
 After the cut the Linux pair is decodable, but Linux enrolment is still not admitted. The control
-plane keeps a code-level refusal of every platform but macOS at initiation, at the consumption
-challenge and at completion, before any allocation or mutation. There is no environment variable, configuration key or operator
+plane keeps its code-level refusal of every platform but macOS at the consumption challenge and at
+completion, and must add the same refusal at v3 initiation (earlier initiations carry no platform),
+before any allocation or mutation. There is no environment variable, configuration key or operator
 switch for it, because a switch would let a default stand in for proven custody.
 
 **Before the cut**, all of these must exist:
 
-1. Independent review of the amended design, before implementation work starts.
-2. The Linux agent's signer and facts collector, built against that reviewed design.
+1. Independent review of the amended design, before implementation work starts. (Superseded for
+   custody only if the owner confirms the November 30 batch's ordering.)
+2. The Linux agent's signer and facts collector, built against that reviewed design. (The same for
+   the signer; the collector is #60's.)
 3. **#61 gate:** that reboot-persistent implementation passes the native host or full-VM matrix in
    the macOS agent's `docs/linux-device-security-and-custody-cell-specification.md`, including the
    same public key after a full guest reboot, and the custody proofs below, on every cell.

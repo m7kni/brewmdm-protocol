@@ -2,21 +2,26 @@
 
 ## Status
 
-Frozen, and the cut of the enrolment records for
+The design and the cut of the enrolment records for
 [protocol #61](https://github.com/m7kni/brewmdm-protocol/issues/61) (platform-discriminated device
-identity custody). The owner rewrote that issue's criteria on 2026-11-28. This batch applies them to
-the [November 26 design](protocol-batch-2026-11-26-linux-custody-and-security-facts.md):
+identity custody). The owner rewrote that issue's criteria on 2026-11-28: the Linux literal names a
+root-owned 0600 key file used by a root signer, and the separate signer account, the eight-cell
+matrix gate and the extra security pass are dropped. The owner's revision goes no further than that.
+This batch applies it to the [November 26 design](protocol-batch-2026-11-26-linux-custody-and-security-facts.md):
 
 - it replaces the Linux custody literal and the account rules of that design's section 2;
-- it replaces the evidence gates of section 4 for custody;
 - it cuts the records of section 3, with the clarifications below.
+
+**One decision here is this batch's own and awaits owner confirmation:** the cut comes before the
+Linux signer exists (section 3). Do not land the cut until the owner confirms that ordering.
 
 Everything else in the November 26 design stands, including section 5 (device facts v3), which
 [protocol #60](https://github.com/m7kni/brewmdm-protocol/issues/60) owns and this batch does not touch.
 
 **This cut makes shapes decodable. It admits nothing.** The control plane keeps its code-level
-refusal of every platform but macOS at initiation, at the consumption challenge and at completion.
-No migration, default or repin manufactures custody for an existing row.
+refusal of every platform but macOS at the consumption challenge and at completion, and must add it
+at v3 initiation, because earlier initiations carry no platform. No migration, default or repin
+manufactures custody for an existing row.
 
 ## 1. Custody vocabulary
 
@@ -70,10 +75,16 @@ creation order, recovery and container refusal are unchanged.
 ## 3. Gates
 
 The owner dropped the eight-cell matrix, the separate signer account and the extra security pass for
-#61. The remaining section 4 custody proofs are the Linux agent's own tests, run against the
-replaced account layout. They gate lifting the Linux refusal, not this cut. An immutable revision
-that can name a custody literal grants no authority while the server refuses the platform, and the
-agent needs the literal to build against.
+#61. That removes section 4 gate 3 and gate 5 for custody. It does not say when the cut may happen.
+
+**This batch's decision, awaiting owner confirmation:** the remaining section 4 custody proofs gate
+lifting the Linux refusal, not this cut. They are the Linux agent's own tests, run against the
+replaced account layout. If confirmed, this supersedes gates 1 and 2 of that section and its
+opening sentence on when a cut may happen, the closing Status sentence on the same point, and the
+order of section 9 steps 1 to 4, for custody only. The reason: an
+immutable revision that can name a custody literal grants no authority while the server refuses the
+platform, and the agent needs the literal to build against. If the owner does not confirm it, the
+cut waits for the signer and this branch is held as a review draft.
 
 Lifting the refusal stays a separate control-plane pull request, after the Linux agent ships the
 signer and its proofs. It has no environment variable, configuration key or operator switch.
@@ -98,7 +109,8 @@ nullable, so an explicit `null` is accepted and an omitted member is refused.
 platform and custody of a verified v2 commitment and stores it. No party sends it and it has no byte
 form, so the protocol gives it no decoder and no byte bound. The protocol gives a builder that takes
 the pair and returns the row's class, and a read-back check that refuses a stored record unless it is
-exactly a row. The read-back check never replaces a stored class with the one the pair would give.
+exactly a row. The read-back check is mandatory on every read, because a typed value can be filled
+without it. It never replaces a stored class with the one the pair would give.
 Carrying record v2 as bytes is a new boundary and needs its own batch first.
 
 **Dispatch.** Select the decoder from the held claim's revision. There is no fallback in either
@@ -111,7 +123,9 @@ each triple must be exactly one row. Decoding alone does not prove that, because
 a macOS commitment are each valid by themselves. So the protocol gives one function in Go, Swift and
 TypeScript (`RequireEqualCustodyV2`, `requireEqualCustody` and `requireEqualCustodyV2`). It takes the
 retained claim pair and the triples presented so far and refuses an empty list, a triple that is not
-a row, and a triple that differs from the claim. The shared `equality` vectors hold every case.
+a row, and a triple that differs from the claim. It cannot see a record that was
+not passed: the caller must pass every record its boundary names. The shared `equality` vectors hold
+every case.
 
 | Boundary | Triples to pass | Who runs it |
 | --- | --- | --- |
@@ -129,8 +143,10 @@ November 26 design. No equality failure is retried with another revision.
 ## 6. Bounds
 
 `schema/device-enrollment-commitment-v2-limits.v1.json` is new: `signedFrames` 18 and
-`deviceIdentityCustodyUtf8Bytes` 64. The generator refuses a custody literal longer than that bound,
-and the commitment and proposal decoders apply it as well as the row comparison. Every other commitment and proposal bound is read
+`deviceIdentityCustodyUtf8Bytes` 64. The custody table is closed, so no value
+over the bound can match a row: the generator is the enforcement point, and it refuses a table
+literal longer than the bound. The commitment and proposal decoders repeat the check before the row
+comparison, but no input can tell that check from a row mismatch. Every other commitment and proposal bound is read
 from `schema/device-enrollment-commitment-limits.v1.json`, and initiation v3 keeps the enrolment
 ingress bound in `schema/device-authentication-limits.v2.json`. Both files are unchanged.
 
