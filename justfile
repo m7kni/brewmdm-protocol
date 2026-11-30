@@ -173,6 +173,32 @@ swift-linux:
         swift build --product BrewMDMProtocolTestTrust &&
         swift test'
 
+# Check that a non-root process can build a Linux device facts v3 record on one Debian-family and one RHEL-family image of the daemon's own architecture; requires a Docker daemon.
+[group('check')]
+[no-exit-message]
+[script('bash')]
+linux-facts:
+    # The binary goes in over stdin for the same reason as swift-linux: the daemon may be another host's.
+    set -euo pipefail
+    case "$(docker info 2>/dev/null | awk '/^ *Architecture:/ { print $2 }')" in
+        x86_64) go_arch=amd64 architecture=x86_64 ;;
+        aarch64 | arm64) go_arch=arm64 architecture=arm64 ;;
+        *) echo "linux-facts: the Docker daemon reports no supported architecture" >&2; exit 1 ;;
+    esac
+    directory="$(mktemp -d)"
+    trap 'rm -rf "$directory"' EXIT
+    (cd go && CGO_ENABLED=0 GOOS=linux GOARCH="$go_arch" go build -trimpath -o "$directory/linuxfactscheck" ./internal/linuxfactscheck)
+    for entry in \
+        "debian public.ecr.aws/docker/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0" \
+        "almalinux public.ecr.aws/docker/library/almalinux:10-minimal@sha256:61a5d87b6ef31f1db8ac1a6f24fe99bc90e93ecc1234c56a61fc5caf980d8a3b"; do
+        distribution="${entry%% *}"
+        image="${entry#* }"
+        echo "linux-facts: $distribution on $architecture"
+        docker run --rm -i --network none --user 65534:65534 --platform "linux/$go_arch" "$image" \
+            sh -c 'cat >/tmp/linuxfactscheck && chmod 0700 /tmp/linuxfactscheck && /tmp/linuxfactscheck "$1" "$2"' sh \
+            "$distribution" "$architecture" <"$directory/linuxfactscheck"
+    done
+
 # Run every language-toolchain check that does not require Docker.
 [group('check')]
 [no-exit-message]
@@ -184,10 +210,10 @@ check: fmt-check lint typecheck test gen-check policy-check license-check secret
 check-fast: fmt-check lint typecheck schema-check policy-check catalogue-check
     cd typescript && pnpm test
 
-# Run the CI superset, adding the Docker-backed Linux Swift check.
+# Run the CI superset, adding the Docker-backed Linux Swift and Linux facts checks.
 [group('check')]
 [no-exit-message]
-ci: check swift-linux
+ci: check swift-linux linux-facts
 
 # Build the TypeScript package.
 [group('build')]
