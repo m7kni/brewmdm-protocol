@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/m7kni/brewmdm-protocol/go/protocol"
 )
@@ -51,12 +52,15 @@ func main() {
 	}
 }
 
+// check verifies the record without logging its contents.
 func check(root, distribution, architecture, goArchitecture string, now time.Time, out io.Writer) error {
 	if !insideContainer(root) {
 		return errors.New("not inside a container; host values belong to the Linux agent's collector")
 	}
 	for _, source := range securitySources {
-		fmt.Fprintf(out, "%s /%s %s\n", source.member, source.path, sourceState(filepath.Join(root, source.path)))
+		if _, err := fmt.Fprintf(out, "%s /%s %s\n", source.member, source.path, sourceState(filepath.Join(root, source.path))); err != nil {
+			return err
+		}
 	}
 	facts, err := collect(root, goArchitecture, now)
 	if err != nil {
@@ -64,22 +68,22 @@ func check(root, distribution, architecture, goArchitecture string, now time.Tim
 	}
 	raw, err := json.Marshal(protocol.DeviceFactsV3{Linux: &facts})
 	if err != nil {
-		return fmt.Errorf("the record does not encode: %w", err)
+		return errors.New("the record does not encode")
 	}
 	decoded, err := protocol.DecodeDeviceFactsV3(raw)
 	if err != nil || decoded.Linux == nil {
 		return errors.New("the strict decoder refused the record")
 	}
 	if id := decoded.Linux.OperatingSystem.DistributionID; id == nil || *id != distribution {
-		return fmt.Errorf("distributionId is not %s", distribution)
+		return errors.New("the distribution does not match the expected image")
 	}
 	if decoded.Linux.Hardware.Architecture != architecture {
-		return fmt.Errorf("architecture is %s, want %s", decoded.Linux.Hardware.Architecture, architecture)
+		return errors.New("the architecture does not match the expected image")
 	}
 	if decoded.Linux.Security != unknownSecurity() {
 		return errors.New("a security member is not unknown inside a container")
 	}
-	_, err = fmt.Fprintf(out, "%s\n", raw)
+	_, err = fmt.Fprintln(out, "device facts v3 accepted; all security states unknown")
 	return err
 }
 
@@ -163,7 +167,7 @@ func readText(root, path string) string {
 }
 
 func bounded(value string, maximum uint64) *string {
-	if value == "" || uint64(len(value)) > maximum {
+	if value == "" || uint64(len(value)) > maximum || !utf8.ValidString(value) {
 		return nil
 	}
 	return &value
