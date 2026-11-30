@@ -10,7 +10,9 @@ import Ajv2020 from "ajv/dist/2020.js";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
 
-const limits = read("schema/device-authentication-limits.v2.json");
+const limitsPath = "schema/device-authentication-limits.v2.json";
+const limits = read(limitsPath);
+const reusableBounds = read("vectors/reusable-enrolment-token-limits-boundaries.v1.json");
 const enrollment = read("schema/device-enrollment.v2.schema.json");
 const approval = read("schema/device-enrollment-approval.v1.schema.json");
 const valid = read("vectors/valid/preauthorised-enrolment-v2.json");
@@ -112,6 +114,21 @@ test("the frozen pre-authorisation limit keys come from the limits source", () =
     "proposedDeviceName is bounded by the deviceName limit",
   );
 });
+
+test("reusable issuance vectors select registered limits", () => {
+  assert.equal(reusableBounds.limitsSource, limitsPath);
+  assert.deepEqual(
+    [...new Set(reusableBounds.cases.map(({ key }) => key))].sort(),
+    ["maximumReusableEnrollmentTokenUses", "reusableEnrollmentTokenLifetimeSeconds"],
+  );
+});
+
+for (const { id, key, value, accepted } of reusableBounds.cases) {
+  test(`reusable issuance: ${id}`, () => {
+    assert.ok(Object.hasOwn(limits, key), `unregistered limit: ${key}`);
+    assert.equal(value, limits[key] + (accepted ? 0 : 1), key);
+  });
+}
 
 test("the trusted response-signing epoch range is separate from the Unix-seconds range", () => {
   for (const name of ["preauthorizedPrepareInitiation", "preauthorizedReconciliationRequest"]) {
