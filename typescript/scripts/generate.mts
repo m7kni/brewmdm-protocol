@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
-import { renderEnrollmentCommitmentBindings } from "./generate-enrollment-commitment.mjs";
+import {
+  renderEnrollmentCommitmentBindings,
+  renderEnrollmentCommitmentV2Bindings,
+} from "./generate-enrollment-commitment.mjs";
 import { renderHomebrewContainmentReportBindings } from "./generate-homebrew-containment-report.mjs";
 import { renderOperationBindings } from "./generate-operation.mjs";
 import {
@@ -45,6 +48,14 @@ const sourcePaths = {
   enrollmentCommitmentSchema: resolve(
     repositoryRoot,
     "schema/device-enrollment-commitment.v1.schema.json",
+  ),
+  enrollmentCommitmentV2Limits: resolve(
+    repositoryRoot,
+    "schema/device-enrollment-commitment-v2-limits.v1.json",
+  ),
+  enrollmentCommitmentV2Schema: resolve(
+    repositoryRoot,
+    "schema/device-enrollment-commitment.v2.schema.json",
   ),
   enrollmentRecordSchema: resolve(repositoryRoot, "schema/device-enrollment-record.v1.schema.json"),
   containmentReportLimits: resolve(
@@ -199,6 +210,14 @@ const sourcePaths = {
     "vectors/valid/device-enrollment-commitment-v1.json",
   ),
   enrollmentRecordVector: resolve(repositoryRoot, "vectors/valid/device-enrollment-record-v1.json"),
+  enrollmentCommitmentV2Vector: resolve(
+    repositoryRoot,
+    "vectors/valid/device-enrollment-commitment-v2.json",
+  ),
+  enrollmentSuccessorsVector: resolve(
+    repositoryRoot,
+    "vectors/valid/device-enrollment-successors.json",
+  ),
   containmentReportVector: resolve(
     repositoryRoot,
     "vectors/valid/homebrew-containment-report-v1.json",
@@ -598,6 +617,14 @@ const enrollmentCommitmentOutputs = {
   ),
   go: resolve(repositoryRoot, "go/enrollmentcommitment/generated.go"),
 } as const;
+const enrollmentCommitmentV2Outputs = {
+  typescript: resolve(typescriptRoot, "src/device-enrollment-commitment-v2-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV2.swift",
+  ),
+  go: resolve(repositoryRoot, "go/enrollmentcommitment/generated_v2.go"),
+} as const;
 const enrollmentRecordOutputs = {
   typescript: resolve(typescriptRoot, "src/device-enrollment-record-generated.ts"),
   swift: resolve(
@@ -640,6 +667,8 @@ const vectorOutputs = {
   dependencyPlanV3: resolve(typescriptRoot, "vectors/homebrew-dependency-plan-v3.json"),
   enrollmentCommitment: resolve(typescriptRoot, "vectors/device-enrollment-commitment-v1.json"),
   enrollmentRecord: resolve(typescriptRoot, "vectors/device-enrollment-record-v1.json"),
+  enrollmentCommitmentV2: resolve(typescriptRoot, "vectors/device-enrollment-commitment-v2.json"),
+  enrollmentSuccessors: resolve(typescriptRoot, "vectors/device-enrollment-successors.json"),
   containmentReport: resolve(typescriptRoot, "vectors/homebrew-containment-report-v1.json"),
   operationOffer: resolve(typescriptRoot, "vectors/operation-offer-v1.json"),
   commandResult: resolve(typescriptRoot, "vectors/command-result-v1.json"),
@@ -2782,6 +2811,10 @@ const generatedEnrollmentCommitment = renderEnrollmentCommitmentBindings(
   readSource(sourcePaths.enrollmentCommitmentLimits).json,
   readSource(sourcePaths.enrollmentCommitmentSchema).json,
 );
+const generatedEnrollmentCommitmentV2 = renderEnrollmentCommitmentV2Bindings(
+  readSource(sourcePaths.enrollmentCommitmentV2Limits).json,
+  readSource(sourcePaths.enrollmentCommitmentV2Schema).json,
+);
 const generatedEnrollmentRecord = renderDeviceEnrollmentRecordBindings(
   readSource(sourcePaths.enrollmentRecordSchema).json,
 );
@@ -3024,6 +3057,8 @@ const vectorCopies = {
   [vectorOutputs.dependencyPlanV3]: readFileSync(sourcePaths.dependencyPlanVectorV3),
   [vectorOutputs.enrollmentCommitment]: readFileSync(sourcePaths.enrollmentCommitmentVector),
   [vectorOutputs.enrollmentRecord]: readFileSync(sourcePaths.enrollmentRecordVector),
+  [vectorOutputs.enrollmentCommitmentV2]: readFileSync(sourcePaths.enrollmentCommitmentV2Vector),
+  [vectorOutputs.enrollmentSuccessors]: readFileSync(sourcePaths.enrollmentSuccessorsVector),
   [vectorOutputs.containmentReport]: readFileSync(sourcePaths.containmentReportVector),
   [vectorOutputs.operationOffer]: readFileSync(sourcePaths.operationOfferVector),
   [vectorOutputs.commandResult]: readFileSync(sourcePaths.commandResultVector),
@@ -3113,6 +3148,10 @@ const vectorCopies = {
 };
 const invokedAsScript =
   process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedAsScript) {
+  const { syncEnrollmentSuccessorBindings } = await import("./generate-enrollment-successors.mjs");
+  syncEnrollmentSuccessorBindings(repositoryRoot, process.argv.includes("--check"));
+}
 if (invokedAsScript && process.argv.includes("--check")) {
   if (readFileSync(outputPath, "utf8") !== generated) {
     throw new Error(`Generated package source is stale at ${outputPath}; run pnpm generate`);
@@ -3142,6 +3181,16 @@ if (invokedAsScript && process.argv.includes("--check")) {
     if (readFileSync(path, "utf8") !== expected)
       throw new Error(
         `Generated enrollment-commitment source is stale at ${path}; run pnpm generate`,
+      );
+  }
+  for (const [language, path] of Object.entries(enrollmentCommitmentV2Outputs)) {
+    const source =
+      generatedEnrollmentCommitmentV2[language as keyof typeof generatedEnrollmentCommitmentV2];
+    const expected =
+      language === "go" ? execFileSync("gofmt", [], { input: source }).toString("utf8") : source;
+    if (readFileSync(path, "utf8") !== expected)
+      throw new Error(
+        `Generated enrollment-commitment v2 source is stale at ${path}; run pnpm generate`,
       );
   }
   for (const [language, path] of Object.entries(enrollmentRecordOutputs)) {
@@ -3396,6 +3445,13 @@ if (invokedAsScript && process.argv.includes("--check")) {
     writeFileSync(
       path,
       generatedEnrollmentCommitment[language as keyof typeof generatedEnrollmentCommitment],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(enrollmentCommitmentV2Outputs)) {
+    writeFileSync(
+      path,
+      generatedEnrollmentCommitmentV2[language as keyof typeof generatedEnrollmentCommitmentV2],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v2",
+  "title": "BrewMDM device enrollment platform and Homebrew prefix proposal v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["platform", "deviceIdentityCustody", "homebrewPrefix"],
+  "properties": {
+    "platform": { "type": "string" },
+    "deviceIdentityCustody": { "type": "string" },
+    "homebrewPrefix": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v1#/properties/homebrewPrefix"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "platform": { "const": "macos" },
+        "deviceIdentityCustody": { "const": "system-keychain-root-helper/v1" },
+        "homebrewPrefix": { "const": "/opt/homebrew" }
+      }
+    },
+    {
+      "properties": {
+        "platform": { "const": "linux" },
+        "deviceIdentityCustody": { "const": "root-key-file-root-signer/v1" },
+        "homebrewPrefix": { "const": "/home/linuxbrew/.linuxbrew" }
+      }
+    }
+  ]
+}

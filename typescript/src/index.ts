@@ -56,7 +56,9 @@ export {
   DeviceAuthenticationV2ProtocolError,
   decodeDeviceAuthenticationTransportV2,
   decodeDeviceEnrollmentTransportV2,
+  decodeInteractiveClaimInitiationV3,
   deviceAuthenticationDomainV2,
+  interactiveClaimInitiationBodyDigestV3,
   parseDeviceAuthenticationSignedBytesV2,
   verifyDeviceAuthenticationSignatureV2,
 } from "./device-authentication-v2.js";
@@ -72,6 +74,15 @@ export {
   deviceIdentityCustodyV1,
 } from "./device-enrollment-record-generated.js";
 export { deviceEnrollmentRuntimeLimitsV1 } from "./device-enrollment-runtime-limits-v1-generated.js";
+export * from "./device-enrollment-successors.js";
+export {
+  type DeviceEnrollmentInteractiveClaimInitiationV3,
+  type DeviceEnrollmentPlatformPrefixProposalV2,
+  type DeviceEnrollmentRecordV2,
+  deviceEnrollmentPlatformPrefixProposalSchemaIdV2,
+  deviceEnrollmentRecordSchemaIdV2,
+  deviceEnrollmentSchemaIdV3,
+} from "./device-enrollment-successors-generated.js";
 export * from "./device-inventory.js";
 export type {
   DeviceLifecycleProofKindV1,

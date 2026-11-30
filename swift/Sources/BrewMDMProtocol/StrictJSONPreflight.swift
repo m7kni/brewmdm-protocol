@@ -10,7 +10,8 @@ enum StrictJSONPreflight {
         canonicalNullableUnsignedIntegerMemberNames: Set<Data> = [],
         canonicalUnsignedIntegerOrStringMemberNames: Set<Data> = [],
         jsonNumberMemberNames: Set<Data> = [],
-        canonicalUnsignedIntegersEverywhere: Bool = false
+        canonicalUnsignedIntegersEverywhere: Bool = false,
+        exactRootObjectMemberNames: Set<Data>? = nil
     ) throws {
         guard data.count <= maximumBytes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
@@ -26,7 +27,8 @@ enum StrictJSONPreflight {
             canonicalNullableUnsignedIntegerMemberNames: canonicalNullableUnsignedIntegerMemberNames,
             canonicalUnsignedIntegerOrStringMemberNames: canonicalUnsignedIntegerOrStringMemberNames,
             jsonNumberMemberNames: jsonNumberMemberNames,
-            canonicalUnsignedIntegersEverywhere: canonicalUnsignedIntegersEverywhere
+            canonicalUnsignedIntegersEverywhere: canonicalUnsignedIntegersEverywhere,
+            exactRootObjectMemberNames: exactRootObjectMemberNames
         )
         try parser.parseDocument()
     }
@@ -43,6 +45,7 @@ private struct JSONPreflightParser {
     private let canonicalUnsignedIntegerOrStringMemberNames: Set<Data>
     private let jsonNumberMemberNames: Set<Data>
     private let canonicalUnsignedIntegersEverywhere: Bool
+    private let exactRootObjectMemberNames: Set<Data>?
 
     init(
         bytes: [UInt8], maximumNestingDepth: Int, maximumNodes: Int,
@@ -50,7 +53,7 @@ private struct JSONPreflightParser {
         canonicalNullableUnsignedIntegerMemberNames: Set<Data>,
         canonicalUnsignedIntegerOrStringMemberNames: Set<Data>,
         jsonNumberMemberNames: Set<Data>,
-        canonicalUnsignedIntegersEverywhere: Bool
+        canonicalUnsignedIntegersEverywhere: Bool, exactRootObjectMemberNames: Set<Data>?
     ) {
         self.bytes = bytes
         self.maximumNestingDepth = maximumNestingDepth
@@ -60,10 +63,12 @@ private struct JSONPreflightParser {
         self.canonicalUnsignedIntegerOrStringMemberNames = canonicalUnsignedIntegerOrStringMemberNames
         self.jsonNumberMemberNames = jsonNumberMemberNames
         self.canonicalUnsignedIntegersEverywhere = canonicalUnsignedIntegersEverywhere
+        self.exactRootObjectMemberNames = exactRootObjectMemberNames
     }
 
     mutating func parseDocument() throws {
         skipWhitespace()
+        if exactRootObjectMemberNames != nil, currentByte != 0x7B { throw invalidJSON() }
         try parseValue(containerDepth: 0)
         skipWhitespace()
         guard position == bytes.count else { throw invalidJSON() }
@@ -138,7 +143,12 @@ private struct JSONPreflightParser {
         }
         position += 1
         skipWhitespace()
-        if consume(0x7D) { return }
+        // Check decoded key bytes before Foundation can coalesce canonically equivalent strings.
+        let required = parentDepth == 0 ? exactRootObjectMemberNames : nil
+        if consume(0x7D) {
+            if let required, !required.isEmpty { throw invalidJSON() }
+            return
+        }
 
         var memberNames = Set<Data>()
         while true {
@@ -158,7 +168,10 @@ private struct JSONPreflightParser {
                 jsonNumber: jsonNumberMemberNames.contains(memberName)
             )
             skipWhitespace()
-            if consume(0x7D) { return }
+            if consume(0x7D) {
+                if let required, memberNames != required { throw invalidJSON() }
+                return
+            }
             guard consume(0x2C) else { throw invalidJSON() }
             skipWhitespace()
         }
