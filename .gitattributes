@@ -7,6 +7,7 @@
 /go/catalogue/generated.go linguist-generated=true
 /go/deviceadmission/generated.go linguist-generated=true
 /go/deviceauthv2/generated.go linguist-generated=true
+/go/deviceauthv2/generated_enrollment_v3.go linguist-generated=true
 /go/deviceauthv2/reader_candidate_v2_generated.go linguist-generated=true
 /go/devicelifecycle/generated.go linguist-generated=true
 /go/diagnosticspersistence/generated.go linguist-generated=true
@@ -15,7 +16,10 @@
 /go/endpointsecret/generated.go linguist-generated=true
 /go/endpointupdate/generated.go linguist-generated=true
 /go/enrollmentcommitment/generated.go linguist-generated=true
+/go/enrollmentcommitment/generated_proposal_v2.go linguist-generated=true
+/go/enrollmentcommitment/generated_v2.go linguist-generated=true
 /go/enrollmentrecord/generated.go linguist-generated=true
+/go/enrollmentrecord/generated_v2.go linguist-generated=true
 /go/enrollmentresponsetrust/generated.go linguist-generated=true
 /go/licenceevidence/generated.go linguist-generated=true
 /go/maintenance/retention_maintenance_limits_v1_generated.go linguist-generated=true
@@ -58,8 +62,10 @@
 /swift/Sources/BrewMDMProtocol/Generated/DaemonRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceAuthenticationV2Constants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV2.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRecordV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRuntimeLimitsV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentSuccessorBindings.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceInventoryV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DiagnosticsPersistenceDirectiveV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/EffectivePolicyV2Constants.swift linguist-generated=true
@@ -103,8 +109,10 @@
 /typescript/src/daemon-runtime-limits-v1-generated.ts linguist-generated=true
 /typescript/src/device-authentication-v2-generated.ts linguist-generated=true
 /typescript/src/device-enrollment-commitment-generated.ts linguist-generated=true
+/typescript/src/device-enrollment-commitment-v2-generated.ts linguist-generated=true
 /typescript/src/device-enrollment-record-generated.ts linguist-generated=true
 /typescript/src/device-enrollment-runtime-limits-v1-generated.ts linguist-generated=true
+/typescript/src/device-enrollment-successors-generated.ts linguist-generated=true
 /typescript/src/device-inventory-generated.ts linguist-generated=true
 /typescript/src/diagnostics-persistence-directive-generated.ts linguist-generated=true
 /typescript/src/effective-policy-generated.ts linguist-generated=true

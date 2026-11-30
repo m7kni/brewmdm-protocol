@@ -13,7 +13,8 @@ extension DeviceEnrollmentRecordV2 {
   }
 
   /// Reads back a stored record. Refuses any triple that is not exactly a pair-table row, so a
-  /// stored class is checked and never replaced by the class its pair would give.
+  /// stored class is checked and never replaced by the class its pair would give. It is mandatory on
+  /// every record read back from storage.
   public init(storedPlatform: String, deviceIdentityCustody: String, deviceIdentityCustodyClass: String) throws {
     guard matchesEnrollmentRecordV2(storedPlatform, deviceIdentityCustody, deviceIdentityCustodyClass) else {
       throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol

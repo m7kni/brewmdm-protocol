@@ -121,3 +121,13 @@ test("custody equality refuses a hole in the triple list", () => {
   for (const holed of [trailingHole, new Array<DeviceCustodyTripleV2>(1)])
     expect(() => requireEqualCustodyV2(claim, holed)).toThrow(DeviceAuthenticationV2ProtocolError);
 });
+
+test("custody equality refuses anything but an array", () => {
+  const vector = vectors.equality.find(({ name }) => name === "linux-claim-and-proposal");
+  const triple = vector?.triples[0];
+  if (vector === undefined || triple === undefined) throw new Error("missing the linux triple");
+  for (const value of [new Set([triple]), triple, undefined, null])
+    expect(() =>
+      requireEqualCustodyV2(vector.claim, value as unknown as DeviceCustodyTripleV2[]),
+    ).toThrow(DeviceAuthenticationV2ProtocolError);
+});

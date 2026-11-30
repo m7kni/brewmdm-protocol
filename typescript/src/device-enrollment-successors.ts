@@ -47,7 +47,10 @@ export function deviceEnrollmentRecordV2(
   } as DeviceEnrollmentRecordV2;
 }
 
-/** Refuses a typed record, such as one read back from storage, that is not exactly a pair-table row. */
+/**
+ * Refuses a typed record that is not exactly a pair-table row. It is mandatory on every record read
+ * back from storage.
+ */
 export function validateDeviceEnrollmentRecordV2(value: unknown): DeviceEnrollmentRecordV2 {
   if (
     typeof value !== "object" ||
@@ -118,7 +121,9 @@ export function requireEqualCustodyV2(
   claim: Pick<DeviceCustodyTripleV2, "platform" | "deviceIdentityCustody">,
   triples: readonly DeviceCustodyTripleV2[],
 ): void {
-  if (triples.length === 0) throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
+  // An untyped caller's Set or bare triple has no length to loop over, so it would pass unchecked.
+  if (!Array.isArray(triples) || triples.length === 0)
+    throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
   // Index every slot: array methods such as every() skip holes, and an iterator can be replaced.
   for (let index = 0; index < triples.length; index++) {
     const triple = triples[index];
