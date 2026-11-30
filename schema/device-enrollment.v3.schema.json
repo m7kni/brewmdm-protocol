@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment:v3",
+  "title": "BrewMDM device enrollment v3 interactive claim initiation",
+  "$ref": "#/$defs/interactiveClaimInitiation",
+  "$defs": {
+    "interactiveClaimInitiation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "messageType",
+        "protocolVersion",
+        "endpointUpdateVariant",
+        "proposedDeviceName",
+        "proposedPlacement",
+        "publicKey",
+        "platform",
+        "deviceIdentityCustody"
+      ],
+      "properties": {
+        "messageType": { "const": "interactive-claim-initiation" },
+        "protocolVersion": { "const": 3 },
+        "endpointUpdateVariant": {
+          "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/endpointUpdateVariant"
+        },
+        "proposedDeviceName": {
+          "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/deviceName"
+        },
+        "proposedPlacement": {
+          "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/placement"
+        },
+        "publicKey": {
+          "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/canonicalBase64url65"
+        },
+        "platform": { "type": "string" },
+        "deviceIdentityCustody": { "type": "string" }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "platform": { "const": "macos" },
+            "deviceIdentityCustody": { "const": "system-keychain-root-helper/v1" }
+          }
+        },
+        {
+          "properties": {
+            "platform": { "const": "linux" },
+            "deviceIdentityCustody": { "const": "root-key-file-root-signer/v1" }
+          }
+        }
+      ]
+    }
+  }
+}

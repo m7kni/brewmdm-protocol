@@ -28,6 +28,13 @@ below. Where the design disagrees, these win, and the conflicting text is marked
   completes enrolment only for the macOS custody and prefix binding (`internal/endpoint/completion.go`
   in the control plane), so no Linux device can be reported yet.
 
+**November 30 batch.** The [current custody batch](protocol-batch-2026-11-30-linux-root-key-custody.md)
+replaces the Linux literal with `root-key-file-root-signer/v1`. Its containment, readiness, live
+peer checks and lifetime rules supersede the conflicting rules in section 2 below. Its gates and
+consumer obligations supersede the custody parts of sections 4 and 9, including the cut order and
+admission proofs. The cut still needs a passing independent design review. This does not change
+the device facts design or gates.
+
 ## Status and cut boundary
 
 **Frozen design, no schema yet.** This batch designs the two Linux shapes that earlier designs held
@@ -70,7 +77,8 @@ Enclave stays out of every path.
 
 No schema, limits file, generated code, decoder, vector, consumer pin or enrolment admission
 changes in this commit. The cut still waits for the section 4 proofs that apply under Current
-decisions, and for the sequence in section 9.
+decisions, and for the sequence in section 9. (Superseded for custody only by the run decision
+recorded in the November 30 custody batch.)
 
 ## Evidence
 
@@ -146,6 +154,8 @@ aliases or defaults.
 | `macos` | `system-keychain-root-helper/v1` (unchanged) | `software-unattested` |
 | `linux` | `state-file-signer-service/v1` (new) | `software-unattested` |
 
+The Linux literal in this table is superseded by `root-key-file-root-signer/v1` (November 30 batch).
+
 Every decoder refuses any other combination, including a crossed pair, an empty string, `null` or
 `unknown`. A class is written **only** from a completed v2 commitment, through this table. It is
 never derived from a literal the server assigned, from a migration or from any other record.
@@ -161,7 +171,8 @@ the real gate on which hosts enrol. Neither the literal nor the class is evidenc
 The literal follows the macOS pattern (store, then custodian) and commits the Linux agent to the
 properties below. Each has a proof in section 4. This section was written for a separate signer
 account, which #61 replaced on 2026-11-28 with a root-owned 0600 key file and a root signer (see
-Current decisions). Read its account and signer-service rules as historical until they are revised.
+Current decisions). The account and signer-service rules here are historical where they differ from
+[the current mechanism](protocol-batch-2026-11-30-linux-root-key-custody.md#2-the-linux-mechanism).
 
 **Accounts.** Three system accounts, none of them root, none with a login shell:
 
@@ -296,21 +307,10 @@ modify, checks the launch prerequisites, and an unsafe launch never gets a signa
    capabilities, so this read shows the present; the daemon unit's empty `CapabilityBoundingSet=`,
    absent `AmbientCapabilities=` and `NoNewPrivileges=yes` are what make it true at launch.
 
-The signer checks these when it starts, and fails its own start if any is false. The daemon unit
-has `Requires=` and `After=` on the signer unit, so systemd does not start the daemon when the
-signer fails, and restarts the daemon whenever the signer is explicitly restarted. The signer checks
-them again before it answers each new daemon connection. A failure there refuses that connection
-and every later one until the signer is restarted, which also restarts the daemon, so a daemon
-launched during a misconfiguration is never served after the fix.
-
-Why the signer, not a root `ExecStartPre=+` check in the daemon unit: the owner's signer ruling
-permits no root or extra privilege at runtime, the daemon unit has no start helpers, and a
-`brewmdm`-uid check could be attached to like the daemon itself. The signer already decides on
-every connection whether a daemon gets signatures, as the macOS root helper does, so the check
-sits at that decision. All three prerequisites can change only by root, so their state at
-connection is their state at launch unless root changed them in between. Root changing them back
-and forth while the signer runs, unseen by any connection, is outside this design's protection;
-after fixing a prerequisite, restart the signer.
+The [current readiness and lifetime rules](protocol-batch-2026-11-30-linux-root-key-custody.md#readiness-live-authentication-and-lifetime-invalidation)
+separate the pre-launch checks from the live status read in item 3. They replace the earlier
+start-order and recovery rules. The signer still owns these checks; the daemon unit gains no
+privileged start helper.
 
 **Daemon startup gate.** Before starting workers, reading request input, opening its coordinator
 listener or contacting the signer (even for the public key), the daemon runs an early gate in its
@@ -431,7 +431,8 @@ agent; the protocol carries no field for it.
 
 ## 3. Enrolment wire shapes
 
-The successor inventory from the November batch stands, with these additions. All records are
+The successor inventory from the November batch stands, with these additions. The current custody
+batch specifies strict revision dispatch at initiation and later boundaries. All records are
 closed, every named member is required and non-null, and every existing schema, limits file, signed
 byte and vector stays as it is.
 
@@ -473,19 +474,23 @@ stays refused and is out of this batch.
 ## 4. Gates, proofs and the Linux refusal
 
 Gates 3 to 5 below are historical. Current decisions replaces the matrix with the CI qualification
-scope and drops the extra security pass. The custody proofs were written for the three-account
-layout and need revising with section 2. The code-level Linux refusal still stands.
+scope and drops the extra security pass. For custody, use the
+[current gates](protocol-batch-2026-11-30-linux-root-key-custody.md#3-gates) for cut and admission
+order. The code-level Linux refusal still stands.
 
 Nothing in this batch is cut before the two evidence gates in Status and the review below pass.
 After the cut the Linux pair is decodable, but Linux enrolment is still not admitted. The control
-plane keeps a code-level refusal of every platform but macOS at initiation, at the consumption
-challenge and at completion, before any allocation or mutation. There is no environment variable, configuration key or operator
+plane keeps its code-level refusal of every platform but macOS at the consumption challenge and at
+completion, and must add the same refusal at v3 initiation (earlier initiations carry no platform),
+before any allocation or mutation. There is no environment variable, configuration key or operator
 switch for it, because a switch would let a default stand in for proven custody.
 
-**Before the cut**, all of these must exist:
+**Earlier cut sequence**, superseded for custody by the current batch:
 
-1. Independent review of the amended design, before implementation work starts.
-2. The Linux agent's signer and facts collector, built against that reviewed design.
+1. Independent review of the amended design. For custody, the current batch defines the exact-head
+   review gate. A code-only reading of the cut does not satisfy the design review.
+2. The Linux agent's signer and facts collector, built against that reviewed design. (The same for
+   the signer; the collector is #60's.)
 3. **#61 gate:** that reboot-persistent implementation passes the native host or full-VM matrix in
    the macOS agent's `docs/linux-device-security-and-custody-cell-specification.md`, including the
    same public key after a full guest reboot, and the custody proofs below, on every cell.
@@ -495,11 +500,13 @@ switch for it, because a switch would let a default stand in for proven custody.
 5. A fresh independent security review of the exact Linux agent commit and of this document as
    then amended.
 
-**Lifting the refusal**, after the cut and the repins, is its own control-plane pull request. It
-cites the evidence above and the control plane's own proofs from section 9.
+**Lifting the refusal** is its own control-plane pull request, with
+[the current Linux admission gates](protocol-batch-2026-11-30-linux-root-key-custody.md#3-gates).
 
-**Custody proofs.** Except for the synthetic startup regression below, these run under real
-systemd with all three accounts. Each must fail on code that lacks the property:
+**Custody proofs.** The cases below were written for the earlier account layout. Carry forward the
+security properties to the root-signer layout and use the current batch for containment, startup
+and lifetime evidence. Except for the synthetic startup regression, qualify them under real
+systemd. Each must fail on code that lacks the property:
 
 - **caller uid:** a `brewmdm-identity` or `linuxbrew` peer is refused by the signer, including a
   Homebrew `post_install`; socket permissions are not a substitute for that uid check;
@@ -529,11 +536,10 @@ systemd with all three accounts. Each must fail on code that lacks the property:
   while both services run, must leave the daemon without a signature: the daemon binary mode 0755,
   0751 or 0715, owned by `brewmdm`, with a second hard link or under a directory writable by
   `brewmdm`; `fs.suid_dumpable` set to 1; and a drop-in giving the daemon
-  `AmbientCapabilities=CAP_DAC_READ_SEARCH`. Before boot, the signer fails its start and systemd
-  does not start the daemon. While running, the next daemon connection is refused, later ones stay
-  refused after the setting is put right, and only a signer restart, which restarts the daemon,
-  restores service. Include an attacker that attaches during an unsafe launch, sets the daemon
-  non-dumpable and detaches: its gate passes, and the signer still refuses it;
+  `AmbientCapabilities=CAP_DAC_READ_SEARCH`. Prove that preflight failure blocks daemon launch,
+  that failed live status prevents both public-key access and signing, and that a daemon which
+  passes its own gate still cannot use the key without a valid launch proof. Correcting the setting
+  alone must not restore service; see the current batch's recovery rule;
 - **post-hardening isolation:** separately prove that outside same-uid non-root tracing and
   process-memory writes are denied without relying on Yama restrictions (`ptrace_scope` is 0);
 - **coordinator channel:** verify the daemon's service-only supplementary group and the exact
@@ -701,11 +707,13 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
    superseding document comes first.
 4. Only then, cut the protocol in one pull request, in the order the protocol's `AGENTS.md` sets
    out, giving one immutable SHA.
-5. Repin agent core and read back its revision. The root tags that core release.
+5. Repin agent core and read back its revision. The root tags that core release. For custody, the
+   current batch's review and CI gates apply before release and repins.
 6. Repin the macOS and Linux agents to the core tag and the same protocol SHA. Then repin the
    control plane, counting every pin site as its `AGENTS.md` describes.
-7. Consumer pull requests read the new shapes behind the revision dispatch. Linux stays refused.
-8. The control-plane pull request that lifts the refusal lands last.
+7. Consumer pull requests read the new shapes behind revision dispatch. Linux stays refused.
+8. The separate control-plane pull request that lifts the refusal lands last, after the shipping
+   custody and consumer proofs.
 
 ## Out of this batch
 
