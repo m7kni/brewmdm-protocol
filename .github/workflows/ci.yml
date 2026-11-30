@@ -268,7 +268,7 @@ jobs:
 
   # The ruleset requires this aggregate for this workflow. The packed jobs and both Swift platform
   # jobs must report success; it reads the two Swift results itself. The pull request metadata
-  # checks (acceptance evidence, backlog freeze, zizmor) run in pr-metadata.yml under their own
+  # checks (acceptance evidence, backlog freeze, the privacy sweep, actionlint and zizmor) run in pr-metadata.yml under their own
   # required sentinel, pr-metadata-success.
   ci-success:
     name: ci-success
