@@ -31,7 +31,7 @@ below. Where the design disagrees, these win, and the conflicting text is marked
 **November 30 batch, not an owner ruling.** The
 [November 30 batch](protocol-batch-2026-11-30-linux-root-key-custody.md) makes that revision: it
 replaces the literal with `root-key-file-root-signer/v1` and revises section 2's rules for the
-root-owned key. It also records a decision of the run that cut it (brewloop, 2026-11-30), not of the owner:
+root-owned key. It also records a decision of the run that cut it (the agent run of 2026-11-30), not of the owner:
 the section 3 enrolment records are cut before the Linux signer exists. For custody only, that
 supersedes section 4 gates 1 and 2 and its opening sentence on when a cut may happen, the closing
 Status sentence on the same point, and the order of section 9 steps 1 to 4. It says nothing about #60.

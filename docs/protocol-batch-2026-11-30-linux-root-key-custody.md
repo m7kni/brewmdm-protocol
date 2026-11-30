@@ -12,8 +12,17 @@ This batch applies it to the [November 26 design](protocol-batch-2026-11-26-linu
 - it replaces the Linux custody literal and the account rules of that design's section 2;
 - it cuts the records of section 3, with the clarifications below.
 
-**One decision here is the run's, not the owner's (brewloop, 2026-11-30):** the cut comes before the
+**One decision here is the run's, not the owner's (the agent run of 2026-11-30):** the cut comes before the
 Linux signer exists (section 3).
+
+**Owner decision, 2026-11-30: "Cut, but don't pin or release."** This cut may merge to protocol main
+only. No consumer is pinned and nothing is released, so a later cut can supersede it. It stands
+against two earlier owner comments: 2026-11-25, no schema cut until the design and the consumer
+responsibilities are agreed; and 2026-11-28, custody is a root-owned 0600 key file. The hold is
+restated as: **no consumer pin and no release without the owner's confirmation.** Gate 1 of the
+November 26 design (independent design review) was not met as written: a fresh reviewer read the
+cut, and no separate design review was held. That reading stands in for the gate and is not a
+design review.
 
 Everything else in the November 26 design stands, including section 5 (device facts v3), which
 [protocol #60](https://github.com/m7kni/brewmdm-protocol/issues/60) owns and this batch does not touch.
@@ -77,7 +86,7 @@ creation order, recovery and container refusal are unchanged.
 The owner dropped the eight-cell matrix, the separate signer account and the extra security pass for
 #61. That removes section 4 gate 3 and gate 5 for custody. It does not say when the cut may happen.
 
-**This run's decision (brewloop, 2026-11-30), not an owner ruling:** the remaining section 4 custody proofs gate
+**This run's decision (the agent run of 2026-11-30), not an owner ruling:** the remaining section 4 custody proofs gate
 lifting the Linux refusal, not this cut. They are the Linux agent's own tests, run against the
 replaced account layout. This supersedes gates 1 and 2 of that section and its opening sentence on
 when a cut may happen, the closing Status sentence on the same point, and the order of section 9
