@@ -5,6 +5,8 @@ import {
   customAttributesLimitsV1 as ca,
   type DeviceFactsV1,
   type DeviceFactsV2,
+  type DeviceFactsV3,
+  deviceFactsLimitsV3 as df3,
   homebrewDependencyEdgesLimitsV1 as de,
   deviceFactsLimitsV1 as df,
   type HomebrewDependencyEdgesV1,
@@ -218,6 +220,120 @@ export function decodeDeviceFactsV2(raw: Uint8Array): DeviceFactsV2 {
   )
     throw new DeviceInventoryProtocolError();
   return v as unknown as DeviceFactsV2;
+}
+const requiredMembersV3 = [
+  "hashRevision",
+  "platform",
+  "collectedAt",
+  "operatingSystem",
+  "hardware",
+  "runtime",
+  "security",
+];
+const validHardwareV3 = (h: unknown): h is Record<string, unknown> =>
+  exact(h, [
+    "modelIdentifier",
+    "marketingName",
+    "architecture",
+    "chip",
+    "physicalMemoryBytes",
+    "storageCapacityBytes",
+    "storageFreeBytes",
+    "serialNumber",
+  ]) &&
+  bytes(h.modelIdentifier, df.modelIdentifierUtf8Bytes, true) &&
+  bytes(h.marketingName, df.marketingNameUtf8Bytes, true) &&
+  ["arm64", "x86_64"].includes(h.architecture as string) &&
+  bytes(h.chip, df.chipUtf8Bytes, true) &&
+  uint(h.physicalMemoryBytes, df.maximumByteQuantity, true) &&
+  uint(h.storageCapacityBytes, df.maximumByteQuantity, true) &&
+  uint(h.storageFreeBytes, df.maximumByteQuantity, true) &&
+  bytes(h.serialNumber, df.serialNumberUtf8Bytes, true) &&
+  (h.storageFreeBytes === null ||
+    h.storageCapacityBytes === null ||
+    (h.storageFreeBytes as number) <= (h.storageCapacityBytes as number));
+const validRuntimeV3 = (r: unknown, collectedAt: string): boolean =>
+  exact(r, ["uptimeSeconds", "lastBootAt", "locale", "timeZone"]) &&
+  uint(r.uptimeSeconds, df.maximumUptimeSeconds, true) &&
+  date(r.lastBootAt, true) &&
+  bytes(r.locale, df.localeUtf8Bytes, true) &&
+  bytes(r.timeZone, df.timeZoneUtf8Bytes, true) &&
+  (r.lastBootAt === null || Date.parse(r.lastBootAt as string) <= Date.parse(collectedAt));
+const validMacOSFactsV3 = (v: Record<string, unknown>): boolean => {
+  const os = v.operatingSystem,
+    s = v.security,
+    p = v.homebrewPrefixObservations;
+  return (
+    exactOptional(v, requiredMembersV3, ["configurationProfiles", "homebrewPrefixObservations"]) &&
+    v.hashRevision === "brewmdm.device-facts/v3" &&
+    date(v.collectedAt) &&
+    exact(os, ["name", "version", "build"]) &&
+    os.name === "macOS" &&
+    bytes(os.version, df.osVersionUtf8Bytes) &&
+    bytes(os.build, df.osBuildUtf8Bytes) &&
+    validHardwareV3(v.hardware) &&
+    validRuntimeV3(v.runtime, v.collectedAt as string) &&
+    exactOptional(
+      s,
+      [
+        "systemIntegrityProtectionEnabled",
+        "fileVaultEnabled",
+        "gatekeeperEnabled",
+        "firewallEnabled",
+        "secureBoot",
+        "xprotectVersion",
+      ],
+      ["daemonPrivacyGrants"],
+    ) &&
+    (s.daemonPrivacyGrants === undefined ||
+      (exact(s.daemonPrivacyGrants, ["fullDiskAccess", "appManagement"]) &&
+        grantStates.includes(s.daemonPrivacyGrants.fullDiskAccess as string) &&
+        grantStates.includes(s.daemonPrivacyGrants.appManagement as string))) &&
+    nullableBool(s.systemIntegrityProtectionEnabled) &&
+    nullableBool(s.fileVaultEnabled) &&
+    nullableBool(s.gatekeeperEnabled) &&
+    nullableBool(s.firewallEnabled) &&
+    (s.secureBoot === null || ["full", "medium", "none"].includes(s.secureBoot as string)) &&
+    bytes(s.xprotectVersion, df.xprotectVersionUtf8Bytes, true) &&
+    configurationProfiles(v.configurationProfiles, v.collectedAt as string) &&
+    (p === undefined ||
+      (exact(p, ["optHomebrew", "usrLocal"]) &&
+        ["present", "absent", "undetermined"].includes(p.optHomebrew as string) &&
+        ["present", "absent", "undetermined"].includes(p.usrLocal as string)))
+  );
+};
+const validLinuxFactsV3 = (v: Record<string, unknown>): boolean => {
+  const os = v.operatingSystem,
+    h = v.hardware,
+    s = v.security;
+  return (
+    exact(v, requiredMembersV3) &&
+    v.hashRevision === "brewmdm.device-facts/v3" &&
+    date(v.collectedAt) &&
+    exact(os, ["name", "distributionId", "version", "kernelRelease"]) &&
+    os.name === "Linux" &&
+    bytes(os.distributionId, df3.distributionIdUtf8Bytes, true) &&
+    (os.distributionId === null || /^[a-z0-9._-]+$/u.test(os.distributionId as string)) &&
+    bytes(os.version, df.osVersionUtf8Bytes, true) &&
+    bytes(os.kernelRelease, df3.kernelReleaseUtf8Bytes) &&
+    validHardwareV3(h) &&
+    h.marketingName === null &&
+    h.serialNumber === null &&
+    validRuntimeV3(v.runtime, v.collectedAt as string) &&
+    exact(s, ["uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption"]) &&
+    ["enabled", "disabled", "not-uefi", "unknown"].includes(s.uefiSecureBoot as string) &&
+    ["none", "integrity", "confidentiality", "unknown"].includes(s.kernelLockdown as string) &&
+    ["enforcing", "permissive", "not-active", "unknown"].includes(s.selinux as string) &&
+    ["enabled", "not-active", "unknown"].includes(s.appArmor as string) &&
+    ["dm-crypt", "none", "unknown"].includes(s.rootVolumeEncryption as string)
+  );
+};
+// The platform selects the branch before anything else is read. There is no default branch.
+export function decodeDeviceFactsV3(raw: Uint8Array): DeviceFactsV3 {
+  const v = decode(raw, df);
+  if (v.platform === "macos" && validMacOSFactsV3(v)) return v as unknown as DeviceFactsV3;
+  if (v.platform === "linux" && validLinuxFactsV3(v)) return v as unknown as DeviceFactsV3;
+  throw new DeviceInventoryProtocolError();
 }
 function configurationProfiles(v: unknown, collectedAt: string): boolean {
   if (v === undefined) return true;

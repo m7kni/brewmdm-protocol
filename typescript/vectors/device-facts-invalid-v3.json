@@ -1,0 +1,1446 @@
+{
+  "formatVersion": 1,
+  "description": "Each case applies its changes to the named device facts v3 record; every decoder refuses the result. schemaAccepts marks a case that only the byte bounds or the semantic rules refuse.",
+  "cases": [
+    {
+      "id": "linux-platform-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "windows"
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-unknown",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "Linux"
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-boolean",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-array",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": ["linux"]
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-crossed",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "macos"
+        }
+      ]
+    },
+    {
+      "id": "linux-os-name-crossed",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "name"],
+          "value": "macOS"
+        }
+      ]
+    },
+    {
+      "id": "linux-platform-and-name-crossed",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "macos"
+        },
+        {
+          "path": ["operatingSystem", "name"],
+          "value": "macOS"
+        }
+      ]
+    },
+    {
+      "id": "linux-revision-v2",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hashRevision"],
+          "value": "brewmdm.device-facts/v2"
+        }
+      ]
+    },
+    {
+      "id": "linux-unknown-member",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hostname"],
+          "value": "example"
+        }
+      ]
+    },
+    {
+      "id": "linux-security-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-security-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-security-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "value": {}
+        }
+      ]
+    },
+    {
+      "id": "linux-hardware-member-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hardware", "serialNumber"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-architecture-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hardware", "architecture"],
+          "value": "riscv64"
+        }
+      ]
+    },
+    {
+      "id": "linux-runtime-member-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["runtime", "locale"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-boot-after-collection",
+      "base": "linux",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["runtime", "lastBootAt"],
+          "value": "2026-12-01T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "linux-free-over-capacity",
+      "base": "linux",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["hardware", "storageCapacityBytes"],
+          "value": 1
+        },
+        {
+          "path": ["hardware", "storageFreeBytes"],
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-missing",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-null",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-empty",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-out-of-set",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "windows"
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-unknown",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-upper-case",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "macOS"
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-boolean",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-array",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": ["macos"]
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-crossed",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "linux"
+        }
+      ]
+    },
+    {
+      "id": "macos-os-name-crossed",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "name"],
+          "value": "Linux"
+        }
+      ]
+    },
+    {
+      "id": "macos-platform-and-name-crossed",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["platform"],
+          "value": "linux"
+        },
+        {
+          "path": ["operatingSystem", "name"],
+          "value": "Linux"
+        }
+      ]
+    },
+    {
+      "id": "macos-revision-v2",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hashRevision"],
+          "value": "brewmdm.device-facts/v2"
+        }
+      ]
+    },
+    {
+      "id": "macos-unknown-member",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hostname"],
+          "value": "example"
+        }
+      ]
+    },
+    {
+      "id": "macos-security-null",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "macos-security-missing",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-security-empty",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "value": {}
+        }
+      ]
+    },
+    {
+      "id": "macos-hardware-member-missing",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hardware", "serialNumber"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-architecture-out-of-set",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hardware", "architecture"],
+          "value": "riscv64"
+        }
+      ]
+    },
+    {
+      "id": "macos-runtime-member-missing",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["runtime", "locale"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-boot-after-collection",
+      "base": "macos",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["runtime", "lastBootAt"],
+          "value": "2026-12-01T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "macos-free-over-capacity",
+      "base": "macos",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["hardware", "storageCapacityBytes"],
+          "value": 1
+        },
+        {
+          "path": ["hardware", "storageFreeBytes"],
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "linux-security-macos-block",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "value": {
+            "systemIntegrityProtectionEnabled": true,
+            "fileVaultEnabled": false,
+            "gatekeeperEnabled": true,
+            "firewallEnabled": false,
+            "secureBoot": "full",
+            "xprotectVersion": "5301",
+            "daemonPrivacyGrants": {
+              "fullDiskAccess": "denied",
+              "appManagement": "undetermined"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "macos-security-linux-block",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security"],
+          "value": {
+            "uefiSecureBoot": "enabled",
+            "kernelLockdown": "integrity",
+            "selinux": "not-active",
+            "appArmor": "enabled",
+            "rootVolumeEncryption": "dm-crypt"
+          }
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-systemIntegrityProtectionEnabled",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "systemIntegrityProtectionEnabled"],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-systemIntegrityProtectionEnabled-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "systemIntegrityProtectionEnabled"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-fileVaultEnabled",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "fileVaultEnabled"],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-fileVaultEnabled-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "fileVaultEnabled"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-gatekeeperEnabled",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "gatekeeperEnabled"],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-gatekeeperEnabled-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "gatekeeperEnabled"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-firewallEnabled",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "firewallEnabled"],
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-firewallEnabled-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "firewallEnabled"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-secureBoot",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "secureBoot"],
+          "value": "full"
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-secureBoot-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "secureBoot"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-xprotectVersion",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "xprotectVersion"],
+          "value": "5301"
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-xprotectVersion-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "xprotectVersion"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-daemonPrivacyGrants",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "daemonPrivacyGrants"],
+          "value": {
+            "fullDiskAccess": "granted",
+            "appManagement": "granted"
+          }
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-daemonPrivacyGrants-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "daemonPrivacyGrants"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-configurationProfiles",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["configurationProfiles"],
+          "value": []
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-configurationProfiles-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["configurationProfiles"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-homebrewPrefixObservations",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["homebrewPrefixObservations"],
+          "value": {
+            "optHomebrew": "absent",
+            "usrLocal": "absent"
+          }
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-homebrewPrefixObservations-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["homebrewPrefixObservations"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-build",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "build"],
+          "value": "25G84"
+        }
+      ]
+    },
+    {
+      "id": "linux-macos-only-build-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "build"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-uefiSecureBoot",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-boolean",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-kernelLockdown",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-boolean",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-selinux",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "enforcing"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-boolean",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-appArmor",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-boolean",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-rootVolumeEncryption",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "dm-crypt"
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-boolean",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-out-of-set",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-disabled",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "disabled"
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-enforcing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "enforcing"
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-partial",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "partial"
+        }
+      ]
+    },
+    {
+      "id": "linux-firewall-fact",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "firewall"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-distributionId",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "debian"
+        }
+      ]
+    },
+    {
+      "id": "macos-linux-only-kernelRelease",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "value": "6.12.57"
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-version-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "version"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelRelease-missing",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelRelease-null",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-version-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "version"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelRelease-empty",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "value": ""
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-over-bound",
+      "base": "linux",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "id": "linux-version-over-bound",
+      "base": "linux",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["operatingSystem", "version"],
+          "value": "11111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelRelease-over-bound",
+      "base": "linux",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "value": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelRelease-over-utf8-bound",
+      "base": "linux",
+      "schemaAccepts": true,
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "value": "ééééééééééééééééééééééééééééééééé"
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-upper-case",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "Debian"
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-space",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "red hat"
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-trailing-newline",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "debian\n"
+        }
+      ]
+    },
+    {
+      "id": "linux-distributionId-non-ascii",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "débian"
+        }
+      ]
+    },
+    {
+      "id": "linux-serialNumber-present",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hardware", "serialNumber"],
+          "value": "EXAMPLE"
+        }
+      ]
+    },
+    {
+      "id": "linux-marketingName-present",
+      "base": "linux",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["hardware", "marketingName"],
+          "value": "Example"
+        }
+      ]
+    },
+    {
+      "id": "macos-security-member-missing",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "fileVaultEnabled"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-secureBoot-out-of-set",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["security", "secureBoot"],
+          "value": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "macos-build-missing",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["operatingSystem", "build"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-prefix-observations-null",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["homebrewPrefixObservations"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "macos-prefix-observations-linux-prefix",
+      "base": "macos",
+      "schemaAccepts": false,
+      "changes": [
+        {
+          "path": ["homebrewPrefixObservations"],
+          "value": {
+            "optHomebrew": "absent",
+            "usrLocal": "absent",
+            "homeLinuxbrew": "present"
+          }
+        }
+      ]
+    }
+  ]
+}

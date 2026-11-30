@@ -1,0 +1,374 @@
+{
+  "formatVersion": 1,
+  "description": "Each record is a complete device facts v3 document with its canonical bytes and digest. Each case applies its changes to the named record; every decoder accepts the result.",
+  "records": [
+    {
+      "id": "macos",
+      "file": "device-facts-macos-v3.json",
+      "canonical": "{\"collectedAt\":\"2026-09-06T12:00:00Z\",\"configurationProfiles\":[{\"displayName\":\"BrewMDM Enrolment\",\"identifier\":\"app.brewmdm.enrollment\",\"installedAt\":\"2026-09-05T23:39:48Z\",\"organization\":\"BrewMDM\",\"scope\":\"device\",\"uuid\":\"760d1191-0410-5e0b-8ab7-ca40b2961449\"},{\"displayName\":null,\"identifier\":\"com.example.user-mail\",\"installedAt\":null,\"organization\":null,\"scope\":\"user\",\"uuid\":\"F69F3417-EF5D-49CE-A986-1F8FB12D8B19\"}],\"hardware\":{\"architecture\":\"arm64\",\"chip\":\"Apple M4 Pro\",\"marketingName\":\"Apple Virtual Machine 1\",\"modelIdentifier\":\"VirtualMac2,1\",\"physicalMemoryBytes\":8589934592,\"serialNumber\":\"Z0EXAMPLE02\",\"storageCapacityBytes\":107374182400,\"storageFreeBytes\":60000000000},\"hashRevision\":\"brewmdm.device-facts/v3\",\"homebrewPrefixObservations\":{\"optHomebrew\":\"present\",\"usrLocal\":\"undetermined\"},\"operatingSystem\":{\"build\":\"25G84\",\"name\":\"macOS\",\"version\":\"26.6.2\"},\"platform\":\"macos\",\"runtime\":{\"lastBootAt\":\"2026-09-06T11:00:00Z\",\"locale\":\"en_GB\",\"timeZone\":\"Europe/London\",\"uptimeSeconds\":3600},\"security\":{\"daemonPrivacyGrants\":{\"appManagement\":\"undetermined\",\"fullDiskAccess\":\"denied\"},\"fileVaultEnabled\":false,\"firewallEnabled\":false,\"gatekeeperEnabled\":true,\"secureBoot\":\"full\",\"systemIntegrityProtectionEnabled\":true,\"xprotectVersion\":\"5301\"}}",
+      "sha256Hex": "339670142943ea0a5a44ce5b45246f47b9b741d8d3e2f75de2eff180036d6928"
+    },
+    {
+      "id": "linux",
+      "file": "device-facts-linux-v3.json",
+      "canonical": "{\"collectedAt\":\"2026-11-30T12:00:00Z\",\"hardware\":{\"architecture\":\"arm64\",\"chip\":\"Example CPU\",\"marketingName\":null,\"modelIdentifier\":\"Example Virtual Machine\",\"physicalMemoryBytes\":8589934592,\"serialNumber\":null,\"storageCapacityBytes\":107374182400,\"storageFreeBytes\":60000000000},\"hashRevision\":\"brewmdm.device-facts/v3\",\"operatingSystem\":{\"distributionId\":\"debian\",\"kernelRelease\":\"6.12.57+deb13-arm64\",\"name\":\"Linux\",\"version\":\"13\"},\"platform\":\"linux\",\"runtime\":{\"lastBootAt\":\"2026-11-30T11:00:00Z\",\"locale\":\"en_GB\",\"timeZone\":\"Europe/London\",\"uptimeSeconds\":3600},\"security\":{\"appArmor\":\"enabled\",\"kernelLockdown\":\"integrity\",\"rootVolumeEncryption\":\"dm-crypt\",\"selinux\":\"not-active\",\"uefiSecureBoot\":\"enabled\"}}",
+      "sha256Hex": "3dec877ef57741a5d51e8975ec9529bcb6494417796c87fa748279baa914fe13"
+    }
+  ],
+  "cases": [
+    {
+      "id": "linux-uefiSecureBoot-enabled",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-disabled",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "disabled"
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-not-uefi",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "not-uefi"
+        }
+      ]
+    },
+    {
+      "id": "linux-uefiSecureBoot-unknown",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-none",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-integrity",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "integrity"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-confidentiality",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "confidentiality"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernelLockdown-unknown",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-enforcing",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "enforcing"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-permissive",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "permissive"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-not-active",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "not-active"
+        }
+      ]
+    },
+    {
+      "id": "linux-selinux-unknown",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "selinux"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-enabled",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "enabled"
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-not-active",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "not-active"
+        }
+      ]
+    },
+    {
+      "id": "linux-appArmor-unknown",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "appArmor"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-dm-crypt",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "dm-crypt"
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-none",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "none"
+        }
+      ]
+    },
+    {
+      "id": "linux-rootVolumeEncryption-unknown",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-all-security-unknown",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["security", "uefiSecureBoot"],
+          "value": "unknown"
+        },
+        {
+          "path": ["security", "kernelLockdown"],
+          "value": "unknown"
+        },
+        {
+          "path": ["security", "selinux"],
+          "value": "unknown"
+        },
+        {
+          "path": ["security", "appArmor"],
+          "value": "unknown"
+        },
+        {
+          "path": ["security", "rootVolumeEncryption"],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "id": "linux-common-sources-unavailable",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": null
+        },
+        {
+          "path": ["operatingSystem", "version"],
+          "value": null
+        },
+        {
+          "path": ["hardware", "modelIdentifier"],
+          "value": null
+        },
+        {
+          "path": ["hardware", "chip"],
+          "value": null
+        },
+        {
+          "path": ["hardware", "physicalMemoryBytes"],
+          "value": null
+        },
+        {
+          "path": ["hardware", "storageCapacityBytes"],
+          "value": null
+        },
+        {
+          "path": ["hardware", "storageFreeBytes"],
+          "value": null
+        },
+        {
+          "path": ["runtime", "uptimeSeconds"],
+          "value": null
+        },
+        {
+          "path": ["runtime", "lastBootAt"],
+          "value": null
+        },
+        {
+          "path": ["runtime", "locale"],
+          "value": null
+        },
+        {
+          "path": ["runtime", "timeZone"],
+          "value": null
+        }
+      ]
+    },
+    {
+      "id": "linux-x86_64",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["hardware", "architecture"],
+          "value": "x86_64"
+        }
+      ]
+    },
+    {
+      "id": "linux-distribution-id-at-bound",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "id": "linux-distribution-id-alphabet",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["operatingSystem", "distributionId"],
+          "value": "az09._-"
+        }
+      ]
+    },
+    {
+      "id": "linux-version-at-bound",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["operatingSystem", "version"],
+          "value": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ]
+    },
+    {
+      "id": "linux-kernel-release-at-bound",
+      "base": "linux",
+      "changes": [
+        {
+          "path": ["operatingSystem", "kernelRelease"],
+          "value": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+        }
+      ]
+    },
+    {
+      "id": "macos-without-optionals",
+      "base": "macos",
+      "changes": [
+        {
+          "path": ["configurationProfiles"],
+          "remove": true
+        },
+        {
+          "path": ["homebrewPrefixObservations"],
+          "remove": true
+        },
+        {
+          "path": ["security", "daemonPrivacyGrants"],
+          "remove": true
+        }
+      ]
+    },
+    {
+      "id": "macos-security-not-collected",
+      "base": "macos",
+      "changes": [
+        {
+          "path": ["security", "systemIntegrityProtectionEnabled"],
+          "value": null
+        },
+        {
+          "path": ["security", "fileVaultEnabled"],
+          "value": null
+        },
+        {
+          "path": ["security", "gatekeeperEnabled"],
+          "value": null
+        },
+        {
+          "path": ["security", "firewallEnabled"],
+          "value": null
+        },
+        {
+          "path": ["security", "secureBoot"],
+          "value": null
+        },
+        {
+          "path": ["security", "xprotectVersion"],
+          "value": null
+        }
+      ]
+    }
+  ]
+}

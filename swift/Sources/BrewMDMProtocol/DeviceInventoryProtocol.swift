@@ -53,6 +53,134 @@ public enum DeviceFactsProtocolV2 {
     return true
   }
 }
+/// The platform-keyed device facts union. A member of one platform cannot be expressed on the other.
+public enum DeviceFactsV3: Codable, Equatable, Sendable {
+  case macos(MacOSDeviceFactsV3)
+  case linux(LinuxDeviceFactsV3)
+  private enum CodingKeys: String, CodingKey { case platform }
+  public var platform: DeviceFactsPlatformV3 {
+    switch self {
+    case .macos: return .macos
+    case .linux: return .linux
+    }
+  }
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    switch try container.decode(DeviceFactsPlatformV3.self, forKey: .platform) {
+    case .macos: self = .macos(try MacOSDeviceFactsV3(from: decoder))
+    case .linux: self = .linux(try LinuxDeviceFactsV3(from: decoder))
+    }
+  }
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .macos(let facts): try facts.encode(to: encoder)
+    case .linux(let facts): try facts.encode(to: encoder)
+    }
+  }
+}
+public enum DeviceFactsProtocolV3 {
+  private static let requiredMembers = Set(["hashRevision", "platform", "collectedAt", "operatingSystem", "hardware", "runtime", "security"])
+  /// Reads the platform first and decodes only that branch. There is no default branch.
+  public static func decode(_ data: Data) throws -> DeviceFactsV3 {
+    let root = try inventoryPreflight(data, DeviceFactsLimitsV1.outerIngressBytes, DeviceFactsLimitsV1.nestingDepth, DeviceFactsLimitsV1.aggregateJsonNodes)
+    guard let name = root["platform"] as? String, let platform = DeviceFactsPlatformV3(rawValue: name),
+      inventoryExact(root["hardware"], Set(["modelIdentifier", "marketingName", "architecture", "chip", "physicalMemoryBytes", "storageCapacityBytes", "storageFreeBytes", "serialNumber"])) != nil,
+      inventoryExact(root["runtime"], Set(["uptimeSeconds", "lastBootAt", "locale", "timeZone"])) != nil
+    else { throw DeviceInventoryProtocolError.invalidRecord }
+    do {
+      switch platform {
+      case .macos:
+        guard macOSShape(root) else { throw DeviceInventoryProtocolError.invalidRecord }
+        let facts = try JSONDecoder().decode(MacOSDeviceFactsV3.self, from: data)
+        guard valid(facts) else { throw DeviceInventoryProtocolError.invalidRecord }
+        return .macos(facts)
+      case .linux:
+        guard linuxShape(root) else { throw DeviceInventoryProtocolError.invalidRecord }
+        let facts = try JSONDecoder().decode(LinuxDeviceFactsV3.self, from: data)
+        guard valid(facts) else { throw DeviceInventoryProtocolError.invalidRecord }
+        return .linux(facts)
+      }
+    } catch { throw DeviceInventoryProtocolError.invalidRecord }
+  }
+  private static func macOSShape(_ root: [String: Any]) -> Bool {
+    guard inventoryExactOptional(root, requiredMembers, Set(["configurationProfiles", "homebrewPrefixObservations"])) != nil,
+      inventoryExact(root["operatingSystem"], Set(["name", "version", "build"])) != nil,
+      let security = inventoryExactOptional(root["security"], Set(["systemIntegrityProtectionEnabled", "fileVaultEnabled", "gatekeeperEnabled", "firewallEnabled", "secureBoot", "xprotectVersion"]), Set(["daemonPrivacyGrants"]))
+    else { return false }
+    if let grants = security["daemonPrivacyGrants"] {
+      guard inventoryExact(grants, Set(["fullDiskAccess", "appManagement"])) != nil else { return false }
+    }
+    if let profiles = root["configurationProfiles"] {
+      guard inventoryExactArray(profiles, Set(["identifier", "uuid", "displayName", "organization", "installedAt", "scope"])) != nil else { return false }
+    }
+    if let observations = root["homebrewPrefixObservations"] {
+      guard inventoryExact(observations, Set(["optHomebrew", "usrLocal"])) != nil else { return false }
+    }
+    return true
+  }
+  private static func linuxShape(_ root: [String: Any]) -> Bool {
+    inventoryExact(root, requiredMembers) != nil
+      && inventoryExact(root["operatingSystem"], Set(["name", "distributionId", "version", "kernelRelease"])) != nil
+      && inventoryExact(root["security"], Set(["uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption"])) != nil
+  }
+  private static func valid(_ v: MacOSDeviceFactsV3) -> Bool {
+    guard v.hashRevision == "brewmdm.device-facts/v3", v.platform == .macos, let collected = inventoryDate(v.collectedAt),
+      v.operatingSystem.name == "macOS",
+      inventoryText(v.operatingSystem.version, DeviceFactsLimitsV1.osVersionUtf8Bytes),
+      inventoryText(v.operatingSystem.build, DeviceFactsLimitsV1.osBuildUtf8Bytes),
+      valid(v.hardware), valid(v.runtime, collected),
+      inventoryText(v.security.xprotectVersion, DeviceFactsLimitsV1.xprotectVersionUtf8Bytes)
+    else { return false }
+    guard let profiles = v.configurationProfiles else { return true }
+    guard UInt64(profiles.count) <= DeviceFactsLimitsV1.maximumConfigurationProfiles else { return false }
+    var seen = Set<String>()
+    for p in profiles {
+      guard inventoryText(p.identifier, DeviceFactsLimitsV1.profileIdentifierUtf8Bytes),
+        inventoryText(p.uuid, DeviceFactsLimitsV1.profileUuidUtf8Bytes),
+        inventoryText(p.displayName, DeviceFactsLimitsV1.profileDisplayNameUtf8Bytes),
+        inventoryText(p.organization, DeviceFactsLimitsV1.profileOrganizationUtf8Bytes),
+        seen.insert(p.scope.rawValue + "\u{0}" + p.uuid).inserted
+      else { return false }
+      if let at = p.installedAt {
+        guard let date = inventoryDate(at), date <= collected else { return false }
+      }
+    }
+    return true
+  }
+  private static func valid(_ v: LinuxDeviceFactsV3) -> Bool {
+    guard v.hashRevision == "brewmdm.device-facts/v3", v.platform == .linux, let collected = inventoryDate(v.collectedAt),
+      v.operatingSystem.name == "Linux",
+      inventoryText(v.operatingSystem.distributionId, DeviceFactsLimitsV3.distributionIdUtf8Bytes),
+      inventoryText(v.operatingSystem.version, DeviceFactsLimitsV1.osVersionUtf8Bytes),
+      inventoryText(v.operatingSystem.kernelRelease, DeviceFactsLimitsV3.kernelReleaseUtf8Bytes),
+      valid(v.hardware), v.hardware.marketingName == nil, v.hardware.serialNumber == nil,
+      valid(v.runtime, collected)
+    else { return false }
+    return v.operatingSystem.distributionId?.utf8.allSatisfy(distributionIdByte) ?? true
+  }
+  private static func distributionIdByte(_ byte: UInt8) -> Bool {
+    (0x61...0x7a).contains(byte) || (0x30...0x39).contains(byte) || byte == 0x2d || byte == 0x2e || byte == 0x5f
+  }
+  private static func valid(_ h: DeviceHardwareV1) -> Bool {
+    guard inventoryText(h.modelIdentifier, DeviceFactsLimitsV1.modelIdentifierUtf8Bytes),
+      inventoryText(h.marketingName, DeviceFactsLimitsV1.marketingNameUtf8Bytes),
+      inventoryText(h.chip, DeviceFactsLimitsV1.chipUtf8Bytes),
+      inventoryText(h.serialNumber, DeviceFactsLimitsV1.serialNumberUtf8Bytes)
+    else { return false }
+    for n in [h.physicalMemoryBytes, h.storageCapacityBytes, h.storageFreeBytes] {
+      if let n, n > DeviceFactsLimitsV1.maximumByteQuantity { return false }
+    }
+    if let free = h.storageFreeBytes, let capacity = h.storageCapacityBytes, free > capacity { return false }
+    return true
+  }
+  private static func valid(_ r: DeviceRuntimeV1, _ collected: Date) -> Bool {
+    guard inventoryText(r.locale, DeviceFactsLimitsV1.localeUtf8Bytes), inventoryText(r.timeZone, DeviceFactsLimitsV1.timeZoneUtf8Bytes) else { return false }
+    if let n = r.uptimeSeconds, n > DeviceFactsLimitsV1.maximumUptimeSeconds { return false }
+    guard let boot = r.lastBootAt else { return true }
+    guard let date = inventoryDate(boot) else { return false }
+    return date <= collected
+  }
+}
 private let attributeTypes:Set<CustomAttributeValueTypeV1>=[.string,.integer,.boolean,.dateTime]
 public enum CustomAttributesProtocolV1 {
   public static func decodeDefinitions(_ data:Data)throws->CustomAttributeDefinitionsV1 { let root=try inventoryPreflight(data,CustomAttributesLimitsV1.outerIngressBytes,CustomAttributesLimitsV1.nestingDepth,CustomAttributesLimitsV1.aggregateJsonNodes);guard inventoryExact(root,Set(["hashRevision","revision","issuedAt","definitions"])) != nil,inventoryExactArray(root["definitions"],Set(["definitionId","name","valueType"])) != nil else{throw DeviceInventoryProtocolError.invalidRecord};do{let v=try JSONDecoder().decode(CustomAttributeDefinitionsV1.self,from:data);var ids=Set<String>();guard v.hashRevision=="brewmdm.custom-attribute-definitions/v1",v.revision<=CustomAttributesLimitsV1.maximumRevision,inventoryDate(v.issuedAt) != nil,UInt64(v.definitions.count)<=CustomAttributesLimitsV1.maximumDefinitions,v.definitions.allSatisfy({UUID(uuidString:$0.definitionId) != nil && ids.insert($0.definitionId).inserted && inventoryText($0.name,CustomAttributesLimitsV1.definitionNameUtf8Bytes)&&attributeTypes.contains($0.valueType)})else{throw DeviceInventoryProtocolError.invalidRecord};return v}catch{throw DeviceInventoryProtocolError.invalidRecord}}

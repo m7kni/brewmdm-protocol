@@ -8,6 +8,7 @@ const sources = ["device-facts", "custom-attributes", "homebrew-dependency-edges
   (name) => [`schema/${name}.v1.schema.json`, `schema/${name}-limits.v1.json`],
 );
 sources.push("schema/device-facts.v2.schema.json");
+sources.push("schema/device-facts.v3.schema.json", "schema/device-facts-v3-limits.v1.json");
 const documents = Object.fromEntries(
   sources.map((path) => [path, JSON.parse(readFileSync(resolve(root, path), "utf8"))]),
 );
@@ -90,6 +91,92 @@ const goRoot = go.match(/type DeviceFactsV1[^\n]+/u)[0];
 go += `\ntype HomebrewPrefixObservationStateV1 string
 type HomebrewPrefixObservationsV1 struct { OptHomebrew HomebrewPrefixObservationStateV1 \`json:"optHomebrew"\`; UsrLocal HomebrewPrefixObservationStateV1 \`json:"usrLocal"\` }
 ${goRoot.replace("type DeviceFactsV1", "type DeviceFactsV2").replace(/ \}$/u, '; HomebrewPrefixObservations *HomebrewPrefixObservationsV1 `json:"homebrewPrefixObservations,omitempty"` }')}\n`;
+// V3 is a platform-keyed union. The Linux vocabularies are read from the schema, so the schema
+// stays their only source.
+const v3Definitions = documents["schema/device-facts.v3.schema.json"].$defs;
+const linuxStates = Object.entries(v3Definitions.linuxSecurity.properties).map(
+  ([member, { $ref }]) => {
+    const definition = $ref.slice("#/$defs/".length);
+    return {
+      member,
+      type: `${definition[0].toUpperCase()}${definition.slice(1)}V1`,
+      values: v3Definitions[definition].enum,
+    };
+  },
+);
+const pascal = (value) => value.replace(/(?:^|-)([a-z])/gu, (_, letter) => letter.toUpperCase());
+const camel = (value) => value.replace(/-([a-z])/gu, (_, letter) => letter.toUpperCase());
+const upperFirst = (value) => value[0].toUpperCase() + value.slice(1);
+const linuxStateTypes = linuxStates.map(
+  ({ type, values }) =>
+    `export type ${type} = ${values.map((value) => JSON.stringify(value)).join(" | ")};`,
+);
+const linuxSecurityMembers = linuxStates.map(({ member, type }) => `readonly ${member}: ${type}`);
+typescript += `
+export const deviceFactsLimitsV3 = Object.freeze(${limits("device-facts-v3")} as const);
+export type DeviceFactsPlatformV3 = "macos" | "linux";
+${linuxStateTypes.join("\n")}
+export interface LinuxOperatingSystemV1 { readonly name: "Linux"; readonly distributionId: string | null; readonly version: string | null; readonly kernelRelease: string }
+export interface LinuxSecurityV1 { ${linuxSecurityMembers.join("; ")} }
+export type LinuxHardwareV1 = Omit<DeviceFactsV1["hardware"], "marketingName" | "serialNumber"> & { readonly marketingName: null; readonly serialNumber: null };
+export interface MacOSDeviceFactsV3 { readonly hashRevision: "brewmdm.device-facts/v3"; readonly platform: "macos"; readonly collectedAt: string; readonly operatingSystem: DeviceFactsV1["operatingSystem"]; readonly hardware: DeviceFactsV1["hardware"]; readonly runtime: DeviceFactsV1["runtime"]; readonly security: DeviceFactsV1["security"]; readonly configurationProfiles?: readonly ConfigurationProfileV1[]; readonly homebrewPrefixObservations?: HomebrewPrefixObservationsV1 }
+export interface LinuxDeviceFactsV3 { readonly hashRevision: "brewmdm.device-facts/v3"; readonly platform: "linux"; readonly collectedAt: string; readonly operatingSystem: LinuxOperatingSystemV1; readonly hardware: LinuxHardwareV1; readonly runtime: DeviceFactsV1["runtime"]; readonly security: LinuxSecurityV1 }
+export type DeviceFactsV3 = MacOSDeviceFactsV3 | LinuxDeviceFactsV3;
+`;
+const swiftRootV2 = swift.match(/public struct DeviceFactsV2[^\n]+/u)[0];
+const swiftStates = linuxStates.map(({ type, values }) => {
+  const cases = values.map((value) =>
+    camel(value) === value ? `case ${value}` : `case ${camel(value)} = ${JSON.stringify(value)}`,
+  );
+  return `public enum ${type}: String, CaseIterable, Codable, Sendable { ${cases.join("; ")} }`;
+});
+const swiftSecurityMembers = linuxStates.map(({ member, type }) => `public var ${member}: ${type}`);
+const swiftRootV3 = swiftRootV2
+  .replace("struct DeviceFactsV2", "struct MacOSDeviceFactsV3")
+  .replace(
+    "public var hashRevision: String;",
+    "public var hashRevision: String; public var platform: DeviceFactsPlatformV3;",
+  )
+  .replace("case hashRevision;", "case hashRevision; case platform;")
+  .replace(
+    "try c.encode(hashRevision, forKey: .hashRevision);",
+    "try c.encode(hashRevision, forKey: .hashRevision); try c.encode(platform, forKey: .platform);",
+  );
+swift += `
+${swiftLimits("device-facts-v3", "DeviceFactsLimitsV3")}
+public enum DeviceFactsPlatformV3: String, CaseIterable, Codable, Sendable { case macos; case linux }
+${swiftStates.join("\n")}
+public struct LinuxOperatingSystemV1: Codable, Equatable, Sendable { public var name: String; public var distributionId: String?; public var version: String?; public var kernelRelease: String; public enum CodingKeys: String, CodingKey { case name; case distributionId; case version; case kernelRelease }; public func encode(to encoder: any Encoder) throws { var c = encoder.container(keyedBy: CodingKeys.self); try c.encode(name, forKey: .name); try c.encode(distributionId, forKey: .distributionId); try c.encode(version, forKey: .version); try c.encode(kernelRelease, forKey: .kernelRelease) } }
+public struct LinuxSecurityV1: Codable, Equatable, Sendable { ${swiftSecurityMembers.join("; ")} }
+${swiftRootV3}
+public struct LinuxDeviceFactsV3: Codable, Equatable, Sendable { public var hashRevision: String; public var platform: DeviceFactsPlatformV3; public var collectedAt: String; public var operatingSystem: LinuxOperatingSystemV1; public var hardware: DeviceHardwareV1; public var runtime: DeviceRuntimeV1; public var security: LinuxSecurityV1 }
+`;
+const goStates = linuxStates.map(({ type, values }) => {
+  const constants = values.map(
+    (value) => `\t${type}${pascal(value)} ${type} = ${JSON.stringify(value)}`,
+  );
+  return `type ${type} string\nconst (\n${constants.join("\n")}\n)`;
+});
+const goSecurityMembers = linuxStates.map(
+  ({ member, type }) => `${upperFirst(member)} ${type} \`json:"${member}"\``,
+);
+const goRootV3 = go
+  .match(/type DeviceFactsV2[^\n]+/u)[0]
+  .replace("type DeviceFactsV2", "type MacOSDeviceFactsV3")
+  .replace(
+    "CollectedAt string",
+    'Platform DeviceFactsPlatformV3 `json:"platform"`; CollectedAt string',
+  );
+go += `
+const (\n${goConsts("device-facts-v3", "DeviceFactsV3")}\n)
+type DeviceFactsPlatformV3 string
+const (\n\tDeviceFactsPlatformV3MacOS DeviceFactsPlatformV3 = "macos"\n\tDeviceFactsPlatformV3Linux DeviceFactsPlatformV3 = "linux"\n)
+${goStates.join("\n")}
+type LinuxOperatingSystemV1 struct { Name string \`json:"name"\`; DistributionID *string \`json:"distributionId"\`; Version *string \`json:"version"\`; KernelRelease string \`json:"kernelRelease"\` }
+type LinuxSecurityV1 struct { ${goSecurityMembers.join("; ")} }
+${goRootV3}
+type LinuxDeviceFactsV3 struct { HashRevision string \`json:"hashRevision"\`; Platform DeviceFactsPlatformV3 \`json:"platform"\`; CollectedAt string \`json:"collectedAt"\`; OperatingSystem LinuxOperatingSystemV1 \`json:"operatingSystem"\`; Hardware DeviceHardwareV1 \`json:"hardware"\`; Runtime DeviceRuntimeV1 \`json:"runtime"\`; Security LinuxSecurityV1 \`json:"security"\` }
+`;
 const formattedTypescript = execFileSync(
   "pnpm",
   ["exec", "biome", "format", "--stdin-file-path", "typescript/src/device-inventory-generated.ts"],

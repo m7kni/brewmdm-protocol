@@ -110,6 +110,7 @@ try {
         import assert from "node:assert/strict";
         import { readFileSync } from "node:fs";
         import factsV2 from "@brewmdm/protocol/vectors/device-facts-prefix-observations-v2.json" with { type: "json" };
+        import factsV3 from "@brewmdm/protocol/vectors/device-facts-linux-v3.json" with { type: "json" };
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
         import inventoryV2 from "@brewmdm/protocol/vectors/homebrew-inventory-v2.json" with { type: "json" };
         import dependencyPlan from "@brewmdm/protocol/vectors/homebrew-dependency-plan-v1.json" with { type: "json" };
@@ -132,6 +133,7 @@ try {
           decodeDeviceAuthenticationTransportV1,
           decodeDeviceFactsV1,
           decodeDeviceFactsV2,
+          decodeDeviceFactsV3,
           decodeOperationV1,
           encodeBrewConfigurationV2,
           hashHomebrewInventoryContentV1,
@@ -189,6 +191,17 @@ try {
         try { decodeDeviceFactsV1(factsBytes); } catch { refusedV2 = true; }
         if (!refusedV2) throw new Error("installed V1 decoder accepted V2");
         console.log("installed package: V2 accepted with pair retained; V1 refused");
+        const factsV3Bytes = new TextEncoder().encode(JSON.stringify(factsV3));
+        const decodedFactsV3 = decodeDeviceFactsV3(factsV3Bytes);
+        if (decodedFactsV3.platform !== "linux" || decodedFactsV3.security.selinux !== factsV3.security.selinux) {
+          throw new Error("installed package loses the V3 platform or its Linux security member");
+        }
+        assert.throws(() => decodeDeviceFactsV2(factsV3Bytes), "installed V2 decoder accepted V3");
+        assert.throws(
+          () => decodeDeviceFactsV3(new TextEncoder().encode(JSON.stringify({ ...factsV3, platform: "macos" }))),
+          "installed V3 decoder accepted a crossed platform",
+        );
+        console.log("installed package: Linux V3 accepted; V2 and a crossed platform refused");
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
           throw new Error("installed package canonical bytes differ from its fixed vector");

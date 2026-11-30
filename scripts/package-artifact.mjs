@@ -212,6 +212,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/device-facts-extended-v1.json",
     "package/vectors/device-facts-prefix-observations-v2.json",
     "package/vectors/device-facts-v1.json",
+    "package/vectors/device-facts-cases-v3.json",
+    "package/vectors/device-facts-invalid-v3.json",
+    "package/vectors/device-facts-linux-v3.json",
+    "package/vectors/device-facts-macos-v3.json",
     "package/vectors/custom-attribute-definitions-v1.json",
     "package/vectors/custom-attribute-values-v1.json",
     "package/vectors/homebrew-dependency-edges-v1.json",
@@ -351,6 +355,10 @@ export const expectedExports = {
   "./vectors/device-facts-prefix-observations-v2.json":
     "./vectors/device-facts-prefix-observations-v2.json",
   "./vectors/device-facts-v1.json": "./vectors/device-facts-v1.json",
+  "./vectors/device-facts-cases-v3.json": "./vectors/device-facts-cases-v3.json",
+  "./vectors/device-facts-invalid-v3.json": "./vectors/device-facts-invalid-v3.json",
+  "./vectors/device-facts-linux-v3.json": "./vectors/device-facts-linux-v3.json",
+  "./vectors/device-facts-macos-v3.json": "./vectors/device-facts-macos-v3.json",
   "./vectors/custom-attribute-definitions-v1.json":
     "./vectors/custom-attribute-definitions-v1.json",
   "./vectors/custom-attribute-values-v1.json": "./vectors/custom-attribute-values-v1.json",

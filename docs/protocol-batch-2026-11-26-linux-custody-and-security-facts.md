@@ -21,6 +21,9 @@ below. Where the design disagrees, these win, and the conflicting text is marked
   RHEL-family image on each of x86_64 (amd64) and aarch64 (arm64). This replaces the native host or
   full-VM matrix in Status and section 4. If those runs use containers, section 5 makes every Linux
   security member `unknown`, so they prove decoding and the unknown path, not the positive rules.
+- **Facts cut (#60).** The [2026-11-30 batch](protocol-batch-2026-11-30-device-facts-v3.md) cuts the
+  facts half of this design on its own, with the section 5 members unchanged. It changes one point of
+  order, stated there: the facts cut no longer waits for the custody cut or for the Linux agent.
 - **Three stages stay separate.** A contract cut makes the Linux shapes decodable in protocol. A
   consuming executable is a Linux agent or control-plane build that reads those shapes behind the
   revision dispatch. A reported device is a real Linux host whose enrolment the control plane
