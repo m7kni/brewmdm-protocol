@@ -12,17 +12,11 @@ This batch applies it to the [November 26 design](protocol-batch-2026-11-26-linu
 - it replaces the Linux custody literal and the account rules of that design's section 2;
 - it cuts the records of section 3, with the clarifications below.
 
-**One decision here is the run's, not the owner's (the agent run of 2026-11-30):** the cut comes before the
-Linux signer exists (section 3).
+**One decision here is the owner's, and the proof rules are the run's (the agent run of 2026-11-30):** landing the cut before the Linux signer exists is the owner's decision. The proof rules and which sections it supersedes are the run's (section 3).
 
-**Owner decision, 2026-11-30: "Cut, but don't pin or release."** This cut may merge to protocol main
-only. No consumer is pinned and nothing is released, so a later cut can supersede it. It stands
-against two earlier owner comments: 2026-11-25, no schema cut until the design and the consumer
-responsibilities are agreed; and 2026-11-28, custody is a root-owned 0600 key file. The hold is
-restated as: **no consumer pin and no release without the owner's confirmation.** Gate 1 of the
-November 26 design (independent design review) was not met as written: a fresh reviewer read the
-cut, and no separate design review was held. That reading stands in for the gate and is not a
-design review.
+**Owner decision, 2026-11-30.** Asked "May the schema cut land now, before the Linux signer exists?", the owner answered "Cut, but don't pin or release", with the option text "Merge to protocol main only, with no consumer pinned, so it can still be superseded by a later cut."
+
+**Run note, not the owner's words.** That answer sets aside the 2026-11-25 hold (no schema cut until the design and consumer responsibilities are agreed). It implements, and does not set aside, the 2026-11-28 custody ruling. Gate 1 of the November 26 design (independent design review) is not met: no design review was held. A fresh reviewer read the cut, which does not satisfy the gate. Consumer pins and releases stay held until the owner confirms; this restates the answer for the run.
 
 Everything else in the November 26 design stands, including section 5 (device facts v3), which
 [protocol #60](https://github.com/m7kni/brewmdm-protocol/issues/60) owns and this batch does not touch.
@@ -86,11 +80,11 @@ creation order, recovery and container refusal are unchanged.
 The owner dropped the eight-cell matrix, the separate signer account and the extra security pass for
 #61. That removes section 4 gate 3 and gate 5 for custody. It does not say when the cut may happen.
 
-**This run's decision (the agent run of 2026-11-30), not an owner ruling:** the remaining section 4 custody proofs gate
+**The owner decided that the cut may land before the signer exists. The proof rules below are the run's (the agent run of 2026-11-30):** the remaining section 4 custody proofs gate
 lifting the Linux refusal, not this cut. They are the Linux agent's own tests, run against the
-replaced account layout. This supersedes gates 1 and 2 of that section and its opening sentence on
+replaced account layout. For custody only, this supersedes gate 2 of that section (gate 1, design review, is not met and is not superseded by a reviewer's reading of the cut) and its opening sentence on
 when a cut may happen, the closing Status sentence on the same point, and the order of section 9
-steps 1 to 4, for custody only. The reason: an immutable revision that can name a custody literal
+steps 1 to 4. Steps 5 to 8 (repins) are held until the owner confirms. The reason: an immutable revision that can name a custody literal
 grants no authority while the server refuses the platform, and the agent needs the literal to build
 against.
 

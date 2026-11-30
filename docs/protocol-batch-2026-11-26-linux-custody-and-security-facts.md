@@ -28,13 +28,16 @@ below. Where the design disagrees, these win, and the conflicting text is marked
   completes enrolment only for the macOS custody and prefix binding (`internal/endpoint/completion.go`
   in the control plane), so no Linux device can be reported yet.
 
-**November 30 batch, not an owner ruling.** The
+**November 30 batch.** The
 [November 30 batch](protocol-batch-2026-11-30-linux-root-key-custody.md) makes that revision: it
 replaces the literal with `root-key-file-root-signer/v1` and revises section 2's rules for the
-root-owned key. It also records a decision of the run that cut it (the agent run of 2026-11-30), not of the owner:
-the section 3 enrolment records are cut before the Linux signer exists. For custody only, that
-supersedes section 4 gates 1 and 2 and its opening sentence on when a cut may happen, the closing
-Status sentence on the same point, and the order of section 9 steps 1 to 4. It says nothing about #60.
+root-owned key. The owner decided on 2026-11-30 that the section 3 enrolment records may be cut
+before the Linux signer exists ("Cut, but don't pin or release"), merging to protocol main only. The
+run (the agent run of 2026-11-30) set the proof rules: for custody only, the cut supersedes
+section 4 gate 2 and its opening sentence on when a cut may happen, the closing Status sentence on
+the same point, and the order of section 9 steps 1 to 4. Gate 1 (independent design review) is not
+met and is not superseded. Steps 5 to 8 (repins) are held for custody until the owner confirms. It
+says nothing about #60.
 
 ## Status and cut boundary
 
@@ -496,8 +499,8 @@ switch for it, because a switch would let a default stand in for proven custody.
 
 **Before the cut**, all of these must exist:
 
-1. Independent review of the amended design, before implementation work starts. (Superseded for
-   custody only by the run decision recorded in the November 30 custody batch.)
+1. Independent review of the amended design, before implementation work starts. (Not met: no
+   design review was held. A reviewer's reading of the cut does not satisfy it.)
 2. The Linux agent's signer and facts collector, built against that reviewed design. (The same for
    the signer; the collector is #60's.)
 3. **#61 gate:** that reboot-persistent implementation passes the native host or full-VM matrix in
@@ -509,7 +512,7 @@ switch for it, because a switch would let a default stand in for proven custody.
 5. A fresh independent security review of the exact Linux agent commit and of this document as
    then amended.
 
-**Lifting the refusal**, after the cut and the repins, is its own control-plane pull request. It
+**Lifting the refusal**, after the cut and the repins (held for custody until the owner confirms), is its own control-plane pull request. It
 cites the evidence above and the control plane's own proofs from section 9.
 
 **Custody proofs.** Except for the synthetic startup regression below, these run under real
@@ -715,11 +718,11 @@ HTTP bytes. Existing v1 and v2 vectors must still pass unchanged.
    superseding document comes first.
 4. Only then, cut the protocol in one pull request, in the order the protocol's `AGENTS.md` sets
    out, giving one immutable SHA.
-5. Repin agent core and read back its revision. The root tags that core release.
-6. Repin the macOS and Linux agents to the core tag and the same protocol SHA. Then repin the
+5. (Held for custody until the owner confirms.) Repin agent core and read back its revision. The root tags that core release.
+6. (Held, as step 5.) Repin the macOS and Linux agents to the core tag and the same protocol SHA. Then repin the
    control plane, counting every pin site as its `AGENTS.md` describes.
-7. Consumer pull requests read the new shapes behind the revision dispatch. Linux stays refused.
-8. The control-plane pull request that lifts the refusal lands last.
+7. (Held, as step 5.) Consumer pull requests read the new shapes behind the revision dispatch. Linux stays refused.
+8. (Held, as step 5.) The control-plane pull request that lifts the refusal lands last.
 
 ## Out of this batch
 
