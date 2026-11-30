@@ -183,6 +183,8 @@ ${goMatch("matchesDeviceIdentityCustodyV2", pairKeys, pairs)}`,
 
 const DeviceEnrollmentRecordV2SchemaID = ${recordID}
 
+// DeviceEnrollmentRecordV2 is a typed server value. Decoding or filling it checks
+// nothing, so Validate is mandatory on every value read back from storage.
 type DeviceEnrollmentRecordV2 struct {
  Platform string \`json:"platform"\`
  DeviceIdentityCustody string \`json:"deviceIdentityCustody"\`

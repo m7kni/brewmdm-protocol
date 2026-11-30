@@ -105,7 +105,7 @@ func checkCommitmentV2Transport(t *testing.T, value map[string]any, crossed stri
 		t.Fatalf("valid transport refused: %v", err)
 	}
 	custody := value["deviceIdentityCustody"]
-	for _, bad := range []any{crossed, "unknown", "", nil} {
+	for _, bad := range []any{crossed, "state-file-signer-service/v1", "unknown", "", nil} {
 		value["deviceIdentityCustody"] = bad
 		enc, _ := json.Marshal(value)
 		if err := decode(enc); err == nil {

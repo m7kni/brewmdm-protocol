@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import * as protocol from "../src/index.js";
 import {
+  DeviceAuthenticationV2ProtocolError,
   type DeviceCustodyTripleV2,
   decodeDeviceEnrollmentPlatformPrefixProposalV1,
   decodeDeviceEnrollmentPlatformPrefixProposalV2,
@@ -108,4 +109,15 @@ test.each(vectors.equality)("custody equality: $name", ({ claim, triples, equal 
   const check = () => requireEqualCustodyV2(claim, triples);
   if (equal) expect(check).not.toThrow();
   else expect(check).toThrow();
+});
+
+test("custody equality refuses a hole in the triple list", () => {
+  const vector = vectors.equality.find(({ name }) => name === "linux-claim-and-proposal");
+  if (vector === undefined) throw new Error("missing the linux claim and proposal vector");
+  const { claim, triples } = vector;
+  expect(() => requireEqualCustodyV2(claim, triples)).not.toThrow();
+  const trailingHole = [...triples];
+  trailingHole.length += 1;
+  for (const holed of [trailingHole, new Array<DeviceCustodyTripleV2>(1)])
+    expect(() => requireEqualCustodyV2(claim, holed)).toThrow(DeviceAuthenticationV2ProtocolError);
 });

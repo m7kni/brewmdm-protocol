@@ -22,8 +22,8 @@ func NewDeviceEnrollmentRecordV2(platform, deviceIdentityCustody string) (Device
 	}, nil
 }
 
-// Validate refuses a typed record, such as one read back from storage, that is
-// not exactly a row of the pair table.
+// Validate refuses a typed record that is not exactly a row of the pair table.
+// It is mandatory on every record read back from storage.
 func (r DeviceEnrollmentRecordV2) Validate() error {
 	if !matchesEnrollmentRecordV2(r.Platform, r.DeviceIdentityCustody, r.DeviceIdentityCustodyClass) {
 		return errInvalidRecordV2

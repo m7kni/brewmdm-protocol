@@ -11,7 +11,9 @@ type CustodyTripleV2 struct {
 // RequireEqualCustodyV2 refuses unless every triple is exactly one row of the
 // pair table and repeats the retained claim's platform and custody. Run it
 // before consuming a challenge, writing a receipt or changing endpoint state.
-// Equality binds a declaration; it does not verify where the key lives.
+// It cannot see a missing record: the caller must pass a triple for every
+// record its boundary requires. Equality binds a declaration; it does not
+// verify where the key lives.
 func RequireEqualCustodyV2(claimPlatform, claimCustody string, triples ...CustodyTripleV2) error {
 	if len(triples) == 0 {
 		return ErrInvalidProtocol

@@ -111,20 +111,23 @@ export interface DeviceCustodyTripleV2 {
 /**
  * Refuses unless every triple is exactly one row of the pair table and repeats the retained claim's
  * platform and custody. Run it before consuming a challenge, writing a receipt or changing endpoint
- * state. Equality binds a declaration; it does not verify where the key lives.
+ * state. It cannot see a missing record: the caller must pass a triple for every record its boundary
+ * requires. Equality binds a declaration; it does not verify where the key lives.
  */
 export function requireEqualCustodyV2(
   claim: Pick<DeviceCustodyTripleV2, "platform" | "deviceIdentityCustody">,
   triples: readonly DeviceCustodyTripleV2[],
 ): void {
-  if (
-    triples.length === 0 ||
-    !triples.every(
-      ({ platform, deviceIdentityCustody, homebrewPrefix }) =>
-        platform === claim.platform &&
-        deviceIdentityCustody === claim.deviceIdentityCustody &&
-        matchesCommitmentV2Row(platform, deviceIdentityCustody, homebrewPrefix),
+  if (triples.length === 0) throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
+  // Index every slot: array methods such as every() skip holes, and an iterator can be replaced.
+  for (let index = 0; index < triples.length; index++) {
+    const triple = triples[index];
+    if (
+      !triple ||
+      triple.platform !== claim.platform ||
+      triple.deviceIdentityCustody !== claim.deviceIdentityCustody ||
+      !matchesCommitmentV2Row(triple.platform, triple.deviceIdentityCustody, triple.homebrewPrefix)
     )
-  )
-    throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
+      throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
+  }
 }

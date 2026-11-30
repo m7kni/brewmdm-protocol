@@ -4,6 +4,8 @@ package enrollmentrecord
 
 const DeviceEnrollmentRecordV2SchemaID = "urn:brewmdm:protocol:device-enrollment-record:v2"
 
+// DeviceEnrollmentRecordV2 is a typed server value. Decoding or filling it checks
+// nothing, so Validate is mandatory on every value read back from storage.
 type DeviceEnrollmentRecordV2 struct {
 	Platform                   string `json:"platform"`
 	DeviceIdentityCustody      string `json:"deviceIdentityCustody"`

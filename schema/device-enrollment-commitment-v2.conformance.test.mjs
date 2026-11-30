@@ -27,6 +27,7 @@ test("commitment v2 requires a closed platform, custody and prefix row in both r
       const { deviceIdentityCustody, ...missing } = value;
       for (const invalid of [
         { ...value, deviceIdentityCustody: crossed },
+        { ...value, deviceIdentityCustody: "state-file-signer-service/v1" },
         { ...value, deviceIdentityCustody: "unknown" },
         { ...value, deviceIdentityCustody: null },
         { ...value, deviceIdentityCustody: "" },

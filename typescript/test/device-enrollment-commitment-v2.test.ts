@@ -104,6 +104,7 @@ for (const [
       for (const bad of [
         missing,
         { ...valid, deviceIdentityCustody: crossed },
+        { ...valid, deviceIdentityCustody: "state-file-signer-service/v1" },
         { ...valid, deviceIdentityCustody: "unknown" },
         { ...valid, deviceIdentityCustody: null },
         { ...valid, deviceIdentityCustody: "" },

@@ -81,6 +81,7 @@ final class DeviceEnrollmentCommitmentV2Tests: XCTestCase {
         for (key, value) in [
             ("deviceIdentityCustody", nil), ("deviceIdentityCustody", NSNull()),
             ("deviceIdentityCustody", crossed), ("deviceIdentityCustody", "unknown"),
+            ("deviceIdentityCustody", "state-file-signer-service/v1"),
             ("deviceIdentityCustody", custody.uppercased()), ("deviceIdentityCustody", ""),
             ("homebrewPrefix", "/home/linuxbrew/alternate"), ("protocolVersion", 1), ("platform", "unknown"),
         ] as [(String, Any?)] {

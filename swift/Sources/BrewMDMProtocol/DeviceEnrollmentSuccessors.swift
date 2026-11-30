@@ -66,8 +66,9 @@ extension DeviceEnrollmentCommitmentProtocolV2 {
   }
 
   /// Refuses unless every triple is exactly one row of the pair table and repeats the retained
-  /// claim's platform and custody. Run it before writing the signed local binding. Equality binds a
-  /// declaration; it does not verify where the key lives.
+  /// claim's platform and custody. Run it before writing the signed local binding. It cannot see a
+  /// missing record: the caller must pass a triple for every record its boundary requires. Equality
+  /// binds a declaration; it does not verify where the key lives.
   public static func requireEqualCustody(
     claimPlatform: String, claimCustody: String, triples: [DeviceCustodyTripleV2]
   ) throws {
