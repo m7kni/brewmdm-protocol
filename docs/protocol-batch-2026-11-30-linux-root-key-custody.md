@@ -12,11 +12,11 @@ This batch applies it to the [November 26 design](protocol-batch-2026-11-26-linu
 - it replaces the Linux custody literal and the account rules of that design's section 2;
 - it cuts the records of section 3, with the clarifications below.
 
-**One decision here is the owner's, and the proof rules are the run's (the agent run of 2026-11-30):** landing the cut before the Linux signer exists is the owner's decision. The proof rules and which sections it supersedes are the run's (section 3).
-
-**Owner decision, 2026-11-30.** Asked "May the schema cut land now, before the Linux signer exists?", the owner answered "Cut, but don't pin or release", with the option text "Merge to protocol main only, with no consumer pinned, so it can still be superseded by a later cut."
-
-**Run note, not the owner's words.** That answer sets aside the 2026-11-25 hold (no schema cut until the design and consumer responsibilities are agreed). It implements, and does not set aside, the 2026-11-28 custody ruling. Gate 1 of the November 26 design (independent design review) is not met: no design review was held. A fresh reviewer read the cut, which does not satisfy the gate. Consumer pins and releases stay held until the owner confirms; this restates the answer for the run.
+**Cut order.** The owner first authorised a cut before the signer exists, without a release or
+consumer repins. Later run authority permits the cut, release and repins only after the full
+review cycle, including independent design review. That review raised open design findings on
+the previous revision. This repair does not supply a passing verdict or authorise a release or
+repin. Section 3 separates the cut gates from the shipping proofs.
 
 Everything else in the November 26 design stands, including section 5 (device facts v3), which
 [protocol #60](https://github.com/m7kni/brewmdm-protocol/issues/60) owns and this batch does not touch.
@@ -49,47 +49,129 @@ possession of the key only. Neither proves where the key lives. There is no hard
 
 ## 2. The Linux mechanism
 
-Read section 2 of the November 26 design with these replacements. A rule not listed here stands.
+Read section 2 of the November 26 design with these replacements. This section governs wherever
+the accounts, containment, start order, peer checks or recovery differ.
 
 | November 26 rule | Now |
 | --- | --- |
 | Three system accounts, with `brewmdm-identity` running the signer and holding the key | Two: `brewmdm` runs the daemon and `linuxbrew` runs Homebrew and the coordinator. There is no signer account. |
-| Nothing runs as root at runtime | Only the signer runs as root. It signs the closed purposes and does nothing else: no command execution, no file operation outside its own state and socket, no Homebrew access and no network. |
-| Signer unit confinement | Kept, with `User=root`: an empty capability bounding set, `NoNewPrivileges=yes`, `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`, `ProtectSystem=strict`, `ProtectHome=yes` and no core dumps. The signer needs no capability, because root owns its state directory and key. |
+| Nothing runs as root at runtime | Only the signer runs as root. No new capability, set-ID file, privileged start helper or service account. |
 | State directory and key owned by `brewmdm-identity` | Both owned by root. Directory mode exactly 0700, key and marker mode exactly 0600, regular files, one link, opened with `O_NOFOLLOW`. Any other owner, mode, type or link count is a refusal. |
 | Socket directory `brewmdm-identity:brewmdm` mode 0750, socket mode 0660 | `root:brewmdm` with the same modes. The signer still binds the socket itself. |
 | The daemon requires the server's uid to be `brewmdm-identity` | It requires uid 0 **and** the signer unit's exact cgroup. Uid 0 alone is not enough: a socket-activated listener reports the system manager's credentials, so the cgroup check is what refuses it. |
 | The signer admits only uid `brewmdm` in the daemon unit's cgroup | Unchanged. A `linuxbrew` peer and a root peer are both refused. |
 | The reset removes the signer's state and the daemon's binding | Unchanged. It was already a root-run step. |
 
-**Why the launch checks stay with the signer.** The November 26 text gave the no-root rule as one
-reason for not using a root `ExecStartPre=+` check. The other reasons still hold: the daemon unit has
-no start helpers, and the signer already decides on every connection whether a daemon gets
-signatures.
+### Signing-only containment
 
-**What this does not claim.** Root and the kernel are outside the boundary, as they are for the macOS
-root helper. Homebrew, the coordinator and the network-facing daemon still cannot read the key. A
-compromised daemon can still ask for a signature over any well-formed message of a closed purpose,
-but it cannot copy the identity to another machine.
+The shipping service must enforce a deny-by-default boundary outside the signer's request code,
+for the root signer as it actually runs. Keep the existing systemd settings: an empty capability
+bounding set, `NoNewPrivileges=yes`, `PrivateNetwork=yes`, `RestrictAddressFamilies=AF_UNIX`,
+`ProtectSystem=strict`, `ProtectHome=yes` and no core dumps. These are not the allowlist. Root
+ownership still confers file access without capabilities. The [systemd execution manual](https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html)
+notes that a private network namespace leaves filesystem Unix sockets accessible, and read-only
+paths do not block Unix socket connections. The packaged policy must enforce all of the following:
 
-The kernel-enforced start-up protection, peer proof, purposes, persistent-backing rule, atomic
-creation order, recovery and container refusal are unchanged.
+- **Read and inspect:** only the signer's key state and socket metadata; the immutable signer image,
+  necessary immutable runtime inputs and trusted launch configuration; metadata of the configured
+  daemon executable and its parent paths; backing and mount metadata needed for custody checks;
+  and the specific real-procfs reads needed for boot settings, `fs.suid_dumpable`, the signer's
+  namespace and mount view, and the live daemon peer's cgroup and status. Verification is
+  read-only. It does not grant a general host or procfs read, access to peer memory, executable
+  contents or other process data, or access to Homebrew. The file checked is the configured,
+  packaged launch path, not `/proc/<pid>/exe`.
+- **Write:** only the signer's key, marker and the temporary files needed to publish them inside
+  its state directory, and its own path socket inside its runtime directory. No writes to daemon
+  state, unit files or host configuration. The root-run reset remains separate.
+- **Execute:** the service manager launches the trusted signer image with only its required
+  immutable runtime code. The signer cannot launch another program or helper, including from
+  its writable state, on any thread. The daemon's existing launch and execution rules stay in force.
+- **Communicate:** only the signer-bound path listener and replies on its authenticated daemon
+  connections, plus a fixed, manager-owned readiness channel if needed and the manager's
+  write-only diagnostic stream. No other host IPC, service-manager control, outbound network,
+  arbitrary Unix socket connections or inherited handles that bypass the boundary. Diagnostics
+  carry fixed, secret-free errors, not request data or key bytes.
+
+The Linux agent must qualify a restricted filesystem view or mandatory access policy for the file
+allowlist, a process-wide OS execution restriction, and OS mediation of Unix IPC by endpoint, not
+just by address family. The package must show which effective controls and read exceptions enforce
+each limit. If the system cannot enforce the allowlist and provide the trusted inspection view at
+the same time, it cannot become ready. The trusted signer code still owns key validation and
+publication, peer and lifetime checks, and the closed signing purposes. The socket API offers
+only the public key and signatures, never private bytes, file
+operations or command execution. A compromised daemon can still get signatures on well-formed
+messages of admitted purposes; the signer cannot tell a genuine server challenge from another
+well-formed message. Host root and the kernel remain outside the threat boundary. This is not
+attestation or at-rest protection.
+
+### Readiness, live authentication and lifetime invalidation
+
+1. **Not ready.** The signer proves its own confinement and inspection view, checks the trusted
+   daemon launch configuration and executable metadata and `fs.suid_dumpable`, verifies persistent
+   backing and the key state (a valid durable pair or verified clean first-use state), and binds
+   the protected listener itself. It does not inspect a live daemon at this stage. Failure leaves
+   it not ready and the daemon must not be launched through the service composition.
+2. **Ready, not authorised.** Only the current signer can signal readiness to the service manager.
+   The effective unit ordering must wait for that signal, not just process creation or the
+   existence of a socket. Readiness permits a daemon launch, not signing or public-key access.
+   The daemon must pass its own early startup gate before contacting the signer.
+3. **Live pair.** Before returning a public key or signing, authenticate both peers using the
+   expected uid and exact, non-delegated unit cgroup and a live pidfd in the trusted PID and cgroup
+   view. The signer must also verify that the daemon was launched after this signer's readiness
+   under the checked launch prerequisites. Evidence of ordered launch must come from the trusted
+   service composition and OS, not from the daemon's own report. Current executable metadata and
+   the live status check alone do not prove what held at launch. Recheck the applicable
+   prerequisites, including the live daemon status (zero capability sets and `NoNewPrivs` set),
+   before authorising any request. A match on numeric PID, uid, unit name or cgroup alone cannot
+   prove a process lifetime. The daemon must authenticate the current signer before sending even
+   a public-key request.
+4. **Invalidated.** Approval is for that pair of process lifetimes only. Stop, exit, crash,
+   restart, a failed prerequisite or loss of proof invalidates the pair. Close its exchanges and
+   discard pending results; neither side may carry approval across reconnections or lifetimes.
+   Recheck before releasing or accepting a result and fail closed when the current pair cannot be
+   proved. A replacement signer starts not ready and refuses a daemon from before its readiness,
+   even if the same uid and cgroup survive or the manager restarted the signer automatically.
+   Service recovery must replace that daemon before signing can resume. A daemon-only restart
+   requires fresh approval under the still-ready signer; a failed custody or launch prerequisite
+   latches refusal until the signer and daemon have both been replaced after correction. Reopening
+   a socket or restoring a setting cannot clear that refusal.
+
+The signer owns the external launch checks, not a privileged daemon start helper. The November 26
+kernel-enforced daemon startup gate, peer proof, purposes, persistent-backing rule, atomic key
+creation, key reset and container refusal otherwise stand.
 
 ## 3. Gates
 
-The owner dropped the eight-cell matrix, the separate signer account and the extra security pass for
-#61. That removes section 4 gate 3 and gate 5 for custody. It does not say when the cut may happen.
+**Cut, release and repins.** Require green hosted protocol CI, the hosted security verdict and a
+fresh independent design review pass on the exact candidate. A code-only review of the cut is not
+that design review. The signer need not ship to make the shapes decodable. For custody only, this
+sequence supersedes the cut order in sections 4 and 9 of the November 26 design, not the requirement
+to prove the shipping service before admission.
 
-**The owner decided that the cut may land before the signer exists. The proof rules below are the run's (the agent run of 2026-11-30):** the remaining section 4 custody proofs gate
-lifting the Linux refusal, not this cut. They are the Linux agent's own tests, run against the
-replaced account layout. For custody only, this supersedes gate 2 of that section (gate 1, design review, is not met and is not superseded by a reviewer's reading of the cut) and its opening sentence on
-when a cut may happen, the closing Status sentence on the same point, and the order of section 9
-steps 1 to 4. Steps 5 to 8 (repins) are held until the owner confirms. The reason: an immutable revision that can name a custody literal
-grants no authority while the server refuses the platform, and the agent needs the literal to build
-against.
+**Linux admission.** Lifting the refusal is a separate control-plane pull request, after the Linux
+agent ships the signer and the proofs below. There is no environment variable, configuration key
+or operator switch. The old eight-cell matrix and extra review gate are not reinstated. Require
+hosted qualification with the packaged service under real systemd on supported hosts or full VMs.
+Protocol CI, containers and unit fixtures alone cannot prove these properties:
 
-Lifting the refusal stays a separate control-plane pull request, after the Linux agent ships the
-signer and its proofs. It has no environment variable, configuration key or operator switch.
+- The effective policy allows the named verification reads, key state and authenticated replies,
+  and denies unrelated reads and writes, helper execution, Homebrew access, unrelated filesystem
+  Unix sockets and other host IPC. Record the effective installed controls and where the kernel
+  refuses access, not only that the signer did not try. Include refusal when a required control
+  or trusted inspection view is missing.
+- Show signer preflight failing before readiness and daemon launch, and show valid readiness without
+  any public key or signature until both peers pass the live checks. Refuse a wrong peer, an
+  unverified launch even if the daemon's own gate succeeds, or invalid peer status, including on
+  a public-key request.
+- Observe both process lifetimes through daemon replacement, explicit signer restart and unexpected
+  signer exit with automatic recovery. Old connections and outstanding results must not survive
+  invalidation. Show that a surviving old daemon cannot bind to the new signer, that correcting a
+  latched failure alone does not restore service, and that a newly launched pair can authenticate.
+- Carry forward the November 26 custody evidence for daemon launch hardening, peer and coordinator
+  isolation, closed signing purposes, container refusal, durable storage, the same key after
+  reboot, crash-safe creation, refusal to replace incomplete state and no private-byte exposure.
+  Apply it to the root signer and the lifecycle above; the old account-specific checks and
+  startup timing do not qualify this service.
 
 If the implementation cannot meet section 2 exactly, a new literal replaces this one in a new batch.
 The meaning of `root-key-file-root-signer/v1` never changes.
@@ -115,8 +197,20 @@ exactly a row. The read-back check is mandatory on every read, because a typed v
 without it. It never replaces a stored class with the one the pair would give.
 Carrying record v2 as bytes is a new boundary and needs its own batch first.
 
-**Dispatch.** Select the decoder from the held claim's revision. There is no fallback in either
-direction: a v3 initiation, v2 proposal or v2 proof never retries as its predecessor.
+**Dispatch.** On interactive initiation, no claim exists yet. Read the request's `protocolVersion`
+from the bounded original body with duplicate-member checks, select exactly that supported
+initiation decoder, then strictly decode the same original bytes. Reject missing, malformed,
+duplicate or unsupported versions; do not guess from the member set. Retain the verified revision
+with the claim and original body digest only after successful validation and admission checks.
+
+On later messages, the held claim and commitment context determine the allowed revision: a v3
+claim uses proposal v2 and commitment v2. The proposal has no version field; decode it against the
+held claim's exact shape. A challenge or submission's explicit commitment version must match the
+expected one. Verify receipts, replays and local bindings in their original context. Do not treat
+the numbers of different message families as interchangeable. There is no fallback in either
+direction, no mixed-revision completion and no implicit upgrade of a held legacy claim.
+Claim-created, status, approval, preapproval proof and consumption-challenge reference messages
+keep their existing shapes, versions and checks. This batch does not change preauthorised enrolment.
 
 ## 5. Equality
 
@@ -165,10 +259,13 @@ and vector stays as it is. This is an additive minor change under the
 | Consumer | Disposition |
 | --- | --- |
 | Protocol | This cut. |
-| Control plane | In scope, not in this cut. Reads initiation v3, proposal v2 and commitment v2 behind revision dispatch, runs the equality checks in section 5, builds record v2 only from a verified v2 commitment and shows `unknown` for every other endpoint. A repin alone proves compilation; the reading proof is a completed macOS v2 enrolment and a Linux refusal before any allocation. |
-| macOS agent | In scope, not in this cut. Its mechanism, key and literal are unchanged. It sends its existing literal in the new records and adds `device-enrollment-commitment-v2` to the root helper's closed purpose enum. Until then it keeps sending the v1 and v2 records. A repin alone proves compilation. |
-| Linux agent | In scope, not in this cut. Builds the section 2 signer and its enrolment client against these records. It refuses enrolment in a container. |
-| Agent core | Re-validated by compilation and by reading back its compiled protocol revision. It has no enrolment code. |
+| Control plane | Future adoption must drive the real routes and database: a macOS v3 initiation through commitment v2 and exact receipt replay, legacy claim and receipt continuity, and rejection of mixed revisions or custody mismatches under the claim lock before mutation or replay. Reject invalid initiation versions before allocation, without trying another decoder. Prove Linux refusal before v3 allocation, uniqueness against concurrent duplicate-key claims, and `unknown` for legacy custody on read without backfill. Build record v2 only from a verified v2 commitment. |
+| macOS agent | Mechanism, key and literal stay unchanged. When adopting the records and adding `device-enrollment-commitment-v2` to the root helper's closed purpose enum, prove real interactive successor enrolment with the existing backing, receipt and signed local binding read-back, subsequent authentication, and continuity of existing claims and bindings. |
+| Linux agent | The future shipping service and enrolment client owe section 3's real-system evidence. Refuse container enrolment; qualifying the service does not enable Linux admission on the control plane. |
+| Agent core | No enrolment code. On repin, read back its compiled protocol revision and revalidate unchanged inventory behaviour. |
+
+Read back the compiled revision from each adopting executable. A repin proves compilation, not
+that the real path decodes, compares or persists the new field.
 
 ## 9. Deliberately out
 
