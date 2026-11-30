@@ -41,4 +41,6 @@ export const deviceAuthenticationLimitsV2 = Object.freeze({
   preauthorizationLifetimeSeconds: 86400,
   maximumPreauthorizationUses: 1,
   preauthorizationReservationLifetimeSeconds: 300,
+  maximumReusableEnrollmentTokenUses: 10000,
+  reusableEnrollmentTokenLifetimeSeconds: 31536000,
 } as const);

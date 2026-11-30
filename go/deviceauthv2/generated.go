@@ -48,6 +48,8 @@ const (
 	DeviceAuthenticationV2PreauthorizationLifetimeSeconds             uint64 = 86400
 	DeviceAuthenticationV2MaximumPreauthorizationUses                 uint64 = 1
 	DeviceAuthenticationV2PreauthorizationReservationLifetimeSeconds  uint64 = 300
+	DeviceAuthenticationV2MaximumReusableEnrollmentTokenUses          uint64 = 10000
+	DeviceAuthenticationV2ReusableEnrollmentTokenLifetimeSeconds      uint64 = 31536000
 )
 
 type SignedEnvelope struct {

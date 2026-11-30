@@ -49,6 +49,10 @@ func TestGeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
 		"deviceSessionAbsoluteLifetimeSeconds":     DeviceAuthenticationV2DeviceSessionAbsoluteLifetimeSeconds,
 		"deviceSessionIdleTouchIntervalSeconds":    DeviceAuthenticationV2DeviceSessionIdleTouchIntervalSeconds,
 		"maximumReaderCapabilities":                DeviceAuthenticationV2MaximumReaderCapabilities,
+		"maximumPreauthorizationUses":              DeviceAuthenticationV2MaximumPreauthorizationUses,
+		"preauthorizationLifetimeSeconds":          DeviceAuthenticationV2PreauthorizationLifetimeSeconds,
+		"maximumReusableEnrollmentTokenUses":       DeviceAuthenticationV2MaximumReusableEnrollmentTokenUses,
+		"reusableEnrollmentTokenLifetimeSeconds":   DeviceAuthenticationV2ReusableEnrollmentTokenLifetimeSeconds,
 	} {
 		if source[name] != got {
 			t.Fatalf("generated %s differs from its source", name)

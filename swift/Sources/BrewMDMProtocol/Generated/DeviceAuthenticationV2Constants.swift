@@ -45,4 +45,6 @@ public enum DeviceAuthenticationV2Limits {
   public static let preauthorizationLifetimeSeconds = 86_400
   public static let maximumPreauthorizationUses = 1
   public static let preauthorizationReservationLifetimeSeconds = 300
+  public static let maximumReusableEnrollmentTokenUses = 10_000
+  public static let reusableEnrollmentTokenLifetimeSeconds = 31_536_000
 }
