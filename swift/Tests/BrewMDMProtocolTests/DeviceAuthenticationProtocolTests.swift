@@ -285,8 +285,8 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
         let enrollment: [String: Any] = [
             "messageType": "interactive-claim-initiation",
             "protocolVersion": 1,
-            "proposedDeviceName": "Camden Mac mini",
-            "proposedPlacement": "lab/camden",
+            "proposedDeviceName": "Studio Mac mini",
+            "proposedPlacement": "lab/studio",
             "publicKey": publicKey,
         ]
         let authentication: [String: Any] = [
@@ -355,7 +355,7 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
         let enrollment: [String: Any] = [
             "messageType": "interactive-claim-initiation",
             "protocolVersion": 1,
-            "proposedDeviceName": "Camden",
+            "proposedDeviceName": "Studio",
             "proposedPlacement": NSNull(),
             "publicKey": publicKey,
             "unknown": true,

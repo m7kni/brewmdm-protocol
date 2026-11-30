@@ -103,7 +103,7 @@ jobs:
   binding-checks:
     name: TypeScript, bindings, and package checks
     # `just gen-check` needs a Swift toolchain, which only the fleet's arm64 image carries
-    # (m7kni/ci-fleet: an arm64 VM on mbp14). The x64 image installs none, so this job stays here.
+    # (m7kni/ci-fleet: an arm64 VM on labmac). The x64 image installs none, so this job stays here.
     runs-on: ci-fleet-arm64
     timeout-minutes: 15
     steps:

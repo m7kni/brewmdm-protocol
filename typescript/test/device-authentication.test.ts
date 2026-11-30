@@ -189,8 +189,8 @@ describe("device transport raw JSON ingress", () => {
   const enrollmentMessage = {
     messageType: "interactive-claim-initiation",
     protocolVersion: 1,
-    proposedDeviceName: "Camden Mac mini",
-    proposedPlacement: "lab/camden",
+    proposedDeviceName: "Studio Mac mini",
+    proposedPlacement: "lab/studio",
     publicKey,
   } as const;
   const authenticationMessage = {
@@ -256,7 +256,7 @@ describe("device transport raw JSON ingress", () => {
 
   it("rejects terminal escaped high surrogates while accepting supplementary scalar pairs", () => {
     const enrollment =
-      '{"messageType":"interactive-claim-initiation","protocolVersion":1,"proposedDeviceName":"Camden\\ud800","proposedPlacement":null,"publicKey":"' +
+      '{"messageType":"interactive-claim-initiation","protocolVersion":1,"proposedDeviceName":"Studio\\ud800","proposedPlacement":null,"publicKey":"' +
       publicKey +
       '"}';
     const authentication =
@@ -291,12 +291,12 @@ describe("device transport raw JSON ingress", () => {
     expect(
       decodeDeviceEnrollmentTransportV1(
         Buffer.from(
-          '{"messageType":"interactive-claim-initiation","protocolVersion":1,"proposedDeviceName":"Camden \\ud83d\\ude80","proposedPlacement":null,"publicKey":"' +
+          '{"messageType":"interactive-claim-initiation","protocolVersion":1,"proposedDeviceName":"Studio \\ud83d\\ude80","proposedPlacement":null,"publicKey":"' +
             publicKey +
             '"}',
         ),
       ),
-    ).toMatchObject({ proposedDeviceName: "Camden 🚀" });
+    ).toMatchObject({ proposedDeviceName: "Studio 🚀" });
   });
 });
 

@@ -35,7 +35,7 @@ None held. CI authenticates only the docs-sync trigger, through the OpenBao role
 - **A change here is a change to two other codebases.** A cut is not done until both consumers are
   repinned: control-plane carries the pin in `go.mod`, `go.sum` and `.github/workflows/ci.yml`,
   macos-agent the full SHA in many files; neither count is written here, so count them.
-  Count a pin with `rg --hidden -io -F <sha> . -g '!docs/history/**' | wc -l`: never
+  Count a pin with `rg --hidden -io -F <sha> . | wc -l`: never
   `-c`, which counts lines. Acceptance is that the old SHA returns nothing in either consumer and the
   new count equals the old; historical citations inside task files are not pins and are never
   rewritten. The rest of the counting traps live in macos-agent's `AGENTS.md`.
@@ -60,7 +60,7 @@ None held. CI authenticates only the docs-sync trigger, through the OpenBao role
 - **`agent-diagnostics-configuration.v1` is unsigned on purpose.** The endpoint reverts to the default
   on expiry, on fetch failure and on decode failure; retaining a level through a failure breaks the
   argument that lets it be unsigned.
-- **Issue numbers `#1` to `#16` are the retired pre-board archive** in `docs/history/issues/`, not live
+- **Issue numbers `#1` to `#16` are the retired pre-board archive** (deleted from GitHub before the board move; their text is in git history before the Phase 1 scrub commit), not live
   issues; new issue numbers start at `#60`. Never queue or cite one as a live issue.
 
 ## Mutexes

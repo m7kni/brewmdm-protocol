@@ -76,6 +76,12 @@ test filter="": schema-check swift-check go-test
 policy-check:
     pnpm policy:test
 
+# Sweep the lines this branch adds for identifiers that must not be published.
+[group('check')]
+[no-exit-message]
+privacy:
+    python3 .github/privacy/sweep
+
 # Verify the Apache-2.0 licence files and manifest declarations.
 [group('check')]
 [no-exit-message]

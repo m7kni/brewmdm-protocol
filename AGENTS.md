@@ -95,7 +95,7 @@ until each is repinned: control-plane (pseudo-version in `go.mod` plus full SHAs
 
 - `just check` is the pre-commit gate (toolchain checks plus the `catalogue-check` vector validation, which CI also runs).
   `just ci` adds the Docker-backed Linux Swift leg.
-- `just setup` installs `.githooks/pre-push`, which runs `just check-fast` (format, lint, typecheck, schema, TypeScript and policy tests, catalogue vectors) before every push; it does not replace `just check`.
+- `just setup` installs `.githooks/pre-push`, which runs `just privacy` and then `just check-fast` (format, lint, typecheck, schema, TypeScript and policy tests, catalogue vectors) before every push; it does not replace `just check`.
 - **A docs-only commit can fail CI**: `docs/` is in the release archive, so a doc edit leaves
   `release/v1.0.0/SHA256SUMS` stale. Run `just release-prepare`. `fmt-check` and `secrets-check` still pass; only `just check` catches it.
 

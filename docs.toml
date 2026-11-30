@@ -15,7 +15,6 @@ keywords = [
 # reference surface. Keep them committed for maintainers without building
 # them into the child site.
 exclude = [
-    "history/**",
     "protocol-batch-*.md",
 ]
 

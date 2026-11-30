@@ -22,7 +22,7 @@ describe("device authentication v2", () => {
       messageType: "interactive-claim-initiation",
       protocolVersion: deviceAuthenticationLimitsV2.protocolVersion,
       endpointUpdateVariant: "test",
-      proposedDeviceName: "Camden Mac mini",
+      proposedDeviceName: "Studio Mac mini",
       proposedPlacement: null,
       publicKey:
         "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW" +
@@ -155,8 +155,8 @@ describe("device authentication v2 transport", () => {
       deviceId: proof.deviceId,
       keyId: proof.keyId,
       keyFingerprint: bodyDigest,
-      approvedDeviceName: "Camden Mac mini",
-      approvedPlacement: "lab/camden",
+      approvedDeviceName: "Studio Mac mini",
+      approvedPlacement: "lab/studio",
       expiresAt: created.expiresAt,
     } as const;
 
@@ -203,7 +203,7 @@ describe("device authentication v2 transport", () => {
             messageType: "interactive-claim-initiation",
             protocolVersion,
             endpointUpdateVariant: "test",
-            proposedDeviceName: "Camden Mac mini",
+            proposedDeviceName: "Studio Mac mini",
             proposedPlacement: null,
             publicKey,
             unknown: true,
@@ -279,7 +279,7 @@ describe("device authentication v2 transport", () => {
       deviceId: proof.deviceId,
       keyId: proof.keyId,
       keyFingerprint: bodyDigest,
-      approvedDeviceName: "Camden Mac mini",
+      approvedDeviceName: "Studio Mac mini",
       approvedPlacement: null,
       expiresAt: 1785754200,
     } as const;

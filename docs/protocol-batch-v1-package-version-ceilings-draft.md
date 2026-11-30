@@ -6,17 +6,17 @@ BMC-0097 (per-package version ceilings): **root-frozen batch, not an approved wh
 Root grant `rootD188-24` freezes the independently reviewed candidate SHA-256
 `d5973f9b2dd6724e1e59540773c79646b347679807b1cad06c51149aa826e7fe`.
 Independent guarded design PASS is recorded in
-/Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop188/VERSION-BATCH-REVIEW/return.md.
+~/repos/brewmdm/brewmdm-control-plane/codex/loop188/VERSION-BATCH-REVIEW/return.md.
 BMP-0028 (version ceiling schemas limits and fixture foundation) implements only the separately
 granted contract/generation foundation. This attribution replaces only the draft status; the reviewed
 normative text below is preserved. No whole-feature acceptance, consumer/pin change, capability
 advertisement, activation or release authority is implied.
 
 The computational authority is the independently reviewed selected R+A candidate at
-/Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop187/VERSION-ORDER/contract-draft.md,
+~/repos/brewmdm/brewmdm-control-plane/codex/loop187/VERSION-ORDER/contract-draft.md,
 SHA-256 `36946239e411e52b5cc7f347eea9c9fbb1e8e9f1c89433bb83a79f8ebb43a711`.
 Its PASS is recorded in
-/Users/rob/repos/brewmdm/brewmdm-control-plane/codex/loop188/VERSION-REVIEW/return.md.
+~/repos/brewmdm/brewmdm-control-plane/codex/loop188/VERSION-REVIEW/return.md.
 Historical selection evidence remains root-attested; this batch neither reopens R+A nor claims an
 independent historical rehash.
 
@@ -176,12 +176,12 @@ does none of those. New candidate bytes yield new digest/signature inputs throug
 contract; that is not a reassignment of any old schema ID.
 
 Read-only consumer confirmation: existing route declarations in
-`/Users/rob/repos/brewmdm/brewmdm-control-plane/internal/httpapi/agent_routes.go` use the two routes
+`~/repos/brewmdm/brewmdm-control-plane/internal/httpapi/agent_routes.go` use the two routes
 above. Its challenge handler and
-`/Users/rob/repos/brewmdm/brewmdm-control-plane/internal/device/authentication.go` both currently call
+`~/repos/brewmdm/brewmdm-control-plane/internal/device/authentication.go` both currently call
 the legacy candidate decoder; the latter hashes `raw` and persists the decoded set with the digest.
 Both actual ingress layers need explicit new dispatch; changing only the route adapter is inadequate.
-`/Users/rob/repos/brewmdm/brewmdm-control-plane/internal/device/authentication_session.go` verifies
+`~/repos/brewmdm/brewmdm-control-plane/internal/device/authentication_session.go` verifies
 against the locked challenge and registered session route. These are source observations, not
 executed integration proof or permission to edit those consumer files.
 
@@ -200,9 +200,9 @@ ceiling-free behavior; it must not claim v4 eligibility or weaken a selected cei
 New candidate v2 without the new capability likewise creates an incapable session.
 
 Retain the source-backed compatibility rules at
-/Users/rob/repos/brewmdm/worktrees/loop188-VERSION-DESIGN/docs/compatibility.md
+~/repos/brewmdm/worktrees/loop188-VERSION-DESIGN/docs/compatibility.md
 and the old carrier contract at
-/Users/rob/repos/brewmdm/worktrees/loop188-VERSION-DESIGN/docs/protocol-batch-2026-09-03-upgrade-safety-reader-capability.md.
+~/repos/brewmdm/worktrees/loop188-VERSION-DESIGN/docs/protocol-batch-2026-09-03-upgrade-safety-reader-capability.md.
 Root commissions fresh independent guarded design review before freeze; no endpoint activation is
 part of this recommendation.
 
@@ -369,7 +369,7 @@ Pin order is a dependency graph, not CP -> core as a package dependency:
 - Linux is reserved only: no package or reader is inferred, edited, or called capable.
 
 The binding graph and pin ownership are defined in
-/Users/rob/repos/brewmdm/brewmdm-agent-core/docs/dependency-pinning.md.
+~/repos/brewmdm/brewmdm-agent-core/docs/dependency-pinning.md.
 
 | Consumer/surface | Disposition | Compile/pin proof is necessary, but separate behavior proof is required |
 | --- | --- | --- |

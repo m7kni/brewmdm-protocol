@@ -1,0 +1,12 @@
+# test fixture: a GitHub URL user part, not a mailbox
+user@github.com
+# schema length-limit vector, synthetic
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd
+# package version string, not an address
+1.2.0.0
+# negative test: credentials in a mirror URL must be refused
+https://user:secret@
+# negative test: credentials in a mirror URL must be refused
+https://mirror-user:secret@
+# scrub replacement host (section 5)
+example-tailnet.ts.net

@@ -116,14 +116,6 @@ function includeReleaseFile(relativePath) {
   if (relativePath.startsWith("schema/")) {
     return relativePath.endsWith(".json");
   }
-  // docs/history/ is the verbatim archive of this repository's retired GitHub
-  // issue tracker. It is internal recovery material, not part of the published
-  // protocol contract, so consumers must never receive it. It also changes
-  // whenever history is added, which would otherwise stale the release
-  // checksum manifest on a commit that touches no schema, vector or binding.
-  if (relativePath.startsWith("docs/history/")) {
-    return false;
-  }
   return true;
 }
 

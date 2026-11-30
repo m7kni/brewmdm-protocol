@@ -291,8 +291,8 @@ test("the v1 device enrollment and authentication schemas freeze bounded closed 
     validateEnrollment({
       messageType: "interactive-claim-initiation",
       protocolVersion: 1,
-      proposedDeviceName: "Camden Mac mini",
-      proposedPlacement: "lab/camden",
+      proposedDeviceName: "Studio Mac mini",
+      proposedPlacement: "lab/studio",
       publicKey,
     }),
     true,
@@ -317,7 +317,7 @@ test("the v1 device enrollment and authentication schemas freeze bounded closed 
     validateEnrollment({
       messageType: "interactive-claim-initiation",
       protocolVersion: 1,
-      proposedDeviceName: "Camden",
+      proposedDeviceName: "Studio",
       proposedPlacement: null,
       publicKey: `${publicKey}=`,
     }),
