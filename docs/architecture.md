@@ -10,15 +10,17 @@ deterministically generated consumer bindings.
 The dependency direction is deliberately one way:
 
 ```text
-m7kni/brewmdm-protocol
-       ↑
-brewmdm/control-plane     brewmdm/macos-agent
+control plane ────────> protocol
+endpoint agents ──────> protocol
+endpoint agents ──────> shared agent core ──> protocol
 ```
 
-The protocol cannot import or encode AGPL application authority. The control
-plane and agent consume an immutable protocol commit. They remain responsible
-for transport authentication, tenant authority, persistence, source-data
-collection, policy, operations, and deployment behavior.
+The dependency arrows point from consumer to dependency. The protocol defines
+what a proof binds and how to verify it. It does not decide whether to admit a
+request, trust a new key or store a private key. For example, a policy bootstrap
+self-signature proves possession of the root key; accepting it as an initial
+trust root still depends on the caller's enrolment context. See
+[Effective policy v2](policy-v2.md).
 
 ## Released boundaries
 
@@ -47,13 +49,15 @@ vocabularies are the endpoint's own `BrewMDMEndpointLogCause` and
 `BrewMDMEndpointLogStage` terms rather than a second vocabulary for the same
 concepts, and neither carries free text, a path, an origin, or manifest material.
 
-Agent diagnostics configuration is an unsigned, always-expiring document naming
-the minimum severity each of the three endpoint components emits and persists.
-It grants no authority, which is the whole reason it need not be signed; anything
-that does grant authority belongs in the signed effective policy instead.
+Agent diagnostics configuration is unsigned because it selects severity from
+an existing vocabulary without granting authority or changing the contents of
+log records. The configuration expires at its absolute `expiresAt` time. A
+refresh failure does not extend that time. Read the configuration schema and
+`agent-diagnostics-limits.v1.json` in `schema/` at the pinned revision for the
+wire record and its validity bound.
 
-Both are frozen in `docs/protocol-batch-2026-08-10.md`, which also records what
-was deliberately left out of them and why.
+`protocol-batch-2026-08-10.md` records the original design of these surfaces.
+Use the pinned schemas and validators for the current contract.
 
 Endpoint-update package allocation is bounded from the dedicated limits source.
 The ceiling is deliberately far above the current BrewMDM macOS-agent executable

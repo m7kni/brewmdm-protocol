@@ -28,19 +28,26 @@ belong to the consuming implementations.
 
 ## Role and consumers
 
-The authoritative wire definitions are the checked-in files under `schema/`.
-Every numeric bound belongs to its corresponding `*-limits` source; prose and
-presentation dimensions do not create protocol limits. The fixed data under
-`vectors/` proves accepted and rejected cases, including literal signed bytes
-where a proof contract requires them. Strict semantic decoders and validators
-live alongside the generated bindings. Generated code is a consumer surface,
-not a second definition of the wire format.
+Start with `schema/` at the revision your consumer pins. A schema's `$id`
+identifies the schema document. Where the wire record carries its own
+`schemaId`, `protocolVersion` or message discriminator, read those from the
+record definition, not from the package release number or the schema file
+name. For example, `operation.v1.schema.json` collects several record shapes;
+an operation offer carries `urn:brewmdm:protocol:operation-offer:v1`, not the
+ID of the collecting schema.
 
-The primary consumers are the control plane and the macOS endpoint agent.
-Language-specific consumers use the Go module, the SwiftPM
-`BrewMDMProtocol` product, or the TypeScript package. Each consumer must
-compile and validate against one exact protocol revision; no consumer may
-silently substitute a branch, floating tag, or independently edited schema.
+Read the applicable versioned `*-limits` sources for numeric resource bounds;
+prose and presentation dimensions do not set additional limits. The fixed data
+under `vectors/` covers accepted and rejected cases, including literal signed
+bytes where a proof contract requires them. Strict semantic decoders and
+validators live alongside the generated bindings. Generated code is a consumer
+surface, not a second definition of the wire format.
+
+The control plane, shared agent core and endpoint agents consume these
+contracts. To find the applicable revision, start at the consumer's own
+manifest and dependency resolution, not the protocol repository's current
+head. See [release authority](releases.md#release-authority) for the pin and
+integrity rules.
 
 The boundary is deliberately one-way:
 
@@ -140,10 +147,9 @@ the required read-back checks.
 The source-to-consumer order is intentional: freeze the protocol description,
 change schemas and limits, regenerate all bindings, update handwritten strict
 decoders, update vectors and conformance checks, then prepare the release.
-Documentation is part of the release archive, so a documentation-only change
-can require a refreshed archive checksum. This documentation lane does not
-prepare or modify release artifacts; the repository integration owner must run
-the release preparation step when the completed change is assembled.
+Documentation is part of the release archive. Even when no bindings change,
+follow the [release procedure](releases.md) to refresh and verify the archive
+checksum before landing.
 
 ## Working reference
 
