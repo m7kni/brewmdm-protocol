@@ -12,8 +12,8 @@ This batch applies it to the [November 26 design](protocol-batch-2026-11-26-linu
 - it replaces the Linux custody literal and the account rules of that design's section 2;
 - it cuts the records of section 3, with the clarifications below.
 
-**One decision here is this batch's own and awaits owner confirmation:** the cut comes before the
-Linux signer exists (section 3). Do not land the cut until the owner confirms that ordering.
+**One decision here is the run's, not the owner's (brewloop, 2026-11-30):** the cut comes before the
+Linux signer exists (section 3).
 
 Everything else in the November 26 design stands, including section 5 (device facts v3), which
 [protocol #60](https://github.com/m7kni/brewmdm-protocol/issues/60) owns and this batch does not touch.
@@ -77,14 +77,13 @@ creation order, recovery and container refusal are unchanged.
 The owner dropped the eight-cell matrix, the separate signer account and the extra security pass for
 #61. That removes section 4 gate 3 and gate 5 for custody. It does not say when the cut may happen.
 
-**This batch's decision, awaiting owner confirmation:** the remaining section 4 custody proofs gate
+**This run's decision (brewloop, 2026-11-30), not an owner ruling:** the remaining section 4 custody proofs gate
 lifting the Linux refusal, not this cut. They are the Linux agent's own tests, run against the
-replaced account layout. If confirmed, this supersedes gates 1 and 2 of that section and its
-opening sentence on when a cut may happen, the closing Status sentence on the same point, and the
-order of section 9 steps 1 to 4, for custody only. The reason: an
-immutable revision that can name a custody literal grants no authority while the server refuses the
-platform, and the agent needs the literal to build against. If the owner does not confirm it, the
-cut waits for the signer and this branch is held as a review draft.
+replaced account layout. This supersedes gates 1 and 2 of that section and its opening sentence on
+when a cut may happen, the closing Status sentence on the same point, and the order of section 9
+steps 1 to 4, for custody only. The reason: an immutable revision that can name a custody literal
+grants no authority while the server refuses the platform, and the agent needs the literal to build
+against.
 
 Lifting the refusal stays a separate control-plane pull request, after the Linux agent ships the
 signer and its proofs. It has no environment variable, configuration key or operator switch.

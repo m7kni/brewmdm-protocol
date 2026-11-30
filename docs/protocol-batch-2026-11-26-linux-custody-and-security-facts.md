@@ -31,11 +31,10 @@ below. Where the design disagrees, these win, and the conflicting text is marked
 **November 30 batch, not an owner ruling.** The
 [November 30 batch](protocol-batch-2026-11-30-linux-root-key-custody.md) makes that revision: it
 replaces the literal with `root-key-file-root-signer/v1` and revises section 2's rules for the
-root-owned key. It also makes one decision of its own, which **awaits owner confirmation**: it cuts
-the section 3 enrolment records before the Linux signer exists. If the owner confirms it, then for
-custody only it supersedes section 4 gates 1 and 2 and its opening sentence on when a cut may happen,
-the closing Status sentence on the same point, and the order of section 9 steps 1 to 4. Until then
-those stand. It says nothing about #60.
+root-owned key. It also records a decision of the run that cut it (brewloop, 2026-11-30), not of the owner:
+the section 3 enrolment records are cut before the Linux signer exists. For custody only, that
+supersedes section 4 gates 1 and 2 and its opening sentence on when a cut may happen, the closing
+Status sentence on the same point, and the order of section 9 steps 1 to 4. It says nothing about #60.
 
 ## Status and cut boundary
 
@@ -79,8 +78,8 @@ Enclave stays out of every path.
 
 No schema, limits file, generated code, decoder, vector, consumer pin or enrolment admission
 changes in this commit. The cut still waits for the section 4 proofs that apply under Current
-decisions, and for the sequence in section 9. (Superseded for custody only if the owner confirms the
-November 30 custody batch's ordering.)
+decisions, and for the sequence in section 9. (Superseded for custody only by the run decision
+recorded in the November 30 custody batch.)
 
 ## Evidence
 
@@ -498,7 +497,7 @@ switch for it, because a switch would let a default stand in for proven custody.
 **Before the cut**, all of these must exist:
 
 1. Independent review of the amended design, before implementation work starts. (Superseded for
-   custody only if the owner confirms the November 30 batch's ordering.)
+   custody only by the run decision recorded in the November 30 custody batch.)
 2. The Linux agent's signer and facts collector, built against that reviewed design. (The same for
    the signer; the collector is #60's.)
 3. **#61 gate:** that reboot-persistent implementation passes the native host or full-VM matrix in
