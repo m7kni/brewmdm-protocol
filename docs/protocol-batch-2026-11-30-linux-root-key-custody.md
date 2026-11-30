@@ -130,7 +130,7 @@ November 26 design. No equality failure is retried with another revision.
 
 `schema/device-enrollment-commitment-v2-limits.v1.json` is new: `signedFrames` 18 and
 `deviceIdentityCustodyUtf8Bytes` 64. The generator refuses a custody literal longer than that bound,
-and the decoders apply it before the row comparison. Every other commitment and proposal bound is read
+and the commitment and proposal decoders apply it as well as the row comparison. Every other commitment and proposal bound is read
 from `schema/device-enrollment-commitment-limits.v1.json`, and initiation v3 keeps the enrolment
 ingress bound in `schema/device-authentication-limits.v2.json`. Both files are unchanged.
 
