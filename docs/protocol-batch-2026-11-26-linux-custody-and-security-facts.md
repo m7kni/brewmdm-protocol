@@ -12,8 +12,10 @@ below. Where the design disagrees, these win, and the conflicting text is marked
   `system-keychain-root-helper/v1`. Claim, proposal, commitment and receipt still require exact
   platform and custody equality. #61 drops the eight-cell matrix gate and the extra security pass.
   Section 2's literal, `state-file-signer-service/v1`, and its account, socket, peer-check and
-  start-up rules were written for the separate signer account. They need revising for the
-  root-owned key before the cut.
+  start-up rules were written for the separate signer account. The
+  [November 30 batch](protocol-batch-2026-11-30-linux-root-key-custody.md) replaces the literal with
+  `root-key-file-root-signer/v1`, revises those rules for the root-owned key, replaces section 4's
+  custody gates and cuts the section 3 enrolment records.
 - **Security facts (#60).** Facts v3 has a closed platform enum, and the strict decoders refuse an
   unknown platform. A decoder test proves that a macOS-only member cannot appear on a Linux record.
   The Linux security members are those in section 5, each with an explicit `unknown`.
@@ -145,6 +147,8 @@ aliases or defaults.
 | --- | --- | --- |
 | `macos` | `system-keychain-root-helper/v1` (unchanged) | `software-unattested` |
 | `linux` | `state-file-signer-service/v1` (new) | `software-unattested` |
+
+The Linux literal in this table is superseded by `root-key-file-root-signer/v1` (November 30 batch).
 
 Every decoder refuses any other combination, including a crossed pair, an empty string, `null` or
 `unknown`. A class is written **only** from a completed v2 commitment, through this table. It is
