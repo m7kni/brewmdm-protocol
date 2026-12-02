@@ -90,15 +90,15 @@ test.each(vectors.invalid)("reject $kind / $name", (entry) => {
   }
   const { value } = entry;
   expect(() => validateDeviceEnrollmentRecordV2(value)).toThrow();
-  let built: unknown;
-  try {
-    built = deviceEnrollmentRecordV2(value.platform, value.deviceIdentityCustody);
-  } catch {
-    return;
-  }
-  // A valid pair yields its own row, never the refused class.
-  expect(built).not.toEqual(value);
-  expect(() => validateDeviceEnrollmentRecordV2(built)).not.toThrow();
+  const build = () => deviceEnrollmentRecordV2(value.platform, value.deviceIdentityCustody);
+  // A valid pair still builds its exact row when only the stored class is invalid.
+  const expected = vectors.valid.find(
+    ({ record }) =>
+      record.value.platform === value.platform &&
+      record.value.deviceIdentityCustody === value.deviceIdentityCustody,
+  );
+  if (expected === undefined) expect(build).toThrow(DeviceAuthenticationV2ProtocolError);
+  else expect(build()).toEqual(expected.record.value);
 });
 
 test("the equality vectors hold both outcomes", () => {
