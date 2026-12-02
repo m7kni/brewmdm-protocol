@@ -9,8 +9,8 @@ grafana-stack: none
 tracker: github
 landing: pr
 
-Gate notes: `just check` is the pre-commit gate (every check that needs only the language toolchains, plus
-`catalogue-check`, which CI also runs). `just ci` adds the Docker-backed Linux Swift leg. Run `just` with
+Gate notes: `just check` (every check that needs only the language toolchains, plus `catalogue-check`) is the
+gate, and hosted CI runs it as `ci-success`. `just ci` adds the Docker-backed Linux Swift leg. Run `just` with
 stdin from `/dev/null`; treat any `[confirm]` recipe as destructive. Tier is guarded because the repo is
 an immutable-per-revision wire contract: control-plane and macos-agent pin it by SHA, so a landed change
 that is later reverted orphans their pins.

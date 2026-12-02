@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!swift/.build", "!!vectors/captures"]
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!**/*.yml",
+      "!**/*.yaml",
+      "!!swift/.build",
+      "!!vectors/captures"
+    ]
   },
   "formatter": {
     "enabled": true,
