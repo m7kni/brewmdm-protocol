@@ -155,7 +155,7 @@ jobs:
 
   release:
     name: Release archive
-    runs-on: ci-fleet-x64
+    runs-on: ci-fleet-x64-medium
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -252,7 +252,7 @@ jobs:
   swift-linux:
     name: Swift Linux conformance
     # `just swift-linux` streams the checkout into an amd64 Swift container on the host's daemon.
-    runs-on: ci-fleet-x64
+    runs-on: ci-fleet-x64-medium
     timeout-minutes: 15
     steps:
       - name: Check out repository
