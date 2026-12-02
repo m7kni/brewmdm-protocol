@@ -126,6 +126,8 @@ export function requireEqualCustodyV2(
     throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
   // Index every slot: array methods such as every() skip holes, and an iterator can be replaced.
   for (let index = 0; index < triples.length; index++) {
+    if (!Object.hasOwn(triples, index))
+      throw new DeviceAuthenticationV2ProtocolError("invalid-transport");
     const triple = triples[index];
     if (
       !triple ||

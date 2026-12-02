@@ -49,15 +49,19 @@ final class DeviceEnrollmentSuccessorsTests: XCTestCase {
     for item in refusals {
       let value = try XCTUnwrap(item.value)
       XCTAssertThrowsError(try readBack(value.typed), item.name)
-      guard
-        let built = try? DeviceEnrollmentRecordV2(
+      let build = {
+        try DeviceEnrollmentRecordV2(
           platform: value.platform ?? "", deviceIdentityCustody: value.deviceIdentityCustody ?? "")
-      else { continue }
-      // A valid pair yields its own row, never the refused class.
-      XCTAssertNotEqual(built, value.typed, item.name)
-      XCTAssertTrue(
-        matchesEnrollmentRecordV2(built.platform, built.deviceIdentityCustody, built.deviceIdentityCustodyClass),
-        item.name)
+      }
+      // A valid pair still builds its exact row when only the stored class is invalid.
+      let expected = vectors.valid.compactMap { $0.record.value }.first {
+        $0.platform == value.platform && $0.deviceIdentityCustody == value.deviceIdentityCustody
+      }
+      if let expected {
+        XCTAssertEqual(try build(), expected.typed, item.name)
+      } else {
+        XCTAssertThrowsError(try build(), item.name)
+      }
     }
   }
 

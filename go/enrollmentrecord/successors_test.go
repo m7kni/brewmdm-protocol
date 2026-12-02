@@ -142,8 +142,18 @@ func TestDeviceEnrollmentRecordV2IsBuiltFromThePairTable(t *testing.T) {
 				t.Fatalf("validated %+v", c.Value)
 			}
 			built, err := enrollmentrecord.NewDeviceEnrollmentRecordV2(c.Value.Platform, c.Value.DeviceIdentityCustody)
-			if err == nil && (built == c.Value || built.Validate() != nil) {
-				t.Fatalf("built %+v from an invalid record's pair", built)
+			// A valid pair still builds its exact row when only the stored class is invalid.
+			for _, valid := range vectors.Valid {
+				want := valid.Record.Value
+				if want.Platform == c.Value.Platform && want.DeviceIdentityCustody == c.Value.DeviceIdentityCustody {
+					if err != nil || built != want {
+						t.Fatalf("built %+v, %v; want %+v", built, err, want)
+					}
+					return
+				}
+			}
+			if err == nil {
+				t.Fatalf("builder accepted an invalid pair and returned %+v", built)
 			}
 		})
 	}
