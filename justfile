@@ -167,7 +167,7 @@ swift-linux:
     set -euo pipefail
     tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
       docker run --rm -i --platform linux/amd64 \
-      public.ecr.aws/docker/library/swift:6.1@sha256:87bc13f72650015951b6a00d9ab6086651507eb4e73814a237731f9a2e343799 \
+      public.ecr.aws/docker/library/swift:6.2@sha256:0d7fe11f21b21b0c5ee4100dea8b1c002ee80ef9768c8800a27ecb0fea6f7a95 \
       sh -c 'mkdir -p /work && tar -xf - -C /work && cd /work &&
         swift build --product BrewMDMProtocol &&
         swift build --product BrewMDMProtocolTestTrust &&
