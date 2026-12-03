@@ -131,7 +131,10 @@ test("reusable issuance vectors cover both sides of each separate ceiling", () =
     const cases = reusableBounds.cases.filter((entry) => entry.key === key);
     assert.deepEqual(
       cases.map(({ offset, accepted }) => [ceiling + offset, accepted]),
-      [[ceiling, true], [ceiling + 1, false]],
+      [
+        [ceiling, true],
+        [ceiling + 1, false],
+      ],
       key,
     );
   }
