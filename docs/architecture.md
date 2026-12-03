@@ -55,8 +55,9 @@ default at `expiresAt` or when it cannot fetch or decode the configuration.
 Read the configuration schema and its limits file in `schema/` at the pinned
 revision for the wire record and its validity bound.
 
-[The original batch](protocol-batch-2026-08-10.md) records the design of these
-surfaces. Use the pinned schemas and validators for the current contract.
+The original batch notes (`docs/protocol-batch-2026-08-10.md`) in the protocol
+repository record the design of these surfaces. Use the pinned schemas and
+validators for the current contract.
 
 Endpoint-update package allocation is bounded from the dedicated limits source.
 The ceiling is deliberately far above the current BrewMDM macOS-agent executable
