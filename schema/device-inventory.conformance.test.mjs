@@ -30,6 +30,66 @@ test("parallel facts V2 has a distinct closed schema and revision", () => {
     assert.equal(v2(value), false);
   }
 });
+const applyCase = ({ base, changes }) => {
+  const value = read(`../vectors/valid/device-facts-${base}-v3.json`);
+  for (const { path, value: next, remove } of changes) {
+    const parents = [...path];
+    const key = parents.pop();
+    const target = parents.reduce((object, name) => object[name], value);
+    if (remove) delete target[key];
+    else target[key] = next;
+  }
+  return value;
+};
+test("facts V3 is a closed union of one branch for each platform", () => {
+  const ajv = new Ajv2020({ strict: true }).addFormat("date-time", true);
+  const validate = ajv.compile(read("device-facts.v3.schema.json"));
+  const valid = read("../vectors/valid/device-facts-cases-v3.json");
+  for (const { id, file } of valid.records)
+    assert.equal(
+      validate(read(`../vectors/valid/${file}`)),
+      true,
+      `${id}: ${JSON.stringify(validate.errors)}`,
+    );
+  for (const testCase of valid.cases)
+    assert.equal(
+      validate(applyCase(testCase)),
+      true,
+      `${testCase.id}: ${JSON.stringify(validate.errors)}`,
+    );
+  for (const testCase of read("../vectors/invalid/device-facts-v3.json").cases)
+    assert.equal(validate(applyCase(testCase)), testCase.schemaAccepts, testCase.id);
+  for (const vector of [
+    "device-facts-v1",
+    "device-facts-extended-v1",
+    "device-facts-prefix-observations-v2",
+  ])
+    assert.equal(validate(read(`../vectors/valid/${vector}.json`)), false, vector);
+});
+test("facts V3 vectors cover every Linux security state and keep unknown explicit", () => {
+  const { $defs } = read("device-facts.v3.schema.json");
+  const valid = new Set(
+    read("../vectors/valid/device-facts-cases-v3.json").cases.map(({ id }) => id),
+  );
+  const invalid = new Set(
+    read("../vectors/invalid/device-facts-v3.json").cases.map(({ id }) => id),
+  );
+  const members = Object.entries($defs.linuxSecurity.properties);
+  assert.deepEqual(
+    $defs.linuxSecurity.required,
+    members.map(([member]) => member),
+  );
+  for (const [member, { $ref }] of members) {
+    const states = $defs[$ref.slice("#/$defs/".length)].enum;
+    assert.ok(states.includes("unknown"), member);
+    for (const state of states) assert.ok(valid.has(`linux-${member}-${state}`), member + state);
+    for (const refusal of ["missing", "null", "out-of-set"])
+      assert.ok(invalid.has(`linux-${member}-${refusal}`), member + refusal);
+    assert.ok(invalid.has(`macos-linux-only-${member}`), member);
+  }
+  for (const member of Object.keys($defs.macOSSecurity.properties))
+    assert.ok(invalid.has(`linux-macos-only-${member}`), member);
+});
 for (const [schema, vector] of [
   ["device-facts", "device-facts-v1"],
   ["device-facts", "device-facts-extended-v1"],

@@ -184,10 +184,49 @@ check: fmt-check lint typecheck test gen-check policy-check license-check secret
 check-fast: fmt-check lint typecheck schema-check policy-check catalogue-check
     cd typescript && pnpm test
 
-# Run the CI superset, adding the Docker-backed Linux Swift check.
+# Check the facts decoder on a Debian-family and a RHEL-family image on the Docker daemon's architecture.
 [group('check')]
 [no-exit-message]
-ci: check swift-linux
+[script('bash')]
+linux-facts expected_architecture="native":
+    set -euo pipefail
+    expected_architecture={{ quote(expected_architecture) }}
+    case "$(docker info --format '{{{{.Architecture}}')" in
+        x86_64) go_arch=amd64 architecture=x86_64 ;;
+        aarch64 | arm64) go_arch=arm64 architecture=arm64 ;;
+        *) echo "linux-facts: unsupported Docker daemon architecture" >&2; exit 1 ;;
+    esac
+    if [ "$expected_architecture" != native ] && [ "$architecture" != "$expected_architecture" ]; then
+        echo "linux-facts: expected a native $expected_architecture Docker daemon, got $architecture" >&2
+        exit 1
+    fi
+    directory="$(mktemp -d)"
+    trap 'rm -rf "$directory"' EXIT
+    (cd go && CGO_ENABLED=0 GOOS=linux GOARCH="$go_arch" go build -trimpath -o "$directory/linuxfactscheck" ./internal/linuxfactscheck)
+    for entry in \
+        "debian library/debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0" \
+        "almalinux library/almalinux@sha256:61a5d87b6ef31f1db8ac1a6f24fe99bc90e93ecc1234c56a61fc5caf980d8a3b"; do
+        distribution="${entry%% *}"
+        content="${entry#* }"
+        image="public.ecr.aws/docker/$content"
+        echo "linux-facts: $distribution on $architecture"
+        # An anonymous registry can throttle a CI runner. Fail over to the same digest, never a tag.
+        if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --platform "linux/$go_arch" "$image"; then
+            image="docker.io/$content"
+            docker pull --platform "linux/$go_arch" "$image"
+        fi
+        # Stream the check in: the daemon may be on another host's filesystem.
+        docker run --pull=never --rm -i --network none --user 65534:65534 --cap-drop ALL \
+            --security-opt no-new-privileges --read-only --tmpfs /tmp:exec,nosuid,nodev,mode=1777 \
+            --platform "linux/$go_arch" --entrypoint /bin/sh "$image" \
+            -c 'cat >/tmp/linuxfactscheck && chmod 0700 /tmp/linuxfactscheck && /tmp/linuxfactscheck "$1" "$2"' sh \
+            "$distribution" "$architecture" <"$directory/linuxfactscheck"
+    done
+
+# Run the CI superset, adding the Docker-backed Linux checks.
+[group('check')]
+[no-exit-message]
+ci: check swift-linux linux-facts
 
 # Build the TypeScript package.
 [group('build')]
