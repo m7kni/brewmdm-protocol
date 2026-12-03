@@ -3,10 +3,7 @@
   "$id": "urn:brewmdm:protocol:app-observation-receipts:v1",
   "title": "BrewMDM app observation receipts v1",
   "$comment": "The app observation receipts batch defines strict raw decoding and authenticated scope admission. Numeric bounds are normative in the named limits files, not this structural schema.",
-  "oneOf": [
-    { "$ref": "#/$defs/patcherProgressReceipt" },
-    { "$ref": "#/$defs/pendingAppReceipt" }
-  ],
+  "oneOf": [{ "$ref": "#/$defs/patcherProgressReceipt" }, { "$ref": "#/$defs/pendingAppReceipt" }],
   "$defs": {
     "protocolVersion": {
       "type": "integer",
@@ -53,7 +50,14 @@
     "pendingAppReceipt": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["schemaId", "protocolVersion", "scopeId", "bundleIdentifier", "sampledAt", "evidence"],
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "scopeId",
+        "bundleIdentifier",
+        "sampledAt",
+        "evidence"
+      ],
       "properties": {
         "schemaId": { "const": "urn:brewmdm:protocol:pending-app-receipt:v1" },
         "protocolVersion": { "$ref": "#/$defs/protocolVersion" },

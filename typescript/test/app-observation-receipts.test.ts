@@ -20,8 +20,7 @@ type Seeds = {
 type Receipt = keyof Seeds;
 type Case = { id: string; receipt: Receipt };
 type MemberCase = Case & { path: string[]; value?: unknown };
-type RawCase = Case &
-  { accept: boolean } & (
+type RawCase = Case & { accept: boolean } & (
     | ({ find: string } & ({ replace: string } | { replaceHex: string }))
     | { prependHex: string }
     | { appendHex: string }

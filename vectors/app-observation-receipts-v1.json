@@ -138,7 +138,12 @@
     }
   ],
   "invalidSemantics": [
-    { "id": "wrong-version", "receipt": "pendingAppReceipt", "path": ["protocolVersion"], "value": 0 },
+    {
+      "id": "wrong-version",
+      "receipt": "pendingAppReceipt",
+      "path": ["protocolVersion"],
+      "value": 0
+    },
     {
       "id": "patcher-observation-after-sample",
       "receipt": "patcherProgressReceipt",
@@ -157,7 +162,12 @@
       "path": ["evidence"],
       "value": { "result": "stale", "observedAt": 106 }
     },
-    { "id": "negative-time", "receipt": "patcherProgressReceipt", "path": ["sampledAt"], "value": -1 },
+    {
+      "id": "negative-time",
+      "receipt": "patcherProgressReceipt",
+      "path": ["sampledAt"],
+      "value": -1
+    },
     {
       "id": "bundle-final-newline",
       "receipt": "pendingAppReceipt",
