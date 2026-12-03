@@ -15,9 +15,25 @@ repository URL with `.revision("<full-commit>")` and the root
 `BrewMDMProtocol` product. Go consumers use the `go` module directory at that
 same exact revision.
 
+Check the control plane's Go module pin against its CI checkout pin. For an
+endpoint that uses both the protocol and shared agent core, check its direct
+protocol revision against the revision embedded in the selected core release.
+Resolve the pin in the consumer's own manifests and lockfiles. Resolving the
+same revision is necessary, but it does not prove the consumer uses or
+validates a particular field.
+
+## Refreshing the archive checksum
+
+When only release documentation changes, run `node scripts/prepare-release.mjs`
+from the repository root. This uses the committed TypeScript package without
+rebuilding it. Commit the refreshed `release/v1.0.0/SHA256SUMS`, not the local
+archive under `dist/release/`. The **Release archive** CI job runs
+`just release-check` to reproduce the archive and compare the committed
+manifest. A matching manifest does not publish a release or change a consumer pin.
+
 ## Preparing the v1.0.0 release
 
-1. Regenerate both language bindings and review the changed output.
+1. Regenerate the Go, Swift and TypeScript bindings and review the changed output.
 2. Build the committed TypeScript package artifact.
 3. Build the release bundle and committed checksum manifest from those tracked
    inputs.
