@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:app-observation-receipts:v1",
+  "title": "BrewMDM app observation receipts v1",
+  "$comment": "The app observation receipts batch defines strict raw decoding and authenticated scope admission. Numeric bounds are normative in the named limits files, not this structural schema.",
+  "oneOf": [{ "$ref": "#/$defs/patcherProgressReceipt" }, { "$ref": "#/$defs/pendingAppReceipt" }],
+  "$defs": {
+    "protocolVersion": {
+      "type": "integer",
+      "$comment": "Canonical unsigned integer equal to app-observation-receipts-limits.v1.json formatVersion."
+    },
+    "scopeId": {
+      "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/uuid",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    },
+    "bundleIdentifier": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.-]*$"
+    },
+    "expectedPatcherRelease": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+    },
+    "unixSeconds": {
+      "type": "integer",
+      "$comment": "Canonical unsigned Unix seconds, bounded by device-authentication-limits.v2.json maximumUnixSeconds."
+    },
+    "patcherProgressReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "scopeId",
+        "bundleIdentifier",
+        "expectedPatcherRelease",
+        "sampledAt",
+        "evidence"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:patcher-progress-receipt:v1" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "scopeId": { "$ref": "#/$defs/scopeId" },
+        "bundleIdentifier": { "$ref": "#/$defs/bundleIdentifier" },
+        "expectedPatcherRelease": { "$ref": "#/$defs/expectedPatcherRelease" },
+        "sampledAt": { "$ref": "#/$defs/unixSeconds" },
+        "evidence": { "$ref": "#/$defs/patcherProgressEvidence" }
+      }
+    },
+    "pendingAppReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "scopeId",
+        "bundleIdentifier",
+        "sampledAt",
+        "evidence"
+      ],
+      "properties": {
+        "schemaId": { "const": "urn:brewmdm:protocol:pending-app-receipt:v1" },
+        "protocolVersion": { "$ref": "#/$defs/protocolVersion" },
+        "scopeId": { "$ref": "#/$defs/scopeId" },
+        "bundleIdentifier": { "$ref": "#/$defs/bundleIdentifier" },
+        "sampledAt": { "$ref": "#/$defs/unixSeconds" },
+        "evidence": { "$ref": "#/$defs/pendingAppEvidence" }
+      }
+    },
+    "patcherProgressEvidence": {
+      "oneOf": [
+        { "$ref": "#/$defs/observedProgress" },
+        { "$ref": "#/$defs/staleEvidence" },
+        { "$ref": "#/$defs/unknownEvidence" }
+      ]
+    },
+    "pendingAppEvidence": {
+      "oneOf": [
+        { "$ref": "#/$defs/observedProcess" },
+        { "$ref": "#/$defs/staleEvidence" },
+        { "$ref": "#/$defs/unknownEvidence" }
+      ]
+    },
+    "observedProgress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "observedAt", "stage"],
+      "properties": {
+        "result": { "const": "observed" },
+        "observedAt": { "$ref": "#/$defs/unixSeconds" },
+        "stage": { "enum": ["detected", "staged", "deferred", "attempted", "failed"] }
+      }
+    },
+    "observedProcess": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "observedAt", "runningState"],
+      "properties": {
+        "result": { "const": "observed" },
+        "observedAt": { "$ref": "#/$defs/unixSeconds" },
+        "runningState": { "enum": ["running", "not-running"] }
+      }
+    },
+    "staleEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "observedAt"],
+      "properties": {
+        "result": { "const": "stale" },
+        "observedAt": { "$ref": "#/$defs/unixSeconds" }
+      }
+    },
+    "unknownEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result"],
+      "properties": {
+        "result": { "const": "unknown" }
+      }
+    }
+  }
+}

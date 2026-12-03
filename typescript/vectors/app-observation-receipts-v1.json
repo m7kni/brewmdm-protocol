@@ -1,0 +1,269 @@
+{
+  "valid": {
+    "patcherProgressReceipt": {
+      "schemaId": "urn:brewmdm:protocol:patcher-progress-receipt:v1",
+      "protocolVersion": 1,
+      "scopeId": "10000000-0000-4000-8000-000000000001",
+      "bundleIdentifier": "example.invalid.SampleApp",
+      "expectedPatcherRelease": "1.2.3-rc+sample",
+      "sampledAt": 105,
+      "evidence": { "result": "observed", "observedAt": 103, "stage": "detected" }
+    },
+    "pendingAppReceipt": {
+      "schemaId": "urn:brewmdm:protocol:pending-app-receipt:v1",
+      "protocolVersion": 1,
+      "scopeId": "10000000-0000-4000-8000-000000000002",
+      "bundleIdentifier": "example.invalid.SampleApp",
+      "sampledAt": 105,
+      "evidence": { "result": "observed", "observedAt": 105, "runningState": "running" }
+    }
+  },
+  "validEvidence": {
+    "patcherProgressReceipt": [
+      { "result": "observed", "observedAt": 103, "stage": "staged" },
+      { "result": "observed", "observedAt": 103, "stage": "deferred" },
+      { "result": "observed", "observedAt": 103, "stage": "attempted" },
+      { "result": "observed", "observedAt": 103, "stage": "failed" },
+      { "result": "stale", "observedAt": 100 },
+      { "result": "unknown" }
+    ],
+    "pendingAppReceipt": [
+      { "result": "observed", "observedAt": 105, "runningState": "not-running" },
+      { "result": "stale", "observedAt": 100 },
+      { "result": "unknown" }
+    ]
+  },
+  "invalidMembers": [
+    {
+      "id": "wrong-schema",
+      "receipt": "pendingAppReceipt",
+      "path": ["schemaId"],
+      "value": "urn:brewmdm:protocol:patcher-progress-receipt:v1"
+    },
+    {
+      "id": "missing-release",
+      "receipt": "patcherProgressReceipt",
+      "path": ["expectedPatcherRelease"]
+    },
+    {
+      "id": "release-on-process",
+      "receipt": "pendingAppReceipt",
+      "path": ["expectedPatcherRelease"],
+      "value": "1.2.3"
+    },
+    {
+      "id": "installed-version",
+      "receipt": "patcherProgressReceipt",
+      "path": ["installedVersion"],
+      "value": "1.2.3"
+    },
+    { "id": "missing-evidence", "receipt": "pendingAppReceipt", "path": ["evidence"] },
+    { "id": "null-evidence", "receipt": "pendingAppReceipt", "path": ["evidence"], "value": null },
+    {
+      "id": "nil-scope",
+      "receipt": "patcherProgressReceipt",
+      "path": ["scopeId"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "noncanonical-scope",
+      "receipt": "pendingAppReceipt",
+      "path": ["scopeId"],
+      "value": "A0000000-0000-4000-8000-000000000002"
+    },
+    { "id": "missing-scope", "receipt": "pendingAppReceipt", "path": ["scopeId"] },
+    {
+      "id": "invalid-bundle",
+      "receipt": "pendingAppReceipt",
+      "path": ["bundleIdentifier"],
+      "value": " example.invalid.SampleApp"
+    },
+    {
+      "id": "invalid-release",
+      "receipt": "patcherProgressReceipt",
+      "path": ["expectedPatcherRelease"],
+      "value": "1/2"
+    },
+    {
+      "id": "observed-no-fact",
+      "receipt": "patcherProgressReceipt",
+      "path": ["evidence", "stage"]
+    },
+    {
+      "id": "observed-no-time",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence", "observedAt"]
+    },
+    {
+      "id": "not-a-stage",
+      "receipt": "patcherProgressReceipt",
+      "path": ["evidence", "stage"],
+      "value": "installed"
+    },
+    {
+      "id": "not-a-state",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence", "runningState"],
+      "value": "absent"
+    },
+    {
+      "id": "stale-with-fact",
+      "receipt": "patcherProgressReceipt",
+      "path": ["evidence", "result"],
+      "value": "stale"
+    },
+    {
+      "id": "stale-without-time",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence"],
+      "value": { "result": "stale" }
+    },
+    {
+      "id": "unknown-with-time",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence"],
+      "value": { "result": "unknown", "observedAt": 100 }
+    },
+    {
+      "id": "unknown-with-null-fact",
+      "receipt": "patcherProgressReceipt",
+      "path": ["evidence"],
+      "value": { "result": "unknown", "stage": null }
+    },
+    {
+      "id": "process-with-patcher-fact",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence", "stage"],
+      "value": "detected"
+    }
+  ],
+  "invalidSemantics": [
+    {
+      "id": "wrong-version",
+      "receipt": "pendingAppReceipt",
+      "path": ["protocolVersion"],
+      "value": 0
+    },
+    {
+      "id": "patcher-observation-after-sample",
+      "receipt": "patcherProgressReceipt",
+      "path": ["evidence", "observedAt"],
+      "value": 106
+    },
+    {
+      "id": "process-observation-before-sample",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence", "observedAt"],
+      "value": 104
+    },
+    {
+      "id": "stale-observation-after-sample",
+      "receipt": "pendingAppReceipt",
+      "path": ["evidence"],
+      "value": { "result": "stale", "observedAt": 106 }
+    },
+    {
+      "id": "negative-time",
+      "receipt": "patcherProgressReceipt",
+      "path": ["sampledAt"],
+      "value": -1
+    },
+    {
+      "id": "bundle-final-newline",
+      "receipt": "pendingAppReceipt",
+      "path": ["bundleIdentifier"],
+      "value": "example.invalid.SampleApp\n"
+    },
+    {
+      "id": "release-final-newline",
+      "receipt": "patcherProgressReceipt",
+      "path": ["expectedPatcherRelease"],
+      "value": "1.2.3\n"
+    },
+    {
+      "id": "unicode-bundle",
+      "receipt": "pendingAppReceipt",
+      "path": ["bundleIdentifier"],
+      "value": "example.invalid.Samplé"
+    }
+  ],
+  "raw": [
+    {
+      "id": "escaped-key",
+      "receipt": "pendingAppReceipt",
+      "find": "\"schemaId\":",
+      "replace": "\"\\u0073chemaId\":",
+      "accept": true
+    },
+    {
+      "id": "duplicate-decoded-root-key",
+      "receipt": "pendingAppReceipt",
+      "find": "\"sampledAt\":105",
+      "replace": "\"sampledAt\":105,\"\\u0073ampledAt\":105",
+      "accept": false
+    },
+    {
+      "id": "duplicate-branch-key",
+      "receipt": "patcherProgressReceipt",
+      "find": "\"result\":\"observed\"",
+      "replace": "\"result\":\"observed\",\"result\":\"observed\"",
+      "accept": false
+    },
+    {
+      "id": "trailing-document",
+      "receipt": "pendingAppReceipt",
+      "appendHex": "7b7d",
+      "accept": false
+    },
+    { "id": "bom", "receipt": "pendingAppReceipt", "prependHex": "efbbbf", "accept": false },
+    {
+      "id": "invalid-utf8",
+      "receipt": "pendingAppReceipt",
+      "find": "SampleApp",
+      "replaceHex": "ff",
+      "accept": false
+    },
+    {
+      "id": "unpaired-surrogate",
+      "receipt": "pendingAppReceipt",
+      "find": "SampleApp",
+      "replace": "\\ud800",
+      "accept": false
+    },
+    {
+      "id": "version-fraction",
+      "receipt": "pendingAppReceipt",
+      "find": "\"protocolVersion\":1",
+      "replace": "\"protocolVersion\":1.0",
+      "accept": false
+    },
+    {
+      "id": "sample-exponent",
+      "receipt": "pendingAppReceipt",
+      "find": "\"sampledAt\":105",
+      "replace": "\"sampledAt\":105e0",
+      "accept": false
+    },
+    {
+      "id": "sample-quoted",
+      "receipt": "pendingAppReceipt",
+      "find": "\"sampledAt\":105",
+      "replace": "\"sampledAt\":\"105\"",
+      "accept": false
+    },
+    {
+      "id": "observed-leading-zero",
+      "receipt": "patcherProgressReceipt",
+      "find": "\"observedAt\":103",
+      "replace": "\"observedAt\":0103",
+      "accept": false
+    },
+    {
+      "id": "observed-negative-zero",
+      "receipt": "patcherProgressReceipt",
+      "find": "\"observedAt\":103",
+      "replace": "\"observedAt\":-0",
+      "accept": false
+    }
+  ]
+}
