@@ -1,4 +1,4 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 
 import PackageDescription
 
@@ -12,7 +12,7 @@ let package = Package(
         .library(name: "BrewMDMProtocolTestTrust", targets: ["BrewMDMProtocolTestTrust"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMajor(from: "4.5.2")),
+        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMajor(from: "5.2.0")),
     ],
     targets: [
         .target(
