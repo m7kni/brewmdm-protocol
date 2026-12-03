@@ -266,13 +266,45 @@ jobs:
       - name: Build both products and run tests on Linux
         run: just swift-linux
 
-  # The ruleset requires this aggregate for this workflow. The packed jobs and both Swift platform
-  # jobs must report success; it reads the two Swift results itself. The pull request metadata
-  # checks (acceptance evidence, backlog freeze, the privacy sweep, actionlint and zizmor) run in pr-metadata.yml under their own
-  # required sentinel, pr-metadata-success.
+  linux-facts:
+    name: Linux facts images (${{ matrix.architecture }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - architecture: x86_64
+            runner: ci-fleet-x64-medium
+          - architecture: arm64
+            runner: ci-fleet-arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+
+      - name: Install Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go/go.mod
+          cache: false
+
+      - name: Check both distribution families on the native Docker daemon
+        env:
+          ARCHITECTURE: ${{ matrix.architecture }}
+        run: just linux-facts "$ARCHITECTURE"
+
+  # The ruleset requires this aggregate for this workflow. The packed jobs, both Swift platform
+  # jobs and both native Linux facts jobs must report success. The pull request metadata checks
+  # (acceptance evidence, backlog freeze, the privacy sweep, actionlint and zizmor) run in
+  # pr-metadata.yml under their own required sentinel, pr-metadata-success.
   ci-success:
     name: ci-success
-    needs: [source-checks, binding-checks, release, swift-macos, swift-linux]
+    needs: [source-checks, binding-checks, release, swift-macos, swift-linux, linux-facts]
     if: always()
     runs-on: ci-fleet-x64-small
     timeout-minutes: 5
@@ -284,6 +316,7 @@ jobs:
           BINDINGS: ${{ needs.binding-checks.result }}
           SWIFT_MACOS: ${{ needs.swift-macos.result }}
           SWIFT_LINUX: ${{ needs.swift-linux.result }}
+          LINUX_FACTS: ${{ needs.linux-facts.result }}
         run: |
           for r in $RESULTS; do
             if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then echo "a job did not succeed: $RESULTS"; exit 1; fi
@@ -292,4 +325,5 @@ jobs:
           if [ "$BINDINGS" != "success" ]; then echo "TypeScript, bindings, and package checks did not succeed: $BINDINGS"; exit 1; fi
           if [ "$SWIFT_MACOS" != "success" ]; then echo "Swift macOS conformance did not succeed: $SWIFT_MACOS"; exit 1; fi
           if [ "$SWIFT_LINUX" != "success" ]; then echo "Swift Linux conformance did not succeed: $SWIFT_LINUX"; exit 1; fi
+          if [ "$LINUX_FACTS" != "success" ]; then echo "Native Linux facts checks did not succeed: $LINUX_FACTS"; exit 1; fi
           echo "CI passed: $RESULTS"

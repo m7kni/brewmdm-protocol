@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import {
@@ -5,9 +6,10 @@ import {
   decodeCustomAttributeValuesV1,
   decodeDeviceFactsV1,
   decodeDeviceFactsV2,
+  decodeDeviceFactsV3,
   decodeHomebrewDependencyEdgesV1,
 } from "../src/device-inventory.js";
-import { deviceFactsLimitsV1 } from "../src/device-inventory-generated.js";
+import { deviceFactsLimitsV1, deviceFactsLimitsV3 } from "../src/device-inventory-generated.js";
 
 const vector = (name: string) =>
   new Uint8Array(readFileSync(new URL(`../../vectors/valid/${name}`, import.meta.url)));
@@ -222,5 +224,139 @@ describe("device facts limits", () => {
     ) as Record<string, number>;
     expect(source.maximumFutureSkewSeconds).toBeTypeOf("number");
     expect(deviceFactsLimitsV1.maximumFutureSkewSeconds).toBe(source.maximumFutureSkewSeconds);
+  });
+});
+interface FactsV3Change {
+  readonly path: readonly string[];
+  readonly value?: unknown;
+  readonly remove?: true;
+}
+interface FactsV3Case {
+  readonly id: string;
+  readonly base: "linux" | "macos";
+  readonly changes: readonly FactsV3Change[];
+}
+describe("platform-keyed facts V3", () => {
+  const readJson = (path: string) =>
+    JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+  const encode = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
+  const record = (base: string) => readJson(`vectors/valid/device-facts-${base}-v3.json`);
+  const canonical = (v: unknown): string => {
+    if (v === null || typeof v !== "object") return JSON.stringify(v);
+    if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+    return `{${Object.entries(v)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([key, child]) => `${JSON.stringify(key)}:${canonical(child)}`)
+      .join(",")}}`;
+  };
+  const apply = (testCase: FactsV3Case): Uint8Array => {
+    const value = record(testCase.base);
+    for (const change of testCase.changes) {
+      const parents = [...change.path];
+      const key = parents.pop() as string;
+      let target = value;
+      for (const name of parents) target = target[name];
+      if (change.remove) {
+        expect(Object.hasOwn(target, key), testCase.id).toBe(true);
+        delete target[key];
+      } else target[key] = change.value;
+    }
+    return encode(value);
+  };
+  const valid = readJson("vectors/valid/device-facts-cases-v3.json");
+  const invalid = readJson("vectors/invalid/device-facts-v3.json");
+  test("one record for each platform keeps its canonical bytes and digest", () => {
+    expect(valid.records.map(({ id }: { id: string }) => id)).toEqual(["macos", "linux"]);
+    for (const { id, file, canonical: bytes, sha256Hex } of valid.records) {
+      const facts = decodeDeviceFactsV3(vector(file));
+      expect(facts.platform).toBe(id);
+      expect(canonical(facts)).toBe(bytes);
+      expect(createHash("sha256").update(canonical(facts)).digest("hex")).toBe(sha256Hex);
+      expect(decodeDeviceFactsV3(encode(facts))).toEqual(facts);
+    }
+  });
+  test("legacy readers preserve their canonical digests", () => {
+    expect(valid.legacyRecords).toHaveLength(3);
+    for (const { file, revision, sha256Hex } of valid.legacyRecords) {
+      expect([1, 2]).toContain(revision);
+      const read = revision === 1 ? decodeDeviceFactsV1 : decodeDeviceFactsV2;
+      expect(createHash("sha256").update(canonical(read(vector(file)))).digest("hex")).toBe(
+        sha256Hex,
+      );
+    }
+  });
+  test("every valid case decodes on its own branch", () => {
+    for (const testCase of valid.cases as FactsV3Case[])
+      expect(decodeDeviceFactsV3(apply(testCase)).platform, testCase.id).toBe(testCase.base);
+  });
+  test("every invalid case is refused", () => {
+    expect(invalid.cases.length).toBeGreaterThan(0);
+    for (const testCase of invalid.cases as FactsV3Case[])
+      expect(() => decodeDeviceFactsV3(apply(testCase)), testCase.id).toThrow();
+  });
+  test("no revision reads another", () => {
+    for (const name of ["device-facts-macos-v3.json", "device-facts-linux-v3.json"]) {
+      expect(() => decodeDeviceFactsV1(vector(name))).toThrow();
+      expect(() => decodeDeviceFactsV2(vector(name))).toThrow();
+    }
+    for (const name of [
+      "device-facts-v1.json",
+      "device-facts-extended-v1.json",
+      "device-facts-prefix-observations-v2.json",
+    ])
+      expect(() => decodeDeviceFactsV3(vector(name))).toThrow();
+  });
+  test("the platform narrows the type to its own security members", () => {
+    const facts = decodeDeviceFactsV3(vector("device-facts-linux-v3.json"));
+    if (facts.platform !== "linux") throw new Error("the Linux record selected another branch");
+    expect(facts.security.rootVolumeEncryption).toBe("dm-crypt");
+    // @ts-expect-error a macOS-only member does not exist on a Linux record
+    expect(facts.security.fileVaultEnabled).toBeUndefined();
+  });
+  test("raw strictness and the shared ingress bound", () => {
+    const raw = vector("device-facts-linux-v3.json");
+    const text = new TextDecoder().decode(raw);
+    for (const [from, to] of [
+      ['"platform":', '"platform":"macos","platform":'],
+      ['"platform":', '"pl\\u0061tform":"macos","platform":'],
+      ['"platform":', '"Platform":'],
+      ['"selinux":', '"selinux":"enforcing","selinux":'],
+      ['"en_GB"', '"\\ud800"'],
+    ] as const) {
+      const changed = text.replace(from, to);
+      expect(changed).not.toBe(text);
+      expect(() => decodeDeviceFactsV3(new TextEncoder().encode(changed)), to).toThrow();
+    }
+    for (const bad of [`${text}{}`, "null", `[${text}]`])
+      expect(() => decodeDeviceFactsV3(new TextEncoder().encode(bad))).toThrow();
+    const invalidUtf8 = raw.slice();
+    const locale = text.indexOf('"en_GB"');
+    expect(locale).toBeGreaterThan(0);
+    invalidUtf8[locale + 1] = 0xff;
+    expect(() => decodeDeviceFactsV3(invalidUtf8)).toThrow();
+    expect(() => decodeDeviceFactsV3(new Uint8Array([0xef, 0xbb, 0xbf, ...raw]))).toThrow();
+    const padded = (length: number) => new TextEncoder().encode(text.padEnd(length, " "));
+    expect(raw.length).toBe(text.length);
+    expect(decodeDeviceFactsV3(padded(deviceFactsLimitsV1.outerIngressBytes)).platform).toBe(
+      "linux",
+    );
+    expect(() => decodeDeviceFactsV3(padded(deviceFactsLimitsV1.outerIngressBytes + 1))).toThrow();
+  });
+  test("the decoder applies the authoritative V3 limits", () => {
+    const limits = readJson("schema/device-facts-v3-limits.v1.json");
+    expect(deviceFactsLimitsV3).toEqual(limits);
+    for (const [member, bound] of [
+      ["distributionId", limits.distributionIdUtf8Bytes],
+      ["kernelRelease", limits.kernelReleaseUtf8Bytes],
+    ]) {
+      const value = record("linux");
+      value.operatingSystem[member] =
+        member === "kernelRelease"
+          ? "é".repeat(Math.floor(bound / 2)) + "a".repeat(bound % 2)
+          : "a".repeat(bound);
+      expect(decodeDeviceFactsV3(encode(value)).platform).toBe("linux");
+      value.operatingSystem[member] += "a";
+      expect(() => decodeDeviceFactsV3(encode(value))).toThrow();
+    }
   });
 });
