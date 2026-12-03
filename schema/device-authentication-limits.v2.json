@@ -35,5 +35,7 @@
   "maximumPreauthorizationMintBatch": 500,
   "preauthorizationLifetimeSeconds": 86400,
   "maximumPreauthorizationUses": 1,
-  "preauthorizationReservationLifetimeSeconds": 300
+  "preauthorizationReservationLifetimeSeconds": 300,
+  "maximumReusableEnrollmentTokenUses": 10000,
+  "reusableEnrollmentTokenLifetimeSeconds": 31536000
 }

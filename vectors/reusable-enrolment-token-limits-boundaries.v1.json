@@ -1,0 +1,30 @@
+{
+  "schemaId": "urn:brewmdm:protocol:reusable-enrolment-token-limits-boundaries:v1",
+  "limitsSource": "schema/device-authentication-limits.v2.json",
+  "cases": [
+    {
+      "id": "use-count-at-limit",
+      "key": "maximumReusableEnrollmentTokenUses",
+      "offset": 0,
+      "accepted": true
+    },
+    {
+      "id": "use-count-above-limit",
+      "key": "maximumReusableEnrollmentTokenUses",
+      "offset": 1,
+      "accepted": false
+    },
+    {
+      "id": "lifetime-at-limit",
+      "key": "reusableEnrollmentTokenLifetimeSeconds",
+      "offset": 0,
+      "accepted": true
+    },
+    {
+      "id": "lifetime-above-limit",
+      "key": "reusableEnrollmentTokenLifetimeSeconds",
+      "offset": 1,
+      "accepted": false
+    }
+  ]
+}
