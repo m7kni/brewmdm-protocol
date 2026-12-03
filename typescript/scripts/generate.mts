@@ -4,6 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { renderCompanionNoticesBindings } from "./generate-companion-notices.mjs";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 import {
@@ -112,6 +113,9 @@ const sourcePaths = {
   catalogueLimits: resolve(repositoryRoot, "schema/catalogue-limits.v1.json"),
   catalogueEntrySchema: resolve(repositoryRoot, "schema/catalogue-entry.v1.schema.json"),
   catalogueRequestSchema: resolve(repositoryRoot, "schema/catalogue-request.v1.schema.json"),
+  companionNoticesLimits: resolve(repositoryRoot, "schema/companion-notices-limits.v1.json"),
+  companionNoticesSchema: resolve(repositoryRoot, "schema/companion-notices.v1.schema.json"),
+  companionNoticesVector: resolve(repositoryRoot, "vectors/companion-notices-v1.json"),
   reportLimits: resolve(repositoryRoot, "schema/report-limits.v1.json"),
   endpointUpdateLimits: resolve(repositoryRoot, "schema/endpoint-update-limits.v1.json"),
   endpointUpdateManifest: resolve(repositoryRoot, "schema/endpoint-update-manifest.v1.schema.json"),
@@ -594,6 +598,14 @@ const catalogueOutputs = {
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/CatalogueV1.swift"),
   go: resolve(repositoryRoot, "go/catalogue/generated.go"),
 } as const;
+const companionNoticesOutputs = {
+  typescript: resolve(typescriptRoot, "src/companion-notices-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/CompanionNoticesV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/companionnotices/generated.go"),
+} as const;
 const reportOutputs = {
   typescript: resolve(typescriptRoot, "src/report-limits-v1-generated.ts"),
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/ReportLimitsV1.swift"),
@@ -657,6 +669,7 @@ const policyOutputs = {
 const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
+  companionNotices: resolve(typescriptRoot, "vectors/companion-notices-v1.json"),
   runtimeSurfaceStatus: resolve(typescriptRoot, "vectors/runtime-surface-status-v1.json"),
   runtimeSurfaceStatusInvalid: resolve(
     typescriptRoot,
@@ -3039,6 +3052,10 @@ const generatedCatalogue = renderCatalogueBindings(
   readSource(sourcePaths.catalogueRequestSchema).json,
   readSource(sourcePaths.commandLimits).json,
 );
+const generatedCompanionNotices = renderCompanionNoticesBindings(
+  readSource(sourcePaths.companionNoticesLimits).json,
+  readSource(sourcePaths.companionNoticesSchema).json,
+);
 const generatedReport = renderWave4AuthLimitBindings(readSource(sourcePaths.reportLimits).json, {
   typescript: "reportLimitsV1",
   swift: "ReportLimitsV1",
@@ -3048,6 +3065,7 @@ const generatedReport = renderWave4AuthLimitBindings(readSource(sourcePaths.repo
 const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
+  [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),
   [vectorOutputs.runtimeSurfaceStatus]: readFileSync(sourcePaths.runtimeSurfaceStatus),
   [vectorOutputs.runtimeSurfaceStatusInvalid]: readFileSync(
     sourcePaths.runtimeSurfaceStatusInvalid,
@@ -3416,6 +3434,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated catalogue source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(companionNoticesOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedCompanionNotices.go }).toString("utf8")
+        : generatedCompanionNotices[language as keyof typeof generatedCompanionNotices];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated companion notices source is stale at ${path}; run pnpm generate`);
+    }
+  }
   for (const [language, path] of Object.entries(reportOutputs)) {
     const expected =
       language === "go"
@@ -3597,6 +3624,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [language, path] of Object.entries(catalogueOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedCatalogue[language as keyof typeof generatedCatalogue]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(companionNoticesOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedCompanionNotices[language as keyof typeof generatedCompanionNotices],
+    );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(reportOutputs)) {

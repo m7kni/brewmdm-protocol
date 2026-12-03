@@ -1,0 +1,221 @@
+{
+  "valid": {
+    "queryRequest": {
+      "schemaVersion": 1,
+      "localUser": { "kind": "local-macos-user", "uid": 501, "auditSessionId": 23 }
+    },
+    "queryResponse": {
+      "schemaVersion": 1,
+      "messages": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "title": "Sample notice",
+          "body": "Synthetic text: 😀 é",
+          "deadlineText": null,
+          "sentAt": "2032-02-28T00:00:00Z",
+          "expiresAt": "2032-03-02T00:00:00Z",
+          "displayed": false,
+          "acknowledged": false
+        }
+      ],
+      "messagesTruncated": false,
+      "pendingChanges": {
+        "osUpdateState": "known",
+        "osUpdates": [
+          {
+            "targetOsVersion": "99.1",
+            "targetBuildVersion": null,
+            "deadlineLocal": "2032-02-29T12:00:00"
+          },
+          {
+            "targetOsVersion": "99.2",
+            "targetBuildVersion": "99A99a",
+            "deadlineLocal": "2032-03-01T12:00:00"
+          }
+        ],
+        "operations": [
+          {
+            "id": "22222222-2222-4222-8222-222222222222",
+            "action": "upgrade",
+            "packageKind": "formula",
+            "packageIdentity": "example/fixtures/sample",
+            "state": "running",
+            "notBefore": null,
+            "expiresAt": "2032-02-27T12:00:00Z"
+          },
+          {
+            "id": "33333333-3333-4333-8333-333333333333",
+            "action": "install",
+            "packageKind": "cask",
+            "packageIdentity": "example/fixtures/sample-other",
+            "state": "scheduled",
+            "notBefore": "2032-02-29T12:00:00.000000001Z",
+            "expiresAt": "2032-02-29T12:00:00.000000002Z"
+          }
+        ],
+        "operationsTruncated": false
+      }
+    },
+    "receiptRequest": {
+      "schemaVersion": 1,
+      "messageId": "11111111-1111-4111-8111-111111111111",
+      "event": "acknowledged",
+      "localUser": { "kind": "local-macos-user", "uid": 501, "auditSessionId": 23 }
+    },
+    "receiptResponse": {
+      "schemaVersion": 1,
+      "receipt": {
+        "messageId": "11111111-1111-4111-8111-111111111111",
+        "displayedAt": "2032-02-29T12:00:00Z",
+        "acknowledgedAt": "2032-02-29T12:00:00Z"
+      }
+    }
+  },
+  "invalidMembers": [
+    {
+      "id": "foreign-selector",
+      "packet": "queryRequest",
+      "path": ["deviceId"],
+      "value": "fixture"
+    },
+    {
+      "id": "wrong-user-kind",
+      "packet": "queryRequest",
+      "path": ["localUser", "kind"],
+      "value": "unknown"
+    },
+    {
+      "id": "nil-id",
+      "packet": "receiptRequest",
+      "path": ["messageId"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "unrecognised-event",
+      "packet": "receiptRequest",
+      "path": ["event"],
+      "value": "unknown"
+    },
+    {
+      "id": "absent-optional-label",
+      "packet": "queryResponse",
+      "path": ["messages", 0, "deadlineText"]
+    },
+    { "id": "null-list", "packet": "queryResponse", "path": ["messages"], "value": null },
+    {
+      "id": "ack-without-display",
+      "packet": "queryResponse",
+      "path": ["messages", 0, "acknowledged"],
+      "value": true
+    },
+    {
+      "id": "local-message-time",
+      "packet": "queryResponse",
+      "path": ["messages", 0, "sentAt"],
+      "value": "2032-02-28T00:00:00"
+    },
+    {
+      "id": "os-list-without-enrolment",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "osUpdateState"],
+      "value": "not-enrolled"
+    },
+    {
+      "id": "utc-local-deadline",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "osUpdates", 0, "deadlineLocal"],
+      "value": "2032-02-29T12:00:00Z"
+    },
+    {
+      "id": "nested-action-link",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "osUpdates", 0, "link"],
+      "value": "fixture"
+    },
+    {
+      "id": "schedule-without-start",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "operations", 1, "notBefore"],
+      "value": null
+    },
+    {
+      "id": "running-with-scheduled-start",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "operations", 0, "notBefore"],
+      "value": "2032-02-27T11:00:00Z"
+    },
+    {
+      "id": "absent-receipt-ack-time",
+      "packet": "receiptResponse",
+      "path": ["receipt", "acknowledgedAt"]
+    }
+  ],
+  "invalidSemantics": [
+    { "id": "wrong-version", "packet": "queryRequest", "path": ["schemaVersion"], "value": 2 },
+    {
+      "id": "unicode-whitespace-only",
+      "packet": "queryResponse",
+      "path": ["messages", 0, "title"],
+      "value": "\u0085\u2003"
+    },
+    {
+      "id": "nul-in-body",
+      "packet": "queryResponse",
+      "path": ["messages", 0, "body"],
+      "value": "x\u0000"
+    },
+    {
+      "id": "expiry-equal-to-send",
+      "packet": "queryResponse",
+      "path": ["messages", 0, "expiresAt"],
+      "value": "2032-02-28T00:00:00Z"
+    },
+    {
+      "id": "invalid-day",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "osUpdates", 0, "deadlineLocal"],
+      "value": "2031-02-29T12:00:00"
+    },
+    {
+      "id": "scheduled-expiry-before-start",
+      "packet": "queryResponse",
+      "path": ["pendingChanges", "operations", 1, "expiresAt"],
+      "value": "2032-02-29T12:00:00Z"
+    },
+    {
+      "id": "receipt-ack-before-display",
+      "packet": "receiptResponse",
+      "path": ["receipt", "acknowledgedAt"],
+      "value": "2032-02-29T11:59:59.999999999Z"
+    }
+  ],
+  "invalidRaw": [
+    {
+      "id": "duplicate-key",
+      "packet": "queryRequest",
+      "raw": "{\"schemaVersion\":1,\"schemaVersion\":1,\"localUser\":{\"kind\":\"local-macos-user\",\"uid\":501,\"auditSessionId\":23}}"
+    },
+    {
+      "id": "escaped-duplicate",
+      "packet": "queryRequest",
+      "raw": "{\"schemaVersion\":1,\"localUser\":{\"kind\":\"local-macos-user\",\"uid\":501,\"\\u0075id\":501,\"auditSessionId\":23}}"
+    },
+    {
+      "id": "noncanonical-integer",
+      "packet": "queryRequest",
+      "raw": "{\"schemaVersion\":1e0,\"localUser\":{\"kind\":\"local-macos-user\",\"uid\":501,\"auditSessionId\":23}}"
+    },
+    {
+      "id": "surrogate",
+      "packet": "queryResponse",
+      "replaceUtf8": "😀",
+      "withHex": "5c7544383030"
+    },
+    {
+      "id": "trailing-document",
+      "packet": "queryRequest",
+      "raw": "{\"schemaVersion\":1,\"localUser\":{\"kind\":\"local-macos-user\",\"uid\":501,\"auditSessionId\":23}} {}"
+    },
+    { "id": "invalid-utf8", "packet": "queryResponse", "replaceUtf8": "😀", "withHex": "eda080" }
+  ]
+}
