@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:companion-notices:v1",
+  "title": "BrewMDM companion notices v1",
+  "$comment": "Select the definition by route and direction. Version, byte, scalar and item bounds are normative in the companion notices, catalogue, command and device authentication limits files. Apply the batch document's strict transport and semantic rules before using a record.",
+  "oneOf": [
+    { "$ref": "#/$defs/queryRequest" },
+    { "$ref": "#/$defs/queryResponse" },
+    { "$ref": "#/$defs/receiptRequest" },
+    { "$ref": "#/$defs/receiptResponse" }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "type": "integer",
+      "$comment": "Canonical unsigned integer equal to companion-notices-limits.v1.json formatVersion."
+    },
+    "localUser": { "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/localUser" },
+    "uuid": {
+      "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/uuid",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    },
+    "utcTimestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "queryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "localUser"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "localUser": { "$ref": "#/$defs/localUser" }
+      }
+    },
+    "queryResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "messages", "messagesTruncated", "pendingChanges"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "messages": { "type": "array", "items": { "$ref": "#/$defs/message" } },
+        "messagesTruncated": { "type": "boolean" },
+        "pendingChanges": { "$ref": "#/$defs/pendingChanges" }
+      }
+    },
+    "receiptRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "messageId", "event", "localUser"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "messageId": { "$ref": "#/$defs/uuid" },
+        "event": { "enum": ["displayed", "acknowledged"] },
+        "localUser": { "$ref": "#/$defs/localUser" }
+      }
+    },
+    "receiptResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "receipt"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "receipt": { "$ref": "#/$defs/receipt" }
+      }
+    },
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "body",
+        "deadlineText",
+        "sentAt",
+        "expiresAt",
+        "displayed",
+        "acknowledged"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "deadlineText": { "type": ["string", "null"] },
+        "sentAt": { "$ref": "#/$defs/utcTimestamp" },
+        "expiresAt": { "$ref": "#/$defs/utcTimestamp" },
+        "displayed": { "type": "boolean" },
+        "acknowledged": { "type": "boolean" }
+      },
+      "if": { "properties": { "acknowledged": { "const": true } }, "required": ["acknowledged"] },
+      "then": { "properties": { "displayed": { "const": true } } }
+    },
+    "pendingChanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["osUpdateState", "osUpdates", "operations", "operationsTruncated"],
+      "properties": {
+        "osUpdateState": { "enum": ["known", "unknown", "not-enrolled"] },
+        "osUpdates": { "type": "array", "items": { "$ref": "#/$defs/osUpdate" } },
+        "operations": { "type": "array", "items": { "$ref": "#/$defs/operation" } },
+        "operationsTruncated": { "type": "boolean" }
+      },
+      "if": {
+        "properties": { "osUpdateState": { "const": "not-enrolled" } },
+        "required": ["osUpdateState"]
+      },
+      "then": { "properties": { "osUpdates": { "type": "array", "items": false } } }
+    },
+    "osUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetOsVersion", "targetBuildVersion", "deadlineLocal"],
+      "properties": {
+        "targetOsVersion": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)(\\.(0|[1-9][0-9]*))*$"
+        },
+        "targetBuildVersion": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[0-9]+[A-Z][0-9]+[a-z]?$" }
+          ]
+        },
+        "deadlineLocal": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$"
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "action",
+        "packageKind",
+        "packageIdentity",
+        "state",
+        "notBefore",
+        "expiresAt"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "action": { "enum": ["install", "upgrade", "uninstall"] },
+        "packageKind": { "enum": ["formula", "cask"] },
+        "packageIdentity": {
+          "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/packageIdentity"
+        },
+        "state": { "enum": ["scheduled", "queued", "running"] },
+        "notBefore": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/utcTimestamp" }] },
+        "expiresAt": { "$ref": "#/$defs/utcTimestamp" }
+      },
+      "if": { "properties": { "state": { "const": "scheduled" } }, "required": ["state"] },
+      "then": { "properties": { "notBefore": { "$ref": "#/$defs/utcTimestamp" } } },
+      "else": { "properties": { "notBefore": { "type": "null" } } }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["messageId", "displayedAt", "acknowledgedAt"],
+      "properties": {
+        "messageId": { "$ref": "#/$defs/uuid" },
+        "displayedAt": { "$ref": "#/$defs/utcTimestamp" },
+        "acknowledgedAt": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/utcTimestamp" }] }
+      }
+    }
+  }
+}

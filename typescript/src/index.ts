@@ -18,6 +18,13 @@ export {
   validateCatalogueRequestV1,
 } from "./catalogue-generated.js";
 export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
+export * from "./companion-notices-generated.js";
+export {
+  decodeCompanionNoticesQueryRequestV1,
+  decodeCompanionNoticesQueryResponseV1,
+  decodeCompanionNoticesReceiptRequestV1,
+  decodeCompanionNoticesReceiptResponseV1,
+} from "./companion-notices.js";
 export { daemonRuntimeLimitsV1 } from "./daemon-runtime-limits-v1-generated.js";
 export type {
   DeviceAuthenticationProofKindV1,
