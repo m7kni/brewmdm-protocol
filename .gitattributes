@@ -2,6 +2,7 @@
 /go/accesscontrol/generated.go linguist-generated=true
 /go/accountdriven/generated.go linguist-generated=true
 /go/agentdiagnostics/generated.go linguist-generated=true
+/go/appobservation/generated.go linguist-generated=true
 /go/brewcommandtelemetry/generated.go linguist-generated=true
 /go/browserauth/generated.go linguist-generated=true
 /go/catalogue/generated.go linguist-generated=true
@@ -55,6 +56,7 @@
 /swift/Sources/BrewMDMProtocol/Generated/AccessControlLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/AccountDrivenLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/AgentDiagnosticsV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/AppObservationReceiptsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/BrewCommandTelemetryV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/BrowserAuthV1Constants.swift linguist-generated=true
@@ -103,6 +105,7 @@
 /typescript/src/access-control-limits-v1-generated.ts linguist-generated=true
 /typescript/src/account-driven-limits-v1-generated.ts linguist-generated=true
 /typescript/src/agent-diagnostics-generated.ts linguist-generated=true
+/typescript/src/app-observation-receipts-generated.ts linguist-generated=true
 /typescript/src/brew-command-telemetry-generated.ts linguist-generated=true
 /typescript/src/brew-configuration-generated.ts linguist-generated=true
 /typescript/src/browser-auth-generated.ts linguist-generated=true
