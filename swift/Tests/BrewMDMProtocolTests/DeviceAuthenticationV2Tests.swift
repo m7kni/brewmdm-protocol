@@ -2,6 +2,26 @@ import Foundation
 import Testing
 @testable import BrewMDMProtocol
 
+@Test("device authentication v2 publishes separate reusable and one-use issuance bounds")
+func deviceAuthenticationV2IssuanceBounds() throws {
+  let sourceURL = URL(fileURLWithPath: #filePath)
+    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    .deletingLastPathComponent()
+    .appendingPathComponent("schema/device-authentication-limits.v2.json")
+  let source = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: sourceURL))
+  let bindings = [
+    "maximumReusableEnrollmentTokenUses": DeviceAuthenticationV2Limits.maximumReusableEnrollmentTokenUses,
+    "reusableEnrollmentTokenLifetimeSeconds": DeviceAuthenticationV2Limits.reusableEnrollmentTokenLifetimeSeconds,
+    "maximumPreauthorizationUses": DeviceAuthenticationV2Limits.maximumPreauthorizationUses,
+    "preauthorizationLifetimeSeconds": DeviceAuthenticationV2Limits.preauthorizationLifetimeSeconds,
+    "maximumPreauthorizationMintBatch": DeviceAuthenticationV2Limits.maximumPreauthorizationMintBatch,
+    "preauthorizationReservationLifetimeSeconds": DeviceAuthenticationV2Limits.preauthorizationReservationLifetimeSeconds,
+  ]
+  for (key, value) in bindings {
+    #expect(source[key] == value, "\(key)")
+  }
+}
+
 @Test("device authentication v2 owns canonical base64url encoding and decoding")
 func deviceAuthenticationV2CanonicalBase64URLBoundaries() throws {
   let bytes = Data((0..<DeviceAuthenticationV2Limits.challengeBytes).map(UInt8.init))
