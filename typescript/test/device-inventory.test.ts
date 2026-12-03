@@ -280,9 +280,11 @@ describe("platform-keyed facts V3", () => {
     for (const { file, revision, sha256Hex } of valid.legacyRecords) {
       expect([1, 2]).toContain(revision);
       const read = revision === 1 ? decodeDeviceFactsV1 : decodeDeviceFactsV2;
-      expect(createHash("sha256").update(canonical(read(vector(file)))).digest("hex")).toBe(
-        sha256Hex,
-      );
+      expect(
+        createHash("sha256")
+          .update(canonical(read(vector(file))))
+          .digest("hex"),
+      ).toBe(sha256Hex);
     }
   });
   test("every valid case decodes on its own branch", () => {
