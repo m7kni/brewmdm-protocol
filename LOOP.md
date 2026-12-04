@@ -3,6 +3,7 @@ guarded-paths: .github/workflows/**, justfile, LOOP.md
 tier: guarded
 gate: just check
 ci-required: ci-success
+ci-budget: 9m
 release-on-push: no
 deploy-on-push: no
 grafana-stack: none
@@ -14,15 +15,18 @@ gate, and hosted CI runs it as `ci-success`. `just ci` adds the Docker-backed Li
 pushing, changed-file formatting and light lint only (`just --fmt --check`, `git diff --check`,
 `biome format`/`biome lint` on changed JS/TS files, `gofmt` on changed Go files, `actionlint` on
 changed workflows) may run locally; no tests, no compiles, no `tsc` typecheck, no full-repo lint, no
-Docker or Swift legs, and no local-load or concurrency caps (all stay in hosted CI). Run `just` with
+Docker or Swift legs, and no local-load or concurrency caps (all stay in hosted CI), except committed generated files (the bindings), which may be produced locally in bounded batches even though generation may compile. Run `just` with
 stdin from `/dev/null`; treat any `[confirm]` recipe as destructive. Tier is guarded because the repo is
 an immutable-per-revision wire contract: control-plane and macos-agent pin it by SHA, so a landed change
 that is later reverted orphans their pins.
 
-Landing: open ready pull requests without waiting in draft for red proofs (run any red proof in
-parallel), do not wait for `main`'s merge run between landings (check `main` and stop landing only
-if `main` goes red), and do not re-sync branches on unrelated `main` moves (re-sync only for
-conflicts or overlapping files).
+CI waits: auto-merge waits for required checks, so arm and move on. Wait (the run's one `run-drive wait`) only when the next step needs the result: a red proof, an open stacked base, a repair log, a deploy or stage proof of a merged change, or the closing `ci-required:` check.
+
+Red proof runs in hosted CI, started by the root: push the red commit as a scratch draft PR on `<lane branch>-red-never-merge` titled `[never merge]`, open the real PR ready at the same time with `--no-auto`, arm it once the red run fails for the right reason, then close the scratch PR and delete its branch. Local test runs are not a red proof.
+
+Main between landings: before each landing read main's latest required-check state once, never waiting; red main takes only its fix or a listed flake with an open fix issue; at stop check `ci-required:` once on final main.
+
+Re-sync per run.md.
 
 Maintainers: the tracker working model is `~/repos/agent-docs/docs/github-tracker.md`.
 
