@@ -2,7 +2,7 @@
 guarded-paths: .github/workflows/**, justfile, LOOP.md
 tier: guarded
 gate: just check
-ci-required: ci-success
+ci-required: ci-success, pr-metadata-success
 ci-budget: 9m
 release-on-push: no
 deploy-on-push: no
