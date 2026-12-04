@@ -9,7 +9,7 @@ on:
   # No `edited`: the checks that read the live pull request run in pr-metadata.yml under their
   # own required sentinel, so a title or body edit no longer restarts this workflow.
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
+    types: [opened, reopened, synchronize]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,83 @@ concurrency:
 # fleet's arm64 image carries, and the macOS job has its own pool. The Swift Linux job runs on the x64
 # pool and checks the linux/amd64 image.
 jobs:
+  path-gate:
+    name: Classify pull request paths
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ci-fleet-x64-small
+    timeout-minutes: 5
+    outputs:
+      skip-swift: ${{ steps.paths.outputs.skip-swift }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Classify paths for Swift conformance skipping
+        id: paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 -I - <<'PY'
+          import os
+          import re
+          import subprocess
+
+          COMMIT = re.compile(r"[0-9a-f]{40}")
+          REGULAR_CHANGE = re.compile(rb":(?:000000|100644) (?:000000|100644) [0-9a-f]+ [0-9a-f]+ [ADM]")
+          DISJOINT_PREFIXES = (b"docs/", b"go/", b"typescript/", b"artifacts/", b"release/")
+          DISJOINT_FILES = {
+              b"AGENTS.md",
+              b"CLAUDE.md",
+              b"CONTRIBUTING.md",
+              b"LOOP.md",
+              b"README.md",
+              b"SECURITY.md",
+              b"docs.toml",
+              b"renovate.json",
+          }
+
+          def git(*args: str) -> bytes:
+              return subprocess.check_output(["git", *args], stderr=subprocess.DEVNULL)
+
+          def disjoint_from_swift(base: str, head: str) -> bool:
+              if not COMMIT.fullmatch(base) or not COMMIT.fullmatch(head):
+                  return False
+              if git("rev-parse", "--is-shallow-repository").strip() != b"false":
+                  return False
+              merge_base = git("merge-base", "--all", base, head).decode("ascii").strip()
+              if not COMMIT.fullmatch(merge_base):
+                  return False
+              changes = git(
+                  "diff", "--raw", "-z", "--no-renames", "--no-ext-diff",
+                  "--no-textconv", "--no-relative", "--ignore-submodules=none",
+                  merge_base, head, "--",
+              ).split(b"\0")
+              if len(changes) < 3 or changes.pop() or len(changes) % 2:
+                  return False
+              return all(
+                  (path.startswith(DISJOINT_PREFIXES) or path in DISJOINT_FILES)
+                  and REGULAR_CHANGE.fullmatch(record) is not None
+                  for record, path in zip(changes[::2], changes[1::2])
+              )
+
+          try:
+              skip_swift = disjoint_from_swift(os.getenv("BASE_SHA", ""), os.getenv("HEAD_SHA", ""))
+          except (OSError, subprocess.CalledProcessError, UnicodeError):
+              skip_swift = False
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"skip-swift={'true' if skip_swift else 'false'}", file=output)
+          print(
+              "Non-Swift disjoint diff: skipping Swift macOS and Linux jobs."
+              if skip_swift
+              else "Swift conformance jobs required for this pull request."
+          )
+          PY
+
   source-checks:
     name: Node and Go checks
     runs-on: ci-fleet-x64
@@ -190,6 +267,8 @@ jobs:
 
   swift-macos:
     name: Swift macOS conformance
+    needs: path-gate
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.path-gate.result == 'success' && needs.path-gate.outputs.skip-swift != 'true')) }}
     runs-on: macos-pool
     timeout-minutes: 15
     steps:
@@ -251,6 +330,8 @@ jobs:
 
   swift-linux:
     name: Swift Linux conformance
+    needs: path-gate
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.path-gate.result == 'success' && needs.path-gate.outputs.skip-swift != 'true')) }}
     # `just swift-linux` streams the checkout into an amd64 Swift container on the host's daemon.
     runs-on: ci-fleet-x64-medium
     timeout-minutes: 15
@@ -304,7 +385,7 @@ jobs:
   # pr-metadata.yml under their own required sentinel, pr-metadata-success.
   ci-success:
     name: ci-success
-    needs: [source-checks, binding-checks, release, swift-macos, swift-linux, linux-facts]
+    needs: [path-gate, source-checks, binding-checks, release, swift-macos, swift-linux, linux-facts]
     if: always()
     runs-on: ci-fleet-x64-small
     timeout-minutes: 5
@@ -312,8 +393,12 @@ jobs:
       - name: Verify all jobs passed
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
+          EVENT_NAME: ${{ github.event_name }}
+          PATH_GATE: ${{ needs.path-gate.result }}
+          SKIP_SWIFT: ${{ needs.path-gate.outputs.skip-swift }}
           SOURCE: ${{ needs.source-checks.result }}
           BINDINGS: ${{ needs.binding-checks.result }}
+          RELEASE: ${{ needs.release.result }}
           SWIFT_MACOS: ${{ needs.swift-macos.result }}
           SWIFT_LINUX: ${{ needs.swift-linux.result }}
           LINUX_FACTS: ${{ needs.linux-facts.result }}
@@ -321,9 +406,22 @@ jobs:
           for r in $RESULTS; do
             if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then echo "a job did not succeed: $RESULTS"; exit 1; fi
           done
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$PATH_GATE" != "success" ]; then
+            echo "Path gate did not succeed: $PATH_GATE"
+            exit 1
+          fi
           if [ "$SOURCE" != "success" ]; then echo "Node and Go checks did not succeed: $SOURCE"; exit 1; fi
           if [ "$BINDINGS" != "success" ]; then echo "TypeScript, bindings, and package checks did not succeed: $BINDINGS"; exit 1; fi
-          if [ "$SWIFT_MACOS" != "success" ]; then echo "Swift macOS conformance did not succeed: $SWIFT_MACOS"; exit 1; fi
-          if [ "$SWIFT_LINUX" != "success" ]; then echo "Swift Linux conformance did not succeed: $SWIFT_LINUX"; exit 1; fi
+          if [ "$RELEASE" != "success" ]; then echo "Release archive check did not succeed: $RELEASE"; exit 1; fi
           if [ "$LINUX_FACTS" != "success" ]; then echo "Native Linux facts checks did not succeed: $LINUX_FACTS"; exit 1; fi
+          allow_swift_skip=false
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$PATH_GATE" = "success" ] && [ "$SKIP_SWIFT" = "true" ]; then
+            allow_swift_skip=true
+          fi
+          for swift_result in "$SWIFT_MACOS" "$SWIFT_LINUX"; do
+            case "$swift_result:$allow_swift_skip" in
+              success:*|skipped:true) ;;
+              *) echo "Swift conformance did not succeed (macos=$SWIFT_MACOS linux=$SWIFT_LINUX skip=$allow_swift_skip)"; exit 1 ;;
+            esac
+          done
           echo "CI passed: $RESULTS"

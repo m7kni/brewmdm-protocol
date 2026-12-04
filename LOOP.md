@@ -10,10 +10,19 @@ tracker: github
 landing: pr
 
 Gate notes: `just check` (every check that needs only the language toolchains, plus `catalogue-check`) is the
-gate, and hosted CI runs it as `ci-success`. `just ci` adds the Docker-backed Linux Swift leg. Run `just` with
+gate, and hosted CI runs it as `ci-success`. `just ci` adds the Docker-backed Linux Swift leg. Before
+pushing, changed-file formatting and light lint only (`just --fmt --check`, `git diff --check`,
+`biome format`/`biome lint` on changed JS/TS files, `gofmt` on changed Go files, `actionlint` on
+changed workflows) may run locally; no tests, no compiles, no `tsc` typecheck, no full-repo lint, no
+Docker or Swift legs, and no local-load or concurrency caps (all stay in hosted CI). Run `just` with
 stdin from `/dev/null`; treat any `[confirm]` recipe as destructive. Tier is guarded because the repo is
 an immutable-per-revision wire contract: control-plane and macos-agent pin it by SHA, so a landed change
 that is later reverted orphans their pins.
+
+Landing: open ready pull requests without waiting in draft for red proofs (run any red proof in
+parallel), do not wait for `main`'s merge run between landings (check `main` and stop landing only
+if `main` goes red), and do not re-sync branches on unrelated `main` moves (re-sync only for
+conflicts or overlapping files).
 
 Maintainers: the tracker working model is `~/repos/agent-docs/docs/github-tracker.md`.
 
