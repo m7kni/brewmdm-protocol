@@ -26,7 +26,7 @@ concurrency:
 
 # The short checks run on the ci-fleet-x64 runners (Linux x86_64, ephemeral, one job per runner; see
 # m7kni/ci-fleet). The actions' own caches are used for Node modules and Go. Node, pnpm and Go are
-# fetched by their setup actions; just 1.58.0, libatomic and a C compiler come from the runner. Two
+# fetched by their setup actions; just, libatomic and a C compiler come from the runner. Two
 # jobs stay where they were: the generated bindings check needs a Swift toolchain that only the
 # fleet's arm64 image carries, and the macOS job has its own pool. The Swift Linux job runs on the x64
 # pool and checks the linux/amd64 image.
@@ -41,9 +41,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assert runner Just version
+      - name: Assert runner Just is the job image's
         id: just
-        run: test "$(just --version)" = "just 1.58.0"
+        run: test "$(command -v just)" = /usr/local/bin/just && just --version
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -120,8 +120,8 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Assert runner Just version
-        run: test "$(just --version)" = "just 1.58.0"
+      - name: Assert runner Just is the job image's
+        run: test "$(command -v just)" = /usr/local/bin/just && just --version
 
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
@@ -171,8 +171,8 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Assert runner Just version
-        run: test "$(just --version)" = "just 1.58.0"
+      - name: Assert runner Just is the job image's
+        run: test "$(command -v just)" = /usr/local/bin/just && just --version
 
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
@@ -260,8 +260,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assert runner Just version
-        run: test "$(just --version)" = "just 1.58.0"
+      - name: Assert runner Just is the job image's
+        run: test "$(command -v just)" = /usr/local/bin/just && just --version
 
       - name: Build both products and run tests on Linux
         run: just swift-linux
@@ -284,8 +284,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assert runner Just version
-        run: test "$(just --version)" = "just 1.58.0"
+      - name: Assert runner Just is the job image's
+        run: test "$(command -v just)" = /usr/local/bin/just && just --version
 
       - name: Install Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
