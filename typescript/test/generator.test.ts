@@ -1530,6 +1530,8 @@ describe("deterministic TypeScript generation", () => {
         "vectors/comparison/package-version-order-utf16-v1.json",
         "vectors/package-version-order-utf16-v1.json",
       ],
+      ["vectors/valid/admin-script-v1.json", "vectors/admin-script-v1.json"],
+      ["vectors/invalid/admin-script-v1.json", "vectors/admin-script-invalid-v1.json"],
       ["vectors/valid/effective-policy-v4.json", "vectors/effective-policy-v4.json"],
       ["vectors/invalid/effective-policy-v4.json", "vectors/effective-policy-invalid-v4.json"],
       [
@@ -1642,6 +1644,8 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/package-version-order-v1.json",
       "./vectors/package-version-order-bytes-v1.json",
       "./vectors/package-version-order-utf16-v1.json",
+      "./vectors/admin-script-v1.json",
+      "./vectors/admin-script-invalid-v1.json",
       "./vectors/effective-policy-v4.json",
       "./vectors/effective-policy-invalid-v4.json",
       "./vectors/reader-capability-candidate-v2.json",

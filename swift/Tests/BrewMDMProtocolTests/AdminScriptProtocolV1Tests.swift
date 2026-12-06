@@ -27,9 +27,10 @@ final class AdminScriptProtocolV1Tests: XCTestCase {
     XCTAssertEqual(candidate.readerCapabilities?.first, adminScriptPolicyCapabilityV1)
     let invalid = try V.corpus("admin-script-v1", "invalid")
     for entry in try XCTUnwrap(invalid["policies"] as? [[String: Any]]) {
+      let id = try V.text(entry, "id")
       let raw = try V.encoded(XCTUnwrap(entry["bundle"]))
       XCTAssertThrowsError(try EffectivePolicyProtocolV4.decodeEffectivePolicyV4(
-        raw, capabilities: capabilities), try V.text(entry, "id"))
+        raw, capabilities: capabilities), id)
     }
   }
 
