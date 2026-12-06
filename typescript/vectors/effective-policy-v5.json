@@ -1,0 +1,87 @@
+{
+  "publicKey": "BAdzBgZvsq9S83IyXWqoR7vIsUm6SFEBQcjlCqbwAwSBFxc3ulcoVksO6Qr4TrU4lrz69KweI8LGKvAOF5rtdys",
+  "bundle": {
+    "schemaId": "urn:brewmdm:protocol:effective-policy:v5",
+    "protocolVersion": 5,
+    "instanceId": "30000000-0000-4000-8000-000000000001",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "baselineRevision": 10,
+    "effectiveRevision": 20,
+    "signingKeyEpoch": 3,
+    "issuedAt": 1800000000,
+    "payload": {
+      "schemaRevision": "brewmdm.effective-policy/v5",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "managedScripts": [
+        {
+          "scriptId": "10000000-0000-4000-8000-000000000001",
+          "scriptRevision": 7,
+          "purpose": "admin",
+          "interpreter": "zsh",
+          "executionContext": "daemon-non-root",
+          "body": "# Inert fixture: admin",
+          "schedule": {
+            "kind": "once"
+          },
+          "runLimits": {
+            "timeoutMilliseconds": 1000,
+            "outputBytesPerStream": 128
+          }
+        },
+        {
+          "scriptId": "10000000-0000-4000-8000-000000000002",
+          "scriptRevision": 2,
+          "purpose": "attribute",
+          "interpreter": "bash",
+          "executionContext": "daemon-non-root",
+          "body": "# Inert fixture: attribute",
+          "schedule": {
+            "kind": "recurring",
+            "intervalSeconds": 3600
+          },
+          "runLimits": {
+            "timeoutMilliseconds": 1000,
+            "outputBytesPerStream": 128
+          },
+          "attribute": {
+            "definitionId": "20000000-0000-4000-8000-000000000001",
+            "valueType": "boolean"
+          }
+        }
+      ]
+    },
+    "canonicalPayloadSha256": "W3r0pACDpkUBOxKL2FIS8vd7oKeq1Um87yly3XCeZBo",
+    "canonicalPayloadLength": 887,
+    "signatures": [
+      {
+        "epoch": 3,
+        "signature": "P1zvgPPW_tHgTgf8LCfyZyluesoL2THEvjAT53I8mk8c2EZuV_FXKJgJ0adlhBZKvSAwIEocHAo_xBeyEFsABg"
+      }
+    ]
+  },
+  "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"managedScripts\":[{\"body\":\"# Inert fixture: admin\",\"executionContext\":\"daemon-non-root\",\"interpreter\":\"zsh\",\"purpose\":\"admin\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"kind\":\"once\"},\"scriptId\":\"10000000-0000-4000-8000-000000000001\",\"scriptRevision\":7},{\"attribute\":{\"definitionId\":\"20000000-0000-4000-8000-000000000001\",\"valueType\":\"boolean\"},\"body\":\"# Inert fixture: attribute\",\"executionContext\":\"daemon-non-root\",\"interpreter\":\"bash\",\"purpose\":\"attribute\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"intervalSeconds\":3600,\"kind\":\"recurring\"},\"scriptId\":\"10000000-0000-4000-8000-000000000002\",\"scriptRevision\":2}],\"schemaRevision\":\"brewmdm.effective-policy/v5\"}",
+  "signatureFrames": [
+    "627265776d646d2e6566666563746976652d706f6c696379",
+    "05",
+    "30000000000040008000000000000001",
+    "30000000000040008000000000000002",
+    "000000000000000a",
+    "0000000000000014",
+    "0000000000000003",
+    "000000006b49d200",
+    "5b7af4a40083a645013b128bd85212f2f77ba0a7aad549bcef2972dd709e641a",
+    "0000000000000377"
+  ],
+  "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c6963790001050010300000000000400080000000000000010010300000000000400080000000000000020008000000000000000a00080000000000000014000800000000000000030008000000006b49d20000205b7af4a40083a645013b128bd85212f2f77ba0a7aad549bcef2972dd709e641a00080000000000000377"
+}

@@ -29,6 +29,11 @@ await copyFile(
 for (const name of [
   "effective-policy.v3.schema.json",
   "effective-policy.v4.schema.json",
+  "effective-policy.v5.schema.json",
+  "managed-script.v1.schema.json",
+  "managed-script-limits.v1.json",
+  "managed-script-result.v1.schema.json",
+  "custom-attributes.v1.schema.json",
   "reader-capability-candidate.v2.schema.json",
   "device-authentication.v2.schema.json",
   "package-version-order-limits.v1.json",

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { renderAppObservationReceiptsBindings } from "./generate-app-observation-receipts.mjs";
@@ -3084,6 +3084,16 @@ const vectorCopies = {
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
   [vectorOutputs.appObservation]: readFileSync(sourcePaths.appObservationVector),
   [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),
+  ...Object.fromEntries(
+    [
+      "valid/effective-policy-v5.json",
+      "valid/managed-script-result-v1.json",
+      "invalid/managed-script-v1.json",
+    ].map((source) => [
+      resolve(typescriptRoot, "vectors", basename(source)),
+      readFileSync(resolve(repositoryRoot, "vectors", source)),
+    ]),
+  ),
   [vectorOutputs.runtimeSurfaceStatus]: readFileSync(sourcePaths.runtimeSurfaceStatus),
   [vectorOutputs.runtimeSurfaceStatusInvalid]: readFileSync(
     sourcePaths.runtimeSurfaceStatusInvalid,

@@ -1,0 +1,72 @@
+{
+  "policy": [
+    {
+      "id": "root-context",
+      "path": ["payload", "managedScripts", 0, "executionContext"],
+      "value": "root"
+    },
+    { "id": "uid-override", "path": ["payload", "managedScripts", 0, "uid"], "value": 0 },
+    {
+      "id": "interpreter-path",
+      "path": ["payload", "managedScripts", 0, "interpreter"],
+      "value": "/fixture/interpreter"
+    },
+    {
+      "id": "once-with-interval",
+      "path": ["payload", "managedScripts", 0, "schedule", "intervalSeconds"],
+      "value": 3600
+    },
+    {
+      "id": "recurring-without-interval",
+      "path": ["payload", "managedScripts", 1, "schedule", "intervalSeconds"]
+    },
+    { "id": "empty-authority", "path": ["payload", "managedScripts"], "value": [] },
+    { "id": "unsigned-authority", "path": ["signatures"], "value": [] }
+  ],
+  "result": [
+    { "id": "missing-script-revision", "fixture": "admin", "path": ["scriptRevision"] },
+    { "id": "missing-policy-revision", "fixture": "admin", "path": ["effectiveRevision"] },
+    {
+      "id": "raw-output",
+      "fixture": "admin",
+      "path": ["stdout", "rawText"],
+      "value": "inert fixture"
+    },
+    {
+      "id": "refused-with-output",
+      "fixture": "refused",
+      "path": ["stdout"],
+      "value": { "maskedText": "fixture", "truncated": false }
+    },
+    {
+      "id": "impossible-refusal-exit-code",
+      "fixture": "refused",
+      "path": ["outcome", "exitCode"],
+      "value": 0
+    },
+    {
+      "id": "truncated-attribute",
+      "fixture": "attribute",
+      "path": ["stdout", "truncated"],
+      "value": true
+    },
+    {
+      "id": "nonzero-exit-attribute",
+      "fixture": "attribute",
+      "path": ["outcome", "exitCode"],
+      "value": 1
+    },
+    {
+      "id": "mistyped-attribute",
+      "fixture": "attribute",
+      "path": ["attribute", "value"],
+      "value": "false"
+    },
+    {
+      "id": "executable-member-in-value",
+      "fixture": "attribute",
+      "path": ["attribute", "script"],
+      "value": "inert fixture"
+    }
+  ]
+}

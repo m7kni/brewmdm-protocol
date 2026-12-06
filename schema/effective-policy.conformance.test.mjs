@@ -348,6 +348,203 @@ test("v4 policy shared fixtures validate schemas and genuine literal preimages",
   }
 });
 
+function managedScriptSchemas() {
+  const read = (file) => readJson(resolve(root, file));
+  const v4 = read("schema/effective-policy.v4.schema.json");
+  const limits = read("schema/managed-script-limits.v1.json");
+  const ajv = new Ajv2020({ strict: true, allErrors: true })
+    .addFormat("uuid", new RegExp(v4.$defs.uuid.pattern, "u"))
+    .addFormat("date-time", (value) => Number.isFinite(Date.parse(value)))
+    .addSchema(v4)
+    .addSchema(limits)
+    .addSchema(read("schema/custom-attributes.v1.schema.json"))
+    .addSchema(read("schema/managed-script.v1.schema.json"));
+  const validatePolicy = ajv.compile(read("schema/effective-policy.v5.schema.json"));
+  const validateResult = ajv.compile(read("schema/managed-script-result.v1.schema.json"));
+  return { read, v4, limits: limits.$defs, ajv, validatePolicy, validateResult };
+}
+
+test("v5 policy binds managed script authority to the existing policy signature", () => {
+  const { read, v4, ajv, validatePolicy: validate } = managedScriptSchemas();
+  const { bundle, publicKey, canonicalPayload, signatureFrames, signedBytesHex } = read(
+    "vectors/valid/effective-policy-v5.json",
+  );
+  assert.equal(validate(bundle), true, JSON.stringify(validate.errors));
+  assert.equal(ajv.getSchema(v4.$id)(bundle), false);
+  const legacyRevision = structuredClone(bundle);
+  legacyRevision.schemaId = v4.$id;
+  legacyRevision.protocolVersion = 4;
+  legacyRevision.payload.schemaRevision = "brewmdm.effective-policy/v4";
+  assert.equal(ajv.getSchema(v4.$id)(legacyRevision), false, "v4 cannot take the new member");
+
+  const canonical = (payload) => JSON.stringify(payload, [...new Set(collectKeys(payload))].sort());
+  function collectKeys(value) {
+    if (Array.isArray(value)) return value.flatMap(collectKeys);
+    if (value === null || typeof value !== "object") return [];
+    return Object.entries(value).flatMap(([key, child]) => [key, ...collectKeys(child)]);
+  }
+  const uint = (value) => BigInt(value).toString(16).padStart(16, "0");
+  const frames = (payload) => [
+    Buffer.from("brewmdm.effective-policy").toString("hex"),
+    bundle.protocolVersion.toString(16).padStart(2, "0"),
+    bundle.instanceId.replaceAll("-", ""),
+    bundle.deviceId.replaceAll("-", ""),
+    ...[
+      bundle.baselineRevision,
+      bundle.effectiveRevision,
+      bundle.signingKeyEpoch,
+      bundle.issuedAt,
+    ].map(uint),
+    createHash("sha256").update(payload).digest("hex"),
+    uint(Buffer.byteLength(payload)),
+  ];
+  assert.equal(canonical(bundle.payload), canonicalPayload);
+  assert.equal(Buffer.byteLength(canonicalPayload), bundle.canonicalPayloadLength);
+  assert.equal(
+    createHash("sha256").update(canonicalPayload).digest("base64url"),
+    bundle.canonicalPayloadSha256,
+  );
+  assert.deepEqual(frames(canonicalPayload), signatureFrames);
+  assertTwoByteFrames(signedBytesHex, signatureFrames);
+  const verifies = (message) =>
+    verify(
+      "sha256",
+      message,
+      { key: publicKeyFromSec1Base64url(publicKey), dsaEncoding: "ieee-p1363" },
+      Buffer.from(bundle.signatures[0].signature, "base64url"),
+    );
+  assert.equal(verifies(Buffer.from(signedBytesHex, "hex")), true);
+  const modified = structuredClone(bundle.payload);
+  modified.managedScripts[0].scriptRevision += 1;
+  const tampered = Buffer.concat(
+    frames(canonical(modified)).map((frame) => {
+      const bytes = Buffer.from(frame, "hex");
+      return Buffer.concat([Buffer.from([0, bytes.length]), bytes]);
+    }),
+  );
+  assert.equal(verifies(tampered), false, "a new script revision cannot reuse the signature");
+});
+
+test("managed script schema vectors refuse privilege selection and keep result values inert", () => {
+  const { read, validatePolicy, validateResult } = managedScriptSchemas();
+  const { bundle } = read("vectors/valid/effective-policy-v5.json");
+  const results = read("vectors/valid/managed-script-result-v1.json");
+  const invalid = read("vectors/invalid/managed-script-v1.json");
+  assert.equal(validatePolicy(bundle), true, JSON.stringify(validatePolicy.errors));
+  for (const result of Object.values(results)) {
+    assert.equal(validateResult(result), true, JSON.stringify(validateResult.errors));
+    assert.equal(result.instanceId, bundle.instanceId);
+    assert.equal(result.deviceId, bundle.deviceId);
+    assert.equal(result.effectiveRevision, bundle.effectiveRevision);
+    const authority = bundle.payload.managedScripts.find(
+      (script) => script.scriptId === result.scriptId,
+    );
+    assert.equal(result.scriptRevision, authority.scriptRevision);
+    assert.equal(result.purpose, authority.purpose);
+  }
+  const attributeAuthority = bundle.payload.managedScripts.find(
+    (script) => script.purpose === "attribute",
+  );
+  assert.deepEqual(results.attribute.attribute, { ...attributeAuthority.attribute, value: false });
+
+  function mutate(base, vector) {
+    const record = structuredClone(base);
+    const target = vector.path.slice(0, -1).reduce((object, key) => object[key], record);
+    const key = vector.path.at(-1);
+    if (Object.hasOwn(vector, "value")) target[key] = vector.value;
+    else delete target[key];
+    return record;
+  }
+  for (const vector of invalid.policy) {
+    assert.equal(validatePolicy(mutate(bundle, vector)), false, vector.id);
+  }
+  for (const vector of invalid.result) {
+    assert.equal(validateResult(mutate(results[vector.fixture], vector)), false, vector.id);
+  }
+});
+
+test("managed script schemas enforce the manifest profiles on both sides", () => {
+  const { read, limits, validatePolicy, validateResult } = managedScriptSchemas();
+  const { bundle } = read("vectors/valid/effective-policy-v5.json");
+  const results = read("vectors/valid/managed-script-result-v1.json");
+  for (const [index, script] of bundle.payload.managedScripts.entries()) {
+    const { purpose } = script;
+    const policy = structuredClone(bundle);
+    const entry = policy.payload.managedScripts[index];
+    const probes = [
+      [entry, "body", limits[`${purpose}Body`].maxLength, (n) => "x".repeat(n), 1],
+      [
+        entry.runLimits,
+        "timeoutMilliseconds",
+        limits[`${purpose}TimeoutMilliseconds`].maximum,
+        (n) => n,
+        1,
+      ],
+      [
+        entry.runLimits,
+        "outputBytesPerStream",
+        limits[`${purpose}OutputBytesPerStream`].maximum,
+        (n) => n,
+        1,
+      ],
+      [
+        entry.schedule,
+        "intervalSeconds",
+        limits[`${purpose}IntervalSeconds`].minimum,
+        (n) => n,
+        -1,
+      ],
+    ];
+    entry.schedule.kind = "recurring";
+    entry.schedule.intervalSeconds = limits[`${purpose}IntervalSeconds`].minimum;
+    for (const [target, field, edge, make, out] of probes) {
+      const original = target[field];
+      target[field] = make(edge);
+      assert.equal(
+        validatePolicy(policy),
+        true,
+        `${purpose} ${field}: ${JSON.stringify(validatePolicy.errors)}`,
+      );
+      target[field] = make(edge + out);
+      assert.equal(validatePolicy(policy), false, `${purpose} ${field} beyond manifest`);
+      target[field] = original;
+    }
+    const entries = Array.from({ length: limits[`${purpose}Count`].maxContains + 1 }, (_, i) => ({
+      ...script,
+      scriptId: `10000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    }));
+    policy.payload.managedScripts = entries.slice(1);
+    assert.equal(
+      validatePolicy(policy),
+      true,
+      `${purpose}: ${JSON.stringify(validatePolicy.errors)}`,
+    );
+    policy.payload.managedScripts = entries;
+    assert.equal(validatePolicy(policy), false, `${purpose} count beyond manifest`);
+
+    const result = results[purpose];
+    const outputLimit = limits[`${purpose}OutputText`].maxLength;
+    assert.equal(outputLimit, limits[`${purpose}OutputBytesPerStream`].maximum);
+    for (const channel of ["stdout", "stderr"]) {
+      const stream = result[channel];
+      const original = stream.maskedText;
+      stream.maskedText = "x".repeat(outputLimit);
+      assert.equal(
+        validateResult(result),
+        true,
+        `${purpose} ${channel} at manifest limit: ${JSON.stringify(validateResult.errors)}`,
+      );
+      stream.maskedText += "x";
+      assert.equal(validateResult(result), false, `${purpose} ${channel} output beyond manifest`);
+      stream.maskedText = original;
+    }
+    result.durationMilliseconds = limits.durationMilliseconds.maximum;
+    assert.equal(validateResult(result), true, JSON.stringify(validateResult.errors));
+    result.durationMilliseconds += 1;
+    assert.equal(validateResult(result), false, "duration beyond manifest");
+  }
+});
+
 test("tagged candidate shared fixtures retain genuine authentication-v2 preimages", () => {
   const valid = readJson(resolve(root, "vectors/valid/reader-capability-candidate-v2.json"));
   const invalid = readJson(resolve(root, "vectors/invalid/reader-capability-candidate-v2.json"));
