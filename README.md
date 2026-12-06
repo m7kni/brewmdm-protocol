@@ -33,6 +33,8 @@ same fixed vectors. No implementation defines the wire format.
   duplicate-member rejection.
 - Strict byte-oriented TypeScript and Swift enrollment/authentication transport
   decoders, plus literal, hand-derived authentication signed-byte vectors.
+- Signed administrator script authority and bounded, revision-bound results:
+  [script contract and consumer boundaries](docs/protocol-batch-2026-12-06-admin-scripts.md).
 - Go framing bindings for effective-policy and policy-trust v2 conformance.
 
 Device authentication has exactly two registered `(proof kind, method, route)`

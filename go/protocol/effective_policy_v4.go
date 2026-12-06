@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -57,6 +58,14 @@ func validPolicyShapeV4(raw json.RawMessage, typ reflect.Type, nullable bool) bo
 				continue
 			}
 			seen++
+			if name == "adminScripts" {
+				// The new section has canonical unsigned integer tokens on the
+				// wire. Check before the inherited normaliser can erase spelling.
+				var original []AdminScriptV1
+				if json.Unmarshal(child, &original) != nil {
+					return false
+				}
+			}
 			if !validPolicyShapeV4(child, field.Type, !optional && field.Type.Kind() == reflect.Pointer) {
 				return false
 			}
@@ -219,6 +228,9 @@ func validPayloadV4(value EffectivePolicyPayloadV4) bool {
 	if value.SchemaRevision != "brewmdm.effective-policy/v4" || !validPayloadV3(inherited) || !validPolicyStringsV4(reflect.ValueOf(value)) {
 		return false
 	}
+	if value.AdminScripts != nil && !validAdminScriptsV1(value.AdminScripts) {
+		return false
+	}
 	if value.VersionCeilings == nil {
 		return true
 	}
@@ -264,11 +276,9 @@ func validPolicyStringsV4(value reflect.Value) bool {
 }
 
 func validBundleV4(value EffectivePolicyBundleV4, capabilities []string) bool {
-	supported := false
-	for _, capability := range capabilities {
-		if capability == deviceauthv2.VersionCeilingsEnforcementCapabilityV1 {
-			supported = true
-		}
+	supported := slices.Contains(capabilities, deviceauthv2.VersionCeilingsEnforcementCapabilityV1)
+	if value.Payload.AdminScripts != nil && !slices.Contains(capabilities, deviceauthv2.AdminScriptPolicyCapabilityV1) {
+		return false
 	}
 	envelope := EffectivePolicySignedEnvelopeV2{InstanceID: value.InstanceID, DeviceID: value.DeviceID, BaselineRevision: value.BaselineRevision, EffectiveRevision: value.EffectiveRevision, SigningKeyEpoch: value.SigningKeyEpoch, IssuedAt: value.IssuedAt, CanonicalPayloadSHA256: value.CanonicalPayloadSHA256, CanonicalPayloadLength: value.CanonicalPayloadLength}
 	if !supported || value.SchemaID != EffectivePolicySchemaIDV4 || value.ProtocolVersion != 4 || !validSignedEnvelope(envelope) || !supportsAssignment(value.Payload.VersionLockAssignment, capabilities, value.EffectiveRevision) || !validSignatures(value.Signatures, value.SigningKeyEpoch) {

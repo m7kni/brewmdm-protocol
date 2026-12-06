@@ -1,4 +1,5 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
+import { validAdminScriptsV1 } from "./admin-script.js";
 import {
   decodeCanonicalBase64urlV1,
   validateP256PublicKeyV1,
@@ -19,6 +20,7 @@ import {
 } from "./effective-policy-generated.js";
 import { comparePackageVersionsV1 } from "./package-version-order.js";
 import {
+  adminScriptPolicyCapabilityV1,
   type EffectivePolicyBundleV4,
   type EffectivePolicyPayloadV4,
   effectivePolicySchemaIdV4,
@@ -91,6 +93,20 @@ const payloadShape: Shape = {
       },
     },
     versionCeilings: { array: { required: { package: reference, maximumVersion: "text" } } },
+    adminScripts: {
+      array: {
+        required: {
+          scriptId: "text",
+          revisionId: "text",
+          source: "text",
+          runAs: "text",
+          schedule: { required: { kind: "text" }, optional: { intervalSeconds: "integer" } },
+          limits: { required: { timeoutMillis: "integer", outputBytes: "integer" } },
+          redactOutputKeys: texts,
+        },
+        optional: { attributeDefinitionId: "text" },
+      },
+    },
   },
 };
 const bundleShape: Shape = {
@@ -150,12 +166,13 @@ function parse(raw: Uint8Array): Record<string, unknown> {
   );
 }
 function inheritedPayload(payload: EffectivePolicyPayloadV4): EffectivePolicyPayloadV3 {
-  const { versionCeilings: _ceilings, ...rest } = payload;
+  const { versionCeilings: _ceilings, adminScripts: _scripts, ...rest } = payload;
   return { ...rest, schemaRevision: "brewmdm.effective-policy/v3" };
 }
 function validatePayload(payload: EffectivePolicyPayloadV4): void {
   shape(payload, payloadShape);
   if (payload.schemaRevision !== "brewmdm.effective-policy/v4") fail();
+  if (payload.adminScripts !== undefined && !validAdminScriptsV1(payload.adminScripts)) fail();
   const ceilings = payload.versionCeilings;
   if (ceilings !== undefined) {
     if (
@@ -220,7 +237,9 @@ function validateBundle(value: EffectivePolicyBundleV4, capabilities: readonly s
   if (
     value.schemaId !== effectivePolicySchemaIdV4 ||
     value.protocolVersion !== 4 ||
-    !capabilities.includes(versionCeilingsEnforcementCapabilityV1)
+    !capabilities.includes(versionCeilingsEnforcementCapabilityV1) ||
+    (value.payload.adminScripts !== undefined &&
+      !capabilities.includes(adminScriptPolicyCapabilityV1))
   )
     fail();
   const assignment = value.payload.versionLockAssignment;

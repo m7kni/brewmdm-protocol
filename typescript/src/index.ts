@@ -1,3 +1,4 @@
+export { decodeAdminScriptResultV1, validateAdminScriptResultContextV1 } from "./admin-script.js";
 export * from "./agent-diagnostics.js";
 export * from "./app-observation-receipts-generated.js";
 export {

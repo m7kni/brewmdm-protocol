@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { deviceAuthenticationLimitsV2 as limits } from "./device-authentication-v2-generated.js";
 import {
+  adminScriptPolicyCapabilityV1,
   type ReaderCapabilityCandidateV2,
   readerCapabilityCandidateSchemaIdV2,
   versionCeilingsEnforcementCapabilityV1,
@@ -53,7 +54,11 @@ function validateSet(capabilities: readonly unknown[]): void {
     fail();
   for (let i = 0; i < capabilities.length; i++) {
     const c = capabilities[i];
-    if (c !== upgradeSafetyReaderCapabilityV1 && c !== versionCeilingsEnforcementCapabilityV1)
+    if (
+      c !== upgradeSafetyReaderCapabilityV1 &&
+      c !== versionCeilingsEnforcementCapabilityV1 &&
+      c !== adminScriptPolicyCapabilityV1
+    )
       fail();
     const previous = capabilities[i - 1];
     if (

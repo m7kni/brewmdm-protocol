@@ -1,0 +1,484 @@
+{
+  "policies": [
+    {
+      "id": "root",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+        "protocolVersion": 4,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v4",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "adminScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "revisionId": "10000000-0000-4000-8000-000000000002",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "root",
+              "schedule": {
+                "kind": "once"
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"],
+              "attributeDefinitionId": "10000000-0000-4000-8000-000000000003"
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000004",
+              "revisionId": "10000000-0000-4000-8000-000000000005",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "recurring",
+                "intervalSeconds": 60
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"]
+            }
+          ]
+        },
+        "canonicalPayloadSha256": "YnkqZ3Sggl7vbSS2JMTwlJPkKF9TR4qm-tkiKsIi1S4",
+        "canonicalPayloadLength": 866,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "Sxu3FEljqVptd8xOr418nRIw0j6PwbqukyIjyD89wX1RkFuvzx9klblI7d9WxOLbcbQXw99Ou_3OK6ge6HXgzw"
+          }
+        ]
+      }
+    },
+    {
+      "id": "extra-uid",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+        "protocolVersion": 4,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v4",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "adminScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "revisionId": "10000000-0000-4000-8000-000000000002",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "once"
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"],
+              "attributeDefinitionId": "10000000-0000-4000-8000-000000000003",
+              "uid": 0
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000004",
+              "revisionId": "10000000-0000-4000-8000-000000000005",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "recurring",
+                "intervalSeconds": 60
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"]
+            }
+          ]
+        },
+        "canonicalPayloadSha256": "lzqA7mN77MhZ1OJSC7C2nCfM1d5odv_lpdtav28PG_M",
+        "canonicalPayloadLength": 885,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "wer0zrvlSSD_LBs4hs17Ic5hBD4PmlngoIz4aQ1KqQBqDKCtqlJQ7T_1uiv_Uc6otHWYg1alzhUde6FjwAuy4Q"
+          }
+        ]
+      }
+    },
+    {
+      "id": "once-with-interval",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+        "protocolVersion": 4,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v4",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "adminScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "revisionId": "10000000-0000-4000-8000-000000000002",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "once",
+                "intervalSeconds": 60
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"],
+              "attributeDefinitionId": "10000000-0000-4000-8000-000000000003"
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000004",
+              "revisionId": "10000000-0000-4000-8000-000000000005",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "recurring",
+                "intervalSeconds": 60
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"]
+            }
+          ]
+        },
+        "canonicalPayloadSha256": "jcsjPBliXR7TtHKzL9MJTFAefv05zf_zE3qUjHoTE1w",
+        "canonicalPayloadLength": 898,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "LdXwsSAHs7Mj9E-FfzIjSmiS2N_C94uQU9BZN76-ZFM5xcp-iCIz58zqF7H6SZZtemyiwCSanoLOo6BY3KiUpg"
+          }
+        ]
+      }
+    },
+    {
+      "id": "duplicate-script",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+        "protocolVersion": 4,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v4",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "adminScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "revisionId": "10000000-0000-4000-8000-000000000002",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "once"
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"],
+              "attributeDefinitionId": "10000000-0000-4000-8000-000000000003"
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "revisionId": "10000000-0000-4000-8000-000000000002",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "once"
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"],
+              "attributeDefinitionId": "10000000-0000-4000-8000-000000000003"
+            }
+          ]
+        },
+        "canonicalPayloadSha256": "bWpVCiLRi5Giax2d9Lyx276urjYpKQB3T4z24SvF3og",
+        "canonicalPayloadLength": 914,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "ftpD_-wvZMAlHsMWQz8aZfBImZ_MYlvIwTkv4LreimEzCGkrC0E6QC9FqIBzE1xM-NTNqovdbDq1BV66-3RJUg"
+          }
+        ]
+      }
+    },
+    {
+      "id": "recurring-below-limit",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+        "protocolVersion": 4,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v4",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "adminScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "revisionId": "10000000-0000-4000-8000-000000000002",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "once"
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"],
+              "attributeDefinitionId": "10000000-0000-4000-8000-000000000003"
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000004",
+              "revisionId": "10000000-0000-4000-8000-000000000005",
+              "source": "# Synthetic inert source: café\n",
+              "runAs": "daemon-non-root",
+              "schedule": {
+                "kind": "recurring",
+                "intervalSeconds": 59
+              },
+              "limits": {
+                "timeoutMillis": 1000,
+                "outputBytes": 32
+              },
+              "redactOutputKeys": ["SYNTHETIC_KEY"]
+            }
+          ]
+        },
+        "canonicalPayloadSha256": "r0wVqywho9a573zLtho2tYu-lHfzQd61g5QFqaQABjk",
+        "canonicalPayloadLength": 877,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "SRMdftAMPzbsl1DFBgnFAEZ1CJkff79IU_0vq8gPLUB4BXQ4Ko8JyO70x06ngb6UPSHDdRhzytVJbQkfS7IHjA"
+          }
+        ]
+      }
+    },
+    {
+      "id": "empty-authority",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+        "protocolVersion": 4,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v4",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "adminScripts": []
+        },
+        "canonicalPayloadSha256": "lErvFl2BGDeRmiXh9a1cpS7n6nD5Fgnovw-kiZWiLo0",
+        "canonicalPayloadLength": 213,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "eEqv9amQ6umT_fazOVwMhmiR0IsVSSADFPOZ6obNE39qC9w0ESR6pDGmDZFDYbD_N_zXDTsM3hqE_yzQUcM15A"
+          }
+        ]
+      }
+    }
+  ],
+  "results": [
+    {
+      "id": "wrong-script-revision",
+      "overrides": {
+        "revisionId": "10000000-0000-4000-8000-000000000005"
+      }
+    },
+    {
+      "id": "wrong-policy-revision",
+      "overrides": {
+        "effectiveRevision": 12
+      }
+    },
+    {
+      "id": "wrong-device",
+      "overrides": {
+        "deviceId": "00112233-4455-6677-8899-aabbccddeeff"
+      }
+    },
+    {
+      "id": "wrong-script-id",
+      "overrides": {
+        "scriptId": "10000000-0000-4000-8000-000000000004"
+      }
+    },
+    {
+      "id": "wrong-instance",
+      "overrides": {
+        "instanceId": "10213243-5465-7687-98a9-bacbdcedfe0f"
+      }
+    },
+    {
+      "id": "excess-output",
+      "overrides": {
+        "stderr": "éxxxxx"
+      }
+    },
+    {
+      "id": "excess-duration",
+      "overrides": {
+        "durationMillis": 1001
+      }
+    },
+    {
+      "id": "unmasked-key",
+      "overrides": {
+        "stdout": "SYNTHETIC_KEY=fixture\r\n"
+      }
+    },
+    {
+      "id": "unmasked-attribute",
+      "overrides": {
+        "attribute": {
+          "definitionId": "10000000-0000-4000-8000-000000000003",
+          "value": "SYNTHETIC_KEY=fixture"
+        }
+      }
+    },
+    {
+      "id": "wrong-attribute-target",
+      "overrides": {
+        "attribute": {
+          "definitionId": "10000000-0000-4000-8000-000000000001",
+          "value": "$(literal-data)"
+        }
+      }
+    },
+    {
+      "id": "failed-attribute",
+      "wireInvalid": true,
+      "overrides": {
+        "exitCode": 1
+      }
+    },
+    {
+      "id": "executable-attribute-shape",
+      "wireInvalid": true,
+      "overrides": {
+        "attribute": {
+          "definitionId": "10000000-0000-4000-8000-000000000003",
+          "value": {
+            "source": "# synthetic inert source"
+          }
+        }
+      }
+    },
+    {
+      "id": "extra-result-member",
+      "wireInvalid": true,
+      "overrides": {
+        "extra": true
+      }
+    },
+    {
+      "id": "null-attribute",
+      "wireInvalid": true,
+      "overrides": {
+        "attribute": null
+      }
+    }
+  ]
+}

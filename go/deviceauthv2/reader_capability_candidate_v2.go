@@ -57,7 +57,12 @@ func validReaderCapabilitySetV2(capabilities []string) bool {
 		return false
 	}
 	for i, capability := range capabilities {
-		if (capability != UpgradeSafetyReaderCapabilityV1 && capability != VersionCeilingsEnforcementCapabilityV1) || (i > 0 && capabilities[i-1] >= capability) {
+		switch capability {
+		case UpgradeSafetyReaderCapabilityV1, VersionCeilingsEnforcementCapabilityV1, AdminScriptPolicyCapabilityV1:
+		default:
+			return false
+		}
+		if i > 0 && capabilities[i-1] >= capability {
 			return false
 		}
 	}

@@ -1,0 +1,16 @@
+{
+  "maximumScripts": 32,
+  "sourceUtf8Bytes": 65536,
+  "minimumTimeoutMillis": 1,
+  "maximumTimeoutMillis": 300000,
+  "minimumIntervalSeconds": 60,
+  "maximumIntervalSeconds": 2592000,
+  "maximumOutputUtf8Bytes": 16384,
+  "maximumAttributeUtf8Bytes": 4096,
+  "maximumRedactionKeys": 32,
+  "redactionKeyAsciiBytes": 64,
+  "maximumExitCode": 255,
+  "resultOuterIngressBytes": 131072,
+  "resultNestingDepth": 4,
+  "resultAggregateJsonNodes": 32
+}

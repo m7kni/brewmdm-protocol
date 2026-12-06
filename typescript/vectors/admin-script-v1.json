@@ -1,0 +1,88 @@
+{
+  "description": "Independent signed policy, schedules, masked output at signed limits, and inert attribute.",
+  "bundle": {
+    "schemaId": "urn:brewmdm:protocol:effective-policy:v4",
+    "protocolVersion": 4,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "baselineRevision": 7,
+    "effectiveRevision": 11,
+    "signingKeyEpoch": 3,
+    "issuedAt": 1785753600,
+    "payload": {
+      "schemaRevision": "brewmdm.effective-policy/v4",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "adminScripts": [
+        {
+          "scriptId": "10000000-0000-4000-8000-000000000001",
+          "revisionId": "10000000-0000-4000-8000-000000000002",
+          "source": "# Synthetic inert source: café\n",
+          "runAs": "daemon-non-root",
+          "schedule": {
+            "kind": "once"
+          },
+          "limits": {
+            "timeoutMillis": 1000,
+            "outputBytes": 32
+          },
+          "redactOutputKeys": ["SYNTHETIC_KEY"],
+          "attributeDefinitionId": "10000000-0000-4000-8000-000000000003"
+        },
+        {
+          "scriptId": "10000000-0000-4000-8000-000000000004",
+          "revisionId": "10000000-0000-4000-8000-000000000005",
+          "source": "# Synthetic inert source: café\n",
+          "runAs": "daemon-non-root",
+          "schedule": {
+            "kind": "recurring",
+            "intervalSeconds": 60
+          },
+          "limits": {
+            "timeoutMillis": 1000,
+            "outputBytes": 32
+          },
+          "redactOutputKeys": ["SYNTHETIC_KEY"]
+        }
+      ]
+    },
+    "canonicalPayloadSha256": "3Ri_WNBlj8yK4dTy0pG0zaA-GNWDWGn6xCiSpnFHdgU",
+    "canonicalPayloadLength": 877,
+    "signatures": [
+      {
+        "epoch": 3,
+        "signature": "pwoDk_liL2UvQjLuCndSoedBP75QqrLYwOJm1Kg2cjYaQKcQwRpgGb3LahhxDqeki60KLGYLl5JhpBN0eeEJdQ"
+      }
+    ]
+  },
+  "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c696379000104001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a7070000020dd18bf58d0658fcc8ae1d4f2d291b4cda03e18d5835869fac42892a6714776050008000000000000036d",
+  "publicKey": "BPIo1_zduBY-9vdLtQNvq9MGxuEKu0QRxeqCW5hmI_-x52_CATlzZgqM01eZ9E-0vppkGS3KZdvSAUrnS6Ujx18",
+  "capabilities": ["admin-script-policy/v1", "version-ceilings-enforcement/v1"],
+  "result": {
+    "schemaId": "urn:brewmdm:protocol:admin-script-result:v1",
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "effectiveRevision": 11,
+    "scriptId": "10000000-0000-4000-8000-000000000001",
+    "revisionId": "10000000-0000-4000-8000-000000000002",
+    "runId": "10000000-0000-4000-8000-000000000006",
+    "exitCode": 0,
+    "durationMillis": 1000,
+    "stdout": "SYNTHETIC_KEY=[REDACTED]\r\n",
+    "stderr": "éxxxx",
+    "attribute": {
+      "definitionId": "10000000-0000-4000-8000-000000000003",
+      "value": "$(literal-data)"
+    }
+  }
+}

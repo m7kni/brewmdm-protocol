@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:admin-script-result:v1",
+  "title": "BrewMDM administrator script result v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "instanceId",
+    "deviceId",
+    "effectiveRevision",
+    "scriptId",
+    "revisionId",
+    "runId",
+    "exitCode",
+    "durationMillis",
+    "stdout",
+    "stderr"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:admin-script-result:v1"
+    },
+    "instanceId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "deviceId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "effectiveRevision": {
+      "$ref": "#/$defs/safeInteger"
+    },
+    "scriptId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "revisionId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "runId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "exitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "durationMillis": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 300000
+    },
+    "stdout": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "stderr": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definitionId", "value"],
+      "properties": {
+        "definitionId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 4096
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "attribute": {}
+        },
+        "required": ["attribute"]
+      },
+      "then": {
+        "properties": {
+          "exitCode": {
+            "const": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "safeInteger": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "$comment": "Strict codecs apply combined UTF-8 output limits, require successful exit for attributes, and validate against the enrolled device's exact signed policy."
+}

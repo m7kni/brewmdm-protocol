@@ -73,6 +73,7 @@ public enum ReaderCapabilitiesProtocolV2 {
     }
     let vocabulary = [
       ReaderCapabilitiesProtocolV1.upgradeSafetyReader, versionCeilingsEnforcementCapabilityV1,
+      adminScriptPolicyCapabilityV1,
     ]
     .map { Data($0.utf8) }
     for (index, value) in values.enumerated() {

@@ -1,8 +1,10 @@
-import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { adminScriptContract } from "./admin-script-contract.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (path) => readFileSync(resolve(root, path), "utf8");
@@ -12,9 +14,14 @@ const inputs = [
   "schema/effective-policy-limits.v1.json",
   "schema/device-authentication.v2.schema.json",
   "schema/device-authentication-limits.v2.json",
+  "schema/admin-script-limits.v1.json",
 ];
 const sources = inputs.map(read);
-const [limits, v3, policyLimits, auth, authLimits] = sources.map(JSON.parse);
+const [limits, v3, policyLimits, auth, authLimits, scriptLimits] = sources.map(JSON.parse);
+for (const [key, value] of Object.entries(scriptLimits)) {
+  if (!Number.isSafeInteger(value) || value < 1)
+    throw new Error(`invalid admin-script limit: ${key}`);
+}
 for (const key of [
   "formatVersion",
   "comparisonTextUtf8Bytes",
@@ -49,7 +56,6 @@ const formulaPattern = `^${core}(?:_0*${decimalRange(limits.maximumFormulaRevisi
 const policyID = "urn:brewmdm:protocol:effective-policy:v4";
 const candidateID = "urn:brewmdm:protocol:reader-capability-candidate:v2";
 const capability = "version-ceilings-enforcement/v1";
-const capabilities = [auth.$defs.readerCapability.const, capability];
 const relations = ["less", "equal", "greater", "incomparable"];
 const reasons = [
   "",
@@ -103,6 +109,8 @@ v4.$defs.versionCeiling = {
 // Inherited authorities remain the existing registries, never a new aggregate budget.
 if (v4.properties.canonicalPayloadLength.maximum !== policyLimits.canonicalPayloadBytes)
   throw new Error("inherited payload byte authority drift");
+const scripts = adminScriptContract(scriptLimits, v4);
+const capabilities = [auth.$defs.readerCapability.const, capability, scripts.capability].sort();
 const candidate = {
   $schema: auth.$schema,
   $id: candidateID,
@@ -137,6 +145,7 @@ const json = (value) =>
 const schemas = {
   "schema/effective-policy.v4.schema.json": json(v4),
   "schema/reader-capability-candidate.v2.schema.json": json(candidate),
+  "schema/admin-script-result.v1.schema.json": json(scripts.result),
 };
 const fingerprint = createHash("sha256")
   .update([...sources, ...Object.values(schemas)].join("\0"))
@@ -152,6 +161,20 @@ const goSource = (pkg, text) =>
   execFileSync("gofmt", [], {
     input: `${header.replace("Do not edit.", "DO NOT EDIT.")}\npackage ${pkg}\n${text}`,
   }).toString();
+const modelFields = (fields, types) =>
+  Object.entries(fields).map(([name, type]) => {
+    const optional = type.endsWith("?");
+    const base = optional ? type.slice(0, -1) : type;
+    return [name, types[base] ?? base, optional];
+  });
+const scriptModels = Object.entries(scripts.models);
+const goFields = (fields) =>
+  modelFields(fields, { text: "string", integer: "uint64", texts: "[]string" })
+    .map(([name, type, optional]) => {
+      const field = (name[0].toUpperCase() + name.slice(1)).replace(/Id$/, "ID");
+      return `${field} ${optional ? "*" : ""}${type} \x60json:"${name}${optional ? ",omitempty" : ""}"\x60`;
+    })
+    .join("\n");
 const outputs = {
   ...schemas,
   "typescript/src/package-version-order-generated.ts": `// biome-ignore-all format: generated source\n${header}
@@ -165,7 +188,24 @@ export const readerCapabilityCandidateSchemaIdV2 = ${JSON.stringify(candidateID)
 export type ReaderCapabilityV2 = ${union(capabilities)};
 export interface ReaderCapabilityCandidateV2 { readonly schemaId: typeof readerCapabilityCandidateSchemaIdV2; readonly deviceId: string; readonly keyId: string; readonly readerCapabilities?: readonly ReaderCapabilityV2[]; }
 export interface VersionCeilingV1 { readonly package: { readonly kind: "formula" | "cask"; readonly identity: string }; readonly maximumVersion: string; }
-export type EffectivePolicyPayloadV4 = Omit<import("./version-lock.js").EffectivePolicyPayloadV3, "schemaRevision"> & { readonly schemaRevision: "brewmdm.effective-policy/v4"; readonly versionCeilings?: readonly VersionCeilingV1[]; };
+export const adminScriptPolicyCapabilityV1 = ${JSON.stringify(scripts.capability)} as const;
+export const adminScriptResultSchemaIdV1 = ${JSON.stringify(scripts.resultId)} as const;
+export const adminScriptRunAsV1 = ${JSON.stringify(scripts.runAs)} as const;
+export const adminScriptKeyPatternV1 = ${JSON.stringify(scripts.keyPattern)} as const;
+export const adminScriptLimitsV1 = Object.freeze(${JSON.stringify(scriptLimits, null, 2)} as const);
+${scriptModels
+  .map(
+    ([name, fields]) =>
+      `export interface ${name} { ${modelFields(fields, {
+        text: "string",
+        integer: "number",
+        texts: "readonly string[]",
+      })
+        .map(([field, type, optional]) => `readonly ${field}${optional ? "?" : ""}: ${type};`)
+        .join(" ")} }`,
+  )
+  .join("\n")}
+export type EffectivePolicyPayloadV4 = Omit<import("./version-lock.js").EffectivePolicyPayloadV3, "schemaRevision"> & { readonly schemaRevision: "brewmdm.effective-policy/v4"; readonly versionCeilings?: readonly VersionCeilingV1[]; readonly adminScripts?: readonly AdminScriptV1[]; };
 export type EffectivePolicyBundleV4 = Omit<import("./version-lock.js").EffectivePolicyBundleV3, "schemaId" | "protocolVersion" | "payload"> & { readonly schemaId: typeof effectivePolicySchemaIdV4; readonly protocolVersion: 4; readonly payload: EffectivePolicyPayloadV4; };
 `,
   "go/packageversion/generated.go": goSource(
@@ -178,11 +218,21 @@ export type EffectivePolicyBundleV4 = Omit<import("./version-lock.js").Effective
   ),
   "go/deviceauthv2/reader_candidate_v2_generated.go": goSource(
     "deviceauthv2",
-    `const ReaderCapabilityCandidateSchemaIDV2 = ${JSON.stringify(candidateID)}\nconst VersionCeilingsEnforcementCapabilityV1 = ${JSON.stringify(capability)}\ntype ReaderCapabilityCandidateV2 struct { SchemaID string \x60json:"schemaId"\x60; DeviceID string \x60json:"deviceId"\x60; KeyID string \x60json:"keyId"\x60; ReaderCapabilities []string \x60json:"readerCapabilities,omitempty"\x60 }\n`,
+    `const ReaderCapabilityCandidateSchemaIDV2 = ${JSON.stringify(candidateID)}\nconst VersionCeilingsEnforcementCapabilityV1 = ${JSON.stringify(capability)}\nconst AdminScriptPolicyCapabilityV1 = ${JSON.stringify(scripts.capability)}\ntype ReaderCapabilityCandidateV2 struct { SchemaID string \x60json:"schemaId"\x60; DeviceID string \x60json:"deviceId"\x60; KeyID string \x60json:"keyId"\x60; ReaderCapabilities []string \x60json:"readerCapabilities,omitempty"\x60 }\n`,
+  ),
+  "go/protocol/admin_script_v1_generated.go": goSource(
+    "protocol",
+    `const AdminScriptResultSchemaIDV1 = ${JSON.stringify(scripts.resultId)}\nconst adminScriptRunAsV1 = ${JSON.stringify(scripts.runAs)}\nconst (\n${Object.entries(
+      scriptLimits,
+    )
+      .map(([key, value]) => `AdminScript${pascal(key)}V1 = ${value}`)
+      .join(
+        "\n",
+      )}\n)\n${scriptModels.map(([name, fields]) => `type ${name} struct {\n${goFields(fields)}\n}`).join("\n")}\n`,
   ),
   "go/protocol/effective_policy_v4_generated.go": goSource(
     "protocol",
-    `const EffectivePolicySchemaIDV4 = ${JSON.stringify(policyID)}\ntype VersionCeilingV1 struct { Package EffectivePolicyBundleV2PackageReference \x60json:"package"\x60; MaximumVersion string \x60json:"maximumVersion"\x60 }\ntype EffectivePolicyPayloadV4 struct { SchemaRevision string \x60json:"schemaRevision"\x60; Formulae EffectivePolicySectionV2 \x60json:"formulae"\x60; Casks EffectivePolicySectionV2 \x60json:"casks"\x60; ForbiddenLicences []string \x60json:"forbiddenLicences,omitempty"\x60; ForbiddenPackages []EffectivePolicyBundleV2PackageReference \x60json:"forbiddenPackages,omitempty"\x60; AllowedTaps []string \x60json:"allowedTaps,omitempty"\x60; AdministratorContact *EffectivePolicyBundleV2AdministratorContact \x60json:"administratorContact,omitempty"\x60; UpgradeSafety *EffectivePolicyBundleV2UpgradeSafety \x60json:"upgradeSafety,omitempty"\x60; VersionLockAssignment *VersionLockAssignmentV1 \x60json:"versionLockAssignment,omitempty"\x60; VersionCeilings []VersionCeilingV1 \x60json:"versionCeilings,omitempty"\x60 }\ntype EffectivePolicyBundleV4 struct { SchemaID string \x60json:"schemaId"\x60; ProtocolVersion uint64 \x60json:"protocolVersion"\x60; InstanceID string \x60json:"instanceId"\x60; DeviceID string \x60json:"deviceId"\x60; BaselineRevision uint64 \x60json:"baselineRevision"\x60; EffectiveRevision uint64 \x60json:"effectiveRevision"\x60; SigningKeyEpoch uint64 \x60json:"signingKeyEpoch"\x60; IssuedAt uint64 \x60json:"issuedAt"\x60; Payload EffectivePolicyPayloadV4 \x60json:"payload"\x60; CanonicalPayloadSHA256 string \x60json:"canonicalPayloadSha256"\x60; CanonicalPayloadLength uint64 \x60json:"canonicalPayloadLength"\x60; Signatures []EffectivePolicySignatureV2 \x60json:"signatures"\x60 }\n`,
+    `const EffectivePolicySchemaIDV4 = ${JSON.stringify(policyID)}\ntype VersionCeilingV1 struct { Package EffectivePolicyBundleV2PackageReference \x60json:"package"\x60; MaximumVersion string \x60json:"maximumVersion"\x60 }\ntype EffectivePolicyPayloadV4 struct { SchemaRevision string \x60json:"schemaRevision"\x60; Formulae EffectivePolicySectionV2 \x60json:"formulae"\x60; Casks EffectivePolicySectionV2 \x60json:"casks"\x60; ForbiddenLicences []string \x60json:"forbiddenLicences,omitempty"\x60; ForbiddenPackages []EffectivePolicyBundleV2PackageReference \x60json:"forbiddenPackages,omitempty"\x60; AllowedTaps []string \x60json:"allowedTaps,omitempty"\x60; AdministratorContact *EffectivePolicyBundleV2AdministratorContact \x60json:"administratorContact,omitempty"\x60; UpgradeSafety *EffectivePolicyBundleV2UpgradeSafety \x60json:"upgradeSafety,omitempty"\x60; VersionLockAssignment *VersionLockAssignmentV1 \x60json:"versionLockAssignment,omitempty"\x60; VersionCeilings []VersionCeilingV1 \x60json:"versionCeilings,omitempty"\x60; AdminScripts []AdminScriptV1 \x60json:"adminScripts,omitempty"\x60 }\ntype EffectivePolicyBundleV4 struct { SchemaID string \x60json:"schemaId"\x60; ProtocolVersion uint64 \x60json:"protocolVersion"\x60; InstanceID string \x60json:"instanceId"\x60; DeviceID string \x60json:"deviceId"\x60; BaselineRevision uint64 \x60json:"baselineRevision"\x60; EffectiveRevision uint64 \x60json:"effectiveRevision"\x60; SigningKeyEpoch uint64 \x60json:"signingKeyEpoch"\x60; IssuedAt uint64 \x60json:"issuedAt"\x60; Payload EffectivePolicyPayloadV4 \x60json:"payload"\x60; CanonicalPayloadSHA256 string \x60json:"canonicalPayloadSha256"\x60; CanonicalPayloadLength uint64 \x60json:"canonicalPayloadLength"\x60; Signatures []EffectivePolicySignatureV2 \x60json:"signatures"\x60 }\n`,
   ),
 };
 // Swift value models are not strict wire decoders. Public construction remains available to codec owners.
@@ -206,7 +256,25 @@ public enum PackageVersionReasonV1: String, Codable, Sendable {\n${reasons.map((
 public let effectivePolicySchemaIdV4 = ${JSON.stringify(policyID)}
 public let readerCapabilityCandidateSchemaIdV2 = ${JSON.stringify(candidateID)}
 public let versionCeilingsEnforcementCapabilityV1 = ${JSON.stringify(capability)}
+public let adminScriptPolicyCapabilityV1 = ${JSON.stringify(scripts.capability)}
+public let adminScriptResultSchemaIdV1 = ${JSON.stringify(scripts.resultId)}
+public let adminScriptRunAsV1 = ${JSON.stringify(scripts.runAs)}
+public enum AdminScriptLimitsV1 {
+${Object.entries(scriptLimits)
+  .map(([key, value]) => `  public static let ${key} = ${value}`)
+  .join("\n")}
+}
 ` +
+  scriptModels
+    .map(([name, fields]) =>
+      swiftStruct(
+        name,
+        modelFields(fields, { text: "String", integer: "UInt64", texts: "[String]" }).map(
+          ([field, type, optional]) => [field, `${type}${optional ? "?" : ""}`],
+        ),
+      ),
+    )
+    .join("") +
   swiftStruct("ReaderCapabilityCandidateV2", [
     ["schemaId", "String"],
     ["deviceId", "String"],
@@ -228,6 +296,7 @@ public let versionCeilingsEnforcementCapabilityV1 = ${JSON.stringify(capability)
     ["upgradeSafety", "EffectivePolicyEnvelopeV2UpgradeSafety?"],
     ["versionLockAssignment", "VersionLockAssignmentV1?"],
     ["versionCeilings", "[VersionCeilingV1]?"],
+    ["adminScripts", "[AdminScriptV1]?"],
   ]) +
   swiftStruct("EffectivePolicyEnvelopeV4", [
     ["schemaId", "String"],
@@ -250,6 +319,8 @@ for (const name of [
 ])
   outputs[`typescript/vectors/${name}.json`] = read(`vectors/comparison/${name}.json`);
 for (const [packaged, source] of Object.entries({
+  "admin-script-v1": "valid/admin-script-v1",
+  "admin-script-invalid-v1": "invalid/admin-script-v1",
   "effective-policy-v4": "valid/effective-policy-v4",
   "effective-policy-invalid-v4": "invalid/effective-policy-v4",
   "reader-capability-candidate-v2": "valid/reader-capability-candidate-v2",

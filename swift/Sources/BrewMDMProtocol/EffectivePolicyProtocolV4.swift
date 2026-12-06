@@ -41,6 +41,7 @@ public enum EffectivePolicyProtocolV4 {
         versionLockAssignment: assignment)
       _ = try VersionLockProtocolV1.canonicalEffectivePolicyPayloadV3(semanticInput)
     }
+    if let scripts = payload.adminScripts { try AdminScriptProtocolV1.validateScripts(scripts) }
     if let ceilings = payload.versionCeilings {
       guard !ceilings.isEmpty,
         ceilings.count <= PackageVersionOrderLimitsV1.versionCeilingsEntries
@@ -123,6 +124,7 @@ public enum EffectivePolicyProtocolV4 {
     _ value: EffectivePolicyEnvelopeV4, capabilities: Set<String>
   ) throws -> Data {
     guard capabilities.contains(versionCeilingsEnforcementCapabilityV1),
+      value.payload.adminScripts == nil || capabilities.contains(adminScriptPolicyCapabilityV1),
       value.schemaId == effectivePolicySchemaIdV4, value.protocolVersion == 4,
       [value.baselineRevision, value.effectiveRevision, value.signingKeyEpoch, value.issuedAt]
         .allSatisfy({ $0 <= EffectivePolicyV2Generated.maximumSafeInteger }),
@@ -169,6 +171,7 @@ public enum EffectivePolicyProtocolV4 {
       unsigned: [
         "protocolVersion", "baselineRevision", "effectiveRevision", "signingKeyEpoch",
         "canonicalPayloadLength", "epoch", "schemaVersion", "startMinute", "endMinute",
+        "intervalSeconds", "timeoutMillis", "outputBytes",
       ],
       nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"])
   }
@@ -200,10 +203,11 @@ public enum EffectivePolicyProtocolV4 {
         "manifestDigest": .leaf, "snapshotId": .leaf, "issuedAt": .leaf,
       ]),
       "versionCeilings": .array(.object(["package": reference, "maximumVersion": .leaf])),
+      "adminScripts": .array(AdminScriptProtocolV1.scriptShape),
     ],
     optional: [
       "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact",
-      "upgradeSafety", "versionLockAssignment", "versionCeilings",
+      "upgradeSafety", "versionLockAssignment", "versionCeilings", "adminScripts",
     ])
   private static let envelopeShape: V4JSON.Shape = .object([
     "schemaId": .leaf, "protocolVersion": .leaf, "instanceId": .leaf, "deviceId": .leaf,
