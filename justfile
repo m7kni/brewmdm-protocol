@@ -165,9 +165,17 @@ swift-linux:
     # The checkout goes in over stdin rather than a bind mount: on a CI fleet host the Docker daemon
     # is the host's, which would resolve "$(pwd)" on the host rather than in the runner.
     set -euo pipefail
+    platform=linux/amd64
+    digest=sha256:0d7fe11f21b21b0c5ee4100dea8b1c002ee80ef9768c8800a27ecb0fea6f7a95
+    image="public.ecr.aws/docker/library/swift:6.2@$digest"
+    # An anonymous registry can throttle a CI runner. Fail over to the same digest, never a tag.
+    if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --platform "$platform" "$image"; then
+        image="docker.io/library/swift@$digest"
+        echo "swift-linux: falling back to $image for $platform"
+        docker pull --platform "$platform" "$image"
+    fi
     tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
-      docker run --rm -i --platform linux/amd64 \
-      public.ecr.aws/docker/library/swift:6.2@sha256:0d7fe11f21b21b0c5ee4100dea8b1c002ee80ef9768c8800a27ecb0fea6f7a95 \
+      docker run --pull=never --rm -i --platform "$platform" "$image" \
       sh -c 'mkdir -p /work && tar -xf - -C /work && cd /work &&
         swift build --product BrewMDMProtocol &&
         swift build --product BrewMDMProtocolTestTrust &&
