@@ -1,0 +1,206 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-script-result:v1",
+  "title": "BrewMDM managed script result v1",
+  "$comment": "Evidence on the authenticated device channel only. Match device, instance, policy revision, script identity, script revision and purpose to the issued authority before use. Apply ingress, UTF-8 and signed per-run bounds outside JSON Schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "instanceId",
+    "deviceId",
+    "effectiveRevision",
+    "scriptId",
+    "scriptRevision",
+    "runId",
+    "purpose",
+    "startedAt",
+    "durationMilliseconds",
+    "outcome",
+    "stdout",
+    "stderr"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:managed-script-result:v1" },
+    "instanceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "deviceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "effectiveRevision": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/safeInteger" },
+    "scriptId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "scriptRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/nonzeroSafeInteger"
+    },
+    "runId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "purpose": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/$defs/purpose" },
+    "startedAt": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/safeInteger" },
+    "durationMilliseconds": {
+      "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/durationMilliseconds"
+    },
+    "outcome": { "$ref": "#/$defs/outcome" },
+    "stdout": { "$ref": "#/$defs/stream" },
+    "stderr": { "$ref": "#/$defs/stream" },
+    "attribute": { "$ref": "#/$defs/attribute" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "purpose": { "const": "admin" } } },
+      "then": {
+        "properties": {
+          "stderr": { "$ref": "#/$defs/adminStreamLimit" }
+        }
+      },
+      "else": {
+        "properties": {
+          "stdout": { "$ref": "#/$defs/attributeStreamLimit" },
+          "stderr": { "$ref": "#/$defs/attributeStreamLimit" }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "type": "object",
+            "properties": { "kind": { "enum": ["refused", "output-unavailable"] } }
+          }
+        }
+      },
+      "then": { "properties": { "stdout": { "type": "null" }, "stderr": { "type": "null" } } },
+      "else": { "properties": { "stdout": { "type": "object" }, "stderr": { "type": "object" } } }
+    },
+    {
+      "if": {
+        "properties": {
+          "purpose": { "const": "attribute" },
+          "outcome": {
+            "type": "object",
+            "required": ["kind", "exitCode"],
+            "properties": { "kind": { "const": "exited" }, "exitCode": { "const": 0 } }
+          },
+          "stdout": { "$ref": "#/$defs/completeStream" },
+          "stderr": { "$ref": "#/$defs/completeStream" }
+        }
+      },
+      "else": { "properties": { "attribute": false } }
+    }
+  ],
+  "$defs": {
+    "stream": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["maskedText", "truncated"],
+      "properties": {
+        "maskedText": { "type": "string" },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "completeStream": {
+      "type": "object",
+      "properties": { "truncated": { "const": false } }
+    },
+    "adminStreamLimit": {
+      "type": ["object", "null"],
+      "properties": {
+        "maskedText": {
+          "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminOutputText"
+        }
+      }
+    },
+    "attributeStreamLimit": {
+      "type": ["object", "null"],
+      "properties": {
+        "maskedText": {
+          "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeOutputText"
+        }
+      }
+    },
+    "outcome": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "exitCode"],
+          "properties": {
+            "kind": { "const": "exited" },
+            "exitCode": { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/exitCode" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "signal"],
+          "properties": {
+            "kind": { "const": "signalled" },
+            "signal": { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/signal" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "enum": ["timed-out", "cancelled", "output-unavailable"] } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "reason"],
+          "properties": {
+            "kind": { "const": "refused" },
+            "reason": {
+              "enum": ["not-authorised", "interpreter-unavailable", "containment-unavailable"]
+            }
+          }
+        }
+      ]
+    },
+    "attribute": {
+      "oneOf": [
+        {
+          "$ref": "urn:brewmdm:protocol:custom-attributes:v1#/$defs/value",
+          "type": "object",
+          "properties": { "value": { "not": { "type": "null" } } },
+          "allOf": [
+            {
+              "if": { "properties": { "valueType": { "const": "string" } } },
+              "then": {
+                "properties": {
+                  "value": {
+                    "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeString",
+                    "type": "string",
+                    "pattern": "^[^\\u0000-\\u0008\\u000B-\\u001F\\u007F-\\u009F\\uFFFD]*$(?![\\s\\S])"
+                  }
+                }
+              }
+            },
+            {
+              "if": { "properties": { "valueType": { "const": "integer" } } },
+              "then": {
+                "properties": {
+                  "value": {
+                    "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeInteger"
+                  }
+                }
+              }
+            },
+            {
+              "if": { "properties": { "valueType": { "const": "date-time" } } },
+              "then": {
+                "properties": {
+                  "value": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$(?![\\s\\S])"
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unavailableReason"],
+          "properties": { "unavailableReason": { "enum": ["unparseable", "dropped-for-size"] } }
+        }
+      ]
+    }
+  }
+}

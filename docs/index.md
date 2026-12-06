@@ -23,6 +23,8 @@ belong to the consuming implementations.
   [Effective policy v2](policy-v2.md), and [Policy application acknowledgement
   v1](policy-application-acknowledgement-v1.md) describe the durable protocol
   families.
+- [Managed script policy and result](protocol-batch-2026-12-06-managed-scripts.md) defines the
+  signed-policy and data-only result boundary for enrolled devices.
 - [Release and supply-chain procedure](releases.md) describes how an exact
   revision becomes a consumable release.
 
