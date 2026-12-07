@@ -47,6 +47,11 @@ try {
   for (const name of [
     "effective-policy.v3.schema.json",
     "effective-policy.v4.schema.json",
+    "effective-policy.v5.schema.json",
+    "managed-script.v1.schema.json",
+    "managed-script-limits.v1.json",
+    "managed-script-result.v1.schema.json",
+    "custom-attributes.v1.schema.json",
     "reader-capability-candidate.v2.schema.json",
     "device-authentication.v2.schema.json",
     "package-version-order-limits.v1.json",
@@ -92,6 +97,24 @@ try {
     }),
   );
   findings.push(...validatePackedManifest(manifest));
+
+  for (const [directory, name] of [
+    ["schema", "effective-policy.v5.schema.json"],
+    ["schema", "managed-script.v1.schema.json"],
+    ["schema", "managed-script-limits.v1.json"],
+    ["schema", "managed-script-result.v1.schema.json"],
+    ["schema", "custom-attributes.v1.schema.json"],
+    ["vectors/valid", "effective-policy-v5.json"],
+    ["vectors/valid", "managed-script-result-v1.json"],
+    ["vectors/invalid", "managed-script-v1.json"],
+  ]) {
+    const entry = `package/${directory.split("/")[0]}/${name}`;
+    if (!entries.includes(entry)) continue; // The entry manifest already reports it missing.
+    const packed = execFileSync("tar", ["-xOzf", committedPath, entry]);
+    if (!packed.equals(await readFile(path.join(root, directory, name)))) {
+      findings.push(`package artifact differs from ${directory}/${name}`);
+    }
+  }
 
   await writeFile(
     path.join(consumerDirectory, "package.json"),

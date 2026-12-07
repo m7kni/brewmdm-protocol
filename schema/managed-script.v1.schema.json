@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-script:v1",
+  "title": "BrewMDM managed script policy entry v1",
+  "$comment": "An entry is authority only inside the current authenticated effective policy. A standalone entry grants nothing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scriptId",
+    "scriptRevision",
+    "purpose",
+    "interpreter",
+    "executionContext",
+    "body",
+    "schedule",
+    "runLimits"
+  ],
+  "properties": {
+    "scriptId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "scriptRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/nonzeroSafeInteger"
+    },
+    "purpose": { "$ref": "#/$defs/purpose" },
+    "interpreter": { "enum": ["zsh", "bash", "python3"] },
+    "executionContext": { "const": "daemon-non-root" },
+    "body": { "type": "string", "pattern": "^[^\\u0000]*$(?![\\s\\S])" },
+    "schedule": { "$ref": "#/$defs/schedule" },
+    "runLimits": { "$ref": "#/$defs/runLimits" },
+    "attribute": { "$ref": "#/$defs/attribute" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "purpose": { "const": "admin" } } },
+      "then": {
+        "properties": {
+          "attribute": false,
+          "body": { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminBody" },
+          "schedule": {
+            "type": "object",
+            "properties": {
+              "intervalSeconds": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminIntervalSeconds"
+              }
+            }
+          },
+          "runLimits": {
+            "type": "object",
+            "properties": {
+              "timeoutMilliseconds": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminTimeoutMilliseconds"
+              },
+              "outputBytesPerStream": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminOutputBytesPerStream"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "required": ["attribute"],
+        "properties": {
+          "attribute": { "$ref": "#/$defs/attribute" },
+          "body": { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeBody" },
+          "schedule": {
+            "type": "object",
+            "properties": {
+              "intervalSeconds": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeIntervalSeconds"
+              }
+            }
+          },
+          "runLimits": {
+            "type": "object",
+            "properties": {
+              "timeoutMilliseconds": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeTimeoutMilliseconds"
+              },
+              "outputBytesPerStream": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeOutputBytesPerStream"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "purpose": { "enum": ["admin", "attribute"] },
+    "schedule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": { "kind": { "const": "once" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "intervalSeconds"],
+          "properties": {
+            "kind": { "const": "recurring" },
+            "intervalSeconds": { "type": "integer" }
+          }
+        }
+      ]
+    },
+    "runLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timeoutMilliseconds", "outputBytesPerStream"],
+      "properties": {
+        "timeoutMilliseconds": { "type": "integer" },
+        "outputBytesPerStream": { "type": "integer" }
+      }
+    },
+    "attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definitionId", "valueType"],
+      "properties": {
+        "definitionId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+        "valueType": { "$ref": "urn:brewmdm:protocol:custom-attributes:v1#/$defs/valueType" }
+      }
+    }
+  }
+}

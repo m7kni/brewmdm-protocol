@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-script-limits:v1",
+  "title": "BrewMDM managed script limits v1",
+  "$comment": "Text maxLength is an early character-count ceiling. Apply the same number to UTF-8 bytes for body, output and attribute text. Apply the result ingress budget before parsing, including JSON escapes and whitespace.",
+  "$defs": {
+    "scriptList": { "type": "array", "minItems": 1 },
+    "adminCount": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "properties": { "purpose": { "const": "admin" } },
+        "required": ["purpose"]
+      },
+      "minContains": 0,
+      "maxContains": 8
+    },
+    "attributeCount": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "properties": { "purpose": { "const": "attribute" } },
+        "required": ["purpose"]
+      },
+      "minContains": 0,
+      "maxContains": 16
+    },
+    "adminBody": { "type": "string", "minLength": 1, "maxLength": 8192 },
+    "attributeBody": { "type": "string", "minLength": 1, "maxLength": 2048 },
+    "adminTimeoutMilliseconds": { "type": "integer", "minimum": 1, "maximum": 300000 },
+    "attributeTimeoutMilliseconds": { "type": "integer", "minimum": 1, "maximum": 30000 },
+    "adminOutputBytesPerStream": { "type": "integer", "minimum": 1, "maximum": 16384 },
+    "attributeOutputBytesPerStream": { "type": "integer", "minimum": 1, "maximum": 4096 },
+    "adminOutputText": { "type": "string", "maxLength": 16384 },
+    "attributeOutputText": { "type": "string", "maxLength": 4096 },
+    "adminIntervalSeconds": { "type": "integer", "minimum": 300, "maximum": 31536000 },
+    "attributeIntervalSeconds": { "type": "integer", "minimum": 900, "maximum": 31536000 },
+    "adminResultIngressBytes": { "type": "integer", "maximum": 262144 },
+    "attributeResultIngressBytes": { "type": "integer", "maximum": 131072 },
+    "durationMilliseconds": { "type": "integer", "minimum": 0, "maximum": 600000 },
+    "exitCode": { "type": "integer", "minimum": 0, "maximum": 255 },
+    "signal": { "type": "integer", "minimum": 1, "maximum": 127 },
+    "attributeString": { "type": "string", "maxLength": 4096 },
+    "attributeInteger": {
+      "type": "integer",
+      "minimum": -9007199254740991,
+      "maximum": 9007199254740991
+    }
+  }
+}
