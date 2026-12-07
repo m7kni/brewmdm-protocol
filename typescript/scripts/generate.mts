@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { renderAppObservationReceiptsBindings } from "./generate-app-observation-receipts.mjs";
 import { renderCompanionNoticesBindings } from "./generate-companion-notices.mjs";
+import { renderManagedCatalogueBindings } from "./generate-managed-catalogue.mjs";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 import {
@@ -114,6 +115,8 @@ const sourcePaths = {
   catalogueLimits: resolve(repositoryRoot, "schema/catalogue-limits.v1.json"),
   catalogueEntrySchema: resolve(repositoryRoot, "schema/catalogue-entry.v1.schema.json"),
   catalogueRequestSchema: resolve(repositoryRoot, "schema/catalogue-request.v1.schema.json"),
+  managedCatalogueSchema: resolve(repositoryRoot, "schema/managed-catalogue.v1.schema.json"),
+  managedCatalogueVector: resolve(repositoryRoot, "vectors/managed-catalogue-v1.json"),
   appObservationLimits: resolve(repositoryRoot, "schema/app-observation-receipts-limits.v1.json"),
   appObservationSchema: resolve(repositoryRoot, "schema/app-observation-receipts.v1.schema.json"),
   appObservationVector: resolve(repositoryRoot, "vectors/app-observation-receipts-v1.json"),
@@ -602,6 +605,14 @@ const catalogueOutputs = {
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/CatalogueV1.swift"),
   go: resolve(repositoryRoot, "go/catalogue/generated.go"),
 } as const;
+const managedCatalogueOutputs = {
+  typescript: resolve(typescriptRoot, "src/managed-catalogue-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/ManagedCatalogueV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/catalogue/managed_generated.go"),
+} as const;
 const appObservationOutputs = {
   typescript: resolve(typescriptRoot, "src/app-observation-receipts-generated.ts"),
   swift: resolve(
@@ -683,6 +694,7 @@ const vectorOutputs = {
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
   appObservation: resolve(typescriptRoot, "vectors/app-observation-receipts-v1.json"),
   companionNotices: resolve(typescriptRoot, "vectors/companion-notices-v1.json"),
+  managedCatalogue: resolve(typescriptRoot, "vectors/managed-catalogue-v1.json"),
   runtimeSurfaceStatus: resolve(typescriptRoot, "vectors/runtime-surface-status-v1.json"),
   runtimeSurfaceStatusInvalid: resolve(
     typescriptRoot,
@@ -3065,6 +3077,9 @@ const generatedCatalogue = renderCatalogueBindings(
   readSource(sourcePaths.catalogueRequestSchema).json,
   readSource(sourcePaths.commandLimits).json,
 );
+const generatedManagedCatalogue = renderManagedCatalogueBindings(
+  readSource(sourcePaths.managedCatalogueSchema).json,
+);
 const generatedAppObservation = renderAppObservationReceiptsBindings(
   readSource(sourcePaths.appObservationLimits).json,
   readSource(sourcePaths.appObservationSchema).json,
@@ -3084,6 +3099,7 @@ const vectorCopies = {
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
   [vectorOutputs.appObservation]: readFileSync(sourcePaths.appObservationVector),
   [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),
+  [vectorOutputs.managedCatalogue]: readFileSync(sourcePaths.managedCatalogueVector),
   ...Object.fromEntries(
     [
       "valid/effective-policy-v5.json",
@@ -3480,6 +3496,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated companion notices source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(managedCatalogueOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedManagedCatalogue.go }).toString("utf8")
+        : generatedManagedCatalogue[language as keyof typeof generatedManagedCatalogue];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated managed catalogue source is stale at ${path}; run pnpm generate`);
+    }
+  }
   for (const [language, path] of Object.entries(reportOutputs)) {
     const expected =
       language === "go"
@@ -3673,6 +3698,13 @@ if (invokedAsScript && process.argv.includes("--check")) {
     writeFileSync(
       path,
       generatedCompanionNotices[language as keyof typeof generatedCompanionNotices],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(managedCatalogueOutputs)) {
+    writeFileSync(
+      path,
+      generatedManagedCatalogue[language as keyof typeof generatedManagedCatalogue],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }

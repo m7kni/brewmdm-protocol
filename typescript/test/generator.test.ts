@@ -1635,6 +1635,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/unpaired-surrogate.raw",
       "./vectors/app-observation-receipts-v1.json",
       "./vectors/companion-notices-v1.json",
+      "./vectors/managed-catalogue-v1.json",
       "./vectors/runtime-surface-status-v1.json",
       "./vectors/runtime-surface-status-invalid-v1.json",
       "./vectors/version-lock-visibility-v1.json",
