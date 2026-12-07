@@ -22,14 +22,21 @@ const quoted = (value: string) => JSON.stringify(value);
 export function renderManagedCatalogueBindings(source: Record<string, unknown>): Bindings {
   const defs = source.$defs as Record<string, Schema>;
   function fieldType(field: Schema): Bindings {
-    if (field.$ref?.startsWith("#/$defs/")) {
-      const key = field.$ref.slice("#/$defs/".length);
+    if (field.$ref !== undefined) {
+      const prefix = "#/$defs/";
+      if (!field.$ref.startsWith(prefix)) {
+        throw new Error(`Unsupported managed catalogue reference: ${field.$ref}`);
+      }
+      const key = field.$ref.slice(prefix.length);
+      const ref = defs[key];
+      if (ref === undefined || !Object.hasOwn(defs, key)) {
+        throw new Error(`Unknown managed catalogue definition: ${field.$ref}`);
+      }
       if (key === "schemaVersion") return { typescript: "1", swift: "UInt64", go: "uint64" };
       if (key === "localUser") {
         const name = "CatalogueLocalMacOSUserV1";
         return { typescript: name, swift: name, go: name };
       }
-      const ref = defs[key];
       if (ref.properties || ref.enum) {
         const name = typeName(key);
         return { typescript: name, swift: name, go: name };
