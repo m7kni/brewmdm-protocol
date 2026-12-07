@@ -30,7 +30,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/ac-evidence.yml@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+    uses: rknightion/.github/.github/workflows/ac-evidence.yml@8246dbad9f85d21485648e11f4ca691ff2def753 # v1.45.1
     with:
       enforce-all-prs: true
       runs-on: ci-fleet-x64-small
@@ -43,7 +43,7 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/pr-metadata.yml@1fdc4c4815f201294b83e6be34932db5e9f1ecd0 # v1.43.0
+    uses: rknightion/.github/.github/workflows/pr-metadata.yml@8246dbad9f85d21485648e11f4ca691ff2def753 # v1.45.1
     with:
       runs-on: ci-fleet-x64-small
       harden: false
