@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 
 import Ajv2020 from "ajv/dist/2020.js";
 
+import { managedScriptPolicyRefusal } from "./managed-script-policy-validation.mjs";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const paths = {
   effectivePolicy: resolve(root, "schema/effective-policy.v2.schema.json"),
@@ -423,6 +425,103 @@ test("v5 policy binds managed script authority to the existing policy signature"
     }),
   );
   assert.equal(verifies(tampered), false, "a new script revision cannot reuse the signature");
+});
+
+test("v5 managed script authority refuses schema-valid substitutions", () => {
+  const { read, validatePolicy, limits } = managedScriptSchemas();
+  const { bundle, publicKey, canonicalPayload } = read("vectors/valid/effective-policy-v5.json");
+  const envelope = read("schema/effective-policy-limits.v1.json");
+  const trust = {
+    instanceId: bundle.instanceId,
+    deviceId: bundle.deviceId,
+    signingKeyEpoch: bundle.signingKeyEpoch,
+    publicKey: publicKeyFromSec1Base64url(publicKey),
+    capabilities: ["managed-scripts-reader/v1"],
+  };
+  const check = (candidate, pinned = trust, bounds = envelope) =>
+    managedScriptPolicyRefusal(candidate, pinned, {
+      validateShape: validatePolicy,
+      script: limits,
+      envelope: bounds,
+    });
+  assert.equal(check(bundle), null, "the original signed authority verifies");
+  assert.equal(
+    check(bundle, { ...trust, deviceId: bundle.instanceId }),
+    "pinned-context",
+    "a valid signature for the wrong pinned device grants no authority",
+  );
+  assert.equal(check(bundle, { ...trust, instanceId: bundle.deviceId }), "pinned-context");
+  assert.equal(
+    check(bundle, { ...trust, signingKeyEpoch: trust.signingKeyEpoch + 1 }),
+    "pinned-context",
+  );
+  const otherPublicKey = read("vectors/valid/effective-policy-v2.json").rootPublicKey;
+  assert.equal(
+    check(bundle, { ...trust, publicKey: publicKeyFromSec1Base64url(otherPublicKey) }),
+    "signature",
+    "the policy must verify with the pinned key, not a key supplied alongside the policy",
+  );
+
+  const unsupported = structuredClone(bundle);
+  delete unsupported.payload.managedScripts;
+  assert.equal(check(unsupported, { ...trust, capabilities: [] }), "reader-capability");
+  const [signer] = bundle.signatures;
+  const earlierSigner = { ...signer, epoch: signer.epoch - 1 };
+  for (const signatures of [[earlierSigner], [signer, signer], [signer, earlierSigner]]) {
+    assert.equal(check({ ...bundle, signatures }), "signer-epoch");
+  }
+  const zeroSignature = {
+    ...signer,
+    signature: Buffer.alloc(envelope.signatureBytes).toString("base64url"),
+  };
+  assert.equal(check({ ...bundle, signatures: [zeroSignature] }), "signature-encoding");
+
+  const candidate = structuredClone(bundle);
+  const [admin, attribute] = candidate.payload.managedScripts;
+  candidate.payload.managedScripts = [attribute, admin];
+  assert.equal(check(candidate), "script-order", "list order is not repaired");
+  candidate.payload.managedScripts = [admin, { ...attribute, scriptId: admin.scriptId }];
+  assert.equal(check(candidate), "script-order", "duplicate script identity");
+  candidate.payload.managedScripts = [admin, attribute];
+
+  const originalBody = admin.body;
+  admin.body = "# Inert fixture: amended";
+  assert.equal(check(candidate), "payload-binding", "tampered body with the original envelope");
+  const edited = canonicalPayload.replace(originalBody, admin.body);
+  candidate.canonicalPayloadLength = Buffer.byteLength(edited, "utf8");
+  candidate.canonicalPayloadSha256 = createHash("sha256").update(edited).digest("base64url");
+  assert.equal(check(candidate), "signature", "a rehashed body still needs a valid signature");
+
+  for (const entry of candidate.payload.managedScripts) {
+    const original = entry.body;
+    const maximum = limits[`${entry.purpose}Body`].maxLength;
+    const glyph = "é";
+    const width = Buffer.byteLength(glyph, "utf8");
+    entry.body = glyph.repeat(Math.floor(maximum / width)) + "x".repeat(maximum % width);
+    assert.equal(check(candidate), "payload-binding", "the exact byte limit passes the body check");
+    entry.body += "x";
+    assert.equal(
+      check(candidate),
+      "script-body-bytes",
+      `${entry.purpose}: schema-valid UTF-8 excess`,
+    );
+    entry.body = original;
+  }
+  assert.equal(
+    check(bundle, trust, { ...envelope, canonicalPayloadBytes: bundle.canonicalPayloadLength }),
+    null,
+  );
+  assert.equal(
+    check(bundle, trust, { ...envelope, canonicalPayloadBytes: bundle.canonicalPayloadLength - 1 }),
+    "payload-budget",
+  );
+
+  // Closed schema must refuse privilege selection even before signature verification.
+  for (const request of [{ executionContext: "root" }, { uid: 0 }, { runAs: "root" }]) {
+    const denied = structuredClone(bundle);
+    Object.assign(denied.payload.managedScripts[0], request);
+    assert.equal(check(denied), "schema", JSON.stringify(request));
+  }
 });
 
 test("managed script schema vectors refuse privilege selection and keep result values inert", () => {
