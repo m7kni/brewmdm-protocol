@@ -1644,6 +1644,9 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/package-version-order-utf16-v1.json",
       "./vectors/effective-policy-v4.json",
       "./vectors/effective-policy-invalid-v4.json",
+      "./vectors/effective-policy-v5.json",
+      "./vectors/managed-script-result-v1.json",
+      "./vectors/managed-script-v1.json",
       "./vectors/reader-capability-candidate-v2.json",
       "./vectors/reader-capability-candidate-invalid-v2.json",
     ]);
