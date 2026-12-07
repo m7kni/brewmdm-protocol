@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-catalogue:v1",
+  "title": "BrewMDM Managed Mac catalogue v1",
+  "$comment": "Select a definition by route and direction. Numeric bounds are normative in catalogue-limits.v1.json. Enforce UTF-8 byte lengths, raw frame size, cursor scope and strict decoding separately from this structural schema.",
+  "oneOf": [
+    { "$ref": "#/$defs/queryRequest" },
+    { "$ref": "#/$defs/queryResponse" },
+    { "$ref": "#/$defs/selectionRequest" },
+    { "$ref": "#/$defs/selectionResult" }
+  ],
+  "$defs": {
+    "schemaVersion": { "const": 1 },
+    "localUser": { "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/localUser" },
+    "uuid": {
+      "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/uuid",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    },
+    "utcTimestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$"
+    },
+    "cursor": { "type": "string", "pattern": "^[A-Za-z0-9_-]+(?![\\s\\S])" },
+    "text": { "type": "string", "minLength": 1 },
+    "approval": { "enum": ["required", "not-required"] },
+    "source": { "enum": ["signed-package"] },
+    "state": {
+      "enum": [
+        "awaiting-approval",
+        "awaiting-inventory",
+        "queued",
+        "awaiting-confirmation",
+        "confirmed",
+        "failed",
+        "rejected"
+      ]
+    },
+    "reason": { "type": "string", "pattern": "^[^\\u0000-\\u001f\\u007f]+(?![\\s\\S])" },
+    "queryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "localUser"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "localUser": { "$ref": "#/$defs/localUser" },
+        "search": { "type": "string" },
+        "cursor": { "$ref": "#/$defs/cursor" }
+      }
+    },
+    "queryResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "items", "nextCursor"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "nextCursor": { "oneOf": [{ "$ref": "#/$defs/cursor" }, { "type": "null" }] }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemId",
+        "displayName",
+        "offerId",
+        "revisionId",
+        "targetVersion",
+        "approval",
+        "requestAvailable",
+        "request"
+      ],
+      "properties": {
+        "itemId": { "$ref": "#/$defs/uuid" },
+        "displayName": { "$ref": "#/$defs/text" },
+        "offerId": { "$ref": "#/$defs/uuid" },
+        "revisionId": { "$ref": "#/$defs/uuid" },
+        "targetVersion": { "$ref": "#/$defs/text" },
+        "approval": { "$ref": "#/$defs/approval" },
+        "requestAvailable": { "type": "boolean" },
+        "request": { "oneOf": [{ "$ref": "#/$defs/requestSummary" }, { "type": "null" }] }
+      }
+    },
+    "requestSummary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "id",
+        "source",
+        "itemId",
+        "offerId",
+        "revisionId",
+        "targetVersion",
+        "requestedAt",
+        "state",
+        "stateAt",
+        "reason"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/uuid" },
+        "source": { "$ref": "#/$defs/source" },
+        "itemId": { "$ref": "#/$defs/uuid" },
+        "offerId": { "$ref": "#/$defs/uuid" },
+        "revisionId": { "$ref": "#/$defs/uuid" },
+        "targetVersion": { "$ref": "#/$defs/text" },
+        "requestedAt": { "$ref": "#/$defs/utcTimestamp" },
+        "state": { "$ref": "#/$defs/state" },
+        "stateAt": { "$ref": "#/$defs/utcTimestamp" },
+        "reason": { "oneOf": [{ "$ref": "#/$defs/reason" }, { "type": "null" }] }
+      },
+      "if": { "properties": { "state": { "const": "rejected" } }, "required": ["state"] },
+      "then": { "properties": { "reason": { "$ref": "#/$defs/reason" } } }
+    },
+    "selectionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "source", "itemId", "offerId", "revisionId", "localUser"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "source": { "$ref": "#/$defs/source" },
+        "itemId": { "$ref": "#/$defs/uuid" },
+        "offerId": { "$ref": "#/$defs/uuid" },
+        "revisionId": { "$ref": "#/$defs/uuid" },
+        "localUser": { "$ref": "#/$defs/localUser" }
+      }
+    },
+    "selectionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "request"],
+      "properties": {
+        "schemaVersion": { "$ref": "#/$defs/schemaVersion" },
+        "request": { "$ref": "#/$defs/requestSummary" }
+      }
+    }
+  }
+}

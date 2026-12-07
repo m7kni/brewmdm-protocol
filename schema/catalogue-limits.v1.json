@@ -14,5 +14,10 @@
   "localUserUIDMinimum": 1,
   "localUserUIDMaximum": 4294967295,
   "localUserAuditSessionIDMinimum": 0,
-  "localUserAuditSessionIDMaximum": 2147483647
+  "localUserAuditSessionIDMaximum": 2147483647,
+  "managedPageSizeMaximum": 50,
+  "managedSearchUtf8BytesMaximum": 256,
+  "managedCursorUtf8Bytes": 66,
+  "managedTextUtf8BytesMaximum": 255,
+  "managedPageResponseBytesMaximum": 2097152
 }
