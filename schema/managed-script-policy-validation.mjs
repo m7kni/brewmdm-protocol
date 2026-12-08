@@ -59,7 +59,6 @@ export function managedScriptPolicyRefusal(bundle, trust, { validateShape, scrip
   if (!trust?.capabilities?.includes("managed-scripts-reader/v1")) return "reader-capability";
   if (
     bundle.instanceId !== trust.instanceId ||
-    bundle.deviceId !== trust.deviceId ||
     bundle.signingKeyEpoch !== trust.signingKeyEpoch
   ) {
     return "pinned-context";
