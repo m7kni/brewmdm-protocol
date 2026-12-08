@@ -57,10 +57,7 @@ function signaturePreimage(bundle, digest, length, limits) {
 export function managedScriptPolicyRefusal(bundle, trust, { validateShape, script, envelope }) {
   if (!validateShape(bundle)) return "schema";
   if (!trust?.capabilities?.includes("managed-scripts-reader/v1")) return "reader-capability";
-  if (
-    bundle.instanceId !== trust.instanceId ||
-    bundle.signingKeyEpoch !== trust.signingKeyEpoch
-  ) {
+  if (bundle.instanceId !== trust.instanceId || bundle.signingKeyEpoch !== trust.signingKeyEpoch) {
     return "pinned-context";
   }
 
