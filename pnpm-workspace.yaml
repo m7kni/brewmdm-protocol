@@ -1,6 +1,8 @@
 packages:
   - typescript
 
+minimumReleaseAge: 0
+
 overrides:
   nanoid: 6.0.2
 

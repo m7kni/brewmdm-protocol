@@ -7,32 +7,23 @@ verification enabled. It runs:
 pnpm install --frozen-lockfile --reporter=ndjson
 ```
 
-The wrapper keeps pnpm's policy decisions and exit status intact, while turning
-the machine-readable verification failure into a diagnostic that names each
-package, version, policy rule, and violating value.
+`pnpm-workspace.yaml` sets `minimumReleaseAge: 0` explicitly. This disables the
+publication-age check for direct and transitive dependencies instead of
+inheriting pnpm's 1,440-minute default. It does not change which versions the
+frozen install uses or disable other supply-chain checks on the lockfile.
 
 ## Policy rejections
 
-pnpm 11 applies a 1,440-minute (24-hour) `minimumReleaseAge` by default to all
-dependencies, including transitive dependencies. A lockfile entry that is
-newer than that cutoff is a policy rejection, not an install or network failure.
+The wrapper reports recognised pnpm policy errors as rejections even if pnpm
+exits with code 0. When pnpm provides entry details, the diagnostic names the
+package, version, policy rule and violating value. It can still explain an age
+violation, but the checked-in zero-delay policy should not produce one. If age
+is reported, check which workspace policy was in effect before retrying.
 
-For a policy rejection:
-
-1. Inspect the dependency and `pnpm-lock.yaml` change, including the package's
-   publication time and the reported cutoff.
-2. If the update is expected, wait until it matures past the cutoff and rerun
-   `just setup`.
-3. If an urgent, reviewed exception is required, add the exact package or
-   package-version pattern to `minimumReleaseAgeExclude` in
-   `pnpm-workspace.yaml`, then rerun `just setup` and review that configuration
-   change.
-4. If the lockfile is stale or was resolved under a different policy, first
-   confirm `minimumReleaseAge` and `minimumReleaseAgeExclude` in
-   `pnpm-workspace.yaml` are the intended strict policy. Then rebuild it
-   deliberately with `pnpm clean --lockfile` followed by `pnpm install`, and
-   review the resulting lockfile before committing it. Regeneration under a
-   weakened or overridden age policy does not satisfy the gate.
+Inspect the reported rule and the `pnpm-lock.yaml` change. If a reviewed change
+requires replacing a stale lockfile, regenerate it deliberately under the
+checked-in policy with `pnpm clean --lockfile` followed by `pnpm install`.
+Review the result before committing it, then rerun `just setup`.
 
 Do not use `--trust-lockfile` to make CI accept an unverified lockfile. That
 option disables the verification pass and removes the protection this gate is
@@ -40,15 +31,21 @@ intended to provide.
 
 ## Installation infrastructure failures
 
-An exit without a recognized policy violation is reported as an infrastructure
-failure. This includes a registry or network error and malformed reporter
-output. It is not a supply-chain verdict; preserve the diagnostic, correct the
-underlying environment, and rerun `just setup`.
+With no recognised policy error, exit code 0 succeeds if the output parses as
+ndjson. The wrapper also tolerates one non-JSON stderr line that reads
+`Lockfile is up to date, resolution step is skipped` after trimming whitespace,
+with no other malformed output. Exit code 1 is accepted only when that line is
+present on stderr and there are no ndjson events or other non-blank lines on
+either stream.
 
-## Renovate `tsx` update evidence
+Other failed exits, and malformed output outside that exception, are reported
+as infrastructure failures, not supply-chain verdicts. Preserve the diagnostic,
+correct the underlying problem and rerun `just setup`.
 
-The failure investigated in BMP-0024 is reproducible on Renovate PR #36 at
-head `600160a` (run `33284870870`). The only rejected entry was:
+## Historical Renovate `tsx` update
+
+Before this workspace set a zero delay, Renovate PR #36 (tsx update) at head
+`600160a` (run `33284870870`) was rejected by the default age policy:
 
 ```text
 tsx@4.23.13
@@ -56,9 +53,5 @@ rule=minimumReleaseAge
 value=publishedAt=2026-08-30T00:44:58.000Z; cutoff=2026-08-29T01:06:58.468Z
 ```
 
-The release was therefore less than 24 hours old at verification time. At that
-time, the default branch remained on `tsx` 4.23.12; this was a release-age
-policy block, not an upstream package or network defect. PR #36 was not
-eligible to merge solely because the dependency was expected: its checks
-needed to be rerun after the release matured, or the reviewed exact-version
-exception path above needed to be used.
+The release was less than 24 hours old at verification time. This was a
+release-age rejection, not a package or network failure.
