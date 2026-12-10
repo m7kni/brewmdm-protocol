@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-script:v2",
+  "title": "BrewMDM managed script policy entry v2",
+  "$comment": "Materialise the administrator's context in the signed policy. Never default, expand, or fall back to another context at verification or run time.",
+  "oneOf": [
+    { "$ref": "#/$defs/admin" },
+    {
+      "$ref": "urn:brewmdm:protocol:managed-script:v1",
+      "type": "object",
+      "properties": { "purpose": { "const": "attribute" } }
+    }
+  ],
+  "$defs": {
+    "admin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scriptId",
+        "scriptRevision",
+        "purpose",
+        "interpreter",
+        "executionContext",
+        "body",
+        "schedule",
+        "runLimits"
+      ],
+      "properties": {
+        "scriptId": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/scriptId" },
+        "scriptRevision": {
+          "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/scriptRevision"
+        },
+        "purpose": { "const": "admin" },
+        "interpreter": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/interpreter" },
+        "executionContext": { "enum": ["coordinator-root", "signed-in-user"] },
+        "body": {
+          "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/body",
+          "allOf": [{ "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminBody" }]
+        },
+        "schedule": {
+          "$ref": "urn:brewmdm:protocol:managed-script:v1#/$defs/schedule",
+          "type": "object",
+          "properties": {
+            "intervalSeconds": {
+              "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminIntervalSeconds"
+            }
+          }
+        },
+        "runLimits": {
+          "$ref": "urn:brewmdm:protocol:managed-script:v1#/$defs/runLimits",
+          "type": "object",
+          "properties": {
+            "timeoutMilliseconds": {
+              "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminTimeoutMilliseconds"
+            },
+            "outputBytesPerStream": {
+              "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminOutputBytesPerStream"
+            }
+          }
+        }
+      }
+    }
+  }
+}

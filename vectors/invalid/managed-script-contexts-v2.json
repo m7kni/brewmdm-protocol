@@ -1,0 +1,44 @@
+[
+  {
+    "id": "missing-context-has-no-implicit-authority",
+    "entry": "adminDefault",
+    "key": "executionContext"
+  },
+  {
+    "id": "unsupported-root-mode",
+    "entry": "adminDefault",
+    "key": "executionContext",
+    "value": "root"
+  },
+  {
+    "id": "no-admin-service-account-fallback",
+    "entry": "adminSignedInUser",
+    "key": "executionContext",
+    "value": "daemon-non-root"
+  },
+  { "id": "no-uid-override", "entry": "adminSignedInUser", "key": "uid", "value": 0 },
+  {
+    "id": "no-account-override",
+    "entry": "adminSignedInUser",
+    "key": "runAs",
+    "value": "fixture-account"
+  },
+  {
+    "id": "no-helper-selection",
+    "entry": "adminDefault",
+    "key": "helper",
+    "value": "fixture-helper"
+  },
+  {
+    "id": "no-attribute-root",
+    "entry": "attribute",
+    "key": "executionContext",
+    "value": "coordinator-root"
+  },
+  {
+    "id": "no-attribute-user-selection",
+    "entry": "attribute",
+    "key": "executionContext",
+    "value": "signed-in-user"
+  }
+]

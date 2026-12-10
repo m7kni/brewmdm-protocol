@@ -1,0 +1,36 @@
+{
+  "adminDefault": {
+    "scriptId": "10000000-0000-4000-8000-000000000001",
+    "scriptRevision": 8,
+    "purpose": "admin",
+    "interpreter": "zsh",
+    "executionContext": "coordinator-root",
+    "body": "# Inert fixture: administrator default",
+    "schedule": { "kind": "once" },
+    "runLimits": { "timeoutMilliseconds": 1000, "outputBytesPerStream": 128 }
+  },
+  "attribute": {
+    "scriptId": "10000000-0000-4000-8000-000000000002",
+    "scriptRevision": 2,
+    "purpose": "attribute",
+    "interpreter": "bash",
+    "executionContext": "daemon-non-root",
+    "body": "# Inert fixture: attribute",
+    "schedule": { "kind": "recurring", "intervalSeconds": 3600 },
+    "runLimits": { "timeoutMilliseconds": 1000, "outputBytesPerStream": 128 },
+    "attribute": {
+      "definitionId": "20000000-0000-4000-8000-000000000001",
+      "valueType": "boolean"
+    }
+  },
+  "adminSignedInUser": {
+    "scriptId": "10000000-0000-4000-8000-000000000003",
+    "scriptRevision": 1,
+    "purpose": "admin",
+    "interpreter": "zsh",
+    "executionContext": "signed-in-user",
+    "body": "# Inert fixture: signed-in user",
+    "schedule": { "kind": "once" },
+    "runLimits": { "timeoutMilliseconds": 1000, "outputBytesPerStream": 128 }
+  }
+}

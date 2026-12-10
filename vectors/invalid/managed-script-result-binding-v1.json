@@ -1,0 +1,66 @@
+[
+  {
+    "id": "wrong-instance",
+    "fixture": "admin",
+    "key": "instanceId",
+    "value": "30000000-0000-4000-8000-000000000003",
+    "refusal": "authenticated-device"
+  },
+  {
+    "id": "wrong-device",
+    "fixture": "admin",
+    "key": "deviceId",
+    "value": "30000000-0000-4000-8000-000000000003",
+    "refusal": "authenticated-device"
+  },
+  {
+    "id": "wrong-policy-revision",
+    "fixture": "admin",
+    "key": "effectiveRevision",
+    "value": 22,
+    "refusal": "issued-policy"
+  },
+  {
+    "id": "unassigned-script",
+    "fixture": "admin",
+    "key": "scriptId",
+    "value": "10000000-0000-4000-8000-000000000004",
+    "refusal": "issued-script"
+  },
+  {
+    "id": "same-script-old-revision",
+    "fixture": "admin",
+    "key": "scriptRevision",
+    "value": 7,
+    "refusal": "issued-script"
+  },
+  {
+    "id": "purpose-substitution",
+    "fixture": "admin",
+    "key": "purpose",
+    "value": "attribute",
+    "refusal": "issued-script"
+  },
+  {
+    "id": "other-definition",
+    "fixture": "attribute",
+    "key": "attribute",
+    "value": {
+      "definitionId": "20000000-0000-4000-8000-000000000002",
+      "valueType": "boolean",
+      "value": false
+    },
+    "refusal": "issued-attribute"
+  },
+  {
+    "id": "other-value-type",
+    "fixture": "attribute",
+    "key": "attribute",
+    "value": {
+      "definitionId": "20000000-0000-4000-8000-000000000001",
+      "valueType": "string",
+      "value": "false"
+    },
+    "refusal": "issued-attribute"
+  }
+]

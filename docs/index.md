@@ -25,10 +25,13 @@ belong to the consuming implementations.
   families.
 - [Managed script policy and result (GitHub)][managed-script-reference] defines the
   signed-policy and data-only result boundary for enrolled devices.
+- [Managed script execution contexts (GitHub)][managed-script-contexts] defines the
+  successor's signed contexts.
 - [Release and supply-chain procedure](releases.md) describes how an exact
   revision becomes a consumable release.
 
 [managed-script-reference]: https://github.com/m7kni/brewmdm-protocol/blob/1aaa97154fdb048a8f894eaeec463e392fc4ee3d/docs/protocol-batch-2026-12-06-managed-scripts.md
+[managed-script-contexts]: https://github.com/m7kni/brewmdm-protocol/blob/main/docs/protocol-batch-2026-12-10-managed-script-contexts.md
 
 ## Role and consumers
 
