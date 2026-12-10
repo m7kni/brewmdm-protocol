@@ -16,15 +16,16 @@ const ajv = new Ajv2020({ strict: true, allErrors: true })
   .addFormat("uuid", new RegExp(schema("effective-policy.v4").$defs.uuid.pattern, "u"))
   .addSchema([
     schema("effective-policy.v4"),
-    schema("effective-policy.v5"),
-    policyV6,
-    policyV8,
+    schema("custom-attributes.v1"),
+    read("managed-script-limits.v1.json"),
     schema("managed-script.v1"),
     schema("managed-script.v2"),
-    read("managed-script-limits.v1.json"),
+    schema("effective-policy.v5"),
+    policyV6,
     schema("operation.v1"),
     schema("tap-operation.v1"),
     limits,
+    policyV8,
     reportV1,
   ]);
 const acceptPolicy = ajv.getSchema(policyV8.$id);
