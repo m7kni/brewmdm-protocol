@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:effective-policy:v6",
+  "title": "BrewMDM immutable effective policy v6",
+  "$comment": "Use the existing signature model with the v6 protocol version frame. Require authenticated managed-scripts-reader/v2 support, even when managedScripts is absent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "deviceId",
+    "baselineRevision",
+    "effectiveRevision",
+    "signingKeyEpoch",
+    "issuedAt",
+    "payload",
+    "canonicalPayloadSha256",
+    "canonicalPayloadLength",
+    "signatures"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:effective-policy:v6" },
+    "protocolVersion": { "const": 6 },
+    "instanceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/instanceId" },
+    "deviceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/deviceId" },
+    "baselineRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/baselineRevision"
+    },
+    "effectiveRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/effectiveRevision"
+    },
+    "signingKeyEpoch": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/signingKeyEpoch"
+    },
+    "issuedAt": { "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/issuedAt" },
+    "payload": { "$ref": "#/$defs/payload" },
+    "canonicalPayloadSha256": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/canonicalPayloadSha256"
+    },
+    "canonicalPayloadLength": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/canonicalPayloadLength"
+    },
+    "signatures": { "$ref": "urn:brewmdm:protocol:effective-policy:v5#/properties/signatures" }
+  },
+  "$defs": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaRevision", "formulae", "casks"],
+      "properties": {
+        "schemaRevision": { "const": "brewmdm.effective-policy/v6" },
+        "formulae": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/formulae"
+        },
+        "casks": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/casks"
+        },
+        "forbiddenLicences": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/forbiddenLicences"
+        },
+        "forbiddenPackages": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/forbiddenPackages"
+        },
+        "allowedTaps": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/allowedTaps"
+        },
+        "administratorContact": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/administratorContact"
+        },
+        "upgradeSafety": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/upgradeSafety"
+        },
+        "versionLockAssignment": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/versionLockAssignment"
+        },
+        "versionCeilings": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v5#/$defs/payload/properties/versionCeilings"
+        },
+        "managedScripts": {
+          "type": "array",
+          "items": { "$ref": "urn:brewmdm:protocol:managed-script:v2" },
+          "allOf": [
+            { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/scriptList" },
+            { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/adminCount" },
+            { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeCount" }
+          ],
+          "$comment": "Refuse unsorted and duplicate script IDs, UTF-8 excess and full canonical payload excess. No execution context is implied by omission."
+        }
+      }
+    }
+  }
+}

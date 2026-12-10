@@ -51,12 +51,14 @@ function signaturePreimage(bundle, digest, length, limits) {
   );
 }
 
-// Conformance oracle for parsed v5 vectors, not a raw decoder or consumer API.
+// Conformance oracle for parsed v5 and v6 vectors, not a raw decoder or consumer API.
 // Trust is supplied independently: UUIDs, active epoch, validated P-256 key,
 // and already authenticated reader capabilities. No content is evaluated.
 export function managedScriptPolicyRefusal(bundle, trust, { validateShape, script, envelope }) {
   if (!validateShape(bundle)) return "schema";
-  if (!trust?.capabilities?.includes("managed-scripts-reader/v1")) return "reader-capability";
+  const capability =
+    bundle.protocolVersion === 6 ? "managed-scripts-reader/v2" : "managed-scripts-reader/v1";
+  if (!trust?.capabilities?.includes(capability)) return "reader-capability";
   if (
     bundle.instanceId !== trust.instanceId ||
     bundle.deviceId !== trust.deviceId ||
