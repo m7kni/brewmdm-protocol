@@ -12,6 +12,7 @@ const limits = read("tap-trust-limits.v1.json");
 const remoteLimits = read("tap-operation-limits.v1.json");
 const fixture = read("../vectors/valid/managed-tap-trust-v1.json");
 const ajv = new Ajv2020({ strict: true, allErrors: true })
+  .addFormat("date-time", (value) => Number.isFinite(Date.parse(value)))
   .addFormat("uri", { type: "string", validate: (value) => URL.canParse(value) })
   .addFormat("uuid", new RegExp(schema("effective-policy.v4").$defs.uuid.pattern, "u"))
   .addSchema([
