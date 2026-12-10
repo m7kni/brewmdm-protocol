@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:tap-trust-application-report:v1",
+  "title": "BrewMDM managed tap trust application report v1",
+  "$comment": "Authenticated evidence for one exact issued v8 policy, not operation authority or endpoint-wide trust evidence.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "deviceId",
+    "policyIdentity",
+    "observedAt",
+    "state"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:tap-trust-application-report:v1" },
+    "protocolVersion": { "const": 1 },
+    "instanceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "deviceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid" },
+    "policyIdentity": {
+      "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/policyIdentity",
+      "type": "object",
+      "properties": {
+        "authenticatedEnvelopeDigest": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/base64url32"
+        }
+      }
+    },
+    "observedAt": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/safeInteger" },
+    "state": { "enum": ["verified", "unavailable"] },
+    "appliedTaps": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/tapRemote" },
+      "$ref": "urn:brewmdm:protocol:tap-trust-limits:v1#/$defs/tapList",
+      "$comment": "Require exact pairs from the issued policy and the same identity order and uniqueness as tapTrust."
+    }
+  },
+  "if": { "properties": { "state": { "const": "verified" } }, "required": ["state"] },
+  "then": { "properties": { "appliedTaps": {} }, "required": ["appliedTaps"] },
+  "else": { "properties": { "appliedTaps": false } },
+  "$defs": {
+    "tapRemote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "remote"],
+      "properties": {
+        "identity": { "$ref": "urn:brewmdm:protocol:tap-operation:v1#/$defs/tap/properties/name" },
+        "remote": {
+          "$ref": "urn:brewmdm:protocol:tap-operation:v1#/$defs/tap/properties/gitRemoteURL"
+        }
+      }
+    }
+  }
+}
