@@ -1,0 +1,8 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:tap-trust-limits:v1",
+  "title": "BrewMDM managed tap trust limits v1",
+  "$defs": {
+    "tapList": { "type": "array", "maxItems": 256, "uniqueItems": true }
+  }
+}

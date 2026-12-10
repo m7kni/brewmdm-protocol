@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:effective-policy:v8",
+  "title": "BrewMDM immutable effective policy with managed tap trust",
+  "$comment": "Sign the version 8 frame and require authenticated support for all v8 terms. An empty tapTrust list withdraws managed trust.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "deviceId",
+    "baselineRevision",
+    "effectiveRevision",
+    "signingKeyEpoch",
+    "issuedAt",
+    "payload",
+    "canonicalPayloadSha256",
+    "canonicalPayloadLength",
+    "signatures"
+  ],
+  "properties": {
+    "schemaId": { "const": "urn:brewmdm:protocol:effective-policy:v8" },
+    "protocolVersion": { "const": 8 },
+    "instanceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/instanceId" },
+    "deviceId": { "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/deviceId" },
+    "baselineRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/baselineRevision"
+    },
+    "effectiveRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/effectiveRevision"
+    },
+    "signingKeyEpoch": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/signingKeyEpoch"
+    },
+    "issuedAt": { "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/issuedAt" },
+    "payload": { "$ref": "#/$defs/payload" },
+    "canonicalPayloadSha256": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/canonicalPayloadSha256"
+    },
+    "canonicalPayloadLength": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/canonicalPayloadLength"
+    },
+    "signatures": { "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/signatures" }
+  },
+  "$defs": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaRevision", "formulae", "casks", "tapTrust"],
+      "properties": {
+        "schemaRevision": { "const": "brewmdm.effective-policy/v8" },
+        "formulae": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/formulae"
+        },
+        "casks": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/casks"
+        },
+        "forbiddenLicences": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/forbiddenLicences"
+        },
+        "forbiddenPackages": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/forbiddenPackages"
+        },
+        "allowedTaps": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/allowedTaps"
+        },
+        "administratorContact": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/administratorContact"
+        },
+        "upgradeSafety": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/upgradeSafety"
+        },
+        "versionLockAssignment": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/versionLockAssignment"
+        },
+        "versionCeilings": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/versionCeilings"
+        },
+        "managedScripts": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/managedScripts"
+        },
+        "tapTrust": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/tapTrustEntry" },
+          "$ref": "urn:brewmdm:protocol:tap-trust-limits:v1#/$defs/tapList",
+          "$comment": "Strict readers require ascending bytewise identity order and reject any repeated identity, even with a different remote or source."
+        }
+      }
+    },
+    "tapTrustEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "remote", "sources"],
+      "properties": {
+        "identity": { "$ref": "urn:brewmdm:protocol:tap-operation:v1#/$defs/tap/properties/name" },
+        "remote": {
+          "$ref": "urn:brewmdm:protocol:tap-operation:v1#/$defs/tap/properties/gitRemoteURL"
+        },
+        "sources": {
+          "enum": [
+            ["allowed-policy"],
+            ["delivered-brewfile"],
+            ["allowed-policy", "delivered-brewfile"]
+          ]
+        }
+      }
+    }
+  }
+}
