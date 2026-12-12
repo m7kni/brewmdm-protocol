@@ -180,7 +180,7 @@ public enum EffectivePolicyProtocolV4 {
     "admission": .leaf, "allowed": .array(.leaf), "required": .array(.leaf),
     "prohibited": .array(.leaf),
   ])
-  private static let payloadShape: V4JSON.Shape = .object(
+  static let payloadShape: V4JSON.Shape = .object(
     [
       "schemaRevision": .leaf, "formulae": rules, "casks": rules,
       "forbiddenLicences": .array(.leaf), "forbiddenPackages": .array(reference),
@@ -205,7 +205,7 @@ public enum EffectivePolicyProtocolV4 {
       "forbiddenLicences", "forbiddenPackages", "allowedTaps", "administratorContact",
       "upgradeSafety", "versionLockAssignment", "versionCeilings",
     ])
-  private static let envelopeShape: V4JSON.Shape = .object([
+  static let envelopeShape: V4JSON.Shape = .object([
     "schemaId": .leaf, "protocolVersion": .leaf, "instanceId": .leaf, "deviceId": .leaf,
     "baselineRevision": .leaf, "effectiveRevision": .leaf, "signingKeyEpoch": .leaf,
     "issuedAt": .leaf, "payload": payloadShape, "canonicalPayloadSha256": .leaf,
