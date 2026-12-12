@@ -404,7 +404,15 @@ func TestManagedScriptsV2ApplyLimitsFileBounds(t *testing.T) {
 		})
 		check(purpose+" unknown interpreter", false, func(e []ManagedScriptV2) []ManagedScriptV2 { e[i].Interpreter = "/fixture/interpreter"; return e })
 		check(purpose+" zero revision", false, func(e []ManagedScriptV2) []ManagedScriptV2 { e[i].ScriptRevision = 0; return e })
-		check(purpose+" uppercase script ID", false, func(e []ManagedScriptV2) []ManagedScriptV2 { e[i].ScriptID = strings.ToUpper(e[i].ScriptID); return e })
+		// The fixture IDs are all digits, so the case check uses a single entry with a hex letter.
+		check(purpose+" lowercase hex script ID", true, func(e []ManagedScriptV2) []ManagedScriptV2 {
+			e[i].ScriptID = "1000000a-0000-4000-8000-000000000001"
+			return e[i : i+1]
+		})
+		check(purpose+" uppercase script ID", false, func(e []ManagedScriptV2) []ManagedScriptV2 {
+			e[i].ScriptID = "1000000A-0000-4000-8000-000000000001"
+			return e[i : i+1]
+		})
 	}
 	check("attribute entry with coordinator-root", false, func(e []ManagedScriptV2) []ManagedScriptV2 {
 		e[1].ExecutionContext = ManagedScriptV2ExecutionContextCoordinatorRoot
@@ -694,6 +702,9 @@ func TestManagedScriptResultV1AttributeValues(t *testing.T) {
 		{"negative zero", "integer", json.Number("-0"), false},
 		{"date-time", "date-time", "2026-12-12T00:00:00Z", true},
 		{"date-time with offset", "date-time", "2026-12-12T00:00:00+00:00", false},
+		{"date-time out of range", "date-time", "2026-99-99T99:99:99Z", false},
+		{"date-time impossible day", "date-time", "2026-02-30T00:00:00Z", false},
+		{"date-time leap day", "date-time", "2028-02-29T23:59:59Z", true},
 		{"string at byte limit", "string", fillManagedScriptBytesV1(ManagedScriptV1AttributeStringUTF8Bytes), true},
 		{"string over byte limit", "string", fillManagedScriptBytesV1(ManagedScriptV1AttributeStringUTF8Bytes) + "x", false},
 		{"string with tab and newline", "string", "a\tb\nc", true},

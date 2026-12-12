@@ -320,14 +320,18 @@ describe("candidate v4 managed scripts reader", () => {
           encodeReaderCapabilityCandidateV2({
             ...identity,
             schemaId: "urn:brewmdm:protocol:reader-capability-candidate:v2",
-            readerCapabilities: set as unknown as ReaderCapabilityCandidateV2["readerCapabilities"],
+            readerCapabilities: set as unknown as NonNullable<
+              ReaderCapabilityCandidateV2["readerCapabilities"]
+            >,
           }),
         ).toThrow();
         expect(() =>
           encodeReaderCapabilityCandidateV3({
             ...identity,
             schemaId: "urn:brewmdm:protocol:reader-capability-candidate:v3",
-            readerCapabilities: set as unknown as ReaderCapabilityCandidateV3["readerCapabilities"],
+            readerCapabilities: set as unknown as NonNullable<
+              ReaderCapabilityCandidateV3["readerCapabilities"]
+            >,
           }),
         ).toThrow();
         const exact = Buffer.concat([

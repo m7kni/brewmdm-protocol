@@ -223,7 +223,9 @@ func validManagedScriptResultAttributeV1(attribute ManagedScriptResultAttributeV
 			return false
 		}
 		if attribute.ValueType == ManagedScriptV1AttributeValueTypeDateTime {
-			return managedScriptResultV1DateTimeValuePattern.MatchString(text)
+			// The UTC spelling check, then a real calendar time, as the custom-attribute decoder requires.
+			_, valid := timestamp(text)
+			return managedScriptResultV1DateTimeValuePattern.MatchString(text) && valid
 		}
 		return uint64(len(text)) <= ManagedScriptV1AttributeStringUTF8Bytes && managedScriptResultV1StringValuePattern.MatchString(text)
 	}
