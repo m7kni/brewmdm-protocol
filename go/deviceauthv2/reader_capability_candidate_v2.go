@@ -68,7 +68,11 @@ func validTaggedReaderCapabilitySet(capabilities []string, schemaID string) bool
 		switch capability {
 		case UpgradeSafetyReaderCapabilityV1, VersionCeilingsEnforcementCapabilityV1:
 		case ManagedTapTrustReaderCapabilityV1:
-			if schemaID != ReaderCapabilityCandidateSchemaIDV3 {
+			if schemaID != ReaderCapabilityCandidateSchemaIDV3 && schemaID != ReaderCapabilityCandidateSchemaIDV4 {
+				return false
+			}
+		case ManagedScriptsReaderCapabilityV2:
+			if schemaID != ReaderCapabilityCandidateSchemaIDV4 {
 				return false
 			}
 		default:

@@ -54,6 +54,34 @@ public enum ReaderCapabilitiesProtocolV3 {
   }
 }
 
+/// Managed scripts (effective-policy v6) reader advertisement, added to the v3
+/// vocabulary. Validation does not authenticate a session.
+public enum ReaderCapabilitiesProtocolV4 {
+  public static func encode(_ value: ReaderCapabilityCandidateV4) throws -> Data {
+    try TaggedReaderCandidate.encode(
+      ReaderCapabilityCandidateV2(
+        schemaId: value.schemaId, deviceId: value.deviceId, keyId: value.keyId,
+        readerCapabilities: value.readerCapabilities),
+      schemaId: readerCapabilityCandidateSchemaIdV4)
+  }
+
+  public static func decode(_ data: Data) throws -> ReaderCapabilityCandidateV4 {
+    let value = try TaggedReaderCandidate.decode(
+      data, schemaId: readerCapabilityCandidateSchemaIdV4)
+    return ReaderCapabilityCandidateV4(
+      schemaId: value.schemaId, deviceId: value.deviceId, keyId: value.keyId,
+      readerCapabilities: value.readerCapabilities)
+  }
+
+  public static func digest(_ capabilities: [String]) throws -> String {
+    try TaggedReaderCandidate.digest(capabilities, schemaId: readerCapabilityCandidateSchemaIdV4)
+  }
+
+  public static func bodyDigest(_ data: Data) throws -> String {
+    try TaggedReaderCandidate.bodyDigest(data, schemaId: readerCapabilityCandidateSchemaIdV4)
+  }
+}
+
 private enum TaggedReaderCandidate {
   static func encode(_ value: ReaderCapabilityCandidateV2, schemaId: String) throws -> Data {
     do {
@@ -121,8 +149,13 @@ private enum TaggedReaderCandidate {
     var vocabulary = [
       ReaderCapabilitiesProtocolV1.upgradeSafetyReader, versionCeilingsEnforcementCapabilityV1,
     ]
-    if schemaId == readerCapabilityCandidateSchemaIdV3 {
+    if schemaId == readerCapabilityCandidateSchemaIdV3
+      || schemaId == readerCapabilityCandidateSchemaIdV4
+    {
       vocabulary.append(managedTapTrustReaderCapabilityV1)
+    }
+    if schemaId == readerCapabilityCandidateSchemaIdV4 {
+      vocabulary.append(managedScriptsReaderCapabilityV2)
     }
     let allowedBytes = vocabulary.map { Data($0.utf8) }
     for (index, value) in values.enumerated() {

@@ -36,6 +36,7 @@ for (const name of [
   "custom-attributes.v1.schema.json",
   "reader-capability-candidate.v2.schema.json",
   "reader-capability-candidate.v3.schema.json",
+  "reader-capability-candidate.v4.schema.json",
   "device-authentication.v2.schema.json",
   "package-version-order-limits.v1.json",
   "version-lock-visibility-limits.v1.json",

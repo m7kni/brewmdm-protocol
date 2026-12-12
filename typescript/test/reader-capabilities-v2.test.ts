@@ -15,13 +15,18 @@ import {
 import {
   decodeReaderCapabilityCandidateV2,
   decodeReaderCapabilityCandidateV3,
+  decodeReaderCapabilityCandidateV4,
   encodeReaderCapabilityCandidateV2,
   encodeReaderCapabilityCandidateV3,
+  encodeReaderCapabilityCandidateV4,
   readerCapabilityCandidateBodyDigestV2,
   readerCapabilityCandidateBodyDigestV3,
+  readerCapabilityCandidateBodyDigestV4,
   readerCapabilitySetDigestV2,
   readerCapabilitySetDigestV3,
+  readerCapabilitySetDigestV4,
 } from "../src/reader-capabilities-v2.js";
+import type { ReaderCapabilityCandidateV3 } from "../src/reader-capability-candidate-v3-generated.js";
 
 interface Positive {
   id: string;
@@ -249,6 +254,101 @@ describe("candidate v3 managed tap trust reader", () => {
         expect(() => readerCapabilitySetDigestV3(overCount)).toThrow();
         expect(() =>
           readerCapabilityCandidateBodyDigestV3(
+            bytes(JSON.stringify({ ...decoded, readerCapabilities: overCount })),
+          ),
+        ).toThrow();
+        const old = valid.cases[0];
+        if (!old) throw new Error("missing valid old proof control");
+        expect(
+          verifyDeviceAuthenticationSignatureV2(valid.publicKey, old.signature, old.envelope),
+        ).toBe(true);
+        expect(
+          verifyDeviceAuthenticationSignatureV2(valid.publicKey, old.signature, {
+            ...old.envelope,
+            bodyDigest: digest,
+          }),
+        ).toBe(false);
+      }
+    });
+});
+
+describe("candidate v4 managed scripts reader", () => {
+  const { cases } = fixture<{
+    cases: { id: string; rawJson: string; readerVersion: number; capabilities?: string[] }[];
+  }>("reader-capability-candidate-v4.json");
+  for (const c of cases)
+    it(c.id, () => {
+      const raw = bytes(c.rawJson);
+      for (const [index, decode] of [
+        decodeReaderCapabilityCandidateV1,
+        decodeReaderCapabilityCandidateV2,
+        decodeReaderCapabilityCandidateV3,
+        decodeReaderCapabilityCandidateV4,
+      ].entries()) {
+        if (c.readerVersion === index + 1)
+          expect(decode(raw).readerCapabilities ?? []).toEqual(c.capabilities);
+        else expect(() => decode(raw)).toThrow();
+      }
+      if (c.readerVersion !== 4) {
+        expect(() => readerCapabilityCandidateBodyDigestV4(raw)).toThrow();
+        return;
+      }
+      const decoded = decodeReaderCapabilityCandidateV4(raw);
+      expect(decodeReaderCapabilityCandidateV4(encodeReaderCapabilityCandidateV4(decoded))).toEqual(
+        decoded,
+      );
+      const digest = readerCapabilityCandidateBodyDigestV4(raw);
+      expect(digest).toBe(createHash("sha256").update(raw).digest("base64url"));
+      const preimage = Buffer.concat(
+        ["brewmdm.reader-capabilities/v1", ...(c.capabilities ?? [])].map((value) => {
+          const frame = bytes(value);
+          const length = Buffer.alloc(limits.frameLengthBytes);
+          length.writeUInt16BE(frame.length);
+          return Buffer.concat([length, frame]);
+        }),
+      );
+      expect(readerCapabilitySetDigestV4(decoded.readerCapabilities ?? [])).toBe(
+        createHash("sha256").update(preimage).digest("hex"),
+      );
+      if (c.id === "scripts-only") {
+        const set = decoded.readerCapabilities ?? [];
+        expect(() => readerCapabilitySetDigestV1(set)).toThrow();
+        expect(() => readerCapabilitySetDigestV2(set)).toThrow();
+        expect(() => readerCapabilitySetDigestV3(set)).toThrow();
+        const identity = { deviceId: decoded.deviceId, keyId: decoded.keyId };
+        expect(() =>
+          encodeReaderCapabilityCandidateV2({
+            ...identity,
+            schemaId: "urn:brewmdm:protocol:reader-capability-candidate:v2",
+            readerCapabilities: set as unknown as NonNullable<
+              ReaderCapabilityCandidateV2["readerCapabilities"]
+            >,
+          }),
+        ).toThrow();
+        expect(() =>
+          encodeReaderCapabilityCandidateV3({
+            ...identity,
+            schemaId: "urn:brewmdm:protocol:reader-capability-candidate:v3",
+            readerCapabilities: set as unknown as NonNullable<
+              ReaderCapabilityCandidateV3["readerCapabilities"]
+            >,
+          }),
+        ).toThrow();
+        const exact = Buffer.concat([
+          raw,
+          Buffer.alloc(registry.authenticationIngressBytes - raw.length, 32),
+        ]);
+        expect(decodeReaderCapabilityCandidateV4(exact)).toEqual(decoded);
+        expect(() =>
+          readerCapabilityCandidateBodyDigestV4(Buffer.concat([exact, bytes(" ")])),
+        ).toThrow();
+        const overCount = Array.from(
+          { length: registry.maximumReaderCapabilities + 1 },
+          () => c.capabilities?.[0] ?? "missing managed scripts token",
+        );
+        expect(() => readerCapabilitySetDigestV4(overCount)).toThrow();
+        expect(() =>
+          readerCapabilityCandidateBodyDigestV4(
             bytes(JSON.stringify({ ...decoded, readerCapabilities: overCount })),
           ),
         ).toThrow();
