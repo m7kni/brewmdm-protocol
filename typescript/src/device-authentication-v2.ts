@@ -404,6 +404,7 @@ export function decodeStrictProtocolJSONObject(
   aggregateJsonNodes: number,
   canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
   canonicalUnsignedIntegersEverywhere = false,
+  plainMemberNames = false,
 ): Record<string, unknown> {
   const value = decodeStrictProtocolJSONValue(
     bytes,
@@ -412,6 +413,7 @@ export function decodeStrictProtocolJSONObject(
     aggregateJsonNodes,
     canonicalUnsignedIntegerFields,
     canonicalUnsignedIntegersEverywhere,
+    plainMemberNames,
   );
   if (!isRecordV2(value)) fail("invalid-transport");
   return value;
@@ -425,6 +427,7 @@ export function decodeStrictProtocolJSONValue(
   aggregateJsonNodes: number,
   canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
   canonicalUnsignedIntegersEverywhere = false,
+  plainMemberNames = false,
 ): unknown {
   if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
   let text: string;
@@ -439,6 +442,7 @@ export function decodeStrictProtocolJSONValue(
     aggregateJsonNodes,
     canonicalUnsignedIntegerFields,
     canonicalUnsignedIntegersEverywhere,
+    plainMemberNames,
   ).run();
   try {
     return JSON.parse(text) as unknown;
@@ -465,6 +469,7 @@ class DeviceJsonPreflightV2 {
     private readonly maximumNodes: number,
     private readonly canonicalUnsignedIntegerFields: ReadonlySet<string>,
     private readonly canonicalUnsignedIntegersEverywhere: boolean,
+    private readonly plainMemberNames: boolean,
   ) {}
 
   run(): void {
@@ -525,7 +530,11 @@ class DeviceJsonPreflightV2 {
     const keys = new Set<string>();
     if (this.take("}")) return;
     for (;;) {
+      const start = this.index;
       const key = this.string();
+      if (this.plainMemberNames && this.text.slice(start, this.index).includes("\\")) {
+        fail("invalid-json");
+      }
       if (keys.has(key)) fail("duplicate-key");
       keys.add(key);
       this.space();

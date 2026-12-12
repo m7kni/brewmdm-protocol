@@ -673,6 +673,7 @@ export function decodeManagedScriptResultV1(raw: Uint8Array): ManagedScriptResul
       policyLimits.aggregateJsonNodes,
       unsignedMembers,
       false,
+      true,
     );
     const bounds = checkResult(object);
     if (raw.byteLength > bounds.resultIngress) fail();

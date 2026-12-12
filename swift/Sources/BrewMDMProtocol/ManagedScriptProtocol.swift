@@ -599,7 +599,7 @@ public func decodeManagedScriptResultV1(_ data: Data) throws -> ManagedScriptRes
           ManagedScriptLimitsV1.attributeResultIngressBytes)),
       depth: EffectivePolicyV2Generated.nestingDepth,
       nodes: EffectivePolicyV2Generated.aggregateJsonNodes,
-      unsigned: managedScriptResultUnsignedMembers)
+      unsigned: managedScriptResultUnsignedMembers, plainMemberNames: true)
     try validateManagedScriptResultMembersV1(JSONSerialization.jsonObject(with: data))
     let value = try JSONDecoder().decode(ManagedScriptResultV1.self, from: data)
     try validateManagedScriptResultV1(value)

@@ -93,7 +93,7 @@ var (
 // does not bind the result to an issued policy.
 func DecodeManagedScriptResultV1(raw []byte) (ManagedScriptResultV1, error) {
 	var value ManagedScriptResultV1
-	if uint64(len(raw)) > max(ManagedScriptV1AdminResultIngressBytes, ManagedScriptV1AttributeResultIngressBytes) || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) || (&jsonPreflight{raw: raw}).run() != nil {
+	if uint64(len(raw)) > max(ManagedScriptV1AdminResultIngressBytes, ManagedScriptV1AttributeResultIngressBytes) || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) || (&jsonPreflight{raw: raw, plainMemberNames: true}).run() != nil {
 		return ManagedScriptResultV1{}, ErrInvalidProtocol
 	}
 	if !validPolicyShapeV4(raw, reflect.TypeOf(managedScriptResultShapeV1{}), false) || !managedScriptResultMembersV1(raw) || json.Unmarshal(raw, &value) != nil || ValidateManagedScriptResultV1(value) != nil {
