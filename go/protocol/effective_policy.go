@@ -742,6 +742,9 @@ func verifySignature(publicKey, signature string, signed []byte) (bool, error) {
 type jsonPreflight struct {
 	raw                                         []byte
 	position, nodes, maximumNodes, maximumDepth int
+	// plainMemberNames refuses a member name written with any escape, so a
+	// name is matched by its original bytes as the other languages' readers do.
+	plainMemberNames bool
 }
 
 func (p *jsonPreflight) nodeLimit() int {
@@ -805,9 +808,10 @@ func (p *jsonPreflight) object(depth int) error {
 	}
 	keys := map[string]struct{}{}
 	for {
+		start := p.position
 		key, err := p.string()
-		if err != nil {
-			return err
+		if err != nil || (p.plainMemberNames && bytes.IndexByte(p.raw[start:p.position], '\\') >= 0) {
+			return ErrInvalidProtocol
 		}
 		if _, ok := keys[key]; ok {
 			return ErrInvalidProtocol

@@ -167,7 +167,7 @@ func validManagedScriptV2(entry ManagedScriptV2) bool {
 // VerifyEffectivePolicySignatureV6 with the pinned key for authority.
 func DecodeEffectivePolicyTransportV6(raw []byte, capabilities []string) (EffectivePolicyBundleV6, error) {
 	var value EffectivePolicyBundleV6
-	if err := decodeStrictJSON(raw, &value); err != nil {
+	if err := decodeStrictJSON(raw, &value); err != nil || !canonicalUnsignedJSONNumbersV1(raw) {
 		return EffectivePolicyBundleV6{}, ErrInvalidProtocol
 	}
 	if !validPolicyShapeV4(raw, reflect.TypeOf(value), false) || !validBundleV6(value, capabilities) {

@@ -247,7 +247,8 @@ enum V4JSON {
 
   static func preflight(
     _ data: Data, bytes: Int, depth: Int, nodes: Int,
-    unsigned: [String] = [], nullableUnsigned: [String] = [], unsignedOrString: [String] = []
+    unsigned: [String] = [], nullableUnsigned: [String] = [], unsignedOrString: [String] = [],
+    plainMemberNames: Bool = false
   ) throws {
     try StrictJSONPreflight.validate(
       data, maximumBytes: bytes, maximumNestingDepth: depth, maximumNodes: nodes,
@@ -270,6 +271,7 @@ enum V4JSON {
       }
       i += 1
       var asciiName = true
+      var escapedName = false
       while i < raw.count {
         let byte = raw[i]
         i += 1
@@ -278,6 +280,7 @@ enum V4JSON {
           if byte >= 0x80 { asciiName = false }
           continue
         }
+        escapedName = true
         guard i < raw.count else { throw EffectivePolicyProtocolError.invalidJSON }
         let escaped = raw[i]
         i += 1
@@ -296,7 +299,7 @@ enum V4JSON {
       }
       var next = i
       while next < raw.count, [0x20, 0x09, 0x0a, 0x0d].contains(raw[next]) { next += 1 }
-      if next < raw.count, raw[next] == 0x3a, !asciiName {
+      if next < raw.count, raw[next] == 0x3a, !asciiName || (plainMemberNames && escapedName) {
         throw EffectivePolicyProtocolError.invalidJSON
       }
     }
