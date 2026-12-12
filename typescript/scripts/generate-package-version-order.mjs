@@ -50,6 +50,10 @@ const policyID = "urn:brewmdm:protocol:effective-policy:v4";
 const candidateID = "urn:brewmdm:protocol:reader-capability-candidate:v2";
 const capability = "version-ceilings-enforcement/v1";
 const capabilities = [auth.$defs.readerCapability.const, capability];
+const candidateIDV3 = "urn:brewmdm:protocol:reader-capability-candidate:v3";
+// Only the full effective-policy v8 reader may advertise managed tap trust.
+const tapTrustCapability = "managed-tap-trust-reader/v1";
+const capabilitiesV3 = [...capabilities, tapTrustCapability].sort();
 const relations = ["less", "equal", "greater", "incomparable"];
 const reasons = [
   "",
@@ -138,6 +142,14 @@ const schemas = {
   "schema/effective-policy.v4.schema.json": json(v4),
   "schema/reader-capability-candidate.v2.schema.json": json(candidate),
 };
+const candidateV3 = structuredClone(candidate);
+candidateV3.$id = candidateIDV3;
+candidateV3.title = "BrewMDM tagged reader capability candidate v3";
+candidateV3.properties.schemaId.const = candidateIDV3;
+candidateV3.properties.readerCapabilities.items.enum = capabilitiesV3;
+candidateV3.$comment =
+  "Same bounds and proof as tagged candidate v2. The distinct identity admits the managed tap trust (effective-policy v8) reader without changing the v1 or v2 wire sets. Strict codecs enforce UTF-8 byte order and original-byte ingress, depth and node limits.";
+const candidateV3JSON = json(candidateV3);
 const fingerprint = createHash("sha256")
   .update([...sources, ...Object.values(schemas)].join("\0"))
   .digest("hex");
@@ -243,6 +255,31 @@ public let versionCeilingsEnforcementCapabilityV1 = ${JSON.stringify(capability)
     ["canonicalPayloadLength", "UInt64"],
     ["signatures", "[EffectivePolicySignatureV2]"],
   ]);
+const candidateV3Fingerprint = createHash("sha256")
+  .update([...sources, candidateV3JSON].join("\0"))
+  .digest("hex");
+const candidateV3Header = header.replace(fingerprint, candidateV3Fingerprint);
+outputs["schema/reader-capability-candidate.v3.schema.json"] = candidateV3JSON;
+outputs["go/deviceauthv2/reader_candidate_v3_generated.go"] = goSource(
+  "deviceauthv2",
+  `const ReaderCapabilityCandidateSchemaIDV3 = ${JSON.stringify(candidateIDV3)}\nconst ManagedTapTrustReaderCapabilityV1 = ${JSON.stringify(tapTrustCapability)}\ntype ReaderCapabilityCandidateV3 ReaderCapabilityCandidateV2\n`,
+).replace(fingerprint, candidateV3Fingerprint);
+outputs["swift/Sources/BrewMDMProtocol/Generated/ReaderCapabilityCandidateV3.swift"] =
+  candidateV3Header +
+  `\npublic let readerCapabilityCandidateSchemaIdV3 = ${JSON.stringify(candidateIDV3)}\npublic let managedTapTrustReaderCapabilityV1 = ${JSON.stringify(tapTrustCapability)}\n` +
+  swiftStruct("ReaderCapabilityCandidateV3", [
+    ["schemaId", "String"],
+    ["deviceId", "String"],
+    ["keyId", "String"],
+    ["readerCapabilities", "[String]?"],
+  ]);
+outputs["typescript/src/reader-capability-candidate-v3-generated.ts"] =
+  `// biome-ignore-all format: generated source\n${candidateV3Header}
+export const readerCapabilityCandidateSchemaIdV3 = ${JSON.stringify(candidateIDV3)} as const;
+export const managedTapTrustReaderCapabilityV1 = ${JSON.stringify(tapTrustCapability)} as const;
+export type ReaderCapabilityV3 = ${union(capabilitiesV3)};
+export interface ReaderCapabilityCandidateV3 { readonly schemaId: typeof readerCapabilityCandidateSchemaIdV3; readonly deviceId: string; readonly keyId: string; readonly readerCapabilities?: readonly ReaderCapabilityV3[]; }
+`;
 for (const name of [
   "package-version-order-v1",
   "package-version-order-bytes-v1",
@@ -254,6 +291,7 @@ for (const [packaged, source] of Object.entries({
   "effective-policy-invalid-v4": "invalid/effective-policy-v4",
   "reader-capability-candidate-v2": "valid/reader-capability-candidate-v2",
   "reader-capability-candidate-invalid-v2": "invalid/reader-capability-candidate-v2",
+  "reader-capability-candidate-v3": "reader-capability-candidate-v3",
 }))
   outputs[`typescript/vectors/${packaged}.json`] = read(`vectors/${source}.json`);
 const check = process.argv.includes("--check");

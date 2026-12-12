@@ -35,6 +35,7 @@ for (const name of [
   "managed-script-result.v1.schema.json",
   "custom-attributes.v1.schema.json",
   "reader-capability-candidate.v2.schema.json",
+  "reader-capability-candidate.v3.schema.json",
   "device-authentication.v2.schema.json",
   "package-version-order-limits.v1.json",
   "version-lock-visibility-limits.v1.json",

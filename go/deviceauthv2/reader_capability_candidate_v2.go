@@ -10,7 +10,11 @@ import (
 // EncodeReaderCapabilityCandidateV2 emits the explicit candidate identity, omitting
 // an empty capability set. This data codec does not establish authentication.
 func EncodeReaderCapabilityCandidateV2(value ReaderCapabilityCandidateV2) ([]byte, error) {
-	if value.SchemaID != ReaderCapabilityCandidateSchemaIDV2 || !validReaderCapabilitySetV2(value.ReaderCapabilities) {
+	return encodeTaggedReaderCandidate(value, ReaderCapabilityCandidateSchemaIDV2)
+}
+
+func encodeTaggedReaderCandidate(value ReaderCapabilityCandidateV2, schemaID string) ([]byte, error) {
+	if value.SchemaID != schemaID || !validTaggedReaderCapabilitySet(value.ReaderCapabilities, schemaID) {
 		return nil, ErrInvalidProtocol
 	}
 	if _, err := decodeUUID(value.DeviceID); err != nil {
@@ -23,13 +27,17 @@ func EncodeReaderCapabilityCandidateV2(value ReaderCapabilityCandidateV2) ([]byt
 }
 
 func DecodeReaderCapabilityCandidateV2(raw []byte) (ReaderCapabilityCandidateV2, error) {
+	return decodeTaggedReaderCandidate(raw, ReaderCapabilityCandidateSchemaIDV2)
+}
+
+func decodeTaggedReaderCandidate(raw []byte, schemaID string) (ReaderCapabilityCandidateV2, error) {
 	var v ReaderCapabilityCandidateV2
 	object, err := decodeTransportJSONV2(raw, DeviceAuthenticationV2AuthenticationIngressBytes)
 	if err != nil || (!exactKeysV2(object, "schemaId", "deviceId", "keyId") && !exactKeysV2(object, "schemaId", "deviceId", "keyId", "readerCapabilities")) ||
-		object["schemaId"] != ReaderCapabilityCandidateSchemaIDV2 || !validUUIDFieldV2(object, "deviceId") || !validUUIDFieldV2(object, "keyId") {
+		object["schemaId"] != schemaID || !validUUIDFieldV2(object, "deviceId") || !validUUIDFieldV2(object, "keyId") {
 		return v, ErrInvalidProtocol
 	}
-	v.SchemaID = ReaderCapabilityCandidateSchemaIDV2
+	v.SchemaID = schemaID
 	v.DeviceID = object["deviceId"].(string)
 	v.KeyID = object["keyId"].(string)
 	if rawSet, present := object["readerCapabilities"]; present {
@@ -45,19 +53,28 @@ func DecodeReaderCapabilityCandidateV2(raw []byte) (ReaderCapabilityCandidateV2,
 			}
 			v.ReaderCapabilities[i] = text
 		}
-		if !validReaderCapabilitySetV2(v.ReaderCapabilities) {
+		if !validTaggedReaderCapabilitySet(v.ReaderCapabilities, schemaID) {
 			return ReaderCapabilityCandidateV2{}, ErrInvalidProtocol
 		}
 	}
 	return v, nil
 }
 
-func validReaderCapabilitySetV2(capabilities []string) bool {
+func validTaggedReaderCapabilitySet(capabilities []string, schemaID string) bool {
 	if uint64(len(capabilities)) > DeviceAuthenticationV2MaximumReaderCapabilities {
 		return false
 	}
 	for i, capability := range capabilities {
-		if (capability != UpgradeSafetyReaderCapabilityV1 && capability != VersionCeilingsEnforcementCapabilityV1) || (i > 0 && capabilities[i-1] >= capability) {
+		switch capability {
+		case UpgradeSafetyReaderCapabilityV1, VersionCeilingsEnforcementCapabilityV1:
+		case ManagedTapTrustReaderCapabilityV1:
+			if schemaID != ReaderCapabilityCandidateSchemaIDV3 {
+				return false
+			}
+		default:
+			return false
+		}
+		if i > 0 && capabilities[i-1] >= capability {
 			return false
 		}
 	}
@@ -67,7 +84,11 @@ func validReaderCapabilitySetV2(capabilities []string) bool {
 // ReaderCapabilitySetDigestV2 retains the v1 cache domain and framing, but uses
 // the new closed vocabulary. A cache digest is not schema or actor authority.
 func ReaderCapabilitySetDigestV2(capabilities []string) (string, error) {
-	if !validReaderCapabilitySetV2(capabilities) {
+	return taggedReaderCapabilitySetDigest(capabilities, ReaderCapabilityCandidateSchemaIDV2)
+}
+
+func taggedReaderCapabilitySetDigest(capabilities []string, schemaID string) (string, error) {
+	if !validTaggedReaderCapabilitySet(capabilities, schemaID) {
 		return "", ErrInvalidProtocol
 	}
 	frames := [][]byte{[]byte(readerCapabilitiesDomainV1)}
@@ -85,7 +106,11 @@ func ReaderCapabilitySetDigestV2(capabilities []string) (string, error) {
 // ReaderCapabilityCandidateBodyDigestV2 validates before hashing the exact
 // received bytes, including whitespace, key order and the required schema tag.
 func ReaderCapabilityCandidateBodyDigestV2(raw []byte) (string, error) {
-	if _, err := DecodeReaderCapabilityCandidateV2(raw); err != nil {
+	return taggedReaderCandidateBodyDigest(raw, ReaderCapabilityCandidateSchemaIDV2)
+}
+
+func taggedReaderCandidateBodyDigest(raw []byte, schemaID string) (string, error) {
+	if _, err := decodeTaggedReaderCandidate(raw, schemaID); err != nil {
 		return "", ErrInvalidProtocol
 	}
 	digest := sha256.Sum256(raw)

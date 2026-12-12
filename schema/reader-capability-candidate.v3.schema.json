@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:reader-capability-candidate:v3",
+  "title": "BrewMDM tagged reader capability candidate v3",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "deviceId", "keyId"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:reader-capability-candidate:v3"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "keyId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "readerCapabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "managed-tap-trust-reader/v1",
+          "upgrade-safety-reader/v1",
+          "version-ceilings-enforcement/v1"
+        ]
+      }
+    }
+  },
+  "$comment": "Same bounds and proof as tagged candidate v2. The distinct identity admits the managed tap trust (effective-policy v8) reader without changing the v1 or v2 wire sets. Strict codecs enforce UTF-8 byte order and original-byte ingress, depth and node limits."
+}

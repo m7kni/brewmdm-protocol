@@ -86,6 +86,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/effective-policy-v4.js",
     "package/dist/reader-capabilities-v2.d.ts",
     "package/dist/reader-capabilities-v2.js",
+    "package/dist/reader-capability-candidate-v3-generated.d.ts",
+    "package/dist/reader-capability-candidate-v3-generated.js",
     "package/dist/endpoint-secret-generated.d.ts",
     "package/dist/endpoint-secret-generated.js",
     "package/dist/endpoint-secret.d.ts",
@@ -164,6 +166,10 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/tap-operation-generated.js",
     "package/dist/tap-operation.d.ts",
     "package/dist/tap-operation.js",
+    "package/dist/tap-trust-generated.d.ts",
+    "package/dist/tap-trust-generated.js",
+    "package/dist/tap-trust.d.ts",
+    "package/dist/tap-trust.js",
     "package/dist/upgrade-safety-generated.d.ts",
     "package/dist/upgrade-safety-generated.js",
     "package/dist/upgrade-safety.d.ts",
@@ -202,6 +208,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/schema/managed-script-result.v1.schema.json",
     "package/schema/custom-attributes.v1.schema.json",
     "package/schema/reader-capability-candidate.v2.schema.json",
+    "package/schema/reader-capability-candidate.v3.schema.json",
     "package/schema/device-authentication.v2.schema.json",
     "package/schema/package-version-order-limits.v1.json",
     "package/vectors/package-version-order-v1.json",
@@ -213,6 +220,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/managed-script-result-v1.json",
     "package/vectors/managed-script-v1.json",
     "package/vectors/reader-capability-candidate-v2.json",
+    "package/vectors/reader-capability-candidate-v3.json",
     "package/vectors/reader-capability-candidate-invalid-v2.json",
     "package/schema/version-lock-visibility-limits.v1.json",
     "package/schema/version-lock-visibility-manifest.v1.schema.json",
@@ -453,6 +461,8 @@ export const expectedExports = {
   "./schema/custom-attributes.v1.schema.json": "./schema/custom-attributes.v1.schema.json",
   "./schema/reader-capability-candidate.v2.schema.json":
     "./schema/reader-capability-candidate.v2.schema.json",
+  "./schema/reader-capability-candidate.v3.schema.json":
+    "./schema/reader-capability-candidate.v3.schema.json",
   "./schema/device-authentication.v2.schema.json": "./schema/device-authentication.v2.schema.json",
   "./schema/package-version-order-limits.v1.json": "./schema/package-version-order-limits.v1.json",
   "./vectors/package-version-order-v1.json": "./vectors/package-version-order-v1.json",
@@ -464,6 +474,7 @@ export const expectedExports = {
   "./vectors/managed-script-result-v1.json": "./vectors/managed-script-result-v1.json",
   "./vectors/managed-script-v1.json": "./vectors/managed-script-v1.json",
   "./vectors/reader-capability-candidate-v2.json": "./vectors/reader-capability-candidate-v2.json",
+  "./vectors/reader-capability-candidate-v3.json": "./vectors/reader-capability-candidate-v3.json",
   "./vectors/reader-capability-candidate-invalid-v2.json":
     "./vectors/reader-capability-candidate-invalid-v2.json",
   "./schema/version-lock-visibility-limits.v1.json":

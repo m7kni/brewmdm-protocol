@@ -114,7 +114,8 @@ private func validateTapOfferDraftV1(_ draft: TapOperationOfferDraftV1) throws {
     try validateTapNestedV1(["tap": try jsonObjectV1(draft.tap)])
 }
 
-private func canonicalPublicTapRemoteV1(_ value: String) -> Bool {
+/// Shared with the managed tap trust codec, which applies the same remote rule.
+func canonicalPublicTapRemoteV1(_ value: String) -> Bool {
     guard value.utf8.allSatisfy({ $0 < 0x80 }), value.hasPrefix("https://"), let slash = value.dropFirst(8).firstIndex(of: "/") else { return false }
     let authority = value[value.index(value.startIndex, offsetBy: 8)..<slash]
     let labels = authority.split(separator: ".", omittingEmptySubsequences: false)
