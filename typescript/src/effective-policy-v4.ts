@@ -41,7 +41,7 @@ const identity = new RegExp(patterns.effectivePolicyPackageIdentity);
 
 // Shape checks cover the ORIGINAL complete V4 value, before any inherited
 // semantic projection. Required nullable deadline is the only permitted null.
-type Shape =
+export type Shape =
   | "text"
   | "integer"
   | "deadline"
@@ -52,7 +52,7 @@ const reference: Shape = { required: { kind: "text", identity: "text" } };
 const section: Shape = {
   required: { admission: "text", allowed: texts, required: texts, prohibited: texts },
 };
-const payloadShape: Shape = {
+export const payloadShape: Shape = {
   required: { schemaRevision: "text", formulae: section, casks: section },
   optional: {
     forbiddenLicences: texts,
@@ -93,7 +93,7 @@ const payloadShape: Shape = {
     versionCeilings: { array: { required: { package: reference, maximumVersion: "text" } } },
   },
 };
-const bundleShape: Shape = {
+export const bundleShape: Shape = {
   required: {
     schemaId: "text",
     protocolVersion: "integer",
@@ -109,7 +109,7 @@ const bundleShape: Shape = {
     signatures: { array: { required: { epoch: "integer", signature: "text" } } },
   },
 };
-function shape(value: unknown, expected: Shape): void {
+export function shape(value: unknown, expected: Shape): void {
   if (expected === "text") {
     if (typeof value !== "string" || !value.isWellFormed()) fail();
   } else if (expected === "integer" || expected === "deadline") {
@@ -139,7 +139,7 @@ function shape(value: unknown, expected: Shape): void {
     }
   }
 }
-function parse(raw: Uint8Array): Record<string, unknown> {
+export function parse(raw: Uint8Array): Record<string, unknown> {
   return decodeStrictProtocolJSONObject(
     raw,
     limits.outerIngressBytes,
@@ -317,7 +317,7 @@ export function verifyEffectivePolicySignatureV4(
 // Fixed ASCII schema member names sort identically in UTF-16 and UTF-8. The
 // scalar/type/closure checks precede rendering, so JSON.stringify never repairs
 // malformed UTF-16 or hides present undefined/empty members.
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (object(value))
     return `{${Object.keys(value)
