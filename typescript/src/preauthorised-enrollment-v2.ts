@@ -22,10 +22,7 @@ const responseDomain = "brewmdm.pre-authorisation-response.v1";
 const completionRoute = "/agent/v1/enrollment/complete";
 export type PreauthorisedRequestModeV2 = "first" | "recover" | "reconcile";
 export type PreauthorisedDispositionV2 =
-  | "replayable"
-  | "terminal-consumed"
-  | "revoked"
-  | "terminal-without-binding";
+  "replayable" | "terminal-consumed" | "revoked" | "terminal-without-binding";
 export type PreauthorisedRequestV2 = Readonly<Record<string, unknown>>;
 export type PreauthorisedResponseV2 = Readonly<Record<string, unknown>>;
 const dispositions = ["replayable", "terminal-consumed", "revoked", "terminal-without-binding"];
