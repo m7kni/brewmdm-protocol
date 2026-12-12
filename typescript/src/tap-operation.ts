@@ -85,7 +85,8 @@ const uuidValue = (value: unknown): string => {
   return result;
 };
 
-function publicRemote(value: string): boolean {
+/** The canonical public HTTPS remote rule, shared with managed tap trust. */
+export function isCanonicalPublicTapRemoteV1(value: string): boolean {
   try {
     if (
       value.length > tapOperationLimitsV1.gitRemoteURLUTF8Bytes ||
@@ -140,7 +141,7 @@ function validateTap(value: unknown): asserts value is TapOperationV1 {
   if (
     encoder.encode(name).byteLength > tapOperationLimitsV1.tapNameUTF8Bytes ||
     !tapName.test(name) ||
-    !publicRemote(remote) ||
+    !isCanonicalPublicTapRemoteV1(remote) ||
     tap.connectionTrust !== tapConnectionTrustV1 ||
     tap.credentialHandoff !== tapCredentialHandoffV1
   )

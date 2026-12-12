@@ -119,6 +119,7 @@
     "./schema/managed-script-result.v1.schema.json": "./schema/managed-script-result.v1.schema.json",
     "./schema/custom-attributes.v1.schema.json": "./schema/custom-attributes.v1.schema.json",
     "./schema/reader-capability-candidate.v2.schema.json": "./schema/reader-capability-candidate.v2.schema.json",
+    "./schema/reader-capability-candidate.v3.schema.json": "./schema/reader-capability-candidate.v3.schema.json",
     "./schema/device-authentication.v2.schema.json": "./schema/device-authentication.v2.schema.json",
     "./schema/package-version-order-limits.v1.json": "./schema/package-version-order-limits.v1.json",
     "./vectors/package-version-order-v1.json": "./vectors/package-version-order-v1.json",
@@ -130,6 +131,7 @@
     "./vectors/managed-script-result-v1.json": "./vectors/managed-script-result-v1.json",
     "./vectors/managed-script-v1.json": "./vectors/managed-script-v1.json",
     "./vectors/reader-capability-candidate-v2.json": "./vectors/reader-capability-candidate-v2.json",
+    "./vectors/reader-capability-candidate-v3.json": "./vectors/reader-capability-candidate-v3.json",
     "./vectors/reader-capability-candidate-invalid-v2.json": "./vectors/reader-capability-candidate-invalid-v2.json"
   },
   "files": [
@@ -140,8 +142,8 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "generate": "node scripts/sync-operation-schema-limits.mjs && node --import tsx scripts/generate.mts && node --import tsx scripts/generate-policy-secrets.mts && node --import tsx scripts/generate-policy-application-acknowledgement.mts && node --import tsx scripts/generate-tap-operation.mts && node --import tsx scripts/generate-wave33-contracts.mts && node --import tsx scripts/generate-upgrade-safety.mts && node --import tsx scripts/generate-version-lock.mts && node scripts/generate-package-version-order.mjs",
-    "generate:check": "node scripts/sync-operation-schema-limits.mjs --check && node --import tsx scripts/generate.mts --check && node --import tsx scripts/generate-policy-secrets.mts --check && node --import tsx scripts/generate-policy-application-acknowledgement.mts --check && node --import tsx scripts/generate-tap-operation.mts --check && node --import tsx scripts/generate-wave33-contracts.mts --check && node --import tsx scripts/generate-upgrade-safety.mts --check && node --import tsx scripts/generate-version-lock.mts --check && node scripts/generate-package-version-order.mjs --check",
+    "generate": "node scripts/sync-operation-schema-limits.mjs && node --import tsx scripts/generate.mts && node --import tsx scripts/generate-policy-secrets.mts && node --import tsx scripts/generate-policy-application-acknowledgement.mts && node --import tsx scripts/generate-tap-operation.mts && node --import tsx scripts/generate-wave33-contracts.mts && node --import tsx scripts/generate-upgrade-safety.mts && node --import tsx scripts/generate-version-lock.mts && node scripts/generate-package-version-order.mjs && node scripts/generate-tap-trust.mjs",
+    "generate:check": "node scripts/sync-operation-schema-limits.mjs --check && node --import tsx scripts/generate.mts --check && node --import tsx scripts/generate-policy-secrets.mts --check && node --import tsx scripts/generate-policy-application-acknowledgement.mts --check && node --import tsx scripts/generate-tap-operation.mts --check && node --import tsx scripts/generate-wave33-contracts.mts --check && node --import tsx scripts/generate-upgrade-safety.mts --check && node --import tsx scripts/generate-version-lock.mts --check && node scripts/generate-package-version-order.mjs --check && node scripts/generate-tap-trust.mjs --check",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "check": "pnpm generate:check && pnpm test && pnpm typecheck && pnpm build"

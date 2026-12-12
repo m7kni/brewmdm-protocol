@@ -123,10 +123,15 @@ export {
 } from "./effective-policy-v4.js";
 export {
   decodeReaderCapabilityCandidateV2,
+  decodeReaderCapabilityCandidateV3,
   encodeReaderCapabilityCandidateV2,
+  encodeReaderCapabilityCandidateV3,
   readerCapabilityCandidateBodyDigestV2,
+  readerCapabilityCandidateBodyDigestV3,
   readerCapabilitySetDigestV2,
+  readerCapabilitySetDigestV3,
 } from "./reader-capabilities-v2.js";
+export * from "./reader-capability-candidate-v3-generated.js";
 export * from "./package-version-order-generated.js";
 export {
   comparePackageVersionsV1,
@@ -247,6 +252,7 @@ export { reportLimitsV1 } from "./report-limits-v1-generated.js";
 export * from "./runtime-surface-status.js";
 export { retentionMaintenanceLimitsV1 } from "./retention-maintenance-limits-v1-generated.js";
 export * from "./tap-operation.js";
+export * from "./tap-trust.js";
 export * from "./upgrade-safety.js";
 export * from "./version-lock.js";
 export * from "./preauthorised-enrollment-v2.js";

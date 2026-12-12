@@ -14,9 +14,13 @@ import {
 } from "../src/reader-capabilities.js";
 import {
   decodeReaderCapabilityCandidateV2,
+  decodeReaderCapabilityCandidateV3,
   encodeReaderCapabilityCandidateV2,
+  encodeReaderCapabilityCandidateV3,
   readerCapabilityCandidateBodyDigestV2,
+  readerCapabilityCandidateBodyDigestV3,
   readerCapabilitySetDigestV2,
+  readerCapabilitySetDigestV3,
 } from "../src/reader-capabilities-v2.js";
 
 interface Positive {
@@ -189,4 +193,76 @@ describe("tagged candidate v2 exact bytes and unchanged proof v2", () => {
     ])
       expect(() => decodeReaderCapabilityCandidateV2(invalid)).toThrow();
   });
+});
+
+describe("candidate v3 managed tap trust reader", () => {
+  const { cases } = fixture<{
+    cases: { id: string; rawJson: string; readerVersion: number; capabilities?: string[] }[];
+  }>("reader-capability-candidate-v3.json");
+  for (const c of cases)
+    it(c.id, () => {
+      const raw = bytes(c.rawJson);
+      for (const [index, decode] of [
+        decodeReaderCapabilityCandidateV1,
+        decodeReaderCapabilityCandidateV2,
+        decodeReaderCapabilityCandidateV3,
+      ].entries()) {
+        if (c.readerVersion === index + 1)
+          expect(decode(raw).readerCapabilities ?? []).toEqual(c.capabilities);
+        else expect(() => decode(raw)).toThrow();
+      }
+      if (c.readerVersion !== 3) {
+        expect(() => readerCapabilityCandidateBodyDigestV3(raw)).toThrow();
+        return;
+      }
+      const decoded = decodeReaderCapabilityCandidateV3(raw);
+      expect(decodeReaderCapabilityCandidateV3(encodeReaderCapabilityCandidateV3(decoded))).toEqual(
+        decoded,
+      );
+      const digest = readerCapabilityCandidateBodyDigestV3(raw);
+      expect(digest).toBe(createHash("sha256").update(raw).digest("base64url"));
+      const preimage = Buffer.concat(
+        ["brewmdm.reader-capabilities/v1", ...(c.capabilities ?? [])].map((value) => {
+          const frame = bytes(value);
+          const length = Buffer.alloc(limits.frameLengthBytes);
+          length.writeUInt16BE(frame.length);
+          return Buffer.concat([length, frame]);
+        }),
+      );
+      expect(readerCapabilitySetDigestV3(decoded.readerCapabilities ?? [])).toBe(
+        createHash("sha256").update(preimage).digest("hex"),
+      );
+      if (c.id === "tap-trust-only") {
+        expect(() => readerCapabilitySetDigestV2(decoded.readerCapabilities ?? [])).toThrow();
+        const exact = Buffer.concat([
+          raw,
+          Buffer.alloc(registry.authenticationIngressBytes - raw.length, 32),
+        ]);
+        expect(decodeReaderCapabilityCandidateV3(exact)).toEqual(decoded);
+        expect(() =>
+          readerCapabilityCandidateBodyDigestV3(Buffer.concat([exact, bytes(" ")])),
+        ).toThrow();
+        const overCount = Array.from(
+          { length: registry.maximumReaderCapabilities + 1 },
+          () => c.capabilities?.[0] ?? "missing tap trust token",
+        );
+        expect(() => readerCapabilitySetDigestV3(overCount)).toThrow();
+        expect(() =>
+          readerCapabilityCandidateBodyDigestV3(
+            bytes(JSON.stringify({ ...decoded, readerCapabilities: overCount })),
+          ),
+        ).toThrow();
+        const old = valid.cases[0];
+        if (!old) throw new Error("missing valid old proof control");
+        expect(
+          verifyDeviceAuthenticationSignatureV2(valid.publicKey, old.signature, old.envelope),
+        ).toBe(true);
+        expect(
+          verifyDeviceAuthenticationSignatureV2(valid.publicKey, old.signature, {
+            ...old.envelope,
+            bodyDigest: digest,
+          }),
+        ).toBe(false);
+      }
+    });
 });

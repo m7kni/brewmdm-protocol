@@ -405,6 +405,27 @@ export function decodeStrictProtocolJSONObject(
   canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
   canonicalUnsignedIntegersEverywhere = false,
 ): Record<string, unknown> {
+  const value = decodeStrictProtocolJSONValue(
+    bytes,
+    maximumBytes,
+    nestingDepth,
+    aggregateJsonNodes,
+    canonicalUnsignedIntegerFields,
+    canonicalUnsignedIntegersEverywhere,
+  );
+  if (!isRecordV2(value)) fail("invalid-transport");
+  return value;
+}
+
+/** The same strict original-byte decode for any JSON value, such as a bare array. */
+export function decodeStrictProtocolJSONValue(
+  bytes: Uint8Array,
+  maximumBytes: number,
+  nestingDepth: number,
+  aggregateJsonNodes: number,
+  canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
+  canonicalUnsignedIntegersEverywhere = false,
+): unknown {
   if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
   let text: string;
   try {
@@ -419,14 +440,11 @@ export function decodeStrictProtocolJSONObject(
     canonicalUnsignedIntegerFields,
     canonicalUnsignedIntegersEverywhere,
   ).run();
-  let value: unknown;
   try {
-    value = JSON.parse(text) as unknown;
+    return JSON.parse(text) as unknown;
   } catch {
     fail("invalid-json");
   }
-  if (!isRecordV2(value)) fail("invalid-transport");
-  return value;
 }
 
 function validateTransportV2(validate: () => void): void {
