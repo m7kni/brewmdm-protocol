@@ -423,6 +423,34 @@ final class ManagedScriptProtocolTests: XCTestCase {
     }
   }
 
+  func testEverySharedInvalidWireSpellingIsRefused() throws {
+    let wire = try XCTUnwrap(
+      object("vectors/invalid/managed-script-v1.json")["wire"] as? [[String: Any]])
+    XCTAssertFalse(wire.isEmpty)
+    for c in wire {
+      let id = "\(c["target"] as! String) \(c["id"] as! String)"
+      let control: Data
+      let decode: (Data) throws -> Void
+      if c["target"] as? String == "policy" {
+        control = try encode(bundle())
+        decode = {
+          _ = try EffectivePolicyProtocolV6.decodeEffectivePolicyV6(
+            $0, capabilities: Self.capabilities)
+        }
+      } else {
+        control = try encode(XCTUnwrap(results()[c["fixture"] as! String]))
+        decode = { _ = try decodeManagedScriptResultV1($0) }
+      }
+      XCTAssertTrue(accepts { try decode(control) }, "\(id) control")
+      var text = String(decoding: control, as: UTF8.self)
+      let from = c["from"] as! String
+      XCTAssertEqual(text.components(separatedBy: from).count - 1, 1, "\(id) anchor")
+      let range = try XCTUnwrap(text.range(of: from))
+      text.replaceSubrange(range, with: c["to"] as! String)
+      XCTAssertFalse(accepts { try decode(Data(text.utf8)) }, id)
+    }
+  }
+
   func testEverySharedInvalidResultIsRefused() throws {
     let corpus = try XCTUnwrap(
       object("vectors/invalid/managed-script-v1.json")["result"] as? [[String: Any]])

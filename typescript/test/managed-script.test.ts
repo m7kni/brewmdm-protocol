@@ -57,7 +57,14 @@ const entries = read<Record<string, { scriptId: string }>>(
   "vectors/valid/managed-script-contexts-v2.json",
 );
 const contextCases = read<ContextCase[]>("vectors/invalid/managed-script-contexts-v2.json");
-const invalidCorpus = read<{ policy: PolicyCase[]; result: ResultCase[] }>(
+interface WireCase {
+  id: string;
+  target: "policy" | "result";
+  fixture?: string;
+  from: string;
+  to: string;
+}
+const invalidCorpus = read<{ policy: PolicyCase[]; result: ResultCase[]; wire: WireCase[] }>(
   "vectors/invalid/managed-script-v1.json",
 );
 const bindingCases = read<BindingCase[]>("vectors/invalid/managed-script-result-binding-v1.json");
@@ -482,6 +489,27 @@ describe("managed script result v1", () => {
       expect(
         accepts(() => decodeResult(record)),
         "result selected a context",
+      ).toBe(false);
+    }
+  });
+
+  it("refuses every shared invalid wire spelling", () => {
+    expect(invalidCorpus.wire.length).toBeGreaterThan(0);
+    for (const c of invalidCorpus.wire) {
+      const control =
+        c.target === "policy"
+          ? bytes(freshBundle())
+          : bytes(required(results()[c.fixture ?? ""]));
+      const decode = (raw: Uint8Array) =>
+        c.target === "policy"
+          ? decodeEffectivePolicyTransportV6(raw, reader)
+          : decodeManagedScriptResultV1(raw);
+      const text = Buffer.from(control).toString("utf8");
+      expect(accepts(() => decode(control)), `${c.id} control`).toBe(true);
+      expect(text.split(c.from).length - 1, `${c.id} anchor`).toBe(1);
+      expect(
+        accepts(() => decode(Buffer.from(text.replace(c.from, () => c.to)))),
+        `${c.target} ${c.id}`,
       ).toBe(false);
     }
   });

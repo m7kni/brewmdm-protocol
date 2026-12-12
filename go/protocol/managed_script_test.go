@@ -579,6 +579,56 @@ func TestManagedScriptResultV1RefusesSharedInvalidRecords(t *testing.T) {
 	}
 }
 
+// TestManagedScriptWireSpellingsAreRefused applies the shared wire corpus: a
+// number spelled 8.0 or 8e0, or a member name written with an escape, is not
+// the canonical spelling and must be refused as the Swift and TypeScript
+// readers refuse it, although a parsed value or name would be identical.
+func TestManagedScriptWireSpellingsAreRefused(t *testing.T) {
+	var corpus struct {
+		Wire []struct {
+			ID      string `json:"id"`
+			Target  string `json:"target"`
+			Fixture string `json:"fixture"`
+			From    string `json:"from"`
+			To      string `json:"to"`
+		} `json:"wire"`
+	}
+	readManagedScriptFileV6(t, "vectors/invalid/managed-script-v1.json", &corpus)
+	if len(corpus.Wire) == 0 {
+		t.Fatal("empty invalid wire corpus")
+	}
+	vector, issued := managedScriptPolicyV6(t)
+	for _, c := range corpus.Wire {
+		var control []byte
+		var decode func([]byte) error
+		switch c.Target {
+		case "policy":
+			control = marshalManagedScriptJSONV6(t, genericManagedScriptJSONV6(t, vector.Bundle))
+			decode = func(raw []byte) error {
+				_, err := DecodeEffectivePolicyTransportV6(raw, managedScriptsReaderV6)
+				return err
+			}
+		case "result":
+			control = marshalManagedScriptJSONV6(t, managedScriptResultsV1(t, issued)[c.Fixture])
+			decode = func(raw []byte) error {
+				_, err := DecodeManagedScriptResultV1(raw)
+				return err
+			}
+		default:
+			t.Fatalf("%s: unknown target %q", c.ID, c.Target)
+		}
+		if err := decode(control); err != nil {
+			t.Fatalf("%s %s: valid control refused: %v", c.Target, c.ID, err)
+		}
+		if bytes.Count(control, []byte(c.From)) != 1 {
+			t.Fatalf("%s %s: %q is not found exactly once in the control", c.Target, c.ID, c.From)
+		}
+		if decode(bytes.Replace(control, []byte(c.From), []byte(c.To), 1)) == nil {
+			t.Errorf("%s %s: accepted", c.Target, c.ID)
+		}
+	}
+}
+
 func TestManagedScriptResultV1StreamAndIngressBounds(t *testing.T) {
 	_, issued := managedScriptPolicyV6(t)
 	decode := func(record map[string]any) (ManagedScriptResultV1, error) {

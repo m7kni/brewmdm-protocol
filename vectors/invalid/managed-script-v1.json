@@ -68,5 +68,53 @@
       "path": ["attribute", "script"],
       "value": "inert fixture"
     }
+  ],
+  "wire": [
+    {
+      "id": "fractional-script-revision",
+      "target": "policy",
+      "from": "\"scriptRevision\":8",
+      "to": "\"scriptRevision\":8.0"
+    },
+    {
+      "id": "exponent-script-revision",
+      "target": "policy",
+      "from": "\"scriptRevision\":8",
+      "to": "\"scriptRevision\":8e0"
+    },
+    {
+      "id": "fractional-effective-revision",
+      "target": "policy",
+      "from": "\"effectiveRevision\":21",
+      "to": "\"effectiveRevision\":21.0"
+    },
+    {
+      "id": "fractional-script-revision",
+      "target": "result",
+      "fixture": "admin",
+      "from": "\"scriptRevision\":8",
+      "to": "\"scriptRevision\":8.0"
+    },
+    {
+      "id": "exponent-script-revision",
+      "target": "result",
+      "fixture": "admin",
+      "from": "\"scriptRevision\":8",
+      "to": "\"scriptRevision\":8e0"
+    },
+    {
+      "id": "fractional-effective-revision",
+      "target": "result",
+      "fixture": "admin",
+      "from": "\"effectiveRevision\":21",
+      "to": "\"effectiveRevision\":21.0"
+    },
+    {
+      "id": "escaped-member-name",
+      "target": "result",
+      "fixture": "attribute",
+      "from": "\"value\":",
+      "to": "\"\\u0076alue\":"
+    }
   ]
 }
