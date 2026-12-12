@@ -497,15 +497,16 @@ describe("managed script result v1", () => {
     expect(invalidCorpus.wire.length).toBeGreaterThan(0);
     for (const c of invalidCorpus.wire) {
       const control =
-        c.target === "policy"
-          ? bytes(freshBundle())
-          : bytes(required(results()[c.fixture ?? ""]));
+        c.target === "policy" ? bytes(freshBundle()) : bytes(required(results()[c.fixture ?? ""]));
       const decode = (raw: Uint8Array) =>
         c.target === "policy"
           ? decodeEffectivePolicyTransportV6(raw, reader)
           : decodeManagedScriptResultV1(raw);
       const text = Buffer.from(control).toString("utf8");
-      expect(accepts(() => decode(control)), `${c.id} control`).toBe(true);
+      expect(
+        accepts(() => decode(control)),
+        `${c.id} control`,
+      ).toBe(true);
       expect(text.split(c.from).length - 1, `${c.id} anchor`).toBe(1);
       expect(
         accepts(() => decode(Buffer.from(text.replace(c.from, () => c.to)))),
