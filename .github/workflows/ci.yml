@@ -280,9 +280,9 @@ jobs:
       - name: Install Just
         shell: bash
         env:
-          JUST_AARCH64_SHA256: 50ae3e996c974a0bf32ea7d10f495070df33f1b43e0616b2769e3d4821ed8f48
-          JUST_VERSION: "1.58.0"
-          JUST_X86_64_SHA256: 9a09cfef66aaa79da58203970103a0684307716caaabd3e9844cacc4dc0f4023
+          JUST_AARCH64_SHA256: 6574cea774ed4cae12e24b6aa11857de33e80dab4667cf628fd5840df96a2a9d
+          JUST_VERSION: "1.59.0"
+          JUST_X86_64_SHA256: 036ead9df9bc31dbae9934ae3b4236ed124d0bafcffd33439460ae084d5c9cb7
         run: |
           case "$(uname -m)" in
             arm64)
