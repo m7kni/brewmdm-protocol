@@ -167,11 +167,8 @@ swift-linux:
     set -euo pipefail
     platform=linux/amd64
     digest=sha256:0d7fe11f21b21b0c5ee4100dea8b1c002ee80ef9768c8800a27ecb0fea6f7a95
-    image="public.ecr.aws/docker/library/swift:6.2@$digest"
-    # An anonymous registry can throttle a CI runner. Fail over to the same digest, never a tag.
-    if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --platform "$platform" "$image"; then
-        image="docker.io/library/swift@$digest"
-        echo "swift-linux: falling back to $image for $platform"
+    image="docker.io/library/swift:6.2@$digest"
+    if ! docker image inspect "$image" >/dev/null 2>&1; then
         docker pull --platform "$platform" "$image"
     fi
     tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
@@ -216,11 +213,9 @@ linux-facts expected_architecture="native":
         "almalinux library/almalinux@sha256:61a5d87b6ef31f1db8ac1a6f24fe99bc90e93ecc1234c56a61fc5caf980d8a3b"; do
         distribution="${entry%% *}"
         content="${entry#* }"
-        image="public.ecr.aws/docker/$content"
+        image="docker.io/$content"
         echo "linux-facts: $distribution on $architecture"
-        # An anonymous registry can throttle a CI runner. Fail over to the same digest, never a tag.
-        if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --platform "linux/$go_arch" "$image"; then
-            image="docker.io/$content"
+        if ! docker image inspect "$image" >/dev/null 2>&1; then
             docker pull --platform "linux/$go_arch" "$image"
         fi
         # Stream the check in: the daemon may be on another host's filesystem.
