@@ -1544,6 +1544,10 @@ describe("deterministic TypeScript generation", () => {
         "vectors/reader-capability-candidate-v3.json",
         "vectors/reader-capability-candidate-v3.json",
       ],
+      [
+        "vectors/reader-capability-candidate-v4.json",
+        "vectors/reader-capability-candidate-v4.json",
+      ],
     ] as const) {
       const actual = readFileSync(new URL(packaged, packageRoot));
       const expected = readFileSync(new URL(source, repositoryRoot));
@@ -1654,6 +1658,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/managed-script-v1.json",
       "./vectors/reader-capability-candidate-v2.json",
       "./vectors/reader-capability-candidate-v3.json",
+      "./vectors/reader-capability-candidate-v4.json",
       "./vectors/reader-capability-candidate-invalid-v2.json",
     ]);
   });

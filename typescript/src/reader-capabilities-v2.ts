@@ -15,19 +15,40 @@ import {
   type ReaderCapabilityCandidateV3,
   readerCapabilityCandidateSchemaIdV3,
 } from "./reader-capability-candidate-v3-generated.js";
+import {
+  managedScriptsReaderCapabilityV2,
+  type ReaderCapabilityCandidateV4,
+  readerCapabilityCandidateSchemaIdV4,
+} from "./reader-capability-candidate-v4-generated.js";
 
 const encoder = new TextEncoder();
 const domain = "brewmdm.reader-capabilities/v1";
 type SchemaId =
   | typeof readerCapabilityCandidateSchemaIdV2
-  | typeof readerCapabilityCandidateSchemaIdV3;
+  | typeof readerCapabilityCandidateSchemaIdV3
+  | typeof readerCapabilityCandidateSchemaIdV4;
 type TaggedCandidate<T extends SchemaId> = T extends typeof readerCapabilityCandidateSchemaIdV2
   ? ReaderCapabilityCandidateV2
-  : ReaderCapabilityCandidateV3;
+  : T extends typeof readerCapabilityCandidateSchemaIdV3
+    ? ReaderCapabilityCandidateV3
+    : ReaderCapabilityCandidateV4;
 function fail(schemaId: SchemaId): never {
   throw new Error(
-    `invalid reader capability candidate ${schemaId === readerCapabilityCandidateSchemaIdV2 ? "v2" : "v3"}`,
+    `invalid reader capability candidate ${schemaId.slice(schemaId.lastIndexOf(":") + 1)}`,
   );
+}
+// Each tagged candidate admits its predecessor's vocabulary plus its own token.
+function admitted(capability: unknown, schemaId: SchemaId): capability is string {
+  if (
+    capability === upgradeSafetyReaderCapabilityV1 ||
+    capability === versionCeilingsEnforcementCapabilityV1
+  )
+    return true;
+  if (capability === managedTapTrustReaderCapabilityV1)
+    return schemaId !== readerCapabilityCandidateSchemaIdV2;
+  if (capability === managedScriptsReaderCapabilityV2)
+    return schemaId === readerCapabilityCandidateSchemaIdV4;
+  return false;
 }
 
 // The tagged contract is selected and closed first. Reuse the public legacy
@@ -67,12 +88,7 @@ function validateSet(capabilities: readonly unknown[], schemaId: SchemaId): void
     fail(schemaId);
   for (let i = 0; i < capabilities.length; i++) {
     const c = capabilities[i];
-    if (
-      c !== upgradeSafetyReaderCapabilityV1 &&
-      c !== versionCeilingsEnforcementCapabilityV1 &&
-      !(schemaId === readerCapabilityCandidateSchemaIdV3 && c === managedTapTrustReaderCapabilityV1)
-    )
-      fail(schemaId);
+    if (!admitted(c, schemaId)) fail(schemaId);
     const previous = capabilities[i - 1];
     if (
       i > 0 &&
@@ -83,7 +99,7 @@ function validateSet(capabilities: readonly unknown[], schemaId: SchemaId): void
 }
 
 function encodeTagged(
-  value: ReaderCapabilityCandidateV2 | ReaderCapabilityCandidateV3,
+  value: ReaderCapabilityCandidateV2 | ReaderCapabilityCandidateV3 | ReaderCapabilityCandidateV4,
   schemaId: SchemaId,
 ): Uint8Array {
   validate(value, schemaId, true);
@@ -162,4 +178,20 @@ export function readerCapabilitySetDigestV3(capabilities: readonly string[]): st
 
 export function readerCapabilityCandidateBodyDigestV3(raw: Uint8Array): string {
   return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV3);
+}
+
+export function encodeReaderCapabilityCandidateV4(value: ReaderCapabilityCandidateV4): Uint8Array {
+  return encodeTagged(value, readerCapabilityCandidateSchemaIdV4);
+}
+
+export function decodeReaderCapabilityCandidateV4(raw: Uint8Array): ReaderCapabilityCandidateV4 {
+  return decodeTagged(raw, readerCapabilityCandidateSchemaIdV4);
+}
+
+export function readerCapabilitySetDigestV4(capabilities: readonly string[]): string {
+  return taggedSetDigest(capabilities, readerCapabilityCandidateSchemaIdV4);
+}
+
+export function readerCapabilityCandidateBodyDigestV4(raw: Uint8Array): string {
+  return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV4);
 }

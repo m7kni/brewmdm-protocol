@@ -124,14 +124,19 @@ export {
 export {
   decodeReaderCapabilityCandidateV2,
   decodeReaderCapabilityCandidateV3,
+  decodeReaderCapabilityCandidateV4,
   encodeReaderCapabilityCandidateV2,
   encodeReaderCapabilityCandidateV3,
+  encodeReaderCapabilityCandidateV4,
   readerCapabilityCandidateBodyDigestV2,
   readerCapabilityCandidateBodyDigestV3,
+  readerCapabilityCandidateBodyDigestV4,
   readerCapabilitySetDigestV2,
   readerCapabilitySetDigestV3,
+  readerCapabilitySetDigestV4,
 } from "./reader-capabilities-v2.js";
 export * from "./reader-capability-candidate-v3-generated.js";
+export * from "./reader-capability-candidate-v4-generated.js";
 export * from "./package-version-order-generated.js";
 export {
   comparePackageVersionsV1,

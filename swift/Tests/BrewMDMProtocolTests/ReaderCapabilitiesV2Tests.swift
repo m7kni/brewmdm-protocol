@@ -247,4 +247,95 @@ final class ReaderCapabilitiesV2Tests: XCTestCase {
           publicKey: key, signature: signature, envelope: proof))
     }
   }
+
+  func testManagedScriptsReaderCandidateSharedVectors() throws {
+    let cases = try V.cases(V.json("vectors/reader-capability-candidate-v4.json"))
+    XCTAssertFalse(cases.isEmpty)
+    for c in cases {
+      let id = try V.text(c, "id")
+      let raw = try V.data(c, "rawJson")
+      let version = try XCTUnwrap(c["readerVersion"] as? Int)
+      let expected = c["capabilities"] as? [String] ?? []
+      if version == 1 {
+        XCTAssertEqual(
+          try ReaderCapabilitiesProtocolV1.decode(raw).readerCapabilities, expected, id)
+      } else {
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV1.decode(raw), id)
+      }
+      if version == 2 {
+        XCTAssertEqual(
+          try ReaderCapabilitiesProtocolV2.decode(raw).readerCapabilities, expected, id)
+      } else {
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.decode(raw), id)
+      }
+      if version == 3 {
+        XCTAssertEqual(
+          try ReaderCapabilitiesProtocolV3.decode(raw).readerCapabilities, expected, id)
+      } else {
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV3.decode(raw), id)
+      }
+      guard version == 4 else {
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV4.decode(raw), id)
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV4.bodyDigest(raw), id)
+        continue
+      }
+      let decoded = try ReaderCapabilitiesProtocolV4.decode(raw)
+      XCTAssertEqual(decoded.readerCapabilities ?? [], expected, id)
+      XCTAssertEqual(
+        try ReaderCapabilitiesProtocolV4.decode(ReaderCapabilitiesProtocolV4.encode(decoded)),
+        decoded,
+        id)
+      let digest = try ReaderCapabilitiesProtocolV4.bodyDigest(raw)
+      XCTAssertEqual(digest, V.hash(raw), id)
+      var framed = Data()
+      for field in ["brewmdm.reader-capabilities/v1"] + expected {
+        framed.append(UInt8(field.utf8.count >> 8))
+        framed.append(UInt8(field.utf8.count & 255))
+        framed.append(contentsOf: field.utf8)
+      }
+      XCTAssertEqual(
+        try ReaderCapabilitiesProtocolV4.digest(expected),
+        SHA256.hash(data: framed).map { String(format: "%02x", $0) }.joined(), id)
+      guard id == "scripts-only" else { continue }
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.digest(expected))
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV3.digest(expected))
+      for schemaId in [readerCapabilityCandidateSchemaIdV2, readerCapabilityCandidateSchemaIdV3] {
+        let earlier = ReaderCapabilityCandidateV2(
+          schemaId: schemaId, deviceId: decoded.deviceId, keyId: decoded.keyId,
+          readerCapabilities: expected)
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV2.encode(earlier), schemaId)
+        XCTAssertThrowsError(
+          try ReaderCapabilitiesProtocolV3.encode(
+            ReaderCapabilityCandidateV3(
+              schemaId: schemaId, deviceId: decoded.deviceId, keyId: decoded.keyId,
+              readerCapabilities: expected)),
+          schemaId)
+      }
+      let limits = try V.json("schema/device-authentication-limits.v2.json")
+      let limit = try XCTUnwrap(limits["authenticationIngressBytes"] as? Int)
+      let maxCount = try XCTUnwrap(limits["maximumReaderCapabilities"] as? Int)
+      let exact = raw + Data(repeating: 32, count: limit - raw.count)
+      XCTAssertEqual(try ReaderCapabilitiesProtocolV4.decode(exact), decoded)
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV4.bodyDigest(exact + Data([32])))
+      var overCount = decoded
+      let repeated = try XCTUnwrap(expected.first)
+      overCount.readerCapabilities = Array(repeating: repeated, count: maxCount + 1)
+      XCTAssertThrowsError(
+        try ReaderCapabilitiesProtocolV4.digest(overCount.readerCapabilities ?? []))
+      XCTAssertThrowsError(
+        try ReaderCapabilitiesProtocolV4.bodyDigest(JSONEncoder().encode(overCount)))
+      let (old, oldCases) = try fixture()
+      let control = try XCTUnwrap(oldCases.first)
+      let key = try V.text(old, "publicKey")
+      let signature = try V.text(control, "signature")
+      var proof = try envelope(control)
+      XCTAssertTrue(
+        try DeviceAuthenticationProtocolV2.verifySignature(
+          publicKey: key, signature: signature, envelope: proof))
+      proof.bodyDigest = digest
+      XCTAssertFalse(
+        try DeviceAuthenticationProtocolV2.verifySignature(
+          publicKey: key, signature: signature, envelope: proof))
+    }
+  }
 }
