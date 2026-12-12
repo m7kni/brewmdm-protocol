@@ -23,6 +23,7 @@ export {
   validateCatalogueRequestV1,
 } from "./catalogue-generated.js";
 export * from "./managed-catalogue-generated.js";
+export * from "./managed-catalogue-v2-generated.js";
 export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
 export * from "./companion-notices-generated.js";
 export {
