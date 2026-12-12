@@ -117,6 +117,8 @@ const sourcePaths = {
   catalogueRequestSchema: resolve(repositoryRoot, "schema/catalogue-request.v1.schema.json"),
   managedCatalogueSchema: resolve(repositoryRoot, "schema/managed-catalogue.v1.schema.json"),
   managedCatalogueVector: resolve(repositoryRoot, "vectors/managed-catalogue-v1.json"),
+  managedCatalogueV2Schema: resolve(repositoryRoot, "schema/managed-catalogue.v2.schema.json"),
+  managedCatalogueV2Vector: resolve(repositoryRoot, "vectors/managed-catalogue-v2.json"),
   appObservationLimits: resolve(repositoryRoot, "schema/app-observation-receipts-limits.v1.json"),
   appObservationSchema: resolve(repositoryRoot, "schema/app-observation-receipts.v1.schema.json"),
   appObservationVector: resolve(repositoryRoot, "vectors/app-observation-receipts-v1.json"),
@@ -613,6 +615,14 @@ const managedCatalogueOutputs = {
   ),
   go: resolve(repositoryRoot, "go/catalogue/managed_generated.go"),
 } as const;
+const managedCatalogueV2Outputs = {
+  typescript: resolve(typescriptRoot, "src/managed-catalogue-v2-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/ManagedCatalogueV2.swift",
+  ),
+  go: resolve(repositoryRoot, "go/catalogue/managed_v2_generated.go"),
+} as const;
 const appObservationOutputs = {
   typescript: resolve(typescriptRoot, "src/app-observation-receipts-generated.ts"),
   swift: resolve(
@@ -695,6 +705,7 @@ const vectorOutputs = {
   appObservation: resolve(typescriptRoot, "vectors/app-observation-receipts-v1.json"),
   companionNotices: resolve(typescriptRoot, "vectors/companion-notices-v1.json"),
   managedCatalogue: resolve(typescriptRoot, "vectors/managed-catalogue-v1.json"),
+  managedCatalogueV2: resolve(typescriptRoot, "vectors/managed-catalogue-v2.json"),
   runtimeSurfaceStatus: resolve(typescriptRoot, "vectors/runtime-surface-status-v1.json"),
   runtimeSurfaceStatusInvalid: resolve(
     typescriptRoot,
@@ -3080,6 +3091,10 @@ const generatedCatalogue = renderCatalogueBindings(
 const generatedManagedCatalogue = renderManagedCatalogueBindings(
   readSource(sourcePaths.managedCatalogueSchema).json,
 );
+const generatedManagedCatalogueV2 = renderManagedCatalogueBindings(
+  readSource(sourcePaths.managedCatalogueV2Schema).json,
+  readSource(sourcePaths.managedCatalogueSchema).json,
+);
 const generatedAppObservation = renderAppObservationReceiptsBindings(
   readSource(sourcePaths.appObservationLimits).json,
   readSource(sourcePaths.appObservationSchema).json,
@@ -3100,6 +3115,7 @@ const vectorCopies = {
   [vectorOutputs.appObservation]: readFileSync(sourcePaths.appObservationVector),
   [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),
   [vectorOutputs.managedCatalogue]: readFileSync(sourcePaths.managedCatalogueVector),
+  [vectorOutputs.managedCatalogueV2]: readFileSync(sourcePaths.managedCatalogueV2Vector),
   ...Object.fromEntries(
     [
       "valid/effective-policy-v5.json",
@@ -3505,6 +3521,17 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated managed catalogue source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(managedCatalogueV2Outputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedManagedCatalogueV2.go }).toString("utf8")
+        : generatedManagedCatalogueV2[language as keyof typeof generatedManagedCatalogueV2];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated managed catalogue v2 source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
   for (const [language, path] of Object.entries(reportOutputs)) {
     const expected =
       language === "go"
@@ -3705,6 +3732,13 @@ if (invokedAsScript && process.argv.includes("--check")) {
     writeFileSync(
       path,
       generatedManagedCatalogue[language as keyof typeof generatedManagedCatalogue],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(managedCatalogueV2Outputs)) {
+    writeFileSync(
+      path,
+      generatedManagedCatalogueV2[language as keyof typeof generatedManagedCatalogueV2],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }

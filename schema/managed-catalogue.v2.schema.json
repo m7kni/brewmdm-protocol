@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-catalogue:v2",
+  "title": "BrewMDM Managed Mac catalogue v2",
+  "$comment": "Select a definition by route and direction. The v2 query records add optional item presentation and an optional category filter; the selection records stay in managed-catalogue v1. Numeric bounds are normative in catalogue-limits.v1.json. Enforce UTF-8 byte lengths, icon bytes and pixel dimensions, raw frame size, cursor scope and strict decoding separately from this structural schema.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/queryRequest"
+    },
+    {
+      "$ref": "#/$defs/queryResponse"
+    }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "localUser": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/localUser"
+    },
+    "uuid": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/uuid"
+    },
+    "cursor": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/cursor"
+    },
+    "text": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/text"
+    },
+    "approval": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/approval"
+    },
+    "requestSummary": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/requestSummary"
+    },
+    "description": {
+      "type": "string",
+      "pattern": "^[^ \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f](?:[^\\u0000-\\u0009\\u000b-\\u001f\\u007f-\\u009f]*[^ \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f])?(?![\\s\\S])"
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^[^ \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f](?:[^\\u0000-\\u001f\\u007f-\\u009f]*[^ \\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\u0000-\\u001f\\u007f-\\u009f])?(?![\\s\\S])"
+    },
+    "iconPng": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/][AQgw]==|[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=)?(?![\\s\\S])"
+    },
+    "queryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "localUser"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "localUser": {
+          "$ref": "#/$defs/localUser"
+        },
+        "search": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "cursor": {
+          "$ref": "#/$defs/cursor"
+        }
+      }
+    },
+    "queryResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "items", "nextCursor"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "nextCursor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemId",
+        "displayName",
+        "offerId",
+        "revisionId",
+        "targetVersion",
+        "approval",
+        "requestAvailable",
+        "request"
+      ],
+      "properties": {
+        "itemId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "displayName": {
+          "$ref": "#/$defs/text"
+        },
+        "offerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "targetVersion": {
+          "$ref": "#/$defs/text"
+        },
+        "approval": {
+          "$ref": "#/$defs/approval"
+        },
+        "requestAvailable": {
+          "type": "boolean"
+        },
+        "request": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "iconPng": {
+          "$ref": "#/$defs/iconPng"
+        }
+      }
+    }
+  }
+}

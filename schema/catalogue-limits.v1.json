@@ -19,5 +19,10 @@
   "managedSearchUtf8BytesMaximum": 256,
   "managedCursorUtf8Bytes": 66,
   "managedTextUtf8BytesMaximum": 255,
-  "managedPageResponseBytesMaximum": 2097152
+  "managedPageResponseBytesMaximum": 2097152,
+  "managedDescriptionUtf8BytesMaximum": 1024,
+  "managedCategoryUtf8BytesMaximum": 96,
+  "managedIconPngBytesMaximum": 32768,
+  "managedIconDimensionPixelsMaximum": 128,
+  "managedPageV2ResponseBytesMaximum": 4194304
 }
