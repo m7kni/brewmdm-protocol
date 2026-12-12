@@ -366,7 +366,7 @@ public enum EffectivePolicyProtocolV6 {
       expectedByteCount: EffectivePolicyV2Generated.payloadDigestBytes)
     let canonical = try canonicalEffectivePolicyPayloadV6(value.payload)
     guard value.canonicalPayloadLength == UInt64(canonical.count),
-      declaredDigest == Data(SHA256.hash(data: canonical))
+      declaredDigest == Data(BrewMDMCryptoSHA256.hash(data: canonical))
     else { throw invalid() }
     // Budget the complete final envelope: JSON quoting, present empty arrays, signatures and header.
     var envelope = try V4JSON.object(value)

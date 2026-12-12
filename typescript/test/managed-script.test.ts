@@ -287,8 +287,9 @@ describe("managed scripts v2 apply the limits file bounds", () => {
       name,
     ).toBe(accept);
   };
-  const edit = (index: number, change: (entry: Record_) => void) => (list: ManagedScriptV2[]) =>
+  const edit = (index: number, change: (entry: Record_) => void) => (list: ManagedScriptV2[]) => {
     change(required(list[index]) as unknown as Record_);
+  };
 
   it("accepts the shared control", () => {
     expect(accepts(() => validateManagedScriptsV2(base()))).toBe(true);
