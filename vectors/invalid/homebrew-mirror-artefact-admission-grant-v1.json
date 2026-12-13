@@ -1,0 +1,541 @@
+{
+  "requiredMembers": [
+    "schemaId",
+    "protocolVersion",
+    "grantId",
+    "instanceId",
+    "deviceId",
+    "operationId",
+    "deliveryAttemptId",
+    "offerDigest",
+    "operation",
+    "materialisationJobId",
+    "materialisationJobDigest",
+    "assignmentId",
+    "assignmentRevision",
+    "assignmentDigest",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "formulaName",
+    "bottleTag",
+    "artefactSha256",
+    "mirrorUrl",
+    "signingKeyEpoch",
+    "issuedAt",
+    "expiresAt",
+    "signature"
+  ],
+  "decodeInvalidCases": [
+    {
+      "id": "wrong-schema-id",
+      "mutation": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission-grant:v2"
+      }
+    },
+    {
+      "id": "admission-schema-id",
+      "mutation": {
+        "schemaId": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission:v1"
+      }
+    },
+    {
+      "id": "wrong-protocol-version-two",
+      "mutation": {
+        "protocolVersion": 2
+      }
+    },
+    {
+      "id": "wrong-protocol-version-zero",
+      "mutation": {
+        "protocolVersion": 0
+      }
+    },
+    {
+      "id": "unknown-member",
+      "mutation": {
+        "unknown": "unexpected"
+      }
+    },
+    {
+      "id": "uppercase-grant-id",
+      "mutation": {
+        "grantId": "018F3F66-2BD9-7B70-8000-000000000701"
+      }
+    },
+    {
+      "id": "malformed-instance-id",
+      "mutation": {
+        "instanceId": "not-a-uuid"
+      }
+    },
+    {
+      "id": "uppercase-device-id",
+      "mutation": {
+        "deviceId": "018F3F66-2BD9-7B70-8000-000000000002"
+      }
+    },
+    {
+      "id": "malformed-operation-id",
+      "mutation": {
+        "operationId": "018f3f66-2bd9-7b70-8000-00000000050"
+      }
+    },
+    {
+      "id": "malformed-delivery-attempt-id",
+      "mutation": {
+        "deliveryAttemptId": "not-a-uuid"
+      }
+    },
+    {
+      "id": "short-offer-digest",
+      "mutation": {
+        "offerDigest": "Yq7eWLp1SAU4zy7d0PF7dwRjNRSc99V_9-V8OoPvl6"
+      }
+    },
+    {
+      "id": "padded-offer-digest",
+      "mutation": {
+        "offerDigest": "Yq7eWLp1SAU4zy7d0PF7dwRjNRSc99V_9-V8OoPvl6="
+      }
+    },
+    {
+      "id": "noncanonical-assignment-digest-pad-bits",
+      "schemaAccepts": true,
+      "mutation": {
+        "assignmentDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Th"
+      }
+    },
+    {
+      "id": "invalid-operation-uninstall",
+      "mutation": {
+        "operation": "uninstall"
+      }
+    },
+    {
+      "id": "empty-operation",
+      "mutation": {
+        "operation": ""
+      }
+    },
+    {
+      "id": "malformed-job-id",
+      "mutation": {
+        "materialisationJobId": "not-a-uuid"
+      }
+    },
+    {
+      "id": "long-job-digest",
+      "mutation": {
+        "materialisationJobDigest": "E2Stb-2Wax_Bns6u3iRSNwatmKOUH0DAgE1pbFUEzrYA"
+      }
+    },
+    {
+      "id": "malformed-assignment-id",
+      "mutation": {
+        "assignmentId": "not-a-uuid"
+      }
+    },
+    {
+      "id": "zero-assignment-revision",
+      "mutation": {
+        "assignmentRevision": 0
+      }
+    },
+    {
+      "id": "unsafe-assignment-revision",
+      "mutation": {
+        "assignmentRevision": 9007199254740992
+      }
+    },
+    {
+      "id": "string-assignment-revision",
+      "mutation": {
+        "assignmentRevision": "42"
+      }
+    },
+    {
+      "id": "malformed-plan-id",
+      "mutation": {
+        "materialisationPlanId": "not-a-uuid"
+      }
+    },
+    {
+      "id": "short-plan-digest",
+      "mutation": {
+        "materialisationPlanDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7"
+      }
+    },
+    {
+      "id": "bare-formula-name",
+      "mutation": {
+        "formulaName": "wget"
+      }
+    },
+    {
+      "id": "uppercase-formula-name",
+      "mutation": {
+        "formulaName": "homebrew/core/Wget"
+      }
+    },
+    {
+      "id": "long-formula-name",
+      "mutation": {
+        "formulaName": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/cdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd/effffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffg"
+      }
+    },
+    {
+      "id": "empty-bottle-tag",
+      "mutation": {
+        "bottleTag": ""
+      }
+    },
+    {
+      "id": "uppercase-bottle-tag",
+      "mutation": {
+        "bottleTag": "ARM64_tahoe"
+      }
+    },
+    {
+      "id": "long-bottle-tag",
+      "mutation": {
+        "bottleTag": "xyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+      }
+    },
+    {
+      "id": "uppercase-artefact-sha256",
+      "mutation": {
+        "artefactSha256": "5438435829E5A1A620BC7DAA006F6EDC0C14AC4088D7BC8C3BC73027096A0963"
+      }
+    },
+    {
+      "id": "short-artefact-sha256",
+      "mutation": {
+        "artefactSha256": "5438435829e5a1a620bc7daa006f6edc0c14ac4088d7bc8c3bc73027096a096"
+      }
+    },
+    {
+      "id": "http-mirror-url",
+      "mutation": {
+        "mirrorUrl": "http://10.20.30.40/homebrew/v2/blob"
+      }
+    },
+    {
+      "id": "mirror-url-without-path",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40"
+      }
+    },
+    {
+      "id": "mirror-url-with-query",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/blob?x=1"
+      }
+    },
+    {
+      "id": "mirror-url-with-fragment",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/blob#x"
+      }
+    },
+    {
+      "id": "mirror-url-with-userinfo",
+      "mutation": {
+        "mirrorUrl": "https://user@10.20.30.40/blob"
+      }
+    },
+    {
+      "id": "mirror-url-default-port",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40:443/blob"
+      }
+    },
+    {
+      "id": "mirror-url-dot-segment",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/../blob"
+      }
+    },
+    {
+      "id": "mirror-url-uppercase-host",
+      "mutation": {
+        "mirrorUrl": "https://Mirror.example/blob"
+      }
+    },
+    {
+      "id": "long-mirror-url",
+      "mutation": {
+        "mirrorUrl": "https://mirror.internal.example:8443/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "null-mirror-url",
+      "mutation": {
+        "mirrorUrl": null
+      }
+    },
+    {
+      "id": "zero-signing-key-epoch",
+      "mutation": {
+        "signingKeyEpoch": 0
+      }
+    },
+    {
+      "id": "unsafe-signing-key-epoch",
+      "mutation": {
+        "signingKeyEpoch": 9007199254740992
+      }
+    },
+    {
+      "id": "negative-issued-at",
+      "mutation": {
+        "issuedAt": -1
+      }
+    },
+    {
+      "id": "over-max-issued-at",
+      "mutation": {
+        "issuedAt": 253402300800
+      }
+    },
+    {
+      "id": "zero-expires-at",
+      "mutation": {
+        "expiresAt": 0
+      }
+    },
+    {
+      "id": "over-max-expires-at",
+      "mutation": {
+        "expiresAt": 253402300800
+      }
+    },
+    {
+      "id": "expires-at-equals-issued-at",
+      "schemaAccepts": true,
+      "mutation": {
+        "issuedAt": 1765623600,
+        "expiresAt": 1765623600
+      }
+    },
+    {
+      "id": "expires-at-before-issued-at",
+      "schemaAccepts": true,
+      "mutation": {
+        "issuedAt": 1765623601,
+        "expiresAt": 1765623600
+      }
+    },
+    {
+      "id": "lifetime-exceeds-maximum",
+      "schemaAccepts": true,
+      "mutation": {
+        "issuedAt": 1765623600,
+        "expiresAt": 1765624501
+      }
+    },
+    {
+      "id": "short-signature",
+      "mutation": {
+        "signature": "16jfDGBFnOj6zv59iZSpd70ArS8tVMDVcTUDAx1XPZxIk3K8Bco2XXLTm5H_ZUN6HFOUjinVgcuEiXXAtXNp5"
+      }
+    },
+    {
+      "id": "padded-signature",
+      "mutation": {
+        "signature": "16jfDGBFnOj6zv59iZSpd70ArS8tVMDVcTUDAx1XPZxIk3K8Bco2XXLTm5H_ZUN6HFOUjinVgcuEiXXAtXNp5="
+      }
+    },
+    {
+      "id": "noncanonical-signature-pad-bits",
+      "schemaAccepts": true,
+      "mutation": {
+        "signature": "16jfDGBFnOj6zv59iZSpd70ArS8tVMDVcTUDAx1XPZxIk3K8Bco2XXLTm5H_ZUN6HFOUjinVgcuEiXXAtXNp5R"
+      }
+    },
+    {
+      "id": "high-s-signature",
+      "schemaAccepts": true,
+      "mutation": {
+        "signature": "16jfDGBFnOj6zv59iZSpd70ArS8tVMDVcTUDAx1XPZy3bI1C-jXJo40sZG4AmryFoJNmH31CHLlvMFUCRu-7bA"
+      }
+    },
+    {
+      "id": "zero-r-signature",
+      "schemaAccepts": true,
+      "mutation": {
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ"
+      }
+    },
+    {
+      "id": "zero-s-signature",
+      "schemaAccepts": true,
+      "mutation": {
+        "signature": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+      }
+    }
+  ],
+  "tamperSignatureCases": [
+    {
+      "frame": 1,
+      "id": "tamper-frame-01-domain",
+      "mutation": {
+        "signature": "dUs7uPGwBFYk0iq33V2ETaymVwPH9gBORj_Q4PZW5b4QBmqBG6x2COlRhpzMAyUvYgJfKCt4s_OsMqM9ceai4A"
+      }
+    },
+    {
+      "frame": 2,
+      "id": "tamper-frame-02-protocol-version",
+      "mutation": {
+        "signature": "282J1FAPpmpCdcp-eo9XdAXDL0hXTfcYSOEt0mByvYMtZC2NkuXe7y2589UlZX8dgVWxayLvuqognVX-uboTzA"
+      }
+    },
+    {
+      "frame": 3,
+      "id": "tamper-frame-03-grant-id",
+      "mutation": {
+        "grantId": "018f3f66-2bd9-7b70-8000-0000000007ff"
+      }
+    },
+    {
+      "frame": 4,
+      "id": "tamper-frame-04-instance-id",
+      "mutation": {
+        "instanceId": "018f3f66-2bd9-7b70-8000-0000000000ff"
+      }
+    },
+    {
+      "frame": 5,
+      "id": "tamper-frame-05-device-id",
+      "mutation": {
+        "deviceId": "018f3f66-2bd9-7b70-8000-0000000000fe"
+      }
+    },
+    {
+      "frame": 6,
+      "id": "tamper-frame-06-operation-id",
+      "mutation": {
+        "operationId": "018f3f66-2bd9-7b70-8000-0000000005ff"
+      }
+    },
+    {
+      "frame": 7,
+      "id": "tamper-frame-07-delivery-attempt-id",
+      "mutation": {
+        "deliveryAttemptId": "018f3f66-2bd9-7b70-8000-0000000005fe"
+      }
+    },
+    {
+      "frame": 8,
+      "id": "tamper-frame-08-offer-digest",
+      "mutation": {
+        "offerDigest": "E2Stb-2Wax_Bns6u3iRSNwatmKOUH0DAgE1pbFUEzrY"
+      }
+    },
+    {
+      "frame": 9,
+      "id": "tamper-frame-09-operation",
+      "mutation": {
+        "operation": "upgrade"
+      }
+    },
+    {
+      "frame": 10,
+      "id": "tamper-frame-10-materialisation-job-id",
+      "mutation": {
+        "materialisationJobId": "018f3f66-2bd9-7b70-8000-0000000006ff"
+      }
+    },
+    {
+      "frame": 11,
+      "id": "tamper-frame-11-materialisation-job-digest",
+      "mutation": {
+        "materialisationJobDigest": "Yq7eWLp1SAU4zy7d0PF7dwRjNRSc99V_9-V8OoPvl6o"
+      }
+    },
+    {
+      "frame": 12,
+      "id": "tamper-frame-12-assignment-id",
+      "mutation": {
+        "assignmentId": "018f3f66-2bd9-7b70-8000-0000000001ff"
+      }
+    },
+    {
+      "frame": 13,
+      "id": "tamper-frame-13-assignment-revision",
+      "mutation": {
+        "assignmentRevision": 43
+      }
+    },
+    {
+      "frame": 14,
+      "id": "tamper-frame-14-assignment-digest",
+      "mutation": {
+        "assignmentDigest": "uQgbRg2H75v55-0A0c8Rj9N4FhVAYQ2EqWPyZ0lQF7M"
+      }
+    },
+    {
+      "frame": 15,
+      "id": "tamper-frame-15-materialisation-plan-id",
+      "mutation": {
+        "materialisationPlanId": "018f3f66-2bd9-7b70-8000-0000000002ff"
+      }
+    },
+    {
+      "frame": 16,
+      "id": "tamper-frame-16-materialisation-plan-digest",
+      "mutation": {
+        "materialisationPlanDigest": "e2baRlDYVfAiHXty7zd1GeQP4iRoNGr8ARalOGp_1Tg"
+      }
+    },
+    {
+      "frame": 17,
+      "id": "tamper-frame-17-formula-name",
+      "mutation": {
+        "formulaName": "homebrew/core/curl"
+      }
+    },
+    {
+      "frame": 18,
+      "id": "tamper-frame-18-bottle-tag",
+      "mutation": {
+        "bottleTag": "arm64_sequoia"
+      }
+    },
+    {
+      "frame": 19,
+      "id": "tamper-frame-19-artefact-sha256",
+      "mutation": {
+        "artefactSha256": "5438435829e5a1a620bc7daa006f6edc0c14ac4088d7bc8c3bc73027096a0964"
+      }
+    },
+    {
+      "frame": 20,
+      "id": "tamper-frame-20-mirror-url",
+      "mutation": {
+        "mirrorUrl": "https://10.20.30.40/homebrew/v2/homebrew/core/wget/blobs/sha256:5438435829e5a1a620bc7daa006f6edc0c14ac4088d7bc8c3bc73027096a0964"
+      }
+    },
+    {
+      "frame": 21,
+      "id": "tamper-frame-21-signing-key-epoch",
+      "mutation": {
+        "signingKeyEpoch": 4
+      }
+    },
+    {
+      "frame": 22,
+      "id": "tamper-frame-22-issued-at",
+      "mutation": {
+        "issuedAt": 1765623601
+      }
+    },
+    {
+      "frame": 23,
+      "id": "tamper-frame-23-expires-at",
+      "mutation": {
+        "expiresAt": 1765623901
+      }
+    }
+  ],
+  "crossDomainEffectivePolicySignature": "offSg520N6wV4_fkVvYgLvXXQ1XNr_9zzAwr3dif4xgf-IQwZZ-CPUZhU7bmUWN-bbJKNQvM6lAlamRJxTEpIQ"
+}

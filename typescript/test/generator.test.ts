@@ -1420,6 +1420,38 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/homebrew-mirror-artefact-offer-request-leading-zero-version.raw",
         "vectors/homebrew-mirror-artefact-offer-request-leading-zero-version.raw",
       ],
+      [
+        "vectors/valid/homebrew-mirror-artefact-admission-grant-v1.json",
+        "vectors/homebrew-mirror-artefact-admission-grant-v1.json",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-v1.json",
+        "vectors/homebrew-mirror-artefact-admission-grant-invalid-v1.json",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-duplicate-key.raw",
+        "vectors/homebrew-mirror-artefact-admission-grant-duplicate-key.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-fractional-timestamp.raw",
+        "vectors/homebrew-mirror-artefact-admission-grant-fractional-timestamp.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-exponent-revision.raw",
+        "vectors/homebrew-mirror-artefact-admission-grant-exponent-revision.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-escaped-member.raw",
+        "vectors/homebrew-mirror-artefact-admission-grant-escaped-member.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-nested-member.raw",
+        "vectors/homebrew-mirror-artefact-admission-grant-nested-member.raw",
+      ],
+      [
+        "vectors/invalid/homebrew-mirror-artefact-admission-grant-leading-zero-version.raw",
+        "vectors/homebrew-mirror-artefact-admission-grant-leading-zero-version.raw",
+      ],
       ["vectors/invalid/manifest.json", "vectors/invalid-manifest.json"],
       [
         "vectors/invalid/device-authentication-v1.json",
@@ -1596,6 +1628,14 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/homebrew-mirror-artefact-admission-fractional-revision.raw",
       "./vectors/homebrew-mirror-artefact-admission-nested-member.raw",
       "./vectors/homebrew-mirror-artefact-offer-request-leading-zero-version.raw",
+      "./vectors/homebrew-mirror-artefact-admission-grant-v1.json",
+      "./vectors/homebrew-mirror-artefact-admission-grant-invalid-v1.json",
+      "./vectors/homebrew-mirror-artefact-admission-grant-duplicate-key.raw",
+      "./vectors/homebrew-mirror-artefact-admission-grant-fractional-timestamp.raw",
+      "./vectors/homebrew-mirror-artefact-admission-grant-exponent-revision.raw",
+      "./vectors/homebrew-mirror-artefact-admission-grant-escaped-member.raw",
+      "./vectors/homebrew-mirror-artefact-admission-grant-nested-member.raw",
+      "./vectors/homebrew-mirror-artefact-admission-grant-leading-zero-version.raw",
       "./vectors/invalid-manifest.json",
       "./vectors/device-authentication-invalid-v1.json",
       "./vectors/device-authentication-invalid-v2.json",

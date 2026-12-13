@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission-grant:v1",
+  "title": "BrewMDM Homebrew mirror artefact admission grant v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "grantId",
+    "instanceId",
+    "deviceId",
+    "operationId",
+    "deliveryAttemptId",
+    "offerDigest",
+    "operation",
+    "materialisationJobId",
+    "materialisationJobDigest",
+    "assignmentId",
+    "assignmentRevision",
+    "assignmentDigest",
+    "materialisationPlanId",
+    "materialisationPlanDigest",
+    "formulaName",
+    "bottleTag",
+    "artefactSha256",
+    "mirrorUrl",
+    "signingKeyEpoch",
+    "issuedAt",
+    "expiresAt",
+    "signature"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:homebrew-mirror-artefact-admission-grant:v1"
+    },
+    "protocolVersion": {
+      "const": 1
+    },
+    "grantId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "instanceId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "deviceId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "operationId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "deliveryAttemptId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "offerDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "operation": {
+      "$ref": "#/$defs/operation"
+    },
+    "materialisationJobId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "materialisationJobDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "assignmentId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "assignmentRevision": {
+      "$ref": "#/$defs/positiveSafeInteger"
+    },
+    "assignmentDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "materialisationPlanId": {
+      "$ref": "#/$defs/uuid"
+    },
+    "materialisationPlanDigest": {
+      "$ref": "#/$defs/sha256Base64URL"
+    },
+    "formulaName": {
+      "$ref": "#/$defs/formulaName"
+    },
+    "bottleTag": {
+      "$ref": "#/$defs/bottleTag"
+    },
+    "artefactSha256": {
+      "$ref": "#/$defs/artefactSha256"
+    },
+    "mirrorUrl": {
+      "$ref": "#/$defs/mirrorUrl"
+    },
+    "signingKeyEpoch": {
+      "$ref": "#/$defs/positiveSafeInteger"
+    },
+    "issuedAt": {
+      "$ref": "#/$defs/issuedAt"
+    },
+    "expiresAt": {
+      "$ref": "#/$defs/expiresAt"
+    },
+    "signature": {
+      "$ref": "#/$defs/p1363Signature"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sha256Base64URL": {
+      "type": "string",
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "operation": {
+      "type": "string",
+      "maxLength": 7,
+      "enum": ["install", "upgrade"]
+    },
+    "positiveSafeInteger": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "issuedAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 253402300799
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 253402300799
+    },
+    "formulaName": {
+      "type": "string",
+      "maxLength": 229,
+      "pattern": "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"
+    },
+    "bottleTag": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9][a-z0-9_]{0,63}$"
+    },
+    "artefactSha256": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "mirrorUrl": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^https://(?:(?!(?:[0-9]+|0x[0-9a-f]*)(?:\\.(?:[0-9]+|0x[0-9a-f]*)){0,3}(?::[0-9]+)?(?:/|$))[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*|(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?:\\.(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])){3}|\\[[0-9a-f:]+\\])(?::(?!443(?:/|$))(?:[1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?(?:/(?!\\.\\.?(/|$))[A-Za-z0-9!$&'()*+,;=:@._~-]+)+$"
+    },
+    "p1363Signature": {
+      "type": "string",
+      "maxLength": 86,
+      "pattern": "^[A-Za-z0-9_-]{86}$"
+    }
+  }
+}
