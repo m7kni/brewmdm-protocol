@@ -22,17 +22,17 @@ public enum VersionLockProtocolV1 {
     -> EffectivePolicyEnvelopeV3
   {
     do {
-      try StrictJSONPreflight.validate(
-        data, maximumBytes: EffectivePolicyV2Generated.outerIngressBytes,
-        maximumNestingDepth: EffectivePolicyV2Generated.nestingDepth,
-        maximumNodes: EffectivePolicyV2Generated.aggregateJsonNodes,
-        canonicalUnsignedIntegerMemberNames: [
+      try V4JSON.preflight(
+        data, bytes: EffectivePolicyV2Generated.outerIngressBytes,
+        depth: EffectivePolicyV2Generated.nestingDepth,
+        nodes: EffectivePolicyV2Generated.aggregateJsonNodes,
+        unsigned: [
           "protocolVersion", "baselineRevision", "effectiveRevision", "signingKeyEpoch",
           "canonicalPayloadLength", "epoch", "schemaVersion",
           "startMinute", "endMinute",
-        ].reduce(into: Set<Data>()) { $0.insert(Data($1.utf8)) },
-        canonicalNullableUnsignedIntegerMemberNames: [Data("deadlineAt".utf8)],
-        canonicalUnsignedIntegerOrStringMemberNames: [Data("issuedAt".utf8)])
+        ],
+        nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"],
+        plainMemberNames: true)
       guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
         Set(root.keys) == [
           "schemaId", "protocolVersion", "instanceId", "deviceId", "baselineRevision",

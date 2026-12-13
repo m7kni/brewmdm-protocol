@@ -31,8 +31,9 @@ consumers.
 
 An implementation applies the applicable limits from the limits schema before
 decoding untrusted bytes. It rejects a BOM, malformed UTF-8, unpaired
-surrogates, duplicate decoded member names, and values that exceed the
-configured structural limits.
+surrogates, duplicate decoded member names, escaped object member names,
+non-canonical integer spellings (signs, leading zeros, fractions and exponents),
+and values that exceed the configured structural limits.
 
 `payload` is a number-free subset containing objects, arrays, strings and
 admission strings. It is valid only after closed-schema and semantic validation.

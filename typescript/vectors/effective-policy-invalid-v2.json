@@ -338,6 +338,51 @@
       "expectedError": "limit-exceeded"
     },
     {
+      "id": "raw-fractional-integer",
+      "operation": "decode-effective-policy-raw",
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7.0,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]}},\"canonicalPayloadSha256\":\"N1WKstuOncekiibq2hDTZvPFvD9MjNtOthAMOopzbOs\",\"canonicalPayloadLength\":195,\"signatures\":[{\"epoch\":3,\"signature\":\"43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A\"}]}"
+      },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-exponent-integer",
+      "operation": "decode-effective-policy-raw",
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7e0,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]}},\"canonicalPayloadSha256\":\"N1WKstuOncekiibq2hDTZvPFvD9MjNtOthAMOopzbOs\",\"canonicalPayloadLength\":195,\"signatures\":[{\"epoch\":3,\"signature\":\"43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A\"}]}"
+      },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-negative-zero-integer",
+      "operation": "decode-effective-policy-raw",
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":-0,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]}},\"canonicalPayloadSha256\":\"N1WKstuOncekiibq2hDTZvPFvD9MjNtOthAMOopzbOs\",\"canonicalPayloadLength\":195,\"signatures\":[{\"epoch\":3,\"signature\":\"43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A\"}]}"
+      },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-escaped-envelope-member-name",
+      "operation": "decode-effective-policy-raw",
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7,\"effectiveRevision\":11,\"\\u0073igningKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]}},\"canonicalPayloadSha256\":\"N1WKstuOncekiibq2hDTZvPFvD9MjNtOthAMOopzbOs\",\"canonicalPayloadLength\":195,\"signatures\":[{\"epoch\":3,\"signature\":\"43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A\"}]}"
+      },
+      "expectedError": "invalid-json"
+    },
+    {
+      "id": "raw-escaped-payload-member-name",
+      "operation": "decode-effective-policy-raw",
+      "source": {
+        "kind": "literal-utf8",
+        "text": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v2\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v2\",\"formulae\":{\"\\u0061dmission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]}},\"canonicalPayloadSha256\":\"N1WKstuOncekiibq2hDTZvPFvD9MjNtOthAMOopzbOs\",\"canonicalPayloadLength\":195,\"signatures\":[{\"epoch\":3,\"signature\":\"43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A\"}]}"
+      },
+      "expectedError": "invalid-json"
+    },
+    {
       "id": "bootstrap-context-substitution",
       "operation": "validate-bootstrap-context",
       "field": "deviceAuthorityVersion",

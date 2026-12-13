@@ -928,7 +928,7 @@ private struct PolicyJSONPreflight {
     case 0x74: try literal([0x74, 0x72, 0x75, 0x65])
     case 0x66: try literal([0x66, 0x61, 0x6C, 0x73, 0x65])
     case 0x6E: try literal([0x6E, 0x75, 0x6C, 0x6C])
-    case 0x2D, 0x30...0x39: try number()
+    case 0x30...0x39: try number()
     default: throw EffectivePolicyProtocolError.invalidJSON
     }
   }
@@ -941,7 +941,9 @@ private struct PolicyJSONPreflight {
     if take(0x7D) { return }
     var keys = Set<Data>()
     while true {
+      let start = position
       let key = try string()
+      if bytes[start..<position].contains(0x5C) { throw EffectivePolicyProtocolError.invalidJSON }
       guard keys.insert(key).inserted else { throw EffectivePolicyProtocolError.duplicateKey }
       whitespace()
       guard take(0x3A) else { throw EffectivePolicyProtocolError.invalidJSON }
@@ -1032,7 +1034,6 @@ private struct PolicyJSONPreflight {
     return result
   }
   mutating func number() throws {
-    if take(0x2D), current == nil { throw EffectivePolicyProtocolError.invalidJSON }
     if take(0x30) {
       if let current, (0x30...0x39).contains(current) {
         throw EffectivePolicyProtocolError.invalidJSON
@@ -1044,19 +1045,8 @@ private struct PolicyJSONPreflight {
       position += 1
       while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
     }
-    if take(0x2E) {
-      guard let digit = current, (0x30...0x39).contains(digit) else {
-        throw EffectivePolicyProtocolError.invalidJSON
-      }
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
-    }
-    if current == 0x65 || current == 0x45 {
-      position += 1
-      _ = take(0x2B) || take(0x2D)
-      guard let digit = current, (0x30...0x39).contains(digit) else {
-        throw EffectivePolicyProtocolError.invalidJSON
-      }
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
+    if current == 0x2E || current == 0x65 || current == 0x45 {
+      throw EffectivePolicyProtocolError.invalidJSON
     }
   }
   mutating func literal(_ expected: [UInt8]) throws {

@@ -354,6 +354,36 @@
       "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v4\",\"protocolVersion\":4,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v4\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"versionCeilings\":[{\"package\":{\"kind\":\"cask\",\"identity\":\"homebrew/cask/firefox\"},\"maximumVersion\":\"001.2.0\"},{\"package\":{\"kind\":\"formula\",\"identity\":\"homebrew/core/git\"},\"maximumVersion\":\"01.2.0_0003\"}]},\"canonicalPayloadSha256\":\"PLjMiLtd9RPQrvqUEgunaC2qyRn-xdtBMC3Wt6byu-o\",\"canonicalPayloadLength\":398,\"signatures\":[{\"epoch\":3,\"signature\":\"nPHRLnJNAQK8x2kIbKdgYUsOWrUI0EA3O2YjbTeuco4u_qwWgppJy06LxH8RoEaipzM8RtlI7FWnrz9W8vM6yQ\"}]}",
       "signature": "VKN86P4aLh_-GOMz4LWS1wTr6pQIDeCmccZIcqlkJ5QRztCiaGlFnlEqBylj3QDwzVspUnEZhQ5RqTEnBNaQOg",
       "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c696379000103001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a70700000203cb8cc88bb5df513d0aefa94120ba7682daac919fec5db41302dd6b7a6f2bbea0008000000000000018e"
+    },
+    {
+      "id": "fractional-baseline-revision",
+      "operation": "decode",
+      "expectedFailure": "preflight",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v4\",\"protocolVersion\":4,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7.0,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v4\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"versionCeilings\":[{\"package\":{\"kind\":\"cask\",\"identity\":\"homebrew/cask/firefox\"},\"maximumVersion\":\"001.2.0\"},{\"package\":{\"kind\":\"formula\",\"identity\":\"homebrew/core/git\"},\"maximumVersion\":\"01.2.0_0003\"}]},\"canonicalPayloadSha256\":\"PLjMiLtd9RPQrvqUEgunaC2qyRn-xdtBMC3Wt6byu-o\",\"canonicalPayloadLength\":398,\"signatures\":[{\"epoch\":3,\"signature\":\"nPHRLnJNAQK8x2kIbKdgYUsOWrUI0EA3O2YjbTeuco4u_qwWgppJy06LxH8RoEaipzM8RtlI7FWnrz9W8vM6yQ\"}]}"
+    },
+    {
+      "id": "exponent-baseline-revision",
+      "operation": "decode",
+      "expectedFailure": "preflight",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v4\",\"protocolVersion\":4,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7e0,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v4\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"versionCeilings\":[{\"package\":{\"kind\":\"cask\",\"identity\":\"homebrew/cask/firefox\"},\"maximumVersion\":\"001.2.0\"},{\"package\":{\"kind\":\"formula\",\"identity\":\"homebrew/core/git\"},\"maximumVersion\":\"01.2.0_0003\"}]},\"canonicalPayloadSha256\":\"PLjMiLtd9RPQrvqUEgunaC2qyRn-xdtBMC3Wt6byu-o\",\"canonicalPayloadLength\":398,\"signatures\":[{\"epoch\":3,\"signature\":\"nPHRLnJNAQK8x2kIbKdgYUsOWrUI0EA3O2YjbTeuco4u_qwWgppJy06LxH8RoEaipzM8RtlI7FWnrz9W8vM6yQ\"}]}"
+    },
+    {
+      "id": "negative-zero-baseline-revision",
+      "operation": "decode",
+      "expectedFailure": "preflight",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v4\",\"protocolVersion\":4,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":-0,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v4\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"versionCeilings\":[{\"package\":{\"kind\":\"cask\",\"identity\":\"homebrew/cask/firefox\"},\"maximumVersion\":\"001.2.0\"},{\"package\":{\"kind\":\"formula\",\"identity\":\"homebrew/core/git\"},\"maximumVersion\":\"01.2.0_0003\"}]},\"canonicalPayloadSha256\":\"PLjMiLtd9RPQrvqUEgunaC2qyRn-xdtBMC3Wt6byu-o\",\"canonicalPayloadLength\":398,\"signatures\":[{\"epoch\":3,\"signature\":\"nPHRLnJNAQK8x2kIbKdgYUsOWrUI0EA3O2YjbTeuco4u_qwWgppJy06LxH8RoEaipzM8RtlI7FWnrz9W8vM6yQ\"}]}"
+    },
+    {
+      "id": "escaped-envelope-member-name",
+      "operation": "decode",
+      "expectedFailure": "preflight",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v4\",\"protocolVersion\":4,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7,\"effectiveRevision\":11,\"\\u0073igningKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v4\",\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"versionCeilings\":[{\"package\":{\"kind\":\"cask\",\"identity\":\"homebrew/cask/firefox\"},\"maximumVersion\":\"001.2.0\"},{\"package\":{\"kind\":\"formula\",\"identity\":\"homebrew/core/git\"},\"maximumVersion\":\"01.2.0_0003\"}]},\"canonicalPayloadSha256\":\"PLjMiLtd9RPQrvqUEgunaC2qyRn-xdtBMC3Wt6byu-o\",\"canonicalPayloadLength\":398,\"signatures\":[{\"epoch\":3,\"signature\":\"nPHRLnJNAQK8x2kIbKdgYUsOWrUI0EA3O2YjbTeuco4u_qwWgppJy06LxH8RoEaipzM8RtlI7FWnrz9W8vM6yQ\"}]}"
+    },
+    {
+      "id": "escaped-nested-member-name",
+      "operation": "decode",
+      "expectedFailure": "preflight",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:effective-policy:v4\",\"protocolVersion\":4,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"baselineRevision\":7,\"effectiveRevision\":11,\"signingKeyEpoch\":3,\"issuedAt\":1785753600,\"payload\":{\"schemaRevision\":\"brewmdm.effective-policy/v4\",\"formulae\":{\"\\u0061dmission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"casks\":{\"admission\":\"open\",\"allowed\":[],\"required\":[],\"prohibited\":[]},\"versionCeilings\":[{\"package\":{\"kind\":\"cask\",\"identity\":\"homebrew/cask/firefox\"},\"maximumVersion\":\"001.2.0\"},{\"package\":{\"kind\":\"formula\",\"identity\":\"homebrew/core/git\"},\"maximumVersion\":\"01.2.0_0003\"}]},\"canonicalPayloadSha256\":\"PLjMiLtd9RPQrvqUEgunaC2qyRn-xdtBMC3Wt6byu-o\",\"canonicalPayloadLength\":398,\"signatures\":[{\"epoch\":3,\"signature\":\"nPHRLnJNAQK8x2kIbKdgYUsOWrUI0EA3O2YjbTeuco4u_qwWgppJy06LxH8RoEaipzM8RtlI7FWnrz9W8vM6yQ\"}]}"
     }
   ]
 }

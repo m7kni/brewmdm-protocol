@@ -182,14 +182,25 @@ describe("version-lock visibility v1", () => {
         ]),
       ).toThrow();
     }
-    expect(() =>
-      decodeEffectivePolicyTransportV3(
-        new TextEncoder().encode(
-          JSON.stringify(bundle).replace('"protocolVersion":3', '"protocolVersion":3.0'),
-        ),
-        ["version-locking-visibility/v1"],
-      ),
-    ).toThrow();
+    const bundleText = JSON.stringify(bundle);
+    for (const [from, to] of [
+      ['"protocolVersion":3', '"protocolVersion":3.0'],
+      ['"baselineRevision":7', '"baselineRevision":7e0'],
+      ['"baselineRevision":7', '"baselineRevision":-0'],
+      ['"schemaVersion":1', '"schemaVersion":1.0'],
+      ['"protocolVersion":3', '"\\u0070rotocolVersion":3'],
+      ['"schemaVersion":1', '"\\u0073chemaVersion":1'],
+    ] as const) {
+      expect(bundleText.split(from).length - 1, from).toBe(1);
+      expect(
+        () =>
+          decodeEffectivePolicyTransportV3(
+            new TextEncoder().encode(bundleText.replace(from, () => to)),
+            ["version-locking-visibility/v1"],
+          ),
+        to,
+      ).toThrow();
+    }
   });
 });
 describe("effective-policy v3 canonical strings", () => {

@@ -62,7 +62,7 @@ func decodeStrictJSON(raw []byte, value any) error {
 	if uint64(len(raw)) > effectivePolicyOuterIngressBytes || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) {
 		return ErrInvalidProtocol
 	}
-	preflight := jsonPreflight{raw: raw}
+	preflight := jsonPreflight{raw: raw, plainMemberNames: true, canonicalUnsignedNumbers: true}
 	if err := preflight.run(); err != nil {
 		return ErrInvalidProtocol
 	}
@@ -745,6 +745,9 @@ type jsonPreflight struct {
 	// plainMemberNames refuses a member name written with any escape, so a
 	// name is matched by its original bytes as the other languages' readers do.
 	plainMemberNames bool
+	// canonicalUnsignedNumbers refuses signed, leading-zero, fractional and
+	// exponent number spellings, accepting only 0 or [1-9][0-9]*.
+	canonicalUnsignedNumbers bool
 }
 
 func (p *jsonPreflight) nodeLimit() int {
@@ -941,6 +944,25 @@ func (p *jsonPreflight) literal(expected string) error {
 }
 func (p *jsonPreflight) number() error {
 	start := p.position
+	if p.canonicalUnsignedNumbers {
+		if p.take('0') {
+			if p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
+				return ErrInvalidProtocol
+			}
+		} else {
+			if p.position >= len(p.raw) || p.raw[p.position] < '1' || p.raw[p.position] > '9' {
+				return ErrInvalidProtocol
+			}
+			p.position++
+			for p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
+				p.position++
+			}
+		}
+		if p.position < len(p.raw) && (p.raw[p.position] == '.' || p.raw[p.position] == 'e' || p.raw[p.position] == 'E') {
+			return ErrInvalidProtocol
+		}
+		return nil
+	}
 	if p.take('-') && p.position == len(p.raw) {
 		return ErrInvalidProtocol
 	}

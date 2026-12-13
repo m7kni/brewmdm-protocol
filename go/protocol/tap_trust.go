@@ -3,7 +3,6 @@ package protocol
 import (
 	"bytes"
 	"encoding/json"
-	"io"
 	"reflect"
 	"slices"
 	"unicode/utf8"
@@ -87,7 +86,7 @@ func ValidateTapTrustV1(entries []TapTrustEntryV1) error {
 // VerifyTapTrustApplicationReportBindingV1 for that.
 func DecodeTapTrustApplicationReportV1(raw []byte) (TapTrustApplicationReportV1, error) {
 	var value TapTrustApplicationReportV1
-	if err := decodeStrictJSON(raw, &value); err != nil || !canonicalUnsignedJSONNumbersV1(raw) {
+	if err := decodeStrictJSON(raw, &value); err != nil {
 		return TapTrustApplicationReportV1{}, ErrInvalidProtocol
 	}
 	if !validPolicyShapeV4(raw, reflect.TypeOf(value), false) || ValidateTapTrustApplicationReportV1(value) != nil {
@@ -180,47 +179,12 @@ func validTapTrustSourcesV1(sources []string) bool {
 	return false
 }
 
-// canonicalUnsignedJSONNumbersV1 requires every number token to be a plain
-// unsigned decimal, as the Swift and TypeScript readers do. The shared strict
-// decoder alone would accept an integral spelling such as 1.0 or 1e0.
-func canonicalUnsignedJSONNumbersV1(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	for {
-		token, err := decoder.Token()
-		if err == io.EOF {
-			return true
-		}
-		if err != nil {
-			return false
-		}
-		if number, ok := token.(json.Number); ok && !canonicalUnsignedDecimalV1(number.String()) {
-			return false
-		}
-	}
-}
-
-func canonicalUnsignedDecimalV1(text string) bool {
-	if text == "0" {
-		return true
-	}
-	if text == "" || text[0] < '1' || text[0] > '9' {
-		return false
-	}
-	for index := 1; index < len(text); index++ {
-		if text[index] < '0' || text[index] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
 // tapTrustPreflightV1 applies the effective-policy original-byte budget and
 // strict JSON grammar to a bare tapTrust array.
 func tapTrustPreflightV1(raw []byte) bool {
 	if uint64(len(raw)) > effectivePolicyOuterIngressBytes || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) {
 		return false
 	}
-	preflight := jsonPreflight{raw: raw}
+	preflight := jsonPreflight{raw: raw, plainMemberNames: true, canonicalUnsignedNumbers: true}
 	return preflight.run() == nil
 }

@@ -72,7 +72,7 @@ export function decodeEffectivePolicyTransportV3(
   bytes: Uint8Array,
   capabilities: readonly string[],
 ): EffectivePolicyBundleV3 {
-  const value: any = parse(bytes, versionLockVisibilityLimitsV1.manifestIngressBytes);
+  const value: any = parse(bytes, versionLockVisibilityLimitsV1.manifestIngressBytes, true);
   if (!object(value)) fail();
   if (
     !exact(value, [
@@ -447,18 +447,18 @@ function validateReceipt(v: any): asserts v is VersionLockApplicationReceiptV1 {
     if (!printable(v.reason, versionLockVisibilityLimitsV1.reasonUtf8Bytes)) fail();
   } else fail();
 }
-function parse(bytes: Uint8Array, max: number): unknown {
+function parse(bytes: Uint8Array, max: number, plainMemberNames = false): unknown {
   if (bytes.length > max || (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)) fail();
   let text = "";
   try {
     text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    strictPreflight(text);
+    strictPreflight(text, plainMemberNames);
     return JSON.parse(text);
   } catch {
     fail();
   }
 }
-function strictPreflight(text: string): void {
+function strictPreflight(text: string, plainMemberNames = false): void {
   const stack: Array<Set<string> | null> = [];
   let i = 0;
   let nodes = 0;
@@ -478,6 +478,7 @@ function strictPreflight(text: string): void {
       let k = j + 1;
       while (/\s/.test(text[k] ?? "")) k++;
       if (stack.at(-1) instanceof Set && text[k] === ":") {
+        if (plainMemberNames && raw.includes("\\")) fail();
         const set = stack.at(-1) as Set<string>;
         if (set.has(value)) fail();
         set.add(value);

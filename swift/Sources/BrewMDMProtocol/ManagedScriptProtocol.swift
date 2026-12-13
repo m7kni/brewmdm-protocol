@@ -385,7 +385,8 @@ public enum EffectivePolicyProtocolV6 {
         "canonicalPayloadLength", "epoch", "schemaVersion", "startMinute", "endMinute",
         "scriptRevision", "timeoutMilliseconds", "outputBytesPerStream", "intervalSeconds",
       ],
-      nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"])
+      nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"],
+      plainMemberNames: true)
   }
 
   private static func invalid() -> EffectivePolicyProtocolError { .invalidEnvelope }

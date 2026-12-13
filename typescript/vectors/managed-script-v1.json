@@ -115,6 +115,18 @@
       "fixture": "attribute",
       "from": "\"value\":",
       "to": "\"\\u0076alue\":"
+    },
+    {
+      "id": "escaped-member-name",
+      "target": "policy",
+      "from": "\"effectiveRevision\":21",
+      "to": "\"\\u0065ffectiveRevision\":21"
+    },
+    {
+      "id": "escaped-script-member-name",
+      "target": "policy",
+      "from": "\"scriptRevision\":8",
+      "to": "\"\\u0073criptRevision\":8"
     }
   ]
 }

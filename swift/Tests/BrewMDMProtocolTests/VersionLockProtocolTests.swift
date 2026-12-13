@@ -37,7 +37,8 @@ private func versionLockVector()throws->VersionLockVector{let root=URL(fileURLWi
     bundle["canonicalPayloadLength"] = canonical.count
     bundle["canonicalPayloadSha256"] = EffectivePolicyProtocolV2.encodeCanonicalBase64URL(
       Data(SHA256.hash(canonical)))
-    let encoded = try JSONSerialization.data(withJSONObject: bundle)
+    let encoded = try JSONSerialization.data(
+      withJSONObject: bundle, options: [.sortedKeys, .withoutEscapingSlashes])
     #expect(throws: VersionLockProtocolError.self) {
       try VersionLockProtocolV1.decodeEffectivePolicyV3(encoded, capabilities: [])
     }
@@ -48,6 +49,24 @@ private func versionLockVector()throws->VersionLockVector{let root=URL(fileURLWi
     let signed = try VersionLockProtocolV1.buildEffectivePolicySignedBytesV3(
       decoded, capabilities: ["version-locking-visibility/v1"])
     #expect(signed[EffectivePolicyProtocolV2.effectivePolicyDomain.utf8.count + 4] == 3)
+    let encodedText = String(decoding: encoded, as: UTF8.self)
+    for (from, to) in [
+      ("\"protocolVersion\":3", "\"protocolVersion\":3.0"),
+      ("\"baselineRevision\":7", "\"baselineRevision\":7e0"),
+      ("\"baselineRevision\":7", "\"baselineRevision\":-0"),
+      ("\"schemaVersion\":1", "\"schemaVersion\":1.0"),
+      ("\"protocolVersion\":3", "\"\\u0070rotocolVersion\":3"),
+      ("\"schemaVersion\":1", "\"\\u0073chemaVersion\":1"),
+    ] {
+      #expect(encodedText.components(separatedBy: from).count - 1 == 1)
+      let range = try #require(encodedText.range(of: from))
+      var mutated = encodedText
+      mutated.replaceSubrange(range, with: to)
+      #expect(throws: VersionLockProtocolError.self) {
+        try VersionLockProtocolV1.decodeEffectivePolicyV3(
+          Data(mutated.utf8), capabilities: ["version-locking-visibility/v1"])
+      }
+    }
     bundle["canonicalPayloadLength"] = 1
     let stale = try JSONSerialization.data(withJSONObject: bundle)
     #expect(throws: VersionLockProtocolError.self) {
