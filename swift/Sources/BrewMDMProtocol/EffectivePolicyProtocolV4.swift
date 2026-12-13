@@ -170,7 +170,8 @@ public enum EffectivePolicyProtocolV4 {
         "protocolVersion", "baselineRevision", "effectiveRevision", "signingKeyEpoch",
         "canonicalPayloadLength", "epoch", "schemaVersion", "startMinute", "endMinute",
       ],
-      nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"])
+      nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"],
+      plainMemberNames: true)
   }
 
   private static func invalid() -> EffectivePolicyProtocolError { .invalidEnvelope }

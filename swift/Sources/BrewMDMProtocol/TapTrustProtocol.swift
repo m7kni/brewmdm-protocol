@@ -175,7 +175,8 @@ private func tapTrustPreflightV1(_ data: Data, unsigned: [String]) throws {
   try V4JSON.preflight(
     data, bytes: EffectivePolicyV2Generated.outerIngressBytes,
     depth: EffectivePolicyV2Generated.nestingDepth,
-    nodes: EffectivePolicyV2Generated.aggregateJsonNodes, unsigned: unsigned)
+    nodes: EffectivePolicyV2Generated.aggregateJsonNodes, unsigned: unsigned,
+    plainMemberNames: true)
 }
 
 private func validTapTrustPairV1(_ identity: String, _ remote: String) -> Bool {

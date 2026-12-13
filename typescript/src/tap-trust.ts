@@ -83,6 +83,7 @@ const parse = (bytes: Uint8Array): unknown => {
       policyLimits.aggregateJsonNodes,
       new Set(),
       true,
+      true,
     );
   } catch {
     return fail();

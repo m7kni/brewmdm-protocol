@@ -1090,9 +1090,7 @@ class JsonPreflight {
         return;
       }
     }
-    const number = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(
-      this.text.slice(this.index),
-    );
+    const number = /^(?:0|[1-9][0-9]*)/.exec(this.text.slice(this.index));
     if (number === null) fail("invalid-json");
     this.index += number[0].length;
   }
@@ -1104,7 +1102,9 @@ class JsonPreflight {
     const keys = new Set<string>();
     if (this.take("}")) return;
     for (;;) {
+      const start = this.index;
       const key = this.string();
+      if (this.text.slice(start, this.index).includes("\\")) fail("invalid-json");
       if (keys.has(key)) fail("duplicate-key");
       keys.add(key);
       this.space();

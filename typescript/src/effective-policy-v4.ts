@@ -147,6 +147,7 @@ export function parse(raw: Uint8Array): Record<string, unknown> {
     limits.aggregateJsonNodes,
     new Set(),
     true,
+    true,
   );
 }
 function inheritedPayload(payload: EffectivePolicyPayloadV4): EffectivePolicyPayloadV3 {
