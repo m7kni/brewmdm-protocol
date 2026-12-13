@@ -233,35 +233,117 @@ func TestJSONPreflightAcceptsCompleteEscapesAndSurrogatePairs(t *testing.T) {
 	}
 }
 
-func TestEffectivePolicyV2AcceptsSchemaIntegerSpellings(t *testing.T) {
-	valid, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "effective-policy-v2.json"))
+func TestEffectivePolicyV2RefusesNonCanonicalIntegerSpellingsAndEscapedMemberNames(t *testing.T) {
+	vector := loadRepositoryVectorV2(t)
+	replaceOnce := func(raw []byte, from, to string) []byte {
+		t.Helper()
+		if bytes.Count(raw, []byte(from)) != 1 {
+			t.Fatalf("%q did not match exactly once", from)
+		}
+		return bytes.Replace(raw, []byte(from), []byte(to), 1)
+	}
+
+	bundleRaw, err := json.Marshal(vector.Bundle)
 	if err != nil {
 		t.Fatal(err)
 	}
-	var vector struct {
-		Bundle EffectivePolicyBundleV2 `json:"bundle"`
+	if _, err := DecodeEffectivePolicyTransportV2(bundleRaw); err != nil {
+		t.Fatalf("valid v2 bundle control refused: %v", err)
 	}
-	if err := json.Unmarshal(valid, &vector); err != nil {
+	escapedValue := replaceOnce(
+		bundleRaw,
+		`"schemaRevision":"brewmdm.effective-policy/v2"`,
+		`"schemaRevision":"brewmdm.\u0065ffective-policy/v2"`,
+	)
+	if _, err := DecodeEffectivePolicyTransportV2(escapedValue); err != nil {
+		t.Fatalf("escaped string value in v2 bundle refused: %v", err)
+	}
+	for _, tc := range []struct {
+		name, from, to string
+	}{
+		{"baselineRevision-exponent", `"baselineRevision":7`, `"baselineRevision":7e0`},
+		{"baselineRevision-fraction", `"baselineRevision":7`, `"baselineRevision":7.0`},
+		{"baselineRevision-negative-zero", `"baselineRevision":7`, `"baselineRevision":-0`},
+		{"baselineRevision-fractional", `"baselineRevision":7`, `"baselineRevision":7.5`},
+		{"baselineRevision-negative-exponent", `"baselineRevision":7`, `"baselineRevision":7e-1`},
+		{"baselineRevision-over-safe-integer", `"baselineRevision":7`, `"baselineRevision":9007199254740992`},
+		{"baselineRevision-huge-exponent", `"baselineRevision":7`, `"baselineRevision":1e1000000000`},
+		{"baselineRevision-tiny-exponent", `"baselineRevision":7`, `"baselineRevision":1e-1000000000`},
+		{"baselineRevision-underflow-exponent", `"baselineRevision":7`, `"baselineRevision":1e-9223372036854775808`},
+		{"effectiveRevision-exponent", `"effectiveRevision":11`, `"effectiveRevision":1.1e1`},
+		{"signingKeyEpoch-fraction", `"signingKeyEpoch":3`, `"signingKeyEpoch":3.0`},
+		{"issuedAt-exponent", `"issuedAt":1785753600`, `"issuedAt":17857536e2`},
+		{"canonicalPayloadLength-fraction", `"canonicalPayloadLength":195`, `"canonicalPayloadLength":195.0`},
+		{"signature-epoch-exponent", `"epoch":3`, `"epoch":3e0`},
+		{"escaped-envelope-member-name", `"signingKeyEpoch":3`, `"\u0073igningKeyEpoch":3`},
+		{"escaped-nested-member-name", `"formulae":{"admission":"open"`, `"formulae":{"\u0061dmission":"open"`},
+	} {
+		candidate := replaceOnce(bundleRaw, tc.from, tc.to)
+		if _, err := DecodeEffectivePolicyTransportV2(candidate); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("%s: accepted invalid v2 bundle spelling: %v", tc.name, err)
+		}
+	}
+
+	payloadRaw, err := json.Marshal(vector.UpgradeSafetyCanonicalization.Payload)
+	if err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := json.Marshal(vector.Bundle)
-	for old, replacement := range map[string]string{
-		`"baselineRevision":7`:         `"baselineRevision":7e0`,
-		`"effectiveRevision":11`:       `"effectiveRevision":1.1e1`,
-		`"signingKeyEpoch":3`:          `"signingKeyEpoch":3.0`,
-		`"issuedAt":1785753600`:        `"issuedAt":17857536e2`,
-		`"canonicalPayloadLength":195`: `"canonicalPayloadLength":195.0`,
-		`"epoch":3`:                    `"epoch":3e0`,
+	if _, err := DecodeEffectivePolicyPayloadV2(payloadRaw); err != nil {
+		t.Fatalf("valid v2 payload control refused: %v", err)
+	}
+	for _, tc := range []struct {
+		name, from, to string
+	}{
+		{"payload-startMinute-fraction", `"startMinute":60`, `"startMinute":60.0`},
+		{"payload-startMinute-exponent", `"startMinute":60`, `"startMinute":60e0`},
+		{"payload-startMinute-negative-zero", `"startMinute":60`, `"startMinute":-0`},
+		{"payload-deadlineAt-fraction", `"deadlineAt":1785753600`, `"deadlineAt":1785753600.0`},
+		{"payload-escaped-member-name", `"schemaRevision":`, `"\u0073chemaRevision":`},
+		{"payload-escaped-nested-member-name", `"startMinute":60`, `"\u0073tartMinute":60`},
 	} {
-		raw = bytes.ReplaceAll(raw, []byte(old), []byte(replacement))
+		candidate := replaceOnce(payloadRaw, tc.from, tc.to)
+		if _, err := DecodeEffectivePolicyPayloadV2(candidate); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("%s: accepted invalid v2 payload spelling: %v", tc.name, err)
+		}
 	}
-	if _, err := DecodeEffectivePolicyTransportV2(raw); err != nil {
-		t.Fatalf("rejected schema integer spellings: %v", err)
+
+	bootstrapRaw, err := json.Marshal(vector.Bootstrap)
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, replacement := range []string{"7.5", "7e-1", "9007199254740992", "1e1000000000", "1e-1000000000", "1e-9223372036854775808"} {
-		candidate := bytes.Replace(raw, []byte(`"baselineRevision":7e0`), []byte(`"baselineRevision":`+replacement), 1)
-		if _, err := DecodeEffectivePolicyTransportV2(candidate); !errors.Is(err, ErrInvalidProtocol) {
-			t.Fatalf("accepted non-schema integer %s: %v", replacement, err)
+	if _, err := DecodePolicyTrustBootstrapTransportV2(bootstrapRaw); err != nil {
+		t.Fatalf("valid v2 bootstrap control refused: %v", err)
+	}
+	for _, tc := range []struct {
+		name, from, to string
+	}{
+		{"bootstrap-authority-fraction", `"deviceAuthorityVersion":9`, `"deviceAuthorityVersion":9.0`},
+		{"bootstrap-epoch-exponent", `"policyKeyEpoch":3`, `"policyKeyEpoch":3e0`},
+		{"bootstrap-escaped-member-name", `"policyKeyEpoch":3`, `"\u0070olicyKeyEpoch":3`},
+	} {
+		candidate := replaceOnce(bootstrapRaw, tc.from, tc.to)
+		if _, err := DecodePolicyTrustBootstrapTransportV2(candidate); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("%s: accepted invalid v2 bootstrap spelling: %v", tc.name, err)
+		}
+	}
+
+	transitionRaw, err := json.Marshal(vector.Transition)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecodePolicyTrustTransitionTransportV2(transitionRaw); err != nil {
+		t.Fatalf("valid v2 transition control refused: %v", err)
+	}
+	for _, tc := range []struct {
+		name, from, to string
+	}{
+		{"transition-current-fraction", `"currentKeyEpoch":3`, `"currentKeyEpoch":3.0`},
+		{"transition-next-exponent", `"nextKeyEpoch":4`, `"nextKeyEpoch":4e0`},
+		{"transition-escaped-member-name", `"nextKeyEpoch":4`, `"\u006eextKeyEpoch":4`},
+	} {
+		candidate := replaceOnce(transitionRaw, tc.from, tc.to)
+		if _, err := DecodePolicyTrustTransitionTransportV2(candidate); !errors.Is(err, ErrInvalidProtocol) {
+			t.Fatalf("%s: accepted invalid v2 transition spelling: %v", tc.name, err)
 		}
 	}
 }

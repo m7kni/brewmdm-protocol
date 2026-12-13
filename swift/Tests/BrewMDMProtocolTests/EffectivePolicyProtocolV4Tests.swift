@@ -154,7 +154,7 @@ final class EffectivePolicyProtocolV4Tests: XCTestCase {
   func testEverySharedRefusal() throws {
     let (valid, sources) = try fixture()
     let cases = try V.cases(V.corpus("effective-policy-v4", "invalid"))
-    XCTAssertEqual(cases.count, 50)
+    XCTAssertEqual(cases.count, 55)
     for c in cases {
       let id = try V.text(c, "id")
       let operation = try V.text(c, "operation")
@@ -237,18 +237,13 @@ final class EffectivePolicyProtocolV4Tests: XCTestCase {
         }
       }
     }
-    // JSON escapes spelling the SAME ASCII decoded name remain legitimate.
+    // Member names must be written plainly without escapes.
     for escaped in ["\\u0073igningKeyEpoch", "signing\\u004beyEpoch"] {
       let escapedRaw = try V.replacingBytes(
         raw, member, with: "\"\(escaped)\":\(original.signingKeyEpoch)")
-      let value = try EffectivePolicyProtocolV4.decodeEffectivePolicyV4(
-        escapedRaw, capabilities: caps)
-      XCTAssertEqual(
-        try EffectivePolicyProtocolV4.buildEffectivePolicySignedBytesV4(value, capabilities: caps),
-        try V.hex(V.text(c, "signedBytesHex")))
-      XCTAssertTrue(
-        try EffectivePolicyProtocolV4.verifyEffectivePolicyV4(
-          value, publicKey: key, capabilities: caps))
+      XCTAssertThrowsError(
+        try EffectivePolicyProtocolV4.decodeEffectivePolicyV4(escapedRaw, capabilities: caps),
+        escaped)
     }
     // Escaped ASCII duplicates must still be duplicates, not a second field.
     let duplicate = try V.replacingBytes(

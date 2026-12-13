@@ -180,6 +180,11 @@
       "id": "trailing-content",
       "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v1\",\"protocolVersion\":1,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"identity\":\"example/tools\",\"remote\":\"https://git.example/example/tools.git\"}]} {}",
       "expected": "reject"
+    },
+    {
+      "id": "escaped-member-name",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v1\",\"protocolVersion\":1,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE\"},\"observedAt\":1800000001,\"\\u0073tate\":\"verified\",\"appliedTaps\":[{\"identity\":\"example/tools\",\"remote\":\"https://git.example/example/tools.git\"}]}",
+      "expected": "reject"
     }
   ],
   "tapTrustCases": [
@@ -286,6 +291,11 @@
     {
       "id": "object-not-list",
       "rawJson": "{\"tapTrust\":[{\"identity\":\"example/extras\",\"remote\":\"https://git.example/example/extras.git\",\"sources\":[\"delivered-brewfile\"]},{\"identity\":\"example/tools\",\"remote\":\"https://git.example/example/tools.git\",\"sources\":[\"allowed-policy\",\"delivered-brewfile\"]}]}",
+      "expected": "reject"
+    },
+    {
+      "id": "escaped-member-name",
+      "rawJson": "[{\"\\u0069dentity\":\"example/extras\",\"remote\":\"https://git.example/example/extras.git\",\"sources\":[\"delivered-brewfile\"]},{\"identity\":\"example/tools\",\"remote\":\"https://git.example/example/tools.git\",\"sources\":[\"allowed-policy\",\"delivered-brewfile\"]}]",
       "expected": "reject"
     }
   ],

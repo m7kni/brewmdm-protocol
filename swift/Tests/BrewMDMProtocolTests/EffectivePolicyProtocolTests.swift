@@ -475,6 +475,117 @@ final class EffectivePolicyProtocolTests: XCTestCase {
         )
     }
 
+    func testRefusesNonCanonicalIntegersAndEscapedMemberNames() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        let invalidData = try Data(
+            contentsOf: root.appendingPathComponent("vectors/invalid/effective-policy-v2.json")
+        )
+        let invalidCorpus = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: invalidData) as? [String: Any]
+        )
+        let invalidCases = try XCTUnwrap(invalidCorpus["cases"] as? [[String: Any]])
+        var executed = 0
+        for entry in invalidCases {
+            guard (entry["operation"] as? String) == "decode-effective-policy-raw",
+                  let source = entry["source"] as? [String: Any],
+                  (source["kind"] as? String) == "literal-utf8"
+            else { continue }
+            let id = try vectorString(entry, "id")
+            let text = try vectorString(source, "text")
+            let expectedError = try XCTUnwrap(
+                EffectivePolicyProtocolError(rawValue: try vectorString(entry, "expectedError")),
+                id
+            )
+            executed += 1
+            XCTAssertThrowsError(
+                try EffectivePolicyProtocolV2.decodeEffectivePolicyEnvelope(from: Data(text.utf8)),
+                id
+            ) { error in
+                XCTAssertEqual(error as? EffectivePolicyProtocolError, expectedError, id)
+            }
+        }
+        XCTAssertEqual(executed, 7)
+
+        func replaceOnce(_ raw: Data, _ from: String, with to: String, file: StaticString = #filePath, line: UInt = #line) throws -> Data {
+            var text = String(decoding: raw, as: UTF8.self)
+            XCTAssertEqual(text.components(separatedBy: from).count - 1, 1, from, file: file, line: line)
+            let range = try XCTUnwrap(text.range(of: from), file: file, line: line)
+            text.replaceSubrange(range, with: to)
+            return Data(text.utf8)
+        }
+
+        let vector = try policyVector()
+        let options: JSONSerialization.WritingOptions = [.sortedKeys, .withoutEscapingSlashes]
+
+        let bundleRaw = try JSONSerialization.data(
+            withJSONObject: try vectorObject(vector, "bundle"), options: options
+        )
+        XCTAssertNoThrow(try EffectivePolicyProtocolV2.decodeEffectivePolicyEnvelope(from: bundleRaw))
+        let escapedValue = try replaceOnce(
+            bundleRaw,
+            "\"schemaRevision\":\"brewmdm.effective-policy/v2\"",
+            with: "\"schemaRevision\":\"brewmdm.\\u0065ffective-policy/v2\""
+        )
+        XCTAssertNoThrow(try EffectivePolicyProtocolV2.decodeEffectivePolicyEnvelope(from: escapedValue))
+
+        let payloadRaw = try JSONSerialization.data(
+            withJSONObject: try vectorObject(try vectorObject(vector, "upgradeSafetyCanonicalization"), "payload"),
+            options: options
+        )
+        XCTAssertNoThrow(try EffectivePolicyProtocolV2.decodePayload(from: payloadRaw))
+        for (from, to) in [
+            ("\"startMinute\":60", "\"startMinute\":60.0"),
+            ("\"startMinute\":60", "\"startMinute\":60e0"),
+            ("\"startMinute\":60", "\"startMinute\":-0"),
+            ("\"deadlineAt\":1785753600", "\"deadlineAt\":1785753600.0"),
+            ("\"schemaRevision\":", "\"\\u0073chemaRevision\":"),
+            ("\"startMinute\":60", "\"\\u0073tartMinute\":60"),
+        ] {
+            XCTAssertThrowsError(
+                try EffectivePolicyProtocolV2.decodePayload(from: try replaceOnce(payloadRaw, from, with: to)),
+                to
+            ) { error in
+                XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidJSON, to)
+            }
+        }
+
+        let bootstrapRaw = try JSONSerialization.data(
+            withJSONObject: try vectorObject(vector, "bootstrap"), options: options
+        )
+        XCTAssertNoThrow(try EffectivePolicyProtocolV2.decodeBootstrap(from: bootstrapRaw))
+        for (from, to) in [
+            ("\"deviceAuthorityVersion\":9", "\"deviceAuthorityVersion\":9.0"),
+            ("\"policyKeyEpoch\":3", "\"policyKeyEpoch\":3e0"),
+            ("\"policyKeyEpoch\":3", "\"\\u0070olicyKeyEpoch\":3"),
+        ] {
+            XCTAssertThrowsError(
+                try EffectivePolicyProtocolV2.decodeBootstrap(from: try replaceOnce(bootstrapRaw, from, with: to)),
+                to
+            ) { error in
+                XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidJSON, to)
+            }
+        }
+
+        let transitionRaw = try JSONSerialization.data(
+            withJSONObject: try vectorObject(vector, "transition"), options: options
+        )
+        XCTAssertNoThrow(try EffectivePolicyProtocolV2.decodeTransition(from: transitionRaw))
+        for (from, to) in [
+            ("\"currentKeyEpoch\":3", "\"currentKeyEpoch\":3.0"),
+            ("\"nextKeyEpoch\":4", "\"nextKeyEpoch\":4e0"),
+            ("\"nextKeyEpoch\":4", "\"\\u006eextKeyEpoch\":4"),
+        ] {
+            XCTAssertThrowsError(
+                try EffectivePolicyProtocolV2.decodeTransition(from: try replaceOnce(transitionRaw, from, with: to)),
+                to
+            ) { error in
+                XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidJSON, to)
+            }
+        }
+    }
+
     func testEvaluatorSeparatesFormulaeAndCasksAndNeverPermitsLocalPaths() throws {
         let payload = policyPayload()
 

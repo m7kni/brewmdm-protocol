@@ -1,6 +1,7 @@
 package protocol
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/json"
 	"os"
@@ -64,6 +65,27 @@ func TestEffectivePolicyV3RequiresVisibilityCapabilityAndV2Refuses(t *testing.T)
 			mutation, _ := json.Marshal(value)
 			if _, err := DecodeEffectivePolicyTransportV3(mutation, []string{VisibilityCapabilityV1}); err == nil {
 				t.Fatal("accepted invalid v3 transport")
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name, from, to string
+	}{
+		{"fractional protocolVersion", `"protocolVersion":3`, `"protocolVersion":3.0`},
+		{"exponent baselineRevision", `"baselineRevision":7`, `"baselineRevision":7e0`},
+		{"negative zero baselineRevision", `"baselineRevision":7`, `"baselineRevision":-0`},
+		{"fractional nested schemaVersion", `"schemaVersion":1`, `"schemaVersion":1.0`},
+		{"escaped outer member name", `"protocolVersion":3`, `"\u0070rotocolVersion":3`},
+		{"escaped nested member name", `"schemaVersion":1`, `"\u0073chemaVersion":1`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if bytes.Count(candidate, []byte(tc.from)) != 1 {
+				t.Fatalf("%q did not match exactly once", tc.from)
+			}
+			mutation := bytes.Replace(candidate, []byte(tc.from), []byte(tc.to), 1)
+			if _, err := DecodeEffectivePolicyTransportV3(mutation, []string{VisibilityCapabilityV1}); err == nil {
+				t.Fatalf("accepted invalid v3 wire spelling %s", tc.name)
 			}
 		})
 	}

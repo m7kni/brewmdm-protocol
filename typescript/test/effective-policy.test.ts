@@ -350,6 +350,100 @@ describe("effective-policy v2 strict raw ingress", () => {
       }),
     ).toThrow();
   });
+
+  it("refuses non-canonical integer spellings and escaped member names across v2 decoders", () => {
+    const invalid = JSON.parse(
+      readFileSync(resolve(process.cwd(), "../vectors/invalid/effective-policy-v2.json"), "utf8"),
+    ) as {
+      readonly cases: readonly {
+        readonly id: string;
+        readonly operation: string;
+        readonly expectedError?: string;
+        readonly source?: { readonly kind: string; readonly text?: string };
+      }[];
+    };
+    let executed = 0;
+    for (const entry of invalid.cases) {
+      if (
+        entry.operation !== "decode-effective-policy-raw" ||
+        entry.source?.kind !== "literal-utf8" ||
+        entry.source.text === undefined
+      ) {
+        continue;
+      }
+      executed += 1;
+      const text = entry.source.text;
+      expect(() => decodeEffectivePolicyTransportV2(Buffer.from(text, "utf8")), entry.id).toThrow(
+        entry.expectedError,
+      );
+    }
+    expect(executed).toBe(7);
+
+    const replaceOnce = (text: string, from: string, to: string): Uint8Array => {
+      expect(text.split(from).length - 1, from).toBe(1);
+      return Buffer.from(
+        text.replace(from, () => to),
+        "utf8",
+      );
+    };
+
+    const bundleText = JSON.stringify(vectors.bundle);
+    expect(() => decodeEffectivePolicyTransportV2(Buffer.from(bundleText, "utf8"))).not.toThrow();
+    expect(() =>
+      decodeEffectivePolicyTransportV2(
+        replaceOnce(
+          bundleText,
+          '"schemaRevision":"brewmdm.effective-policy/v2"',
+          '"schemaRevision":"brewmdm.\\u0065ffective-policy/v2"',
+        ),
+      ),
+    ).not.toThrow();
+
+    const payloadText = JSON.stringify(vectors.upgradeSafetyCanonicalization.payload);
+    expect(() => decodeEffectivePolicyPayloadV2(Buffer.from(payloadText, "utf8"))).not.toThrow();
+    for (const [from, to] of [
+      ['"startMinute":60', '"startMinute":60.0'],
+      ['"startMinute":60', '"startMinute":60e0'],
+      ['"startMinute":60', '"startMinute":-0'],
+      ['"deadlineAt":1785753600', '"deadlineAt":1785753600.0'],
+      ['"schemaRevision":', '"\\u0073chemaRevision":'],
+      ['"startMinute":60', '"\\u0073tartMinute":60'],
+    ] as const) {
+      expect(() => decodeEffectivePolicyPayloadV2(replaceOnce(payloadText, from, to)), to).toThrow(
+        "invalid-json",
+      );
+    }
+
+    const bootstrapText = JSON.stringify(vectors.bootstrap);
+    expect(() =>
+      decodePolicyTrustBootstrapTransportV2(Buffer.from(bootstrapText, "utf8")),
+    ).not.toThrow();
+    for (const [from, to] of [
+      ['"deviceAuthorityVersion":9', '"deviceAuthorityVersion":9.0'],
+      ['"policyKeyEpoch":3', '"policyKeyEpoch":3e0'],
+      ['"policyKeyEpoch":3', '"\\u0070olicyKeyEpoch":3'],
+    ] as const) {
+      expect(
+        () => decodePolicyTrustBootstrapTransportV2(replaceOnce(bootstrapText, from, to)),
+        to,
+      ).toThrow("invalid-json");
+    }
+
+    const transitionText = JSON.stringify(vectors.transition);
+    expect(() =>
+      decodePolicyTrustTransitionTransportV2(Buffer.from(transitionText, "utf8")),
+    ).not.toThrow();
+    for (const [from, to] of [
+      ['"currentKeyEpoch":3', '"currentKeyEpoch":3.0'],
+      ['"nextKeyEpoch":4', '"nextKeyEpoch":4e0'],
+      ['"nextKeyEpoch":4', '"\\u006eextKeyEpoch":4'],
+    ] as const) {
+      expect(
+        () => decodePolicyTrustTransitionTransportV2(replaceOnce(transitionText, from, to)),
+        to,
+      ).toThrow("invalid-json");
+    }
+  });
 });
 
 describe("effective-policy v2 evaluator", () => {
