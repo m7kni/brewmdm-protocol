@@ -29,6 +29,7 @@ import {
 import { renderHomebrewMirrorConfigurationBindings } from "./generate-homebrew-mirror-configuration.mjs";
 import { renderHomebrewMirrorAssignmentBindings } from "./generate-homebrew-mirror-assignment.mjs";
 import { renderHomebrewMirrorArtefactAdmissionBindings } from "./generate-homebrew-mirror-artefact-admission.mjs";
+import { renderHomebrewMirrorArtefactAdmissionGrantBindings } from "./generate-homebrew-mirror-artefact-admission-grant.mjs";
 
 type JsonObject = Record<string, unknown>;
 
@@ -182,6 +183,14 @@ const sourcePaths = {
     repositoryRoot,
     "schema/homebrew-mirror-artefact-admission.v1.schema.json",
   ),
+  homebrewMirrorArtefactAdmissionGrantLimits: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-artefact-admission-grant-limits.v1.json",
+  ),
+  homebrewMirrorArtefactAdmissionGrantSchema: resolve(
+    repositoryRoot,
+    "schema/homebrew-mirror-artefact-admission-grant.v1.schema.json",
+  ),
   tapOperationLimits: resolve(repositoryRoot, "schema/tap-operation-limits.v1.json"),
   endpointUpdateRolloutLimits: resolve(
     repositoryRoot,
@@ -317,6 +326,38 @@ const sourcePaths = {
   homebrewMirrorArtefactOfferRequestLeadingZeroVersion: resolve(
     repositoryRoot,
     "vectors/invalid/homebrew-mirror-artefact-offer-request-leading-zero-version.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrant: resolve(
+    repositoryRoot,
+    "vectors/valid/homebrew-mirror-artefact-admission-grant-v1.json",
+  ),
+  homebrewMirrorArtefactAdmissionGrantInvalid: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-v1.json",
+  ),
+  homebrewMirrorArtefactAdmissionGrantDuplicate: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-duplicate-key.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantFractionalTimestamp: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-fractional-timestamp.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantExponentRevision: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-exponent-revision.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantEscapedMember: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-escaped-member.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantNestedMember: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-nested-member.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantLeadingZeroVersion: resolve(
+    repositoryRoot,
+    "vectors/invalid/homebrew-mirror-artefact-admission-grant-leading-zero-version.raw",
   ),
   invalid: resolve(repositoryRoot, "vectors/invalid/manifest.json"),
   deviceAuthenticationInvalid: resolve(
@@ -584,6 +625,14 @@ const homebrewMirrorArtefactAdmissionOutputs = {
   ),
   go: resolve(repositoryRoot, "go/protocol/homebrew_mirror_artefact_admission_generated.go"),
 } as const;
+const homebrewMirrorArtefactAdmissionGrantOutputs = {
+  typescript: resolve(typescriptRoot, "src/homebrew-mirror-artefact-admission-grant-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/HomebrewMirrorArtefactAdmissionGrantV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/homebrew_mirror_artefact_admission_grant_generated.go"),
+} as const;
 const endpointUpdatePublishedTestVectorsSwiftOutput = resolve(
   repositoryRoot,
   "swift/Sources/BrewMDMProtocolTestTrust/Generated/EndpointUpdatePublishedTestVectorsV1.swift",
@@ -799,6 +848,38 @@ const vectorOutputs = {
   homebrewMirrorArtefactOfferRequestLeadingZeroVersion: resolve(
     typescriptRoot,
     "vectors/homebrew-mirror-artefact-offer-request-leading-zero-version.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrant: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-v1.json",
+  ),
+  homebrewMirrorArtefactAdmissionGrantInvalid: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-invalid-v1.json",
+  ),
+  homebrewMirrorArtefactAdmissionGrantDuplicate: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-duplicate-key.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantFractionalTimestamp: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-fractional-timestamp.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantExponentRevision: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-exponent-revision.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantEscapedMember: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-escaped-member.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantNestedMember: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-nested-member.raw",
+  ),
+  homebrewMirrorArtefactAdmissionGrantLeadingZeroVersion: resolve(
+    typescriptRoot,
+    "vectors/homebrew-mirror-artefact-admission-grant-leading-zero-version.raw",
   ),
   deviceAuthenticationInvalid: resolve(
     typescriptRoot,
@@ -3068,6 +3149,11 @@ const generatedHomebrewMirrorArtefactAdmission = renderHomebrewMirrorArtefactAdm
   readSource(sourcePaths.homebrewMirrorArtefactOfferRequestSchema).json,
   readSource(sourcePaths.homebrewMirrorArtefactAdmissionSchema).json,
 );
+const generatedHomebrewMirrorArtefactAdmissionGrant =
+  renderHomebrewMirrorArtefactAdmissionGrantBindings(
+    readSource(sourcePaths.homebrewMirrorArtefactAdmissionGrantLimits).json,
+    readSource(sourcePaths.homebrewMirrorArtefactAdmissionGrantSchema).json,
+  );
 const generatedEndpointUpdatePublishedTestVectorsSwift =
   renderEndpointUpdatePublishedTestVectorsSwift(readFileSync(sourcePaths.endpointUpdateVector));
 const generatedDeviceAdmission = renderDeviceAdmissionLimitBindings(
@@ -3199,6 +3285,30 @@ const vectorCopies = {
   ),
   [vectorOutputs.homebrewMirrorArtefactOfferRequestLeadingZeroVersion]: readFileSync(
     sourcePaths.homebrewMirrorArtefactOfferRequestLeadingZeroVersion,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrant]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrant,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantInvalid]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantInvalid,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantDuplicate]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantDuplicate,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantFractionalTimestamp]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantFractionalTimestamp,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantExponentRevision]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantExponentRevision,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantEscapedMember]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantEscapedMember,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantNestedMember]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantNestedMember,
+  ),
+  [vectorOutputs.homebrewMirrorArtefactAdmissionGrantLeadingZeroVersion]: readFileSync(
+    sourcePaths.homebrewMirrorArtefactAdmissionGrantLeadingZeroVersion,
   ),
   [vectorOutputs.invalid]: readFileSync(sourcePaths.invalid),
   [vectorOutputs.deviceAuthenticationInvalid]: readFileSync(
@@ -3446,6 +3556,21 @@ if (invokedAsScript && process.argv.includes("--check")) {
       );
     }
   }
+  for (const [language, path] of Object.entries(homebrewMirrorArtefactAdmissionGrantOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], {
+            input: generatedHomebrewMirrorArtefactAdmissionGrant.go,
+          }).toString("utf8")
+        : generatedHomebrewMirrorArtefactAdmissionGrant[
+            language as keyof typeof generatedHomebrewMirrorArtefactAdmissionGrant
+          ];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated homebrew mirror artefact admission grant source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
   if (
     readFileSync(endpointUpdatePublishedTestVectorsSwiftOutput, "utf8") !==
     generatedEndpointUpdatePublishedTestVectorsSwift
@@ -3683,6 +3808,16 @@ if (invokedAsScript && process.argv.includes("--check")) {
       path,
       generatedHomebrewMirrorArtefactAdmission[
         language as keyof typeof generatedHomebrewMirrorArtefactAdmission
+      ],
+    );
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(homebrewMirrorArtefactAdmissionGrantOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedHomebrewMirrorArtefactAdmissionGrant[
+        language as keyof typeof generatedHomebrewMirrorArtefactAdmissionGrant
       ],
     );
     if (language === "go") execFileSync("gofmt", ["-w", path]);

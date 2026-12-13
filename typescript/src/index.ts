@@ -191,6 +191,7 @@ export { homebrewContainmentRuntimeLimitsV1 } from "./homebrew-containment-runti
 export * from "./homebrew-mirror-configuration.js";
 export * from "./homebrew-mirror-assignment.js";
 export * from "./homebrew-mirror-artefact-admission.js";
+export * from "./homebrew-mirror-artefact-admission-grant.js";
 export {
   buildHomebrewDependencyPlanBytesV1,
   buildHomebrewDependencyPlanBytesV2,
