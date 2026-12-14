@@ -163,27 +163,82 @@ func ValidateManagedScriptResultV1(value ManagedScriptResultV1) error {
 // that entry's signed output cap and an attribute value naming that entry's
 // definition and value type. A late result never binds to a newer revision.
 func VerifyManagedScriptResultBindingV1(result ManagedScriptResultV1, authenticatedInstanceID, authenticatedDeviceID string, issued EffectivePolicyBundleV6) error {
+	_, err := boundManagedScriptEntryV1(result, authenticatedInstanceID, authenticatedDeviceID, issued)
+	return err
+}
+
+func boundManagedScriptEntryV1(result ManagedScriptResultV1, authenticatedInstanceID, authenticatedDeviceID string, issued EffectivePolicyBundleV6) (ManagedScriptV2, error) {
 	scripts := issued.Payload.ManagedScripts
 	if ValidateManagedScriptResultV1(result) != nil || ValidateManagedScriptsV2(scripts) != nil ||
 		result.InstanceID != authenticatedInstanceID || result.DeviceID != authenticatedDeviceID ||
 		result.InstanceID != issued.InstanceID || result.DeviceID != issued.DeviceID || result.EffectiveRevision != issued.EffectiveRevision {
-		return ErrInvalidProtocol
+		return ManagedScriptV2{}, ErrInvalidProtocol
 	}
 	index, found := slices.BinarySearchFunc(scripts, result.ScriptID, func(entry ManagedScriptV2, id string) int { return strings.Compare(entry.ScriptID, id) })
 	if !found || scripts[index].ScriptRevision != result.ScriptRevision || scripts[index].Purpose != result.Purpose {
-		return ErrInvalidProtocol
+		return ManagedScriptV2{}, ErrInvalidProtocol
 	}
 	entry := scripts[index]
 	for _, stream := range []*ManagedScriptStreamV1{result.Stdout, result.Stderr} {
 		if stream != nil && uint64(len(stream.MaskedText)) > entry.RunLimits.OutputBytesPerStream {
-			return ErrInvalidProtocol
+			return ManagedScriptV2{}, ErrInvalidProtocol
 		}
 	}
 	if attribute := result.Attribute; attribute != nil && attribute.UnavailableReason == "" &&
 		(entry.Attribute == nil || attribute.DefinitionID != entry.Attribute.DefinitionID || attribute.ValueType != entry.Attribute.ValueType) {
-		return ErrInvalidProtocol
+		return ManagedScriptV2{}, ErrInvalidProtocol
 	}
-	return nil
+	return entry, nil
+}
+
+// ManagedScriptAttributeObservationV1 is the server-side inventory attempt, not
+// a wire record. Value is a non-null JSON scalar on success and nil on failure.
+// Failure holds a closed code, never captured output or error text.
+type ManagedScriptAttributeObservationV1 struct {
+	DefinitionID   string
+	ScriptRevision uint64
+	ValueType      string
+	StartedAt      uint64 // Observation time in Unix seconds.
+	Value          json.RawMessage
+	Failure        string
+}
+
+// ProjectManagedScriptAttributeObservationV1 derives a value or failure from a
+// strictly decoded result bound to current issued authority and the current
+// attribute definition. Supply the authenticated identity and current policy
+// and definition from trusted server state, not from the result. The caller
+// still owns freshness, deduplication and the atomic last-good/stale update.
+func ProjectManagedScriptAttributeObservationV1(result ManagedScriptResultV1, authenticatedInstanceID, authenticatedDeviceID string, currentIssued EffectivePolicyBundleV6, currentDefinition CustomAttributeDefinitionV1) (ManagedScriptAttributeObservationV1, error) {
+	entry, err := boundManagedScriptEntryV1(result, authenticatedInstanceID, authenticatedDeviceID, currentIssued)
+	if err != nil || entry.Purpose != ManagedScriptV1PurposeAttribute || entry.Attribute == nil ||
+		entry.Attribute.DefinitionID != currentDefinition.DefinitionID || entry.Attribute.ValueType != currentDefinition.ValueType {
+		return ManagedScriptAttributeObservationV1{}, ErrInvalidProtocol
+	}
+	observation := ManagedScriptAttributeObservationV1{
+		DefinitionID: entry.Attribute.DefinitionID, ScriptRevision: entry.ScriptRevision,
+		ValueType: entry.Attribute.ValueType, StartedAt: result.StartedAt,
+	}
+	switch kind := result.Outcome.Kind; kind {
+	case ManagedScriptResultV1OutcomeRefused:
+		observation.Failure = "refused-" + result.Outcome.Reason
+	case ManagedScriptResultV1OutcomeExited:
+		switch {
+		case *result.Outcome.ExitCode != 0:
+			observation.Failure = "exited-nonzero"
+		case result.Stdout.Truncated || result.Stderr.Truncated:
+			observation.Failure = "truncated"
+		case result.Attribute == nil:
+			observation.Failure = ManagedScriptResultV1OutcomeOutputUnavailable
+		case result.Attribute.UnavailableReason != "":
+			observation.Failure = result.Attribute.UnavailableReason
+		default:
+			observation.Value = bytes.Clone(result.Attribute.Value)
+		}
+	default:
+		// Binding already checked the closed outcome vocabulary.
+		observation.Failure = kind
+	}
+	return observation, nil
 }
 
 func validManagedScriptOutcomeV1(outcome ManagedScriptOutcomeV1) bool {

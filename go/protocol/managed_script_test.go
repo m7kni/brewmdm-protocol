@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"maps"
 	"math/big"
 	"os"
 	"reflect"
@@ -465,13 +466,18 @@ func managedScriptResultsV1(t *testing.T, issued EffectivePolicyBundleV6) manage
 			}
 		}
 	}
+	var observations managedScriptResultFixturesV1
+	readManagedScriptFileV6(t, "vectors/valid/managed-script-attribute-observations-v1.json", &observations)
+	for name, record := range observations {
+		records[name] = record
+	}
 	return records
 }
 
 func TestManagedScriptResultV1SharedVectorsDecodeEncodeAndBind(t *testing.T) {
 	_, issued := managedScriptPolicyV6(t)
 	records := managedScriptResultsV1(t, issued)
-	if len(records) != 3 {
+	if len(records) != 6 {
 		t.Fatal("missing result fixtures")
 	}
 	for name, record := range records {
@@ -548,6 +554,72 @@ func TestManagedScriptResultV1SharedVectorsDecodeEncodeAndBind(t *testing.T) {
 		record["executionContext"] = ManagedScriptV1ExecutionContextDaemonNonRoot
 		if _, err := DecodeManagedScriptResultV1(marshalManagedScriptJSONV6(t, record)); err == nil {
 			t.Error("a result selected an execution context")
+		}
+	}
+}
+
+func TestProjectManagedScriptAttributeObservationV1(t *testing.T) {
+	_, issued := managedScriptPolicyV6(t)
+	records := managedScriptResultsV1(t, issued)
+	definition := CustomAttributeDefinitionV1{DefinitionID: "20000000-0000-4000-8000-000000000001", ValueType: "boolean"}
+	project := func(record map[string]any, policy EffectivePolicyBundleV6, def CustomAttributeDefinitionV1) (ManagedScriptAttributeObservationV1, error) {
+		result, err := DecodeManagedScriptResultV1(marshalManagedScriptJSONV6(t, record))
+		if err != nil {
+			t.Fatalf("invalid observation fixture: %v", err)
+		}
+		return ProjectManagedScriptAttributeObservationV1(result, issued.InstanceID, issued.DeviceID, policy, def)
+	}
+	for _, c := range []struct {
+		fixture, value, failure string
+		startedAt               uint64
+	}{
+		{"attribute", "false", "", 1800000002},
+		{"attribute-timeout", "", "timed-out", 1800001002},
+		{"attribute-truncated", "", "truncated", 1800002002},
+		{"attribute-unparseable", "", "unparseable", 1800003002},
+	} {
+		got, err := project(records[c.fixture], issued, definition)
+		if err != nil || got.DefinitionID != definition.DefinitionID || got.ValueType != definition.ValueType ||
+			got.ScriptRevision != 2 || got.StartedAt != c.startedAt || string(got.Value) != c.value || got.Failure != c.failure ||
+			(c.value == "" && got.Value != nil) {
+			t.Fatalf("%s: wrong projection: %#v, %v", c.fixture, got, err)
+		}
+	}
+
+	// A complete legacy result can omit the projection. It is not permission
+	// to reinterpret stdout as a value or retain the previous value as current.
+	legacy := managedScriptResultsV1(t, issued)["attribute"]
+	delete(legacy, "attribute")
+	if got, err := project(legacy, issued, definition); err != nil || got.Value != nil || got.Failure != "output-unavailable" {
+		t.Fatalf("omitted projection: %#v, %v", got, err)
+	}
+	refusal := maps.Clone(records["attribute-timeout"])
+	refusal["outcome"] = map[string]any{"kind": "refused", "reason": "containment-unavailable"}
+	refusal["stdout"], refusal["stderr"] = nil, nil
+	if got, err := project(refusal, issued, definition); err != nil || got.Value != nil || got.Failure != "refused-containment-unavailable" {
+		t.Fatalf("refusal projection: %#v, %v", got, err)
+	}
+	failure := maps.Clone(records["attribute-truncated"])
+	failure["outcome"] = map[string]any{"kind": "exited", "exitCode": 1}
+	if got, err := project(failure, issued, definition); err != nil || got.Value != nil || got.Failure != "exited-nonzero" {
+		t.Fatalf("exit failure must take precedence over truncation: %#v, %v", got, err)
+	}
+	next := issued
+	next.EffectiveRevision++
+	changed := definition
+	changed.ValueType = "string"
+	for _, c := range []struct {
+		name, fixture string
+		policy        EffectivePolicyBundleV6
+		definition    CustomAttributeDefinitionV1
+	}{
+		{"admin", "admin", issued, definition},
+		{"late success", "attribute", next, definition},
+		{"late failure", "attribute-timeout", next, definition},
+		{"failure after definition type changed", "attribute-timeout", issued, changed},
+	} {
+		if _, err := project(records[c.fixture], c.policy, c.definition); err == nil {
+			t.Errorf("%s projected a current observation", c.name)
 		}
 	}
 }

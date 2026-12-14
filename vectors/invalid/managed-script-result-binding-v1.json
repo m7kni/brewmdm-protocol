@@ -42,6 +42,20 @@
     "refusal": "issued-script"
   },
   {
+    "id": "late-attribute-failure-policy-revision",
+    "fixture": "attribute-timeout",
+    "key": "effectiveRevision",
+    "value": 20,
+    "refusal": "issued-policy"
+  },
+  {
+    "id": "late-attribute-failure-script-revision",
+    "fixture": "attribute-unparseable",
+    "key": "scriptRevision",
+    "value": 1,
+    "refusal": "issued-script"
+  },
+  {
     "id": "other-definition",
     "fixture": "attribute",
     "key": "attribute",

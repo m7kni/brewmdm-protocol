@@ -221,7 +221,10 @@ function boundResults(issued) {
       ({ scriptId }) => scriptId === record.scriptId,
     ).scriptRevision;
   }
-  return vectors;
+  return {
+    ...vectors,
+    ...read("../vectors/valid/managed-script-attribute-observations-v1.json"),
+  };
 }
 const wireSize = (record) => Buffer.byteLength(JSON.stringify(record), "utf8");
 const authenticated = {
@@ -294,6 +297,18 @@ test("bound results enforce signed UTF-8 stream limits and the issued purpose's 
       "ingress-bytes",
     );
   }
+});
+
+test("attribute attempt time is required and stale/error state is not device input", () => {
+  const { "attribute-timeout": record } = boundResults(policyVector());
+  assert.equal(acceptResult(record), true, JSON.stringify(acceptResult.errors));
+  for (const member of ["observedAt", "stale", "lastError"]) {
+    assert.equal(acceptResult({ ...record, [member]: true }), false, member);
+  }
+  const missingTime = { ...record };
+  delete missingTime.startedAt;
+  assert.equal(acceptResult(missingTime), false);
+  assert.equal(acceptResult({ ...record, startedAt: String(record.startedAt) }), false);
 });
 
 test("a textual attribute cannot bypass the manifest byte ceiling", () => {

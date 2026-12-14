@@ -350,7 +350,9 @@ final class ManagedScriptProtocolTests: XCTestCase {
         records[name]?["scriptRevision"] = entry.scriptRevision
       }
     }
-    return records
+    let observations = try XCTUnwrap(
+      json("vectors/valid/managed-script-attribute-observations-v1.json") as? [String: [String: Any]])
+    return records.merging(observations) { _, observation in observation }
   }
   private func decodeResult(_ record: [String: Any]) throws -> ManagedScriptResultV1 {
     try decodeManagedScriptResultV1(encode(record))
@@ -369,9 +371,13 @@ final class ManagedScriptProtocolTests: XCTestCase {
   func testSharedResultFixturesDecodeBindAndRoundTrip() throws {
     let policy = try issued()
     let records = try results()
-    XCTAssertEqual(records.count, 3)
+    XCTAssertEqual(records.count, 6)
     for (name, record) in records {
       let result = try decodeResult(record)
+      let startedAt = try XCTUnwrap(record["startedAt"] as? NSNumber).uint64Value
+      XCTAssertEqual(result.startedAt, startedAt, name)
+      let outcome = try XCTUnwrap(record["outcome"] as? [String: Any])
+      XCTAssertEqual(result.outcome.kind, try XCTUnwrap(outcome["kind"] as? String), name)
       XCTAssertNoThrow(
         try verifyManagedScriptResultBindingV1(
           result, authenticatedInstanceId: policy.instanceId,
