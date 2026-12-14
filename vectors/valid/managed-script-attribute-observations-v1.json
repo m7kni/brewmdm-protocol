@@ -1,0 +1,48 @@
+{
+  "attribute-timeout": {
+    "schemaId": "urn:brewmdm:protocol:managed-script-result:v1",
+    "instanceId": "30000000-0000-4000-8000-000000000001",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "effectiveRevision": 21,
+    "scriptId": "10000000-0000-4000-8000-000000000002",
+    "scriptRevision": 2,
+    "runId": "40000000-0000-4000-8000-000000000004",
+    "purpose": "attribute",
+    "startedAt": 1800001002,
+    "durationMilliseconds": 3000,
+    "outcome": { "kind": "timed-out" },
+    "stdout": { "maskedText": "true", "truncated": true },
+    "stderr": { "maskedText": "", "truncated": false }
+  },
+  "attribute-truncated": {
+    "schemaId": "urn:brewmdm:protocol:managed-script-result:v1",
+    "instanceId": "30000000-0000-4000-8000-000000000001",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "effectiveRevision": 21,
+    "scriptId": "10000000-0000-4000-8000-000000000002",
+    "scriptRevision": 2,
+    "runId": "40000000-0000-4000-8000-000000000005",
+    "purpose": "attribute",
+    "startedAt": 1800002002,
+    "durationMilliseconds": 30,
+    "outcome": { "kind": "exited", "exitCode": 0 },
+    "stdout": { "maskedText": "true", "truncated": false },
+    "stderr": { "maskedText": "", "truncated": true }
+  },
+  "attribute-unparseable": {
+    "schemaId": "urn:brewmdm:protocol:managed-script-result:v1",
+    "instanceId": "30000000-0000-4000-8000-000000000001",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "effectiveRevision": 21,
+    "scriptId": "10000000-0000-4000-8000-000000000002",
+    "scriptRevision": 2,
+    "runId": "40000000-0000-4000-8000-000000000006",
+    "purpose": "attribute",
+    "startedAt": 1800003002,
+    "durationMilliseconds": 30,
+    "outcome": { "kind": "exited", "exitCode": 0 },
+    "stdout": { "maskedText": "unknown", "truncated": false },
+    "stderr": { "maskedText": "", "truncated": false },
+    "attribute": { "unavailableReason": "unparseable" }
+  }
+}

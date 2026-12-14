@@ -125,7 +125,10 @@ function results(): Record<string, Record_> {
     for (const entry of issued.payload.managedScripts ?? [])
       if (entry.scriptId === record.scriptId) record.scriptRevision = entry.scriptRevision;
   }
-  return records;
+  return {
+    ...records,
+    ...read<Record<string, Record_>>("vectors/valid/managed-script-attribute-observations-v1.json"),
+  };
 }
 const decodeResult = (record: unknown) => decodeManagedScriptResultV1(bytes(record));
 const binds = (record: unknown, bundle = issued): boolean =>
@@ -434,9 +437,10 @@ describe("managed scripts v2 apply the limits file bounds", () => {
 describe("managed script result v1", () => {
   it("decodes, binds and round trips the shared fixtures", () => {
     const records = results();
-    expect(Object.keys(records)).toHaveLength(3);
+    expect(Object.keys(records)).toHaveLength(6);
     for (const [name, record] of Object.entries(records)) {
       const result = decodeResult(record);
+      expect(result, name).toEqual(record);
       expect(() =>
         verifyManagedScriptResultBindingV1(result, issued.instanceId, issued.deviceId, issued),
       ).not.toThrow();
