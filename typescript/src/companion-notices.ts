@@ -13,6 +13,12 @@ import {
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
 import { commandLimitsV1 } from "./operation-generated.js";
+import {
+  type PendingNativeUpdatesProcessV1,
+  type PendingNativeUpdatesResponseV1,
+  type PendingNativeUpdatesUpdateV1,
+  pendingNativeUpdatesSchemaIdV1,
+} from "./pending-native-updates-generated.js";
 
 const auth = deviceAuthenticationLimitsV2;
 const encoder = new TextEncoder();
@@ -90,6 +96,96 @@ export function decodeCompanionNoticesReceiptResponseV1(
     schemaVersion: limits.formatVersion,
     receipt: { messageId: uuid(row.messageId), displayedAt, acknowledgedAt },
   };
+}
+
+/** Decode the separately selected read success. A deadline or process sample grants no authority. */
+export function decodePendingNativeUpdatesResponseV1(
+  bytes: Uint8Array,
+): PendingNativeUpdatesResponseV1 {
+  const value = exact(
+    decodeStrictProtocolJSONObject(
+      bytes,
+      limits.responseBytes,
+      auth.nestingDepth,
+      auth.aggregateJsonNodes,
+      new Set(),
+      true,
+    ),
+    ["schemaId", "state", "updates"],
+  );
+  if (value.schemaId !== pendingNativeUpdatesSchemaIdV1)
+    invalid("pending native updates schema ID");
+  const state = member(value.state, ["known", "incomplete"]);
+  const seen = new Set<string>();
+  let previous: { deadline: CalendarTime; id: string } | undefined;
+  const updates = list(value.updates, limits.deviceChanges).map(
+    (value): PendingNativeUpdatesUpdateV1 => {
+      const row = exact(value, ["itemId", "title", "targetVersion", "deadlineAt", "process"]);
+      const itemId = uuid(row.itemId);
+      const deadlineAt = text(row.deadlineAt);
+      const deadline = calendar(deadlineAt, true);
+      const order = previous === undefined ? 1 : compareTime(deadline, previous.deadline);
+      if (
+        seen.has(itemId) ||
+        order < 0 ||
+        (order === 0 && previous !== undefined && itemId <= previous.id)
+      )
+        invalid("duplicate or unordered pending native update");
+      seen.add(itemId);
+      previous = { deadline, id: itemId };
+      return {
+        itemId,
+        deadlineAt,
+        title: nativeCatalogueText(row.title),
+        targetVersion: nativeCatalogueText(row.targetVersion),
+        process: nativeProcess(row.process),
+      };
+    },
+  );
+  return { schemaId: pendingNativeUpdatesSchemaIdV1, state, updates };
+}
+
+function nativeCatalogueText(value: unknown): string {
+  const content = text(value);
+  if (
+    content.length === 0 ||
+    encoder.encode(content).length > catalogueLimitsV1.managedTextUtf8BytesMaximum ||
+    /^\p{White_Space}|\p{White_Space}$/u.test(content)
+  )
+    invalid("native catalogue text");
+  for (const scalar of content) {
+    const code = scalar.charCodeAt(0);
+    if (code < 0x20 || code === 0x7f) invalid("native catalogue text control");
+  }
+  return content;
+}
+
+function nativeProcess(value: unknown): PendingNativeUpdatesProcessV1 {
+  if (value === null || typeof value !== "object" || !("result" in value))
+    invalid("process evidence");
+  switch (value.result) {
+    case "observed": {
+      const row = exact(value, ["result", "observedAt", "runningState"]);
+      const observedAt = text(row.observedAt);
+      calendar(observedAt, true);
+      return {
+        result: "observed",
+        observedAt,
+        runningState: member(row.runningState, ["running", "not-running"]),
+      };
+    }
+    case "stale": {
+      const row = exact(value, ["result", "observedAt"]);
+      const observedAt = text(row.observedAt);
+      calendar(observedAt, true);
+      return { result: "stale", observedAt };
+    }
+    case "unknown":
+      exact(value, ["result"]);
+      return { result: "unknown" };
+    default:
+      return invalid("process evidence result");
+  }
 }
 
 function packet(bytes: Uint8Array, cap: number): Record<string, unknown> {

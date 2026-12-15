@@ -46,6 +46,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/companion-notices-generated.js",
     "package/dist/companion-notices.d.ts",
     "package/dist/companion-notices.js",
+    "package/dist/pending-native-updates-generated.d.ts",
+    "package/dist/pending-native-updates-generated.js",
     "package/dist/daemon-runtime-limits-v1-generated.d.ts",
     "package/dist/daemon-runtime-limits-v1-generated.js",
     "package/dist/destructive-os-fact-limits-v1-generated.d.ts",

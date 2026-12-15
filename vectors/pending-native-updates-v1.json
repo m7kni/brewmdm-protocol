@@ -1,0 +1,148 @@
+{
+  "valid": {
+    "known": "{\"schemaId\":\"brewmdm.pending-native-updates/v1\",\"state\":\"known\",\"updates\":[{\"itemId\":\"11111111-1111-4111-8111-000000000001\",\"title\":\"Synthetic <App> \\ud83d\\ude00 e\\u0301\",\"targetVersion\":\"2.0 (candidate 1)\",\"deadlineAt\":\"2032-02-29T12:00:00.1Z\",\"process\":{\"result\":\"observed\",\"observedAt\":\"2032-02-28T12:00:00.000000001Z\",\"runningState\":\"running\"}},{\"itemId\":\"11111111-1111-4111-8111-000000000002\",\"title\":\"Synthetic closed app\",\"targetVersion\":\"3.1\",\"deadlineAt\":\"2032-02-29T12:00:00.100Z\",\"process\":{\"result\":\"observed\",\"observedAt\":\"2032-02-28T12:00:01Z\",\"runningState\":\"not-running\"}},{\"itemId\":\"11111111-1111-4111-8111-000000000003\",\"title\":\"Synthetic stale app\",\"targetVersion\":\"4.2\",\"deadlineAt\":\"2032-02-29T12:00:00.100000001Z\",\"process\":{\"result\":\"stale\",\"observedAt\":\"2032-02-27T12:00:00Z\"}},{\"itemId\":\"11111111-1111-4111-8111-000000000004\",\"title\":\"Synthetic unknown app\",\"targetVersion\":\"5\",\"deadlineAt\":\"2032-02-29T12:01:00Z\",\"process\":{\"result\":\"unknown\"}}]}",
+    "prefix": "{\"schemaId\":\"brewmdm.pending-native-updates/v1\",\"state\":\"incomplete\",\"updates\":[{\"itemId\":\"11111111-1111-4111-8111-000000000001\",\"title\":\"Synthetic <App> \\ud83d\\ude00 e\\u0301\",\"targetVersion\":\"2.0 (candidate 1)\",\"deadlineAt\":\"2032-02-29T12:00:00.1Z\",\"process\":{\"result\":\"observed\",\"observedAt\":\"2032-02-28T12:00:00.000000001Z\",\"runningState\":\"running\"}}]}",
+    "knownEmpty": "{\"schemaId\":\"brewmdm.pending-native-updates/v1\",\"state\":\"known\",\"updates\":[]}",
+    "incompleteEmpty": "{\"schemaId\":\"brewmdm.pending-native-updates/v1\",\"state\":\"incomplete\",\"updates\":[]}"
+  },
+  "invalid": [
+    {
+      "id": "wrong-family",
+      "anchor": "brewmdm.pending-native-updates/v1",
+      "replacement": "brewmdm.companion-notices/v1",
+      "structural": true
+    },
+    {
+      "id": "unknown-completeness",
+      "anchor": "\"state\":\"known\"",
+      "replacement": "\"state\":\"unavailable\"",
+      "structural": true
+    },
+    {
+      "id": "mis-cased-array",
+      "anchor": "\"updates\":",
+      "replacement": "\"Updates\":",
+      "structural": true
+    },
+    {
+      "id": "foreign-row-metadata",
+      "anchor": "\"targetVersion\":\"3.1\"",
+      "replacement": "\"targetVersion\":\"3.1\",\"assignmentId\":\"synthetic\"",
+      "structural": true
+    },
+    {
+      "id": "nil-item",
+      "anchor": "11111111-1111-4111-8111-000000000001",
+      "replacement": "00000000-0000-0000-0000-000000000000",
+      "structural": true
+    },
+    {
+      "id": "missing-version",
+      "anchor": "\"targetVersion\":\"3.1\",",
+      "replacement": "",
+      "structural": true
+    },
+    {
+      "id": "empty-version",
+      "anchor": "\"targetVersion\":\"3.1\"",
+      "replacement": "\"targetVersion\":\"\"",
+      "structural": true
+    },
+    {
+      "id": "literal-title-control",
+      "anchor": "Synthetic closed app",
+      "replacement": "Synthetic\\u007f app",
+      "structural": true
+    },
+    {
+      "id": "stale-running",
+      "anchor": "\"result\":\"stale\",",
+      "replacement": "\"result\":\"stale\",\"runningState\":\"running\",",
+      "structural": true
+    },
+    {
+      "id": "unknown-running",
+      "anchor": "\"result\":\"unknown\"",
+      "replacement": "\"result\":\"unknown\",\"runningState\":\"running\"",
+      "structural": true
+    },
+    {
+      "id": "unknown-timestamp",
+      "anchor": "\"result\":\"unknown\"",
+      "replacement": "\"result\":\"unknown\",\"observedAt\":\"2032-02-27T12:00:00Z\"",
+      "structural": true
+    },
+    {
+      "id": "stale-null-running",
+      "anchor": "\"result\":\"stale\",",
+      "replacement": "\"result\":\"stale\",\"runningState\":null,",
+      "structural": true
+    },
+    {
+      "id": "observed-missing-source-time",
+      "anchor": "\"observedAt\":\"2032-02-28T12:00:01Z\",",
+      "replacement": "",
+      "structural": true
+    },
+    {
+      "id": "observed-missing-running",
+      "anchor": ",\"runningState\":\"not-running\"",
+      "replacement": "",
+      "structural": true
+    },
+    {
+      "id": "no-offset-dates",
+      "anchor": "2032-02-29T12:00:00.1Z",
+      "replacement": "2032-02-29T12:00:00.1+00:00",
+      "structural": true
+    },
+    {
+      "id": "non-gregorian-day",
+      "anchor": "2032-02-29T12:00:00.1Z",
+      "replacement": "2031-02-29T12:00:00.1Z"
+    },
+    {
+      "id": "over-precise-source-time",
+      "anchor": "2032-02-28T12:00:00.000000001Z",
+      "replacement": "2032-02-28T12:00:00.0000000001Z"
+    },
+    {
+      "id": "wrong-nanosecond-order",
+      "anchor": "2032-02-29T12:00:00.100Z",
+      "replacement": "2032-02-29T12:00:00.100000002Z"
+    },
+    {
+      "id": "wrong-item-tie-order",
+      "anchor": "11111111-1111-4111-8111-000000000001",
+      "replacement": "11111111-1111-4111-8111-000000000005"
+    },
+    {
+      "id": "repeated-item-other-deadline",
+      "anchor": "11111111-1111-4111-8111-000000000004",
+      "replacement": "11111111-1111-4111-8111-000000000001"
+    },
+    {
+      "id": "trim-needed",
+      "anchor": "2.0 (candidate 1)",
+      "replacement": "\\u00852.0 (candidate 1)"
+    },
+    {
+      "id": "duplicate-root",
+      "anchor": "\"state\":\"known\"",
+      "replacement": "\"state\":\"known\",\"state\":\"known\""
+    },
+    {
+      "id": "escaped-duplicate-process-member",
+      "anchor": "\"result\":\"stale\"",
+      "replacement": "\"result\":\"stale\",\"res\\u0075lt\":\"stale\""
+    },
+    { "id": "unpaired-surrogate", "anchor": "\\ud83d\\ude00", "replacement": "\\ud83d" },
+    { "id": "malformed-utf8", "anchor": "Synthetic closed app", "withHex": "c0af" },
+    { "id": "bom", "anchor": "{\"schemaId\"", "withHex": "efbbbf7b22736368656d61496422" },
+    {
+      "id": "trailing-document",
+      "anchor": "\"result\":\"unknown\"}}]}",
+      "replacement": "\"result\":\"unknown\"}}][]"
+    }
+  ]
+}
