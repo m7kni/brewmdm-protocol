@@ -78,6 +78,9 @@ presence/admission-only evaluator are documented in
 the authority for accepting an initial root; a self-signature proves possession
 only.
 
+The [pending native updates read](docs/protocol-batch-2026-12-15-pending-native-updates.md)
+keeps upcoming native work separate from notice receipts and dispatch authority.
+
 ## Development
 
 Requirements:

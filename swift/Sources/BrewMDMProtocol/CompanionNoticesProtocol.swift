@@ -117,7 +117,7 @@ public enum CompanionNoticesProtocolV1 {
         else { throw invalidPacket }
     }
 
-    private static func validUUID(_ value: String) -> Bool {
+    fileprivate static func validUUID(_ value: String) -> Bool {
         fullyMatches(value, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
             && value != "00000000-0000-0000-0000-000000000000"
     }
@@ -184,10 +184,10 @@ public enum CompanionNoticesProtocolV1 {
         }
     }
 
-    private typealias UTCTime = (second: UInt64, nanosecond: UInt32)
+    fileprivate typealias UTCTime = (second: UInt64, nanosecond: UInt32)
     private static let localTimePattern = "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
 
-    private static func utcTime(_ value: String) throws -> UTCTime {
+    fileprivate static func utcTime(_ value: String) throws -> UTCTime {
         guard fullyMatches(value, localTimePattern + #"(\.[0-9]{1,9})?Z"#) else { throw invalidPacket }
         let components = value.dropLast().split(separator: ".")
         let second = try localSecond(String(components[0]))
@@ -215,5 +215,78 @@ public enum CompanionNoticesProtocolV1 {
         let days: [UInt64] = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
         guard (1...days[Int(month) - 1]).contains(day) else { throw invalidPacket }
         return [month, day, hour, minute, second].reduce(year) { $0 * 100 + $1 }
+    }
+}
+
+/// A separately selected pending native updates response failed strict decoding.
+public enum PendingNativeUpdatesProtocolError: Error, Equatable, Sendable {
+    case invalidPacket
+}
+
+public enum PendingNativeUpdatesProtocolV1 {
+    /// Decode a complete read response. Neither the deadline nor the process sample grants authority.
+    public static func decodeResponse(_ data: Data) throws -> PendingNativeUpdatesResponseV1 {
+        do {
+            try V4JSON.preflight(
+                data, bytes: Int(CompanionNoticesLimitsV1.responseBytes),
+                depth: Int(DeviceAuthenticationV2Limits.nestingDepth),
+                nodes: Int(DeviceAuthenticationV2Limits.aggregateJsonNodes)
+            )
+            try shape.validate(JSONSerialization.jsonObject(with: data))
+            let response = try JSONDecoder().decode(PendingNativeUpdatesResponseV1.self, from: data)
+            guard response.schemaId.utf8.elementsEqual(PendingNativeUpdatesWireV1.schemaId.utf8),
+                  response.updates.count <= CompanionNoticesLimitsV1.deviceChanges
+            else { throw invalidPacket }
+            var seen: Set<String> = []
+            var previous: (deadline: CompanionNoticesProtocolV1.UTCTime, id: String)?
+            for row in response.updates {
+                guard CompanionNoticesProtocolV1.validUUID(row.itemId), seen.insert(row.itemId).inserted,
+                      validCatalogueText(row.title), validCatalogueText(row.targetVersion)
+                else { throw invalidPacket }
+                let deadline = try CompanionNoticesProtocolV1.utcTime(row.deadlineAt)
+                if let previous {
+                    guard previous.deadline < deadline ||
+                          (previous.deadline == deadline && previous.id.utf8.lexicographicallyPrecedes(row.itemId.utf8))
+                    else { throw invalidPacket }
+                }
+                previous = (deadline, row.itemId)
+                try validateProcess(row.process)
+            }
+            return response
+        } catch { throw invalidPacket }
+    }
+
+    private static let invalidPacket = PendingNativeUpdatesProtocolError.invalidPacket
+    private static let shape: V4JSON.Shape = .object([
+        "schemaId": .leaf, "state": .leaf,
+        "updates": .array(.object([
+            "itemId": .leaf, "title": .leaf, "targetVersion": .leaf, "deadlineAt": .leaf,
+            "process": .object([
+                "result": .leaf, "observedAt": .leaf, "runningState": .leaf,
+            ], optional: ["observedAt", "runningState"]),
+        ])),
+    ])
+
+    private static func validateProcess(_ process: PendingNativeUpdatesProcessV1) throws {
+        // Shape already refused explicit nulls, so nil here means absent.
+        switch process.result {
+        case .observed:
+            guard process.runningState != nil, let stamp = process.observedAt else { throw invalidPacket }
+            _ = try CompanionNoticesProtocolV1.utcTime(stamp)
+        case .stale:
+            guard process.runningState == nil, let stamp = process.observedAt else { throw invalidPacket }
+            _ = try CompanionNoticesProtocolV1.utcTime(stamp)
+        case .unknown:
+            guard process.runningState == nil, process.observedAt == nil else { throw invalidPacket }
+        }
+    }
+
+    private static func validCatalogueText(_ value: String) -> Bool {
+        let scalars = value.unicodeScalars
+        guard let first = scalars.first, let last = scalars.last,
+              !first.properties.isWhitespace, !last.properties.isWhitespace,
+              value.utf8.count <= CatalogueLimitsV1.managedTextUtf8BytesMaximum
+        else { return false }
+        return scalars.allSatisfy { $0.value >= 0x20 && $0.value != 0x7f }
     }
 }

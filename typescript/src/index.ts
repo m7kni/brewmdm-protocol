@@ -32,7 +32,9 @@ export {
   decodeCompanionNoticesQueryResponseV1,
   decodeCompanionNoticesReceiptRequestV1,
   decodeCompanionNoticesReceiptResponseV1,
+  decodePendingNativeUpdatesResponseV1,
 } from "./companion-notices.js";
+export * from "./pending-native-updates-generated.js";
 export { daemonRuntimeLimitsV1 } from "./daemon-runtime-limits-v1-generated.js";
 export type {
   DeviceAuthenticationProofKindV1,

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:pending-native-updates:v1",
+  "title": "BrewMDM pending native updates read v1",
+  "$comment": "Output only. See the pending native updates batch for original-byte validation, ordering, uniqueness and the existing notice, catalogue and device authentication limits.",
+  "$ref": "#/$defs/response",
+  "$defs": {
+    "schemaId": { "const": "brewmdm.pending-native-updates/v1" },
+    "state": { "enum": ["known", "incomplete"] },
+    "itemId": { "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/uuid" },
+    "text": {
+      "type": "string",
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/text",
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+(?![\\s\\S])",
+      "$comment": "Strict readers also enforce the native catalogue trim and UTF-8 byte rules."
+    },
+    "utc": { "$ref": "urn:brewmdm:protocol:companion-notices:v1#/$defs/utcTimestamp" },
+    "runningState": { "enum": ["running", "not-running"] },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaId", "state", "updates"],
+      "properties": {
+        "schemaId": { "$ref": "#/$defs/schemaId" },
+        "state": { "$ref": "#/$defs/state" },
+        "updates": { "type": "array", "items": { "$ref": "#/$defs/update" } }
+      }
+    },
+    "update": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemId", "title", "targetVersion", "deadlineAt", "process"],
+      "properties": {
+        "itemId": { "$ref": "#/$defs/itemId" },
+        "title": { "$ref": "#/$defs/text" },
+        "targetVersion": { "$ref": "#/$defs/text" },
+        "deadlineAt": { "$ref": "#/$defs/utc" },
+        "process": { "$ref": "#/$defs/process" }
+      }
+    },
+    "process": {
+      "oneOf": [
+        { "$ref": "#/$defs/observed" },
+        { "$ref": "#/$defs/stale" },
+        { "$ref": "#/$defs/unknown" }
+      ]
+    },
+    "observed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "observedAt", "runningState"],
+      "properties": {
+        "result": { "const": "observed" },
+        "observedAt": { "$ref": "#/$defs/utc" },
+        "runningState": { "$ref": "#/$defs/runningState" }
+      }
+    },
+    "stale": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "observedAt"],
+      "properties": { "result": { "const": "stale" }, "observedAt": { "$ref": "#/$defs/utc" } }
+    },
+    "unknown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result"],
+      "properties": { "result": { "const": "unknown" } }
+    }
+  }
+}

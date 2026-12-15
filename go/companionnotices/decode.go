@@ -44,16 +44,8 @@ type object = map[string]any
 
 func decodePacket[T any](raw []byte, maximumBytes uint64, valid func(object) bool) (T, error) {
 	var zero T
-	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) || !json.Valid(raw) || hasUnpairedSurrogateEscape(raw) {
-		return zero, ErrInvalidProtocol
-	}
-	// json.Valid requires one complete JSON document (with no BOM). Use the
-	// token spelling and decoded key names before unmarshalling the typed model.
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	value, err := readValue(decoder)
-	fields, ok := value.(object)
-	if err != nil || !ok || !validVersion(fields["schemaVersion"]) || !valid(fields) {
+	fields, ok := readPacketObject(raw, maximumBytes, nil)
+	if !ok || !validVersion(fields["schemaVersion"]) || !valid(fields) {
 		return zero, ErrInvalidProtocol
 	}
 	var packet T
@@ -63,10 +55,39 @@ func decodePacket[T any](raw []byte, maximumBytes uint64, valid func(object) boo
 	return packet, nil
 }
 
-func readValue(decoder *json.Decoder) (any, error) {
+func readPacketObject(raw []byte, maximumBytes uint64, budget *packetBudget) (object, bool) {
+	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) || !json.Valid(raw) || hasUnpairedSurrogateEscape(raw) {
+		return nil, false
+	}
+	// json.Valid requires one complete JSON document (with no BOM). Use the
+	// token spelling and decoded key names before unmarshalling the typed model.
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	value, err := readValue(decoder, 0, budget)
+	fields, ok := value.(object)
+	return fields, err == nil && ok
+}
+
+type packetBudget struct {
+	maximumDepth, remainingNodes uint64
+}
+
+func readValue(decoder *json.Decoder, depth uint64, budget *packetBudget) (any, error) {
+	if budget != nil {
+		if budget.remainingNodes == 0 {
+			return nil, ErrInvalidProtocol
+		}
+		budget.remainingNodes--
+	}
 	token, err := decoder.Token()
 	if err != nil {
 		return nil, err
+	}
+	if delim, ok := token.(json.Delim); ok && (delim == '{' || delim == '[') {
+		depth++
+		if budget != nil && depth > budget.maximumDepth {
+			return nil, ErrInvalidProtocol
+		}
 	}
 	switch token {
 	case json.Delim('{'):
@@ -83,7 +104,7 @@ func readValue(decoder *json.Decoder) (any, error) {
 			if _, duplicate := fields[key]; duplicate {
 				return nil, ErrInvalidProtocol
 			}
-			value, err := readValue(decoder)
+			value, err := readValue(decoder, depth, budget)
 			if err != nil {
 				return nil, err
 			}
@@ -94,7 +115,7 @@ func readValue(decoder *json.Decoder) (any, error) {
 	case json.Delim('['):
 		items := []any{}
 		for decoder.More() {
-			value, err := readValue(decoder)
+			value, err := readValue(decoder, depth, budget)
 			if err != nil {
 				return nil, err
 			}
