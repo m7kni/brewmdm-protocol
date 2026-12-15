@@ -162,11 +162,13 @@ try {
           decodeDeviceFactsV1,
           decodeDeviceFactsV2,
           decodeDeviceFactsV3,
+          decodeDeviceFactsV4,
           decodeOperationV1,
           decodeReaderCapabilityCandidateV4,
           decodeReaderCapabilityCandidateV5,
           encodeBrewConfigurationV2,
           encodeBrewConfigurationV3,
+          encodeDeviceFactsV4,
           hashHomebrewInventoryContentV1,
           hashHomebrewDependencyPlanV1,
           hashHomebrewInventoryContentV2,
@@ -251,6 +253,22 @@ try {
         const duplicatePlatform = factsV3Bytes.toString("utf8").replace('"platform":', '"platform":"macos","platform":');
         assert.throws(() => decodeDeviceFactsV3(new TextEncoder().encode(duplicatePlatform)), "installed V3 decoder accepted duplicate platform keys");
         console.log("installed package: Linux V3 accepted; V2, crossed platform and duplicate keys refused");
+        const factsV4Bytes = readFileSync(process.argv[3]);
+        const factsV4 = decodeDeviceFactsV4(factsV4Bytes);
+        assert.deepEqual(factsV4, JSON.parse(factsV4Bytes.toString("utf8")));
+        assert.deepEqual(JSON.parse(new TextDecoder().decode(encodeDeviceFactsV4({
+          ...factsV4, commandLineTools: { state: "undetermined", version: null, path: null },
+        }))).commandLineTools, { state: "undetermined", version: null, path: null });
+        const v4Corpus = JSON.parse(readFileSync(process.argv[4], "utf8"));
+        for (const { id, find, replace } of v4Corpus.rawCases) {
+          const original = factsV4Bytes.toString("utf8");
+          const malformed = original.replace(find, replace);
+          assert.notEqual(malformed, original, id);
+          assert.throws(() => decodeDeviceFactsV4(textEncoder.encode(malformed)), id);
+        }
+        assert.throws(() => decodeDeviceFactsV3(factsV4Bytes), "installed V3 accepted V4");
+        assert.throws(() => decodeDeviceFactsV4(factsV3Bytes), "installed V4 accepted Linux V3");
+        console.log("installed package: closed Mac V4 and required nulls accepted; malformed and crossed revisions refused");
         const content = parseHomebrewInventoryContentV1(golden.content);
         if (canonicalizeHomebrewInventoryContentV1(content) !== golden.canonicalContent) {
           throw new Error("installed package canonical bytes differ from its fixed vector");
@@ -365,6 +383,8 @@ try {
       `,
       path.join(root, "vectors", "brew-configuration-v2.json"),
       path.join(root, "vectors", "brew-configuration-v3.json"),
+      path.join(root, "vectors", "valid", "device-facts-macos-v4.json"),
+      path.join(root, "vectors", "device-facts-v4-cases.json"),
     ],
     { cwd: consumerDirectory, stdio: "inherit" },
   );

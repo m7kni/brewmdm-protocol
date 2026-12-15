@@ -72,18 +72,16 @@ public enum DeviceFactsV3: Encodable, Equatable, Sendable {
   }
 }
 public enum DeviceFactsProtocolV3 {
-  private static let requiredMembers = Set(["hashRevision", "platform", "collectedAt", "operatingSystem", "hardware", "runtime", "security"])
+  fileprivate static let requiredMembers = Set(["hashRevision", "platform", "collectedAt", "operatingSystem", "hardware", "runtime", "security"])
   /// Reads the platform first and decodes only that branch. There is no default branch.
   public static func decode(_ data: Data) throws -> DeviceFactsV3 {
     let root = try inventoryPreflight(data, DeviceFactsLimitsV1.outerIngressBytes, DeviceFactsLimitsV1.nestingDepth, DeviceFactsLimitsV1.aggregateJsonNodes)
-    guard let name = root["platform"] as? String, let platform = DeviceFactsPlatformV3(rawValue: name),
-      inventoryExact(root["hardware"], Set(["modelIdentifier", "marketingName", "architecture", "chip", "physicalMemoryBytes", "storageCapacityBytes", "storageFreeBytes", "serialNumber"])) != nil,
-      inventoryExact(root["runtime"], Set(["uptimeSeconds", "lastBootAt", "locale", "timeZone"])) != nil
+    guard let name = root["platform"] as? String, let platform = DeviceFactsPlatformV3(rawValue: name), commonShape(root)
     else { throw DeviceInventoryProtocolError.invalidRecord }
     do {
       switch platform {
       case .macos:
-        guard macOSShape(root) else { throw DeviceInventoryProtocolError.invalidRecord }
+        guard macOSShape(root, required: requiredMembers) else { throw DeviceInventoryProtocolError.invalidRecord }
         let facts = try JSONDecoder().decode(MacOSDeviceFactsV3.self, from: data)
         guard valid(facts) else { throw DeviceInventoryProtocolError.invalidRecord }
         return .macos(facts)
@@ -95,8 +93,12 @@ public enum DeviceFactsProtocolV3 {
       }
     } catch { throw DeviceInventoryProtocolError.invalidRecord }
   }
-  private static func macOSShape(_ root: [String: Any]) -> Bool {
-    guard inventoryExactOptional(root, requiredMembers, Set(["configurationProfiles", "homebrewPrefixObservations"])) != nil,
+  fileprivate static func commonShape(_ root: [String: Any]) -> Bool {
+    inventoryExact(root["hardware"], Set(["modelIdentifier", "marketingName", "architecture", "chip", "physicalMemoryBytes", "storageCapacityBytes", "storageFreeBytes", "serialNumber"])) != nil
+      && inventoryExact(root["runtime"], Set(["uptimeSeconds", "lastBootAt", "locale", "timeZone"])) != nil
+  }
+  fileprivate static func macOSShape(_ root: [String: Any], required: Set<String>) -> Bool {
+    guard inventoryExactOptional(root, required, Set(["configurationProfiles", "homebrewPrefixObservations"])) != nil,
       inventoryExact(root["operatingSystem"], Set(["name", "version", "build"])) != nil,
       let security = inventoryExactOptional(root["security"], Set(["systemIntegrityProtectionEnabled", "fileVaultEnabled", "gatekeeperEnabled", "firewallEnabled", "secureBoot", "xprotectVersion"]), Set(["daemonPrivacyGrants"]))
     else { return false }
@@ -117,7 +119,10 @@ public enum DeviceFactsProtocolV3 {
       && inventoryExact(root["security"], Set(["uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption"])) != nil
   }
   private static func valid(_ v: MacOSDeviceFactsV3) -> Bool {
-    guard v.hashRevision == "brewmdm.device-facts/v3", v.platform == .macos, let collected = inventoryDate(v.collectedAt),
+    v.hashRevision == "brewmdm.device-facts/v3" && v.platform == .macos && validMacOSBody(v)
+  }
+  fileprivate static func validMacOSBody(_ v: MacOSDeviceFactsV3) -> Bool {
+    guard let collected = inventoryDate(v.collectedAt),
       v.operatingSystem.name == "macOS",
       inventoryText(v.operatingSystem.version, DeviceFactsLimitsV1.osVersionUtf8Bytes),
       inventoryText(v.operatingSystem.build, DeviceFactsLimitsV1.osBuildUtf8Bytes),
@@ -172,6 +177,50 @@ public enum DeviceFactsProtocolV3 {
     guard let boot = r.lastBootAt else { return true }
     guard let date = inventoryDate(boot) else { return false }
     return date <= collected
+  }
+}
+public enum DeviceFactsProtocolV4 {
+  /// Decodes only the V4 Mac observation and checks duplicate keys in the original bytes.
+  public static func decode(_ data: Data) throws -> DeviceFactsV4 {
+    let root = try inventoryPreflight(data, DeviceFactsLimitsV1.outerIngressBytes, DeviceFactsLimitsV1.nestingDepth, DeviceFactsLimitsV1.aggregateJsonNodes)
+    guard root["hashRevision"] as? String == "brewmdm.device-facts/v4", root["platform"] as? String == "macos",
+      DeviceFactsProtocolV3.commonShape(root),
+      DeviceFactsProtocolV3.macOSShape(root, required: DeviceFactsProtocolV3.requiredMembers.union(["commandLineTools"])),
+      inventoryExact(root["commandLineTools"], Set(["state", "version", "path"])) != nil
+    else { throw DeviceInventoryProtocolError.invalidRecord }
+    do {
+      let v = try JSONDecoder().decode(DeviceFactsV4.self, from: data)
+      let body = MacOSDeviceFactsV3(
+        hashRevision: v.hashRevision, platform: .macos, collectedAt: v.collectedAt,
+        operatingSystem: v.operatingSystem, hardware: v.hardware, runtime: v.runtime, security: v.security,
+        configurationProfiles: v.configurationProfiles, homebrewPrefixObservations: v.homebrewPrefixObservations
+      )
+      guard DeviceFactsProtocolV3.validMacOSBody(body), valid(v.commandLineTools) else {
+        throw DeviceInventoryProtocolError.invalidRecord
+      }
+      return v
+    } catch { throw DeviceInventoryProtocolError.invalidRecord }
+  }
+
+  /// Encodes an observation with explicit null members and refuses an invalid record.
+  public static func encode(_ facts: DeviceFactsV4) throws -> Data {
+    let data = try JSONEncoder().encode(facts)
+    _ = try decode(data)
+    return data
+  }
+
+  private static func valid(_ tools: CommandLineToolsV4) -> Bool {
+    switch tools.state {
+    case .installed:
+      guard tools.path == CommandLineToolsV4.installedPath else { return false }
+      guard let version = tools.version else { return true }
+      guard !version.isEmpty, UInt64(version.utf8.count) <= DeviceFactsLimitsV4.commandLineToolsVersionUtf8Bytes else { return false }
+      return version.utf8.split(separator: 0x2e, omittingEmptySubsequences: false).allSatisfy { part in
+        !part.isEmpty && part.allSatisfy { (0x30...0x39).contains($0) }
+      }
+    case .notInstalled, .incomplete, .undetermined:
+      return tools.path == nil && tools.version == nil
+    }
   }
 }
 private let attributeTypes:Set<CustomAttributeValueTypeV1>=[.string,.integer,.boolean,.dateTime]

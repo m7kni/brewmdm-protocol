@@ -231,6 +231,102 @@ extension DeviceInventoryProtocolTests {
     }
   }
 }
+extension DeviceInventoryProtocolTests {
+  func testV4CanonicalAndClosed() throws {
+    let corpus = try v3Object("vectors/device-facts-v4-cases.json")
+    let cases = try XCTUnwrap(corpus["cases"] as? [[String: Any]])
+    XCTAssertFalse(cases.isEmpty)
+    for testCase in cases {
+      let id = try XCTUnwrap(testCase["id"] as? String)
+      var object = try v3Object("vectors/valid/device-facts-macos-v4.json")
+      let changes = try XCTUnwrap(testCase["changes"] as? [[String: Any]])
+      for change in changes {
+        let path = try XCTUnwrap(change["path"] as? [String])
+        XCTAssertTrue(path.count == 1 || path.count == 2)
+        let key = try XCTUnwrap(path.last)
+        var target = try path.count == 2 ? XCTUnwrap(object[path[0]] as? [String: Any]) : object
+        if change["remove"] as? Bool == true {
+          XCTAssertNotNil(target.removeValue(forKey: key), id)
+        } else {
+          target[key] = try XCTUnwrap(change["value"])
+        }
+        if path.count == 2 { object[path[0]] = target } else { object = target }
+      }
+      let input = try JSONSerialization.data(withJSONObject: object)
+      if try XCTUnwrap(testCase["accept"] as? Bool) {
+        let facts = try DeviceFactsProtocolV4.decode(input)
+        let encoded = try DeviceFactsProtocolV4.encode(facts)
+        let canonical = try v3CanonicalBytes(encoded)
+        XCTAssertEqual(canonical, try v3CanonicalBytes(input), id)
+        XCTAssertEqual(try DeviceFactsProtocolV4.decode(encoded), facts, id)
+        if changes.isEmpty {
+          XCTAssertEqual(v3Digest(canonical), try XCTUnwrap(corpus["canonicalSha256"] as? String))
+          XCTAssertEqual(v3Digest(canonical + Data([0x0a])), try XCTUnwrap(corpus["canonicalLfSha256"] as? String))
+        }
+      } else {
+        XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(input), id)
+      }
+    }
+  }
+
+  func testV4OriginalBytesAndRevisionIsolation() throws {
+    let raw = try vector("device-facts-macos-v4.json")
+    XCTAssertNoThrow(try DeviceFactsProtocolV4.decode(raw))
+    let text = String(decoding: raw, as: UTF8.self)
+    let corpus = try v3Object("vectors/device-facts-v4-cases.json")
+    let cases = try XCTUnwrap(corpus["rawCases"] as? [[String: String]])
+    XCTAssertFalse(cases.isEmpty)
+    for edit in cases {
+      let find = try XCTUnwrap(edit["find"])
+      let replacement = try XCTUnwrap(edit["replace"])
+      let range = try XCTUnwrap(text.range(of: find))
+      let changed = text.replacingCharacters(in: range, with: replacement)
+      XCTAssertNotEqual(changed, text)
+      XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(Data(changed.utf8)), edit["id"] ?? "")
+    }
+    XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(Data([0xef, 0xbb, 0xbf]) + raw))
+    XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(raw + Data("{}".utf8)))
+    var malformed = raw
+    let model = try XCTUnwrap(raw.range(of: Data("VirtualMac2,1".utf8)))
+    malformed[model.lowerBound] = 0xff
+    XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(malformed))
+    XCTAssertThrowsError(try DeviceFactsProtocolV1.decode(raw))
+    XCTAssertThrowsError(try DeviceFactsProtocolV2.decode(raw))
+    XCTAssertThrowsError(try DeviceFactsProtocolV3.decode(raw))
+    let wrongRevision = text.replacingOccurrences(of: "brewmdm.device-facts/v4", with: "brewmdm.device-facts/v3")
+    XCTAssertThrowsError(try DeviceFactsProtocolV3.decode(Data(wrongRevision.utf8)))
+    for name in ["device-facts-v1.json", "device-facts-extended-v1.json", "device-facts-prefix-observations-v2.json", "device-facts-macos-v3.json", "device-facts-linux-v3.json"] {
+      let old = try vector(name)
+      XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(old), name)
+      if name.hasSuffix("-v3.json") { XCTAssertNoThrow(try DeviceFactsProtocolV3.decode(old), name) }
+    }
+  }
+
+  func testV4AppliesAuthoritativeLimits() throws {
+    let source = try v3Object("schema/device-facts-v4-limits.v1.json")
+    let bound = try XCTUnwrap(source["commandLineToolsVersionUtf8Bytes"] as? Int)
+    XCTAssertGreaterThan(bound, 0)
+    let raw = try vector("device-facts-macos-v4.json")
+    let text = String(decoding: raw, as: UTF8.self)
+    for length in [bound, bound + 1] {
+      let version = String(repeating: "9", count: length)
+      let candidate = text.replacingOccurrences(of: "27.0.0.0.1.1000000000", with: version)
+      XCTAssertNotEqual(candidate, text)
+      let data = Data(candidate.utf8)
+      if length == bound {
+        XCTAssertEqual(try DeviceFactsProtocolV4.decode(data).commandLineTools.version, version)
+      } else {
+        XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(data))
+      }
+    }
+    let atLimit = raw + Data(repeating: 0x20, count: Int(DeviceFactsLimitsV1.outerIngressBytes) - raw.count)
+    XCTAssertNoThrow(try DeviceFactsProtocolV4.decode(atLimit))
+    XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(atLimit + Data([0x20])))
+    var invalid = try DeviceFactsProtocolV4.decode(raw)
+    invalid.commandLineTools.path = nil
+    XCTAssertThrowsError(try DeviceFactsProtocolV4.encode(invalid))
+  }
+}
 final class DeviceInventoryProtocolTests:XCTestCase { func testFutureSkewBoundMatchesAuthoritativeLimits()throws{let url=URL(fileURLWithPath:"../../../schema/device-facts-limits.v1.json",relativeTo:URL(fileURLWithPath:#filePath).deletingLastPathComponent());let source=try XCTUnwrap(try JSONSerialization.jsonObject(with:Data(contentsOf:url)) as? [String:Any]);let want=try XCTUnwrap(source["maximumFutureSkewSeconds"] as? NSNumber);XCTAssertEqual(DeviceFactsLimitsV1.maximumFutureSkewSeconds,want.uint64Value)};private func vector(_ name:String)throws->Data{try Data(contentsOf:URL(fileURLWithPath:"../../../vectors/valid/\(name)",relativeTo:URL(fileURLWithPath:#filePath).deletingLastPathComponent()))};func testFrozenVectors()throws{XCTAssertNoThrow(try DeviceFactsProtocolV1.decode(vector("device-facts-v1.json")));XCTAssertNoThrow(try CustomAttributesProtocolV1.decodeDefinitions(vector("custom-attribute-definitions-v1.json")));XCTAssertNoThrow(try CustomAttributesProtocolV1.decodeValues(vector("custom-attribute-values-v1.json")));XCTAssertNoThrow(try HomebrewDependencyEdgesProtocolV1.decode(vector("homebrew-dependency-edges-v1.json")))};func testDeviceFactsOptionalMembers()throws{let legacy=try DeviceFactsProtocolV1.decode(vector("device-facts-v1.json"));XCTAssertNil(legacy.configurationProfiles);XCTAssertNil(legacy.security.daemonPrivacyGrants);let extended=try DeviceFactsProtocolV1.decode(vector("device-facts-extended-v1.json"));XCTAssertEqual(extended.configurationProfiles?.count,2);XCTAssertEqual(extended.security.daemonPrivacyGrants?.fullDiskAccess, .denied);XCTAssertEqual(extended.security.daemonPrivacyGrants?.appManagement, .undetermined);let reencoded=String(decoding:try JSONEncoder().encode(legacy),as:UTF8.self);XCTAssertFalse(reencoded.contains("configurationProfiles"));XCTAssertFalse(reencoded.contains("daemonPrivacyGrants"));func mutated(_ edit:(inout [String:Any])->Void)throws->Data{var v=try JSONSerialization.jsonObject(with:vector("device-facts-extended-v1.json")) as! [String:Any];edit(&v);return try JSONSerialization.data(withJSONObject:v)};XCTAssertThrowsError(try DeviceFactsProtocolV1.decode(mutated{$0["configurationProfiles"]=NSNull()}));XCTAssertThrowsError(try DeviceFactsProtocolV1.decode(mutated{var s=$0["security"] as! [String:Any];s["daemonPrivacyGrants"]=NSNull();$0["security"]=s}));XCTAssertThrowsError(try DeviceFactsProtocolV1.decode(mutated{var s=$0["security"] as! [String:Any];s["daemonPrivacyGrants"]=["fullDiskAccess":"maybe","appManagement":"granted"];$0["security"]=s}));XCTAssertThrowsError(try DeviceFactsProtocolV1.decode(mutated{var p=$0["configurationProfiles"] as! [[String:Any]];p[1]["scope"]="device";p[1]["uuid"]=p[0]["uuid"];$0["configurationProfiles"]=p}));XCTAssertThrowsError(try DeviceFactsProtocolV1.decode(mutated{var p=$0["configurationProfiles"] as! [[String:Any]];p[0]["installedAt"]="2026-09-07T00:00:00Z";$0["configurationProfiles"]=p}));XCTAssertEqual(try DeviceFactsProtocolV1.decode(mutated{$0["configurationProfiles"]=[]}).configurationProfiles?.count,0)};func testRequiresExplicitCustomAttributeValue()throws{let raw=Data(#"{"hashRevision":"brewmdm.custom-attribute-values/v1","collectedAt":"2026-08-11T12:01:00Z","values":[{"definitionId":"018f3f66-2bd9-7b70-8000-000000000001","valueType":"string"}]}"#.utf8);XCTAssertThrowsError(try CustomAttributesProtocolV1.decodeValues(raw))};func testNullableMembersEncodeAsExplicitNull()throws{let extended=try DeviceFactsProtocolV1.decode(vector("device-facts-extended-v1.json"));var facts=extended;facts.hardware=DeviceHardwareV1(modelIdentifier:nil,marketingName:nil,architecture:extended.hardware.architecture,chip:nil,physicalMemoryBytes:nil,storageCapacityBytes:nil,storageFreeBytes:nil,serialNumber:nil);facts.runtime=DeviceRuntimeV1(uptimeSeconds:nil,lastBootAt:nil,locale:nil,timeZone:nil);facts.security=DeviceSecurityV1(systemIntegrityProtectionEnabled:nil,fileVaultEnabled:nil,gatekeeperEnabled:nil,firewallEnabled:nil,secureBoot:nil,xprotectVersion:nil,daemonPrivacyGrants:nil);facts.configurationProfiles=[ConfigurationProfileV1(identifier:"app.brewmdm.enrollment",uuid:"4F4A9A8C-7FBB-4856-8E82-49DF9AB56FEC",displayName:nil,organization:nil,installedAt:nil,scope: .device)];let encoded=try JSONEncoder().encode(facts);let object=try JSONSerialization.jsonObject(with:encoded) as! [String:Any];
 // The strict decoder requires every one of these keys to be present, so a
 // synthesised encoder that drops the nil members produces a payload the control

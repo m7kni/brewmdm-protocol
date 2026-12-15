@@ -7,7 +7,9 @@ import {
   decodeDeviceFactsV1,
   decodeDeviceFactsV2,
   decodeDeviceFactsV3,
+  decodeDeviceFactsV4,
   decodeHomebrewDependencyEdgesV1,
+  encodeDeviceFactsV4,
 } from "../src/device-inventory.js";
 import { deviceFactsLimitsV1, deviceFactsLimitsV3 } from "../src/device-inventory-generated.js";
 
@@ -236,19 +238,20 @@ interface FactsV3Case {
   readonly base: "linux" | "macos";
   readonly changes: readonly FactsV3Change[];
 }
+const canonical = (v: unknown): string => {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  return `{${Object.entries(v)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([key, child]) => `${JSON.stringify(key)}:${canonical(child)}`)
+    .join(",")}}`;
+};
+
 describe("platform-keyed facts V3", () => {
   const readJson = (path: string) =>
     JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
   const encode = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
   const record = (base: string) => readJson(`vectors/valid/device-facts-${base}-v3.json`);
-  const canonical = (v: unknown): string => {
-    if (v === null || typeof v !== "object") return JSON.stringify(v);
-    if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
-    return `{${Object.entries(v)
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([key, child]) => `${JSON.stringify(key)}:${canonical(child)}`)
-      .join(",")}}`;
-  };
   const apply = (testCase: FactsV3Case): Uint8Array => {
     const value = record(testCase.base);
     for (const change of testCase.changes) {
@@ -360,5 +363,111 @@ describe("platform-keyed facts V3", () => {
       value.operatingSystem[member] += "a";
       expect(() => decodeDeviceFactsV3(encode(value))).toThrow();
     }
+  });
+});
+
+interface FactsV4Corpus {
+  canonicalSha256: string;
+  canonicalLfSha256: string;
+  cases: { id: string; accept: boolean; changes: FactsV3Change[] }[];
+  rawCases: { id: string; find: string; replace: string }[];
+}
+
+describe("closed Mac facts V4", () => {
+  const raw = vector("device-facts-macos-v4.json");
+  const text = new TextDecoder().decode(raw);
+  const encode = (value: string) => new TextEncoder().encode(value);
+  const readJson = (path: string) =>
+    JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+  const corpus = readJson("vectors/device-facts-v4-cases.json") as FactsV4Corpus;
+
+  test("preserves canonical facts and refuses every invalid shape", () => {
+    expect(corpus.cases.length).toBeGreaterThan(0);
+    for (const { id, accept, changes } of corpus.cases) {
+      const value = JSON.parse(text);
+      for (const { path, remove, value: changed } of changes) {
+        let target = value;
+        for (const name of path.slice(0, -1)) target = target[name];
+        const key = path.at(-1) as string;
+        if (remove) {
+          expect(Object.hasOwn(target, key), id).toBe(true);
+          delete target[key];
+        } else target[key] = changed;
+      }
+      const input = encode(JSON.stringify(value));
+      if (!accept) {
+        expect(() => decodeDeviceFactsV4(input), id).toThrow();
+        continue;
+      }
+      const facts = decodeDeviceFactsV4(input);
+      const output = encodeDeviceFactsV4(facts);
+      expect(JSON.parse(new TextDecoder().decode(output)), id).toEqual(value);
+      expect(decodeDeviceFactsV4(output), id).toEqual(facts);
+      if (changes.length === 0) {
+        const sorted = canonical(facts);
+        expect(createHash("sha256").update(sorted).digest("hex")).toBe(corpus.canonicalSha256);
+        expect(createHash("sha256").update(`${sorted}\n`).digest("hex")).toBe(
+          corpus.canonicalLfSha256,
+        );
+      }
+    }
+  });
+
+  test("reads original bytes and does not fall back to another revision", () => {
+    expect(decodeDeviceFactsV4(raw).platform).toBe("macos");
+    expect(corpus.rawCases.length).toBeGreaterThan(0);
+    for (const { id, find, replace } of corpus.rawCases) {
+      const changed = text.replace(find, replace);
+      expect(changed, id).not.toBe(text);
+      expect(() => decodeDeviceFactsV4(encode(changed)), id).toThrow();
+    }
+    for (const bad of [`\uFEFF${text}`, `${text}{}`])
+      expect(() => decodeDeviceFactsV4(encode(bad))).toThrow();
+    const malformed = raw.slice();
+    const model = text.indexOf("VirtualMac2,1");
+    expect(model).toBeGreaterThan(0);
+    malformed[model] = 0xff;
+    expect(() => decodeDeviceFactsV4(malformed)).toThrow();
+    for (const read of [decodeDeviceFactsV1, decodeDeviceFactsV2, decodeDeviceFactsV3])
+      expect(() => read(raw)).toThrow();
+    expect(() =>
+      decodeDeviceFactsV3(
+        encode(text.replace("brewmdm.device-facts/v4", "brewmdm.device-facts/v3")),
+      ),
+    ).toThrow();
+    for (const name of [
+      "device-facts-v1.json",
+      "device-facts-extended-v1.json",
+      "device-facts-prefix-observations-v2.json",
+      "device-facts-macos-v3.json",
+      "device-facts-linux-v3.json",
+    ]) {
+      expect(() => decodeDeviceFactsV4(vector(name)), name).toThrow();
+      if (name.endsWith("-v3.json"))
+        expect(() => decodeDeviceFactsV3(vector(name)), name).not.toThrow();
+    }
+  });
+
+  test("applies the authoritative version and common ingress limits", () => {
+    const { commandLineToolsVersionUtf8Bytes: bound } = readJson(
+      "schema/device-facts-v4-limits.v1.json",
+    );
+    expect(bound).toBeGreaterThan(0);
+    const version = "9".repeat(bound);
+    const at = text.replace("27.0.0.0.1.1000000000", version);
+    const above = text.replace("27.0.0.0.1.1000000000", `${version}9`);
+    expect(decodeDeviceFactsV4(encode(at)).commandLineTools.version).toBe(version);
+    expect(() => decodeDeviceFactsV4(encode(above))).toThrow();
+    const padded = (length: number) => encode(text.padEnd(length, " "));
+    expect(raw.length).toBe(text.length);
+    expect(() => decodeDeviceFactsV4(padded(deviceFactsLimitsV1.outerIngressBytes))).not.toThrow();
+    expect(() => decodeDeviceFactsV4(padded(deviceFactsLimitsV1.outerIngressBytes + 1))).toThrow();
+    const facts = decodeDeviceFactsV4(raw);
+    expect(() =>
+      encodeDeviceFactsV4({
+        ...facts,
+        commandLineTools: { ...facts.commandLineTools, path: null },
+      }),
+    ).toThrow();
   });
 });
