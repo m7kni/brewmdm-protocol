@@ -213,7 +213,7 @@ public enum EffectivePolicyProtocolV9 {
       value.canonicalPayloadSha256, expectedByteCount: EffectivePolicyV2Generated.payloadDigestBytes
     )
     guard UInt64(canonical.count) == value.canonicalPayloadLength,
-      Data(SHA256.hash(data: canonical)) == digest
+      Data(BrewMDMCryptoSHA256.hash(data: canonical)) == digest
     else { throw invalid() }
     return canonical
   }

@@ -4,12 +4,7 @@
   "title": "BrewMDM tagged reader capability candidate v6",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schemaId",
-    "deviceId",
-    "keyId",
-    "readerCapabilities"
-  ],
+  "required": ["schemaId", "deviceId", "keyId", "readerCapabilities"],
   "properties": {
     "schemaId": {
       "const": "urn:brewmdm:protocol:reader-capability-candidate:v6"
