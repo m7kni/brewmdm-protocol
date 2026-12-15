@@ -82,6 +82,36 @@ public enum ReaderCapabilitiesProtocolV4 {
   }
 }
 
+/// Version-lock visibility reader advertisement. Validation does not authenticate a session.
+public enum ReaderCapabilitiesProtocolV5 {
+  public static func encode(_ value: ReaderCapabilityCandidateV5) throws -> Data {
+    try TaggedReaderCandidate.encode(
+      ReaderCapabilityCandidateV2(
+        schemaId: value.schemaId, deviceId: value.deviceId, keyId: value.keyId,
+        readerCapabilities: value.readerCapabilities),
+      schemaId: readerCapabilityCandidateSchemaIdV5)
+  }
+
+  public static func decode(_ data: Data) throws -> ReaderCapabilityCandidateV5 {
+    let value = try TaggedReaderCandidate.decode(data, schemaId: readerCapabilityCandidateSchemaIdV5)
+    guard let capabilities = value.readerCapabilities else {
+      throw DeviceAuthenticationProtocolError.invalidTransport
+    }
+    return ReaderCapabilityCandidateV5(
+      schemaId: value.schemaId, deviceId: value.deviceId, keyId: value.keyId,
+      readerCapabilities: capabilities)
+  }
+
+  /// Digests also accept valid earlier sets, without adding a tag or lock token.
+  public static func digest(_ capabilities: [String]) throws -> String {
+    try TaggedReaderCandidate.digest(capabilities, schemaId: readerCapabilityCandidateSchemaIdV5)
+  }
+
+  public static func bodyDigest(_ data: Data) throws -> String {
+    try TaggedReaderCandidate.bodyDigest(data, schemaId: readerCapabilityCandidateSchemaIdV5)
+  }
+}
+
 private enum TaggedReaderCandidate {
   static func encode(_ value: ReaderCapabilityCandidateV2, schemaId: String) throws -> Data {
     do {
@@ -135,8 +165,11 @@ private enum TaggedReaderCandidate {
   }
 
   private static func validate(_ value: ReaderCapabilityCandidateV2, schemaId: String) throws {
+    let capabilities = value.readerCapabilities ?? []
     guard Data(value.schemaId.utf8) == Data(schemaId.utf8),
-      validSet(value.readerCapabilities ?? [], schemaId: schemaId)
+      validSet(capabilities, schemaId: schemaId),
+      schemaId != readerCapabilityCandidateSchemaIdV5
+        || capabilities.contains(VersionLockProtocolV1.capability)
     else { throw DeviceAuthenticationProtocolError.invalidTransport }
     _ = try V4JSON.uuid(value.deviceId, byteCount: Int(DeviceAuthenticationV2Limits.uuidBytes))
     _ = try V4JSON.uuid(value.keyId, byteCount: Int(DeviceAuthenticationV2Limits.uuidBytes))
@@ -151,11 +184,15 @@ private enum TaggedReaderCandidate {
     ]
     if schemaId == readerCapabilityCandidateSchemaIdV3
       || schemaId == readerCapabilityCandidateSchemaIdV4
+      || schemaId == readerCapabilityCandidateSchemaIdV5
     {
       vocabulary.append(managedTapTrustReaderCapabilityV1)
     }
-    if schemaId == readerCapabilityCandidateSchemaIdV4 {
+    if schemaId == readerCapabilityCandidateSchemaIdV4 || schemaId == readerCapabilityCandidateSchemaIdV5 {
       vocabulary.append(managedScriptsReaderCapabilityV2)
+    }
+    if schemaId == readerCapabilityCandidateSchemaIdV5 {
+      vocabulary.append(VersionLockProtocolV1.capability)
     }
     let allowedBytes = vocabulary.map { Data($0.utf8) }
     for (index, value) in values.enumerated() {

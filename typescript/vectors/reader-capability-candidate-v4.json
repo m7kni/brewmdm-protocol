@@ -76,7 +76,7 @@
       "readerVersion": 0
     },
     {
-      "id": "unknown-tag-no-fallback",
+      "id": "v5-tag-is-not-v4",
       "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"managed-scripts-reader/v2\"]}",
       "readerVersion": 0
     },

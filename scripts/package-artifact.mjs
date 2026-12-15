@@ -98,6 +98,8 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/reader-capability-candidate-v3-generated.js",
     "package/dist/reader-capability-candidate-v4-generated.d.ts",
     "package/dist/reader-capability-candidate-v4-generated.js",
+    "package/dist/reader-capability-candidate-v5-generated.d.ts",
+    "package/dist/reader-capability-candidate-v5-generated.js",
     "package/dist/endpoint-secret-generated.d.ts",
     "package/dist/endpoint-secret-generated.js",
     "package/dist/endpoint-secret.d.ts",
@@ -224,6 +226,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/schema/reader-capability-candidate.v2.schema.json",
     "package/schema/reader-capability-candidate.v3.schema.json",
     "package/schema/reader-capability-candidate.v4.schema.json",
+    "package/schema/reader-capability-candidate.v5.schema.json",
     "package/schema/device-authentication.v2.schema.json",
     "package/schema/package-version-order-limits.v1.json",
     "package/vectors/package-version-order-v1.json",
@@ -237,6 +240,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/reader-capability-candidate-v2.json",
     "package/vectors/reader-capability-candidate-v3.json",
     "package/vectors/reader-capability-candidate-v4.json",
+    "package/vectors/reader-capability-candidate-v5.json",
     "package/vectors/reader-capability-candidate-invalid-v2.json",
     "package/schema/version-lock-visibility-limits.v1.json",
     "package/schema/version-lock-visibility-manifest.v1.schema.json",
@@ -507,6 +511,8 @@ export const expectedExports = {
     "./schema/reader-capability-candidate.v3.schema.json",
   "./schema/reader-capability-candidate.v4.schema.json":
     "./schema/reader-capability-candidate.v4.schema.json",
+  "./schema/reader-capability-candidate.v5.schema.json":
+    "./schema/reader-capability-candidate.v5.schema.json",
   "./schema/device-authentication.v2.schema.json": "./schema/device-authentication.v2.schema.json",
   "./schema/package-version-order-limits.v1.json": "./schema/package-version-order-limits.v1.json",
   "./vectors/package-version-order-v1.json": "./vectors/package-version-order-v1.json",
@@ -520,6 +526,7 @@ export const expectedExports = {
   "./vectors/reader-capability-candidate-v2.json": "./vectors/reader-capability-candidate-v2.json",
   "./vectors/reader-capability-candidate-v3.json": "./vectors/reader-capability-candidate-v3.json",
   "./vectors/reader-capability-candidate-v4.json": "./vectors/reader-capability-candidate-v4.json",
+  "./vectors/reader-capability-candidate-v5.json": "./vectors/reader-capability-candidate-v5.json",
   "./vectors/reader-capability-candidate-invalid-v2.json":
     "./vectors/reader-capability-candidate-invalid-v2.json",
   "./schema/version-lock-visibility-limits.v1.json":

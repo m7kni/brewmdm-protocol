@@ -5,6 +5,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"slices"
+
+	"github.com/m7kni/brewmdm-protocol/go/versionlock"
 )
 
 // EncodeReaderCapabilityCandidateV2 emits the explicit candidate identity, omitting
@@ -14,7 +17,7 @@ func EncodeReaderCapabilityCandidateV2(value ReaderCapabilityCandidateV2) ([]byt
 }
 
 func encodeTaggedReaderCandidate(value ReaderCapabilityCandidateV2, schemaID string) ([]byte, error) {
-	if value.SchemaID != schemaID || !validTaggedReaderCapabilitySet(value.ReaderCapabilities, schemaID) {
+	if value.SchemaID != schemaID || !validTaggedReaderCandidateSet(value.ReaderCapabilities, schemaID) {
 		return nil, ErrInvalidProtocol
 	}
 	if _, err := decodeUUID(value.DeviceID); err != nil {
@@ -53,11 +56,16 @@ func decodeTaggedReaderCandidate(raw []byte, schemaID string) (ReaderCapabilityC
 			}
 			v.ReaderCapabilities[i] = text
 		}
-		if !validTaggedReaderCapabilitySet(v.ReaderCapabilities, schemaID) {
-			return ReaderCapabilityCandidateV2{}, ErrInvalidProtocol
-		}
+	}
+	if !validTaggedReaderCandidateSet(v.ReaderCapabilities, schemaID) {
+		return ReaderCapabilityCandidateV2{}, ErrInvalidProtocol
 	}
 	return v, nil
+}
+
+func validTaggedReaderCandidateSet(capabilities []string, schemaID string) bool {
+	return validTaggedReaderCapabilitySet(capabilities, schemaID) &&
+		(schemaID != ReaderCapabilityCandidateSchemaIDV5 || slices.Contains(capabilities, versionlock.VisibilityCapabilityV1))
 }
 
 func validTaggedReaderCapabilitySet(capabilities []string, schemaID string) bool {
@@ -68,11 +76,15 @@ func validTaggedReaderCapabilitySet(capabilities []string, schemaID string) bool
 		switch capability {
 		case UpgradeSafetyReaderCapabilityV1, VersionCeilingsEnforcementCapabilityV1:
 		case ManagedTapTrustReaderCapabilityV1:
-			if schemaID != ReaderCapabilityCandidateSchemaIDV3 && schemaID != ReaderCapabilityCandidateSchemaIDV4 {
+			if schemaID != ReaderCapabilityCandidateSchemaIDV3 && schemaID != ReaderCapabilityCandidateSchemaIDV4 && schemaID != ReaderCapabilityCandidateSchemaIDV5 {
 				return false
 			}
 		case ManagedScriptsReaderCapabilityV2:
-			if schemaID != ReaderCapabilityCandidateSchemaIDV4 {
+			if schemaID != ReaderCapabilityCandidateSchemaIDV4 && schemaID != ReaderCapabilityCandidateSchemaIDV5 {
+				return false
+			}
+		case versionlock.VisibilityCapabilityV1:
+			if schemaID != ReaderCapabilityCandidateSchemaIDV5 {
 				return false
 			}
 		default:

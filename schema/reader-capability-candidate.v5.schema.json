@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:reader-capability-candidate:v5",
+  "title": "BrewMDM tagged reader capability candidate v5",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "deviceId", "keyId", "readerCapabilities"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:reader-capability-candidate:v5"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "keyId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "readerCapabilities": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "managed-scripts-reader/v2",
+          "managed-tap-trust-reader/v1",
+          "upgrade-safety-reader/v1",
+          "version-ceilings-enforcement/v1",
+          "version-locking-visibility/v1"
+        ]
+      },
+      "contains": {
+        "const": "version-locking-visibility/v1"
+      }
+    }
+  },
+  "$comment": "Requires the existing version-lock visibility reader token. The distinct identity leaves older vocabularies closed. Strict codecs enforce UTF-8 byte order and existing original-byte ingress, depth and node bounds. Authentication proof v2 is unchanged."
+}

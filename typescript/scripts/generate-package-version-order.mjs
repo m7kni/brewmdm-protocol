@@ -58,6 +58,9 @@ const candidateIDV4 = "urn:brewmdm:protocol:reader-capability-candidate:v4";
 // Only the full effective-policy v6 reader may advertise managed scripts v2.
 const managedScriptsCapability = "managed-scripts-reader/v2";
 const capabilitiesV4 = [...capabilitiesV3, managedScriptsCapability].sort();
+const candidateIDV5 = "urn:brewmdm:protocol:reader-capability-candidate:v5";
+const lockCapability = v3.$defs.versionLockAssignment.properties.requiredConsumerCapability.const;
+const capabilitiesV5 = [...capabilitiesV4, lockCapability].sort();
 const relations = ["less", "equal", "greater", "incomparable"];
 const reasons = [
   "",
@@ -162,6 +165,16 @@ candidateV4.properties.readerCapabilities.items.enum = capabilitiesV4;
 candidateV4.$comment =
   "Same bounds and proof as tagged candidate v3. The distinct identity admits the managed scripts (effective-policy v6) reader without changing the v1, v2 or v3 wire sets. Strict codecs enforce UTF-8 byte order and original-byte ingress, depth and node limits.";
 const candidateV4JSON = json(candidateV4);
+const candidateV5 = structuredClone(candidateV4);
+candidateV5.$id = candidateIDV5;
+candidateV5.title = "BrewMDM tagged reader capability candidate v5";
+candidateV5.required.push("readerCapabilities");
+candidateV5.properties.schemaId.const = candidateIDV5;
+candidateV5.properties.readerCapabilities.items.enum = capabilitiesV5;
+candidateV5.properties.readerCapabilities.contains = { const: lockCapability };
+candidateV5.$comment =
+  "Requires the existing version-lock visibility reader token. The distinct identity leaves older vocabularies closed. Strict codecs enforce UTF-8 byte order and existing original-byte ingress, depth and node bounds. Authentication proof v2 is unchanged.";
+const candidateV5JSON = json(candidateV5);
 const fingerprint = createHash("sha256")
   .update([...sources, ...Object.values(schemas)].join("\0"))
   .digest("hex");
@@ -317,6 +330,30 @@ export const managedScriptsReaderCapabilityV2 = ${JSON.stringify(managedScriptsC
 export type ReaderCapabilityV4 = ${union(capabilitiesV4)};
 export interface ReaderCapabilityCandidateV4 { readonly schemaId: typeof readerCapabilityCandidateSchemaIdV4; readonly deviceId: string; readonly keyId: string; readonly readerCapabilities?: readonly ReaderCapabilityV4[]; }
 `;
+const candidateV5Fingerprint = createHash("sha256")
+  .update([...sources, candidateV5JSON].join("\0"))
+  .digest("hex");
+const candidateV5Header = header.replace(fingerprint, candidateV5Fingerprint);
+outputs["schema/reader-capability-candidate.v5.schema.json"] = candidateV5JSON;
+outputs["go/deviceauthv2/reader_candidate_v5_generated.go"] = goSource(
+  "deviceauthv2",
+  `const ReaderCapabilityCandidateSchemaIDV5 = ${JSON.stringify(candidateIDV5)}\ntype ReaderCapabilityCandidateV5 ReaderCapabilityCandidateV2\n`,
+).replace(fingerprint, candidateV5Fingerprint);
+outputs["swift/Sources/BrewMDMProtocol/Generated/ReaderCapabilityCandidateV5.swift"] =
+  candidateV5Header +
+  `\npublic let readerCapabilityCandidateSchemaIdV5 = ${JSON.stringify(candidateIDV5)}\n` +
+  swiftStruct("ReaderCapabilityCandidateV5", [
+    ["schemaId", "String"],
+    ["deviceId", "String"],
+    ["keyId", "String"],
+    ["readerCapabilities", "[String]"],
+  ]);
+outputs["typescript/src/reader-capability-candidate-v5-generated.ts"] =
+  `// biome-ignore-all format: generated source\n${candidateV5Header}
+export const readerCapabilityCandidateSchemaIdV5 = ${JSON.stringify(candidateIDV5)} as const;
+export type ReaderCapabilityV5 = ${union(capabilitiesV5)};
+export interface ReaderCapabilityCandidateV5 { readonly schemaId: typeof readerCapabilityCandidateSchemaIdV5; readonly deviceId: string; readonly keyId: string; readonly readerCapabilities: readonly ReaderCapabilityV5[]; }
+`;
 for (const name of [
   "package-version-order-v1",
   "package-version-order-bytes-v1",
@@ -330,6 +367,7 @@ for (const [packaged, source] of Object.entries({
   "reader-capability-candidate-invalid-v2": "invalid/reader-capability-candidate-v2",
   "reader-capability-candidate-v3": "reader-capability-candidate-v3",
   "reader-capability-candidate-v4": "reader-capability-candidate-v4",
+  "reader-capability-candidate-v5": "reader-capability-candidate-v5",
 }))
   outputs[`typescript/vectors/${packaged}.json`] = read(`vectors/${source}.json`);
 const check = process.argv.includes("--check");

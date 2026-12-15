@@ -55,6 +55,7 @@ try {
     "reader-capability-candidate.v2.schema.json",
     "reader-capability-candidate.v3.schema.json",
     "reader-capability-candidate.v4.schema.json",
+    "reader-capability-candidate.v5.schema.json",
     "device-authentication.v2.schema.json",
     "package-version-order-limits.v1.json",
     "version-lock-visibility-limits.v1.json",
@@ -146,6 +147,7 @@ try {
         import runtimeSurfaceStatusLimits from "@brewmdm/protocol/schema/runtime-surface-status-limits.v1.json" with { type: "json" };
         import runtimeSurfaceStatusSchema from "@brewmdm/protocol/schema/runtime-surface-status.v1.schema.json" with { type: "json" };
         import operationOffer from "@brewmdm/protocol/vectors/operation-offer-v1.json" with { type: "json" };
+        import lockReader from "@brewmdm/protocol/vectors/reader-capability-candidate-v5.json" with { type: "json" };
         import {
           BrewConfigurationProtocolError,
           buildEffectivePolicySignedBytesV2,
@@ -161,6 +163,8 @@ try {
           decodeDeviceFactsV2,
           decodeDeviceFactsV3,
           decodeOperationV1,
+          decodeReaderCapabilityCandidateV4,
+          decodeReaderCapabilityCandidateV5,
           encodeBrewConfigurationV2,
           encodeBrewConfigurationV3,
           hashHomebrewInventoryContentV1,
@@ -168,6 +172,7 @@ try {
           hashHomebrewInventoryContentV2,
           parseDeviceAuthenticationSignedBytesV1,
           parseHomebrewInventoryContentV1,
+          readerCapabilityCandidateBodyDigestV5,
           validBrewConfigurationV2,
           validateP1363SignatureV1,
           validateP256PublicKeyV1,
@@ -188,6 +193,12 @@ try {
         }
         const brewVectors = JSON.parse(readFileSync(process.argv[1], "utf8"));
         const textEncoder = new TextEncoder();
+        const lockOnly = lockReader.cases.find((entry) => entry.id === "lock-only");
+        assert.ok(lockOnly);
+        const lockCandidate = textEncoder.encode(lockOnly.rawJson);
+        assert.deepEqual(decodeReaderCapabilityCandidateV5(lockCandidate).readerCapabilities, lockOnly.capabilities);
+        assert.equal(readerCapabilityCandidateBodyDigestV5(lockCandidate), lockOnly.bodyDigest);
+        assert.throws(() => decodeReaderCapabilityCandidateV4(lockCandidate));
         const off = decodeBrewConfigurationV2(textEncoder.encode(brewVectors.valid.false));
         const absent = decodeBrewConfigurationV2(textEncoder.encode(brewVectors.valid.absent));
         const invalid = JSON.parse(brewVectors.invalid["string-false"]);

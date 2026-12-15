@@ -1,0 +1,162 @@
+{
+  "cases": [
+    {
+      "id": "lock-only",
+      "rawJson": " {\n  \"deviceId\": \"10213243-5465-7687-98a9-bacbdcedfe0f\", \"readerCapabilities\": [\"version-locking-visibility/v1\"], \"keyId\": \"ffeeddcc-bbaa-9988-7766-554433221100\", \"schemaId\": \"urn:brewmdm:protocol:reader-capability-candidate:v5\"\n}\n",
+      "readerVersion": 5,
+      "capabilities": ["version-locking-visibility/v1"],
+      "bodyDigest": "GfL2enL5JDdWk-Feh13QpgkPL2S2V7IylJ0GZibmGOw",
+      "setDigest": "76fb878fd62f5202367c3706ff984cb9747e91496ccb5ded00751a898d48a10f"
+    },
+    {
+      "id": "lock-with-v2-set",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "readerVersion": 5,
+      "capabilities": [
+        "upgrade-safety-reader/v1",
+        "version-ceilings-enforcement/v1",
+        "version-locking-visibility/v1"
+      ],
+      "bodyDigest": "d1umr6Vw99UL1zL8ah5uAl0g_qREYd1jfDidOIJYAOI",
+      "setDigest": "4cbbd92db21ce50698da86f26c8ffea81adbce282d5a18040405d522d60ef5c1"
+    },
+    {
+      "id": "lock-with-shared-vocabulary",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "readerVersion": 5,
+      "capabilities": [
+        "managed-scripts-reader/v2",
+        "managed-tap-trust-reader/v1",
+        "upgrade-safety-reader/v1",
+        "version-ceilings-enforcement/v1",
+        "version-locking-visibility/v1"
+      ],
+      "bodyDigest": "_TxK3MDXeSMncXGq4cqGghcG-m5nztvB4929zY9feAk",
+      "setDigest": "838a534301179a64753854941ef56699f619d232b3832c9654b3faf20e09fef1"
+    },
+    {
+      "id": "v1-unchanged",
+      "rawJson": "{\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\"]}",
+      "readerVersion": 1,
+      "capabilities": ["upgrade-safety-reader/v1"],
+      "setDigest": "e13071106438acdc909ab9ca7eb4e495f9bfe958b56f7b892e4d0292c62c671d"
+    },
+    {
+      "id": "v1-refuses-lock",
+      "rawJson": "{\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "v2-unchanged",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "readerVersion": 2,
+      "capabilities": ["upgrade-safety-reader/v1", "version-ceilings-enforcement/v1"],
+      "setDigest": "ae88c52df007e778299db3c717e20d50009e2adf8c61cd16a4dfc8d4ca2e1b62"
+    },
+    {
+      "id": "v2-refuses-lock",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v2\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "v3-unchanged",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v3\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"managed-tap-trust-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "readerVersion": 3,
+      "capabilities": [
+        "managed-tap-trust-reader/v1",
+        "upgrade-safety-reader/v1",
+        "version-ceilings-enforcement/v1"
+      ],
+      "setDigest": "62d3dfd99f67f1a1e93e3783b84a9a8c6b25a1f84473e241b187d723061f442e"
+    },
+    {
+      "id": "v3-refuses-lock",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v3\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "v4-unchanged",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v4\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "readerVersion": 4,
+      "capabilities": [
+        "managed-scripts-reader/v2",
+        "managed-tap-trust-reader/v1",
+        "upgrade-safety-reader/v1",
+        "version-ceilings-enforcement/v1"
+      ],
+      "setDigest": "4aca48316dbbd8b7a58f0178ba15f4823dc63ae48521000941d3bb192317bf70"
+    },
+    {
+      "id": "v4-refuses-lock",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v4\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "unknown-tag",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v6\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "unknown-token",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\",\"version-locking-visibility/v2\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "missing-set",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\"}",
+      "readerVersion": 0
+    },
+    {
+      "id": "empty-set",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "null-set",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":null}",
+      "readerVersion": 0
+    },
+    {
+      "id": "missing-lock",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "duplicate-token",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\",\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "unsorted",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "readerVersion": 0,
+      "strictOnlyRefusal": true
+    },
+    {
+      "id": "wrong-context-extra-member",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"proofKind\":\"device-session\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0
+    },
+    {
+      "id": "escaped-duplicate-tag",
+      "rawJson": "{\"schema\\u0049d\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v5\",\"deviceId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"keyId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"readerCapabilities\":[\"version-locking-visibility/v1\"]}",
+      "readerVersion": 0,
+      "strictOnlyRefusal": true
+    }
+  ],
+  "envelope": {
+    "protocolVersion": 2,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "proofKind": "device-session",
+    "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+    "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+    "keyId": "ffeeddcc-bbaa-9988-7766-554433221100",
+    "method": "POST",
+    "registeredRoute": "/agent/v1/authentication/session",
+    "issuedAt": 1785753600,
+    "expiresAt": 1785753900,
+    "bodyDigest": "GfL2enL5JDdWk-Feh13QpgkPL2S2V7IylJ0GZibmGOw"
+  },
+  "signedBytesHex": "001d627265776d646d2e6465766963652d61757468656e7469636174696f6e000102001000112233445566778899aabbccddeeff000e6465766963652d73657373696f6e0020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0010112233445566778899aabbccddeeff000010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000004504f535400202f6167656e742f76312f61757468656e7469636174696f6e2f73657373696f6e0008000000006a7070000008000000006a70712c002019f2f67a72f924375693e15e875dd0a6090f2f64b657b232949d066626e618ec"
+}
