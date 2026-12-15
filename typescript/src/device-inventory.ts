@@ -1,12 +1,17 @@
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import {
+  commandLineToolsPathV4,
+  commandLineToolsStatesV4,
+  commandLineToolsVersionPatternV4,
   type CustomAttributeDefinitionsV1,
   type CustomAttributeValuesV1,
   customAttributesLimitsV1 as ca,
   type DeviceFactsV1,
   type DeviceFactsV2,
   type DeviceFactsV3,
+  type DeviceFactsV4,
   deviceFactsLimitsV3 as df3,
+  deviceFactsLimitsV4 as df4,
   homebrewDependencyEdgesLimitsV1 as de,
   deviceFactsLimitsV1 as df,
   type HomebrewDependencyEdgesV1,
@@ -259,13 +264,12 @@ const validRuntimeV3 = (r: unknown, collectedAt: string): boolean =>
   bytes(r.locale, df.localeUtf8Bytes, true) &&
   bytes(r.timeZone, df.timeZoneUtf8Bytes, true) &&
   (r.lastBootAt === null || Date.parse(r.lastBootAt as string) <= Date.parse(collectedAt));
-const validMacOSFactsV3 = (v: Record<string, unknown>): boolean => {
+const validMacOSFactsBody = (v: Record<string, unknown>, required: readonly string[]): boolean => {
   const os = v.operatingSystem,
     s = v.security,
     p = v.homebrewPrefixObservations;
   return (
-    exactOptional(v, requiredMembersV3, ["configurationProfiles", "homebrewPrefixObservations"]) &&
-    v.hashRevision === "brewmdm.device-facts/v3" &&
+    exactOptional(v, required, ["configurationProfiles", "homebrewPrefixObservations"]) &&
     date(v.collectedAt) &&
     exact(os, ["name", "version", "build"]) &&
     os.name === "macOS" &&
@@ -331,10 +335,55 @@ const validLinuxFactsV3 = (v: Record<string, unknown>): boolean => {
 // The platform selects the branch before anything else is read. There is no default branch.
 export function decodeDeviceFactsV3(raw: Uint8Array): DeviceFactsV3 {
   const v = decode(raw, df);
-  if (v.platform === "macos" && validMacOSFactsV3(v)) return v as unknown as DeviceFactsV3;
+  if (
+    v.platform === "macos" &&
+    v.hashRevision === "brewmdm.device-facts/v3" &&
+    validMacOSFactsBody(v, requiredMembersV3)
+  )
+    return v as unknown as DeviceFactsV3;
   if (v.platform === "linux" && validLinuxFactsV3(v)) return v as unknown as DeviceFactsV3;
   throw new DeviceInventoryProtocolError();
 }
+const requiredMembersV4 = [...requiredMembersV3, "commandLineTools"];
+const versionV4 = new RegExp(commandLineToolsVersionPatternV4, "u");
+function validCommandLineToolsV4(tools: unknown): boolean {
+  if (!exact(tools, ["state", "version", "path"])) return false;
+  if (tools.state === "installed") {
+    return (
+      tools.path === commandLineToolsPathV4 &&
+      (tools.version === null ||
+        (typeof tools.version === "string" &&
+          bytes(tools.version, df4.commandLineToolsVersionUtf8Bytes) &&
+          versionV4.test(tools.version)))
+    );
+  }
+  return (
+    tools.path === null &&
+    tools.version === null &&
+    commandLineToolsStatesV4.some((state) => state === tools.state)
+  );
+}
+
+/** Decodes the original bytes of the closed Mac V4 record without revision fallback. */
+export function decodeDeviceFactsV4(raw: Uint8Array): DeviceFactsV4 {
+  const v = decode(raw, df);
+  if (
+    v.hashRevision === "brewmdm.device-facts/v4" &&
+    v.platform === "macos" &&
+    validMacOSFactsBody(v, requiredMembersV4) &&
+    validCommandLineToolsV4(v.commandLineTools)
+  )
+    return v as unknown as DeviceFactsV4;
+  throw new DeviceInventoryProtocolError();
+}
+
+/** Encodes valid V4 facts without dropping required null members. */
+export function encodeDeviceFactsV4(facts: DeviceFactsV4): Uint8Array {
+  const raw = new TextEncoder().encode(JSON.stringify(facts));
+  decodeDeviceFactsV4(raw);
+  return raw;
+}
+
 function configurationProfiles(v: unknown, collectedAt: string): boolean {
   if (v === undefined) return true;
   if (!Array.isArray(v) || v.length > df.maximumConfigurationProfiles) return false;

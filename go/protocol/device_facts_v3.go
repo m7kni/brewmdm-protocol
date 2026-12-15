@@ -98,42 +98,46 @@ func deviceFactsV3RequiredMembers() []string {
 
 func decodeMacOSDeviceFactsV3(raw []byte) (MacOSDeviceFactsV3, error) {
 	var v MacOSDeviceFactsV3
-	if decodeDeviceFactsV3JSON(raw, &v) != nil {
+	if decodeDeviceFactsV3JSON(raw, &v) != nil ||
+		v.HashRevision != "brewmdm.device-facts/v3" || v.Platform != DeviceFactsPlatformV3MacOS ||
+		!validMacOSDeviceFactsBody(raw, v, deviceFactsV3RequiredMembers()) {
 		return v, ErrInvalidDeviceInventory
 	}
+	return v, nil
+}
+
+// The Mac facts revisions share their inherited members, but not the discriminator or exact root keys.
+func validMacOSDeviceFactsBody(raw []byte, v MacOSDeviceFactsV3, requiredMembers []string) bool {
 	security := rawField(raw, "security")
-	if !exactObjectOptional(raw, deviceFactsV3RequiredMembers(), []string{"configurationProfiles", "homebrewPrefixObservations"}) ||
+	if !exactObjectOptional(raw, requiredMembers, []string{"configurationProfiles", "homebrewPrefixObservations"}) ||
 		!exactObject(rawField(raw, "operatingSystem"), "name", "version", "build") ||
 		!exactObjectOptional(security, []string{"systemIntegrityProtectionEnabled", "fileVaultEnabled", "gatekeeperEnabled", "firewallEnabled", "secureBoot", "xprotectVersion"}, []string{"daemonPrivacyGrants"}) {
-		return v, ErrInvalidDeviceInventory
+		return false
 	}
 	if g := v.Security.DaemonPrivacyGrants; g != nil {
 		if !exactObject(rawField(security, "daemonPrivacyGrants"), "fullDiskAccess", "appManagement") || !grantState(g.FullDiskAccess) || !grantState(g.AppManagement) {
-			return v, ErrInvalidDeviceInventory
+			return false
 		}
 	}
 	if p := v.HomebrewPrefixObservations; p != nil {
 		if !exactObject(rawField(raw, "homebrewPrefixObservations"), "optHomebrew", "usrLocal") || !prefixObservationState(p.OptHomebrew) || !prefixObservationState(p.UsrLocal) {
-			return v, ErrInvalidDeviceInventory
+			return false
 		}
 	}
 	collected, ok := timestamp(v.CollectedAt)
-	if v.HashRevision != "brewmdm.device-facts/v3" || v.Platform != DeviceFactsPlatformV3MacOS || !ok ||
+	if !ok ||
 		v.OperatingSystem.Name != "macOS" ||
 		v.OperatingSystem.Version == "" || uint64(len(v.OperatingSystem.Version)) > DeviceFactsV1OsVersionUtf8Bytes ||
 		v.OperatingSystem.Build == "" || uint64(len(v.OperatingSystem.Build)) > DeviceFactsV1OsBuildUtf8Bytes ||
 		!validDeviceHardwareV3(rawField(raw, "hardware"), v.Hardware) ||
 		!validDeviceRuntimeV3(rawField(raw, "runtime"), v.Runtime, collected) ||
 		!textBound(v.Security.XprotectVersion, DeviceFactsV1XprotectVersionUtf8Bytes) {
-		return v, ErrInvalidDeviceInventory
+		return false
 	}
 	if s := v.Security.SecureBoot; s != nil && *s != "full" && *s != "medium" && *s != "none" {
-		return v, ErrInvalidDeviceInventory
+		return false
 	}
-	if !validConfigurationProfiles(rawField(raw, "configurationProfiles"), v.ConfigurationProfiles, collected) {
-		return v, ErrInvalidDeviceInventory
-	}
-	return v, nil
+	return validConfigurationProfiles(rawField(raw, "configurationProfiles"), v.ConfigurationProfiles, collected)
 }
 
 func decodeLinuxDeviceFactsV3(raw []byte) (LinuxDeviceFactsV3, error) {

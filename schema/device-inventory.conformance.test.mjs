@@ -90,6 +90,37 @@ test("facts V3 vectors cover every Linux security state and keep unknown explici
   for (const member of Object.keys($defs.macOSSecurity.properties))
     assert.ok(invalid.has(`linux-macos-only-${member}`), member);
 });
+test("facts V4 is a closed Mac observation without changing the V3 schema", () => {
+  const ajv = new Ajv2020({ strict: true }).addFormat("date-time", true);
+  const previous = ajv.compile(read("device-facts.v3.schema.json"));
+  const validate = ajv.compile(read("device-facts.v4.schema.json"));
+  const load = () => read("../vectors/valid/device-facts-macos-v4.json");
+  const corpus = read("../vectors/device-facts-v4-cases.json");
+  assert.ok(corpus.cases.length > 0);
+  const raw = load();
+  assert.equal(previous(raw), false);
+  assert.equal(previous({ ...raw, hashRevision: "brewmdm.device-facts/v3" }), false);
+  for (const target of ["macos", "linux"]) {
+    const legacy = read(`../vectors/valid/device-facts-${target}-v3.json`);
+    assert.equal(previous(legacy), true, target);
+    assert.equal(validate(legacy), false, target);
+  }
+  // JSON Schema sees parsed values. The public byte readers separately exercise
+  // raw duplicates and the authoritative UTF-8 size ceiling.
+  for (const { id, accept, changes } of corpus.cases) {
+    const value = load();
+    for (const { path, value: next, remove } of changes) {
+      const target = path.slice(0, -1).reduce((object, key) => object[key], value);
+      const key = path.at(-1);
+      if (remove) {
+        assert.ok(Object.hasOwn(target, key), id);
+        delete target[key];
+      } else target[key] = next;
+    }
+    assert.equal(validate(value), accept, `${id}: ${JSON.stringify(validate.errors)}`);
+  }
+});
+
 for (const [schema, vector] of [
   ["device-facts", "device-facts-v1"],
   ["device-facts", "device-facts-extended-v1"],

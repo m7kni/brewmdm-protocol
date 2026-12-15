@@ -9,6 +9,7 @@ const sources = ["device-facts", "custom-attributes", "homebrew-dependency-edges
 );
 sources.push("schema/device-facts.v2.schema.json");
 sources.push("schema/device-facts.v3.schema.json", "schema/device-facts-v3-limits.v1.json");
+sources.push("schema/device-facts.v4.schema.json", "schema/device-facts-v4-limits.v1.json");
 const documents = Object.fromEntries(
   sources.map((path) => [path, JSON.parse(readFileSync(resolve(root, path), "utf8"))]),
 );
@@ -176,6 +177,77 @@ type LinuxOperatingSystemV1 struct { Name string \`json:"name"\`; DistributionID
 type LinuxSecurityV1 struct { ${goSecurityMembers.join("; ")} }
 ${goRootV3}
 type LinuxDeviceFactsV3 struct { HashRevision string \`json:"hashRevision"\`; Platform DeviceFactsPlatformV3 \`json:"platform"\`; CollectedAt string \`json:"collectedAt"\`; OperatingSystem LinuxOperatingSystemV1 \`json:"operatingSystem"\`; Hardware DeviceHardwareV1 \`json:"hardware"\`; Runtime DeviceRuntimeV1 \`json:"runtime"\`; Security LinuxSecurityV1 \`json:"security"\` }
+`;
+// V4 has only the Mac branch and adds a required, closed observation.
+const v4Definitions = documents["schema/device-facts.v4.schema.json"].$defs;
+const v4Revision = JSON.stringify(v4Definitions.macOSDeviceFacts.properties.hashRevision.const);
+const v4Platform = v4Definitions.macOSDeviceFacts.properties.platform.const;
+const v4States = v4Definitions.commandLineTools.properties.state.enum;
+const v4Path = JSON.stringify(v4Definitions.commandLineTools.then.properties.path.const);
+const v4VersionPattern = JSON.stringify(
+  v4Definitions.commandLineTools.properties.version.oneOf.find(({ type }) => type === "string")
+    .pattern,
+);
+typescript += `
+export const deviceFactsLimitsV4 = Object.freeze(${limits("device-facts-v4")} as const);
+export const commandLineToolsStatesV4 = Object.freeze(${JSON.stringify(v4States)} as const);
+export const commandLineToolsPathV4 = ${v4Path};
+export const commandLineToolsVersionPatternV4 = ${v4VersionPattern};
+export type CommandLineToolsStateV4 = (typeof commandLineToolsStatesV4)[number];
+export interface CommandLineToolsV4 { readonly state: CommandLineToolsStateV4; readonly version: string | null; readonly path: typeof commandLineToolsPathV4 | null }
+export interface DeviceFactsV4 extends Omit<MacOSDeviceFactsV3, "hashRevision" | "platform"> { readonly hashRevision: ${v4Revision}; readonly platform: ${JSON.stringify(v4Platform)}; readonly commandLineTools: CommandLineToolsV4 }
+`;
+const swiftV4Cases = v4States.map((value) => `case ${camel(value)} = ${JSON.stringify(value)}`);
+swift += `
+${swiftLimits("device-facts-v4", "DeviceFactsLimitsV4")}
+public enum DeviceFactsPlatformV4: String, Codable, Sendable { case ${v4Platform} }
+public enum CommandLineToolsStateV4: String, Codable, Sendable { ${swiftV4Cases.join("; ")} }
+public struct CommandLineToolsV4: Codable, Equatable, Sendable {
+  public static let installedPath = ${v4Path}
+  public var state: CommandLineToolsStateV4
+  public var version: String?
+  public var path: String?
+  public init(state: CommandLineToolsStateV4, version: String?, path: String?) { self.state = state; self.version = version; self.path = path }
+  public enum CodingKeys: String, CodingKey { case state; case version; case path }
+  public func encode(to encoder: any Encoder) throws {
+    var c = encoder.container(keyedBy: CodingKeys.self)
+    try c.encode(state, forKey: .state)
+    try c.encode(version, forKey: .version)
+    try c.encode(path, forKey: .path)
+  }
+}
+${swiftRootV3
+  .replace("struct MacOSDeviceFactsV3", "struct DeviceFactsV4")
+  .replace("DeviceFactsPlatformV3", "DeviceFactsPlatformV4")
+  .replace(
+    "public enum CodingKeys",
+    "public var commandLineTools: CommandLineToolsV4; public enum CodingKeys",
+  )
+  .replace(
+    "case homebrewPrefixObservations }",
+    "case homebrewPrefixObservations; case commandLineTools }",
+  )
+  .replace(
+    "try c.encode(platform, forKey: .platform);",
+    "try c.encode(platform, forKey: .platform); try c.encode(commandLineTools, forKey: .commandLineTools);",
+  )}
+`;
+const goV4States = v4States.map(
+  (value) =>
+    `\tCommandLineToolsStateV4${pascal(value)} CommandLineToolsStateV4 = ${JSON.stringify(value)}`,
+);
+go += `
+const (\n${goConsts("device-facts-v4", "DeviceFactsV4")}\n)
+type DeviceFactsPlatformV4 string
+const DeviceFactsPlatformV4MacOS DeviceFactsPlatformV4 = ${JSON.stringify(v4Platform)}
+const CommandLineToolsPathV4 = ${v4Path}
+type CommandLineToolsStateV4 string
+const (\n${goV4States.join("\n")}\n)
+type CommandLineToolsV4 struct { State CommandLineToolsStateV4 \`json:"state"\`; Version *string \`json:"version"\`; Path *string \`json:"path"\` }
+${goRootV3
+  .replace("type MacOSDeviceFactsV3", "type DeviceFactsV4")
+  .replace("DeviceFactsPlatformV3", "DeviceFactsPlatformV4")
+  .replace(/ \}$/u, '; CommandLineTools CommandLineToolsV4 `json:"commandLineTools"` }')}
 `;
 const formattedTypescript = execFileSync(
   "pnpm",
