@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { deviceAuthenticationLimitsV2 as limits } from "./device-authentication-v2-generated.js";
 import {
+  localHomebrewWritesReaderCapabilityV1,
+  type ReaderCapabilityCandidateV6,
+  readerCapabilityCandidateSchemaIdV6,
+} from "./local-homebrew-writes-generated.js";
+import {
   type ReaderCapabilityCandidateV2,
   readerCapabilityCandidateSchemaIdV2,
   versionCeilingsEnforcementCapabilityV1,
@@ -32,12 +37,14 @@ type SchemaId =
   | typeof readerCapabilityCandidateSchemaIdV2
   | typeof readerCapabilityCandidateSchemaIdV3
   | typeof readerCapabilityCandidateSchemaIdV4
-  | typeof readerCapabilityCandidateSchemaIdV5;
+  | typeof readerCapabilityCandidateSchemaIdV5
+  | typeof readerCapabilityCandidateSchemaIdV6;
 type TaggedCandidate<T extends SchemaId> = {
   [readerCapabilityCandidateSchemaIdV2]: ReaderCapabilityCandidateV2;
   [readerCapabilityCandidateSchemaIdV3]: ReaderCapabilityCandidateV3;
   [readerCapabilityCandidateSchemaIdV4]: ReaderCapabilityCandidateV4;
   [readerCapabilityCandidateSchemaIdV5]: ReaderCapabilityCandidateV5;
+  [readerCapabilityCandidateSchemaIdV6]: ReaderCapabilityCandidateV6;
 }[T];
 function fail(schemaId: SchemaId): never {
   throw new Error(
@@ -56,11 +63,17 @@ function admitted(capability: unknown, schemaId: SchemaId): capability is string
   if (capability === managedScriptsReaderCapabilityV2)
     return (
       schemaId === readerCapabilityCandidateSchemaIdV4 ||
-      schemaId === readerCapabilityCandidateSchemaIdV5
+      schemaId === readerCapabilityCandidateSchemaIdV5 ||
+      schemaId === readerCapabilityCandidateSchemaIdV6
+    );
+  if (capability === versionLockVisibilityCapabilityV1)
+    return (
+      schemaId === readerCapabilityCandidateSchemaIdV5 ||
+      schemaId === readerCapabilityCandidateSchemaIdV6
     );
   return (
-    capability === versionLockVisibilityCapabilityV1 &&
-    schemaId === readerCapabilityCandidateSchemaIdV5
+    capability === localHomebrewWritesReaderCapabilityV1 &&
+    schemaId === readerCapabilityCandidateSchemaIdV6
   );
 }
 
@@ -92,11 +105,17 @@ function validate<T extends SchemaId>(
       fail(schemaId);
     validateSet(v.readerCapabilities, schemaId);
   }
+  const mandatory =
+    schemaId === readerCapabilityCandidateSchemaIdV5
+      ? versionLockVisibilityCapabilityV1
+      : schemaId === readerCapabilityCandidateSchemaIdV6
+        ? localHomebrewWritesReaderCapabilityV1
+        : undefined;
   if (
-    schemaId === readerCapabilityCandidateSchemaIdV5 &&
+    mandatory !== undefined &&
     (!Object.hasOwn(v, "readerCapabilities") ||
       !Array.isArray(v.readerCapabilities) ||
-      !v.readerCapabilities.includes(versionLockVisibilityCapabilityV1))
+      !v.readerCapabilities.includes(mandatory))
   )
     fail(schemaId);
   decodeReaderCapabilityCandidateV1(
@@ -228,4 +247,21 @@ export function readerCapabilitySetDigestV5(capabilities: readonly string[]): st
 
 export function readerCapabilityCandidateBodyDigestV5(raw: Uint8Array): string {
   return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV5);
+}
+
+/** Encodes a claim only; device authentication must bind its original bytes. */
+export function encodeReaderCapabilityCandidateV6(value: ReaderCapabilityCandidateV6): Uint8Array {
+  return encodeTagged(value, readerCapabilityCandidateSchemaIdV6);
+}
+
+export function decodeReaderCapabilityCandidateV6(raw: Uint8Array): ReaderCapabilityCandidateV6 {
+  return decodeTagged(raw, readerCapabilityCandidateSchemaIdV6);
+}
+
+export function readerCapabilitySetDigestV6(capabilities: readonly string[]): string {
+  return taggedSetDigest(capabilities, readerCapabilityCandidateSchemaIdV6);
+}
+
+export function readerCapabilityCandidateBodyDigestV6(raw: Uint8Array): string {
+  return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV6);
 }

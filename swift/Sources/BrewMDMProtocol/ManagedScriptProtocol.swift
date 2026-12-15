@@ -375,7 +375,7 @@ public enum EffectivePolicyProtocolV6 {
     return canonical
   }
 
-  private static func preflight(_ data: Data) throws {
+  static func preflight(_ data: Data) throws {
     try V4JSON.preflight(
       data, bytes: EffectivePolicyV2Generated.outerIngressBytes,
       depth: EffectivePolicyV2Generated.nestingDepth,
@@ -401,14 +401,14 @@ public enum EffectivePolicyProtocolV6 {
       "attribute": .object(["definitionId": .leaf, "valueType": .leaf]),
     ], optional: ["attribute"])
   // The v4 payload and envelope shapes with the managed script list added.
-  private static let payloadShape: V4JSON.Shape = {
+  static let payloadShape: V4JSON.Shape = {
     guard case .object(var fields, var optional) = EffectivePolicyProtocolV4.payloadShape
     else { preconditionFailure("unexpected v4 payload shape") }
     fields["managedScripts"] = .array(scriptShape)
     optional.insert("managedScripts")
     return .object(fields, optional: optional)
   }()
-  private static let envelopeShape: V4JSON.Shape = {
+  static let envelopeShape: V4JSON.Shape = {
     guard case .object(var fields, let optional) = EffectivePolicyProtocolV4.envelopeShape
     else { preconditionFailure("unexpected v4 envelope shape") }
     fields["payload"] = payloadShape
