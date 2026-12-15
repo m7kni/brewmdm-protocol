@@ -19,6 +19,7 @@ const ajv = new Ajv2020({ strict: true, allErrors: true }).addFormat("date-time"
 });
 const validateV1 = ajv.compile(schemaV1);
 const validateV2 = ajv.compile(schemaV2);
+const validateV3 = ajv.compile(read("schema/brew-configuration.v3.schema.json"));
 
 test("v2 validates the configured vocabulary and keeps v1 closed", () => {
   for (const [name, raw] of Object.entries(corpus.valid)) {
@@ -39,4 +40,23 @@ test("v2 validates the configured vocabulary and keeps v1 closed", () => {
   full.settings.push({ ...full.settings[0], value: false });
   assert.equal(validateV2(full), false);
   assert.ok(validateV2.errors.some(({ keyword }) => keyword === "maxItems"));
+});
+
+test("v3 permits only a non-empty public-literal proxy block on the inherited document", () => {
+  const v3 = read("vectors/brew-configuration-v3.json");
+  for (const [name, raw] of Object.entries(v3.valid)) {
+    const value = JSON.parse(raw);
+    assert.equal(validateV3(value), true, `${name}: ${JSON.stringify(validateV3.errors)}`);
+    assert.equal(validateV2(value), false, `v2 accepted ${name}`);
+  }
+  for (const [name, raw] of Object.entries(v3.invalid)) {
+    assert.equal(validateV3(JSON.parse(raw)), false, name);
+  }
+  const proxyLimits = read("schema/brew-configuration-v3-limits.v1.json");
+  const full = JSON.parse(v3.valid["all-at-capacity"]);
+  const v2 = JSON.parse(corpus.valid["true-at-capacity"]);
+  assert.deepEqual(full.settings, v2.settings);
+  assert.equal(full.revision, v2.revision);
+  assert.equal(Buffer.byteLength(full.proxy.no_proxy), proxyLimits.maximumProxyValueBytes);
+  assert.ok(Buffer.byteLength(v3.valid["all-at-capacity"]) < limits.outerIngressBytes);
 });

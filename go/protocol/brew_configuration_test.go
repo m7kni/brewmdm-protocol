@@ -88,6 +88,68 @@ func TestBrewConfigurationVectorsV2(t *testing.T) {
 	}
 }
 
+func TestBrewConfigurationVectorsV3(t *testing.T) {
+	raw, err := os.ReadFile("../../vectors/brew-configuration-v3.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases struct{ Valid, Invalid, StrictInvalid map[string]string }
+	if err := json.Unmarshal(raw, &cases); err != nil {
+		t.Fatal(err)
+	}
+	for name, raw := range cases.Valid {
+		t.Run(name, func(t *testing.T) {
+			data := []byte(raw)
+			got, err := DecodeBrewConfigurationV3(data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := DecodeBrewConfigurationV2(data); err == nil {
+				t.Fatal("v2 accepted a v3 document")
+			}
+			encoded, err := EncodeBrewConfigurationV3(got)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if roundTrip, err := DecodeBrewConfigurationV3(encoded); err != nil || !reflect.DeepEqual(roundTrip, got) {
+				t.Fatalf("v3 round trip: %v", err)
+			}
+			// Check every supplied member, including explicit empty vs absent and
+			// the lexical IP and DNS spellings; re-decoding alone could lose both.
+			var source, written map[string]any
+			if json.Unmarshal(data, &source) != nil || json.Unmarshal(encoded, &written) != nil || !reflect.DeepEqual(source, written) {
+				t.Fatal("encoder did not preserve the document's field values")
+			}
+			if name == "all-at-capacity" {
+				padded := append(append([]byte(nil), data...), bytes.Repeat([]byte{' '}, int(BrewConfigurationV3OuterIngressBytes)-len(data))...)
+				if _, err := DecodeBrewConfigurationV3(padded); err != nil {
+					t.Fatalf("v3 refused the inherited byte boundary: %v", err)
+				}
+				if _, err := DecodeBrewConfigurationV3(append(padded, ' ')); err == nil {
+					t.Fatal("v3 accepted byte boundary plus one")
+				}
+			}
+		})
+	}
+	for _, failures := range []map[string]string{cases.Invalid, cases.StrictInvalid} {
+		for name, raw := range failures {
+			t.Run(name, func(t *testing.T) {
+				if _, err := DecodeBrewConfigurationV3([]byte(raw)); err == nil {
+					t.Fatal("v3 accepted a refusal vector")
+				}
+			})
+		}
+	}
+	typed, err := DecodeBrewConfigurationV3([]byte(cases.Valid["empty-bypass"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	typed.Proxy.HTTPSProxy = new("https://@proxy.example:443")
+	if _, err := EncodeBrewConfigurationV3(typed); err == nil {
+		t.Fatal("v3 encoder accepted empty userinfo in a typed proxy URL")
+	}
+}
+
 func TestBrewConfigurationVectorsV1(t *testing.T) {
 	for _, name := range []string{"brew-configuration-v1.json", "brew-configuration-empty-v1.json"} {
 		raw, _ := os.ReadFile(filepath.Join("../../vectors/valid", name))

@@ -25,6 +25,7 @@ import { renderBrewCommandTelemetryBindings } from "./generate-brew-command-tele
 import {
   renderBrewConfigurationBindings,
   renderBrewConfigurationV2Bindings,
+  renderBrewConfigurationV3Bindings,
 } from "./generate-brew-configuration.mjs";
 import { renderHomebrewMirrorConfigurationBindings } from "./generate-homebrew-mirror-configuration.mjs";
 import { renderHomebrewMirrorAssignmentBindings } from "./generate-homebrew-mirror-assignment.mjs";
@@ -147,6 +148,8 @@ const sourcePaths = {
   brewConfigurationSchema: resolve(repositoryRoot, "schema/brew-configuration.v1.schema.json"),
   brewConfigurationV2Limits: resolve(repositoryRoot, "schema/brew-configuration-v2-limits.v1.json"),
   brewConfigurationV2Schema: resolve(repositoryRoot, "schema/brew-configuration.v2.schema.json"),
+  brewConfigurationV3Limits: resolve(repositoryRoot, "schema/brew-configuration-v3-limits.v1.json"),
+  brewConfigurationV3Schema: resolve(repositoryRoot, "schema/brew-configuration.v3.schema.json"),
   homebrewMirrorConfigurationLimits: resolve(
     repositoryRoot,
     "schema/homebrew-mirror-configuration-limits.v1.json",
@@ -600,6 +603,14 @@ const brewConfigurationV2Outputs = {
     "swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV2.swift",
   ),
   go: resolve(repositoryRoot, "go/protocol/brew_configuration_v2_generated.go"),
+} as const;
+const brewConfigurationV3Outputs = {
+  typescript: resolve(typescriptRoot, "src/brew-configuration-v3-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV3.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/brew_configuration_v3_generated.go"),
 } as const;
 const homebrewMirrorConfigurationOutputs = {
   typescript: resolve(typescriptRoot, "src/homebrew-mirror-configuration-generated.ts"),
@@ -3133,6 +3144,10 @@ const generatedBrewConfigurationV2 = renderBrewConfigurationV2Bindings(
   readSource(sourcePaths.brewConfigurationV2Limits).json,
   readSource(sourcePaths.brewConfigurationV2Schema).json,
 );
+const generatedBrewConfigurationV3 = renderBrewConfigurationV3Bindings(
+  readSource(sourcePaths.brewConfigurationV3Limits).json,
+  readSource(sourcePaths.brewConfigurationV3Schema).json,
+);
 const generatedHomebrewMirrorConfiguration = renderHomebrewMirrorConfigurationBindings(
   readSource(sourcePaths.homebrewMirrorConfigurationLimits).json,
   readSource(sourcePaths.homebrewMirrorConfigurationSchema).json,
@@ -3498,6 +3513,7 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [outputs, generated] of [
     [brewConfigurationOutputs, generatedBrewConfiguration],
     [brewConfigurationV2Outputs, generatedBrewConfigurationV2],
+    [brewConfigurationV3Outputs, generatedBrewConfigurationV3],
   ] as const) {
     for (const [language, path] of Object.entries(outputs)) {
       const expected =
@@ -3777,6 +3793,7 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [outputs, generated] of [
     [brewConfigurationOutputs, generatedBrewConfiguration],
     [brewConfigurationV2Outputs, generatedBrewConfigurationV2],
+    [brewConfigurationV3Outputs, generatedBrewConfigurationV3],
   ] as const) {
     for (const [language, path] of Object.entries(outputs)) {
       mkdirSync(dirname(path), { recursive: true });

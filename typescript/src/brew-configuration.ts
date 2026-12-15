@@ -13,6 +13,13 @@ import {
   brewConfigurationLimitsV2,
   brewConfigurationTimestampPatternV2,
 } from "./brew-configuration-v2-generated.js";
+import {
+  type BrewConfigurationV3,
+  brewConfigurationHashRevisionV3,
+  brewConfigurationLimitsV3,
+  brewConfigurationProxyNamesV3,
+  brewConfigurationProxyPatternsV3,
+} from "./brew-configuration-v3-generated.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 
 export type {
@@ -35,6 +42,14 @@ export {
   brewConfigurationIntegerBoundsV2,
   brewConfigurationLimitsV2,
 } from "./brew-configuration-v2-generated.js";
+export type {
+  BrewConfigurationProxyV3,
+  BrewConfigurationV3,
+} from "./brew-configuration-v3-generated.js";
+export {
+  brewConfigurationHashRevisionV3,
+  brewConfigurationLimitsV3,
+} from "./brew-configuration-v3-generated.js";
 export class BrewConfigurationProtocolError extends Error {
   constructor() {
     super("invalid brew configuration");
@@ -232,6 +247,139 @@ export function encodeBrewConfigurationV2(value: BrewConfigurationV2): Uint8Arra
   Object.setPrototypeOf(wire.settings, null);
   const bytes = new TextEncoder().encode(JSON.stringify(wire));
   if (bytes.byteLength > brewConfigurationLimitsV2.outerIngressBytes)
+    throw new BrewConfigurationProtocolError();
+  return bytes;
+}
+
+const fieldsV3 = [...fields, "proxy"];
+const proxyNamesV3 = new Set<string>(brewConfigurationProxyNamesV3);
+const proxyPatternsV3 = Object.fromEntries(
+  Object.entries(brewConfigurationProxyPatternsV3).map(([name, pattern]) => [
+    name,
+    new RegExp(`^(?:${pattern})$`, "u"),
+  ]),
+) as Record<keyof typeof brewConfigurationProxyPatternsV3, RegExp>;
+
+function matchesProxyV3(value: string, shape: keyof typeof proxyPatternsV3): boolean {
+  return proxyPatternsV3[shape].exec(value)?.[0] === value;
+}
+
+function validDNSV3(host: string): boolean {
+  const name = host.endsWith(".") ? host.slice(0, -1) : host;
+  return (
+    name.length <= brewConfigurationLimitsV3.maximumDNSNameBytes &&
+    matchesProxyV3(name, "dns") &&
+    !matchesProxyV3(name, "numericName")
+  );
+}
+
+function validProxyURLV3(value: string, shape: "httpProxy" | "allProxy"): boolean {
+  if (!matchesProxyV3(value, shape)) return false;
+  // Only split an already checked authority. A URL parser could repair input
+  // or reinterpret a host before the caller sees what was really supplied.
+  const separator = value.lastIndexOf(":");
+  const host = value.slice(value.indexOf("://") + 3, separator);
+  const port = Number(value.slice(separator + 1));
+  if (
+    port < brewConfigurationLimitsV3.minimumProxyPort ||
+    port > brewConfigurationLimitsV3.maximumProxyPort
+  )
+    return false;
+  return host.startsWith("[")
+    ? matchesProxyV3(host.slice(1, -1), "ipv6")
+    : matchesProxyV3(host, "ipv4") || validDNSV3(host);
+}
+
+function validNoProxyV3(value: string): boolean {
+  if (!matchesProxyV3(value, "noProxy")) return false;
+  if (value === "" || value === "*") return true;
+  return value.split(",").every((member) => {
+    const slash = member.indexOf("/");
+    const host = slash < 0 ? member : member.slice(0, slash);
+    const maximum = matchesProxyV3(host, "ipv4")
+      ? brewConfigurationLimitsV3.maximumIPv4PrefixBits
+      : matchesProxyV3(host, "ipv6")
+        ? brewConfigurationLimitsV3.maximumIPv6PrefixBits
+        : undefined;
+    if (maximum === undefined)
+      return slash < 0 && validDNSV3(host.startsWith(".") ? host.slice(1) : host);
+    if (slash < 0) return true;
+    const prefix = member.slice(slash + 1);
+    return matchesProxyV3(prefix, "prefix") && Number(prefix) <= maximum;
+  });
+}
+
+function validatedWireV3(value: unknown): BrewConfigurationV3 {
+  const wire = copyDataRecordV2(value, fieldsV3);
+  if (
+    wire.hashRevision !== brewConfigurationHashRevisionV3 ||
+    typeof wire.proxy !== "object" ||
+    wire.proxy === null ||
+    Array.isArray(wire.proxy)
+  )
+    throw new BrewConfigurationProtocolError();
+  const keys = Reflect.ownKeys(wire.proxy);
+  if (keys.length === 0) throw new BrewConfigurationProtocolError();
+  const proxy = Object.create(null) as Record<string, string>;
+  for (const key of keys) {
+    if (typeof key !== "string" || !proxyNamesV3.has(key))
+      throw new BrewConfigurationProtocolError();
+    const leaf = ownDataValueV2(wire.proxy, key, true);
+    if (
+      typeof leaf !== "string" ||
+      leaf.length > brewConfigurationLimitsV3.maximumProxyValueBytes ||
+      !(key === "no_proxy"
+        ? validNoProxyV3(leaf)
+        : validProxyURLV3(leaf, key === "all_proxy" ? "allProxy" : "httpProxy"))
+    )
+      throw new BrewConfigurationProtocolError();
+    proxy[key] = leaf;
+  }
+  const inherited = validatedWireV2({
+    hashRevision: brewConfigurationHashRevisionV2,
+    revision: wire.revision,
+    issuedAt: wire.issuedAt,
+    settings: wire.settings,
+  });
+  wire.settings = inherited.settings;
+  wire.proxy = proxy;
+  return wire as unknown as BrewConfigurationV3;
+}
+
+/** Validate one closed document, including its public proxy literals. */
+export function validBrewConfigurationV3(value: unknown): value is BrewConfigurationV3 {
+  try {
+    validatedWireV3(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Decode the raw v3 document without revision fallback. */
+export function decodeBrewConfigurationV3(bytes: Uint8Array): BrewConfigurationV3 {
+  try {
+    return validatedWireV3(
+      decodeStrictProtocolJSONObject(
+        bytes,
+        brewConfigurationLimitsV3.outerIngressBytes,
+        brewConfigurationLimitsV3.nestingDepth,
+        brewConfigurationLimitsV3.aggregateJsonNodes,
+        undefined,
+        true,
+      ),
+    );
+  } catch {
+    throw new BrewConfigurationProtocolError();
+  }
+}
+
+/** Encode one valid document, not canonical digest bytes. */
+export function encodeBrewConfigurationV3(value: BrewConfigurationV3): Uint8Array {
+  const wire = validatedWireV3(value);
+  Object.setPrototypeOf(wire.settings, null);
+  const bytes = new TextEncoder().encode(JSON.stringify(wire));
+  if (bytes.byteLength > brewConfigurationLimitsV3.outerIngressBytes)
     throw new BrewConfigurationProtocolError();
   return bytes;
 }
