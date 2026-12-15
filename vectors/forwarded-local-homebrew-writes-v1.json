@@ -1,0 +1,43 @@
+{
+  "instanceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+  "deviceId": "ffeeddcc-bbaa-9988-7766-554433221100",
+  "baselineRevision": 17,
+  "effectiveRevision": 21,
+  "signingKeyEpoch": 3,
+  "issuedAt": 1700000000,
+  "policy": [
+    {
+      "id": "absent",
+      "canonicalPayload": "{\"allowedTaps\":[],\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"allowlist\",\"allowed\":[\"homebrew/core/example\"],\"prohibited\":[],\"required\":[]},\"schemaRevision\":\"brewmdm.effective-policy/v9\"}",
+      "canonicalPayloadSha256": "TfS4JBzIVnGvDVV7-cj42UghpUWx3XukTXgG8wKmXeo",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c6963790001090010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000008000000000000001100080000000000000015000800000000000000030008000000006553f10000204df4b8241cc85671af0d557bf9c8f8d94821a545b1dd7ba44d7806f302a65dea000800000000000000f0"
+    },
+    {
+      "id": "deny",
+      "canonicalPayload": "{\"allowedTaps\":[],\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"allowlist\",\"allowed\":[\"homebrew/core/example\"],\"prohibited\":[],\"required\":[]},\"localHomebrewWrites\":\"deny\",\"schemaRevision\":\"brewmdm.effective-policy/v9\"}",
+      "canonicalPayloadSha256": "FpAgBVyx4uzy3liteVbLXKpSlyBv2VEGgDY_mq-DYxo",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c6963790001090010102132435465768798a9bacbdcedfe0f0010ffeeddccbbaa998877665544332211000008000000000000001100080000000000000015000800000000000000030008000000006553f1000020169020055cb1e2ecf2de58ad7956cb5caa5297206fd9510680363f9aaf83631a0008000000000000010d"
+    }
+  ],
+  "candidateRaw": "{ \"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\", \"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v6\", \"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\", \"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"upgrade-safety-reader/v1\"] }\n",
+  "candidateBodyDigest": "aZvgdx9x0PY0oQS3ao1wMyWNttV1TrlxQDTREGK3s_U",
+  "capabilitySetDigest": "c5b26fc076e1c44883f9ceb2cf9988b6dd96139451e27b4ea3c5c7dae9ee2935",
+  "invalidPolicyMembers": [
+    "\"localHomebrewWrites\":null",
+    "\"localHomebrewWrites\":\"allow\"",
+    "\"localHomebrewWrites\":\"DENY\"",
+    "\"localHomebrewWrites\":true",
+    "\"localHomebrewWrites\":{}",
+    "\"LocalHomebrewWrites\":\"deny\"",
+    "\"localHomebrewWrite\":\"deny\"",
+    "\"localHomebrewWrites\":\"deny\",\"localHomebrewWrites\":\"deny\"",
+    "\"loc\\u0061lHomebrewWrites\":\"deny\""
+  ],
+  "invalidCandidateSets": [
+    [],
+    ["upgrade-safety-reader/v1"],
+    ["local-homebrew-writes-reader/v1", "local-homebrew-writes-reader/v1"],
+    ["upgrade-safety-reader/v1", "local-homebrew-writes-reader/v1"],
+    ["local-homebrew-writes-reader/v1", "unknown/v1"]
+  ]
+}

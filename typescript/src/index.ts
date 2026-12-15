@@ -119,6 +119,8 @@ export {
 } from "./device-lifecycle.js";
 export * from "./diagnostics-persistence-directive-generated.js";
 export * from "./effective-policy.js";
+export * from "./effective-policy-v9.js";
+export * from "./local-homebrew-writes-generated.js";
 export {
   buildEffectivePolicySignedBytesV4,
   canonicalizeEffectivePolicyPayloadV4,
@@ -130,18 +132,22 @@ export {
   decodeReaderCapabilityCandidateV3,
   decodeReaderCapabilityCandidateV4,
   decodeReaderCapabilityCandidateV5,
+  decodeReaderCapabilityCandidateV6,
   encodeReaderCapabilityCandidateV2,
   encodeReaderCapabilityCandidateV3,
   encodeReaderCapabilityCandidateV4,
   encodeReaderCapabilityCandidateV5,
+  encodeReaderCapabilityCandidateV6,
   readerCapabilityCandidateBodyDigestV2,
   readerCapabilityCandidateBodyDigestV3,
   readerCapabilityCandidateBodyDigestV4,
   readerCapabilityCandidateBodyDigestV5,
+  readerCapabilityCandidateBodyDigestV6,
   readerCapabilitySetDigestV2,
   readerCapabilitySetDigestV3,
   readerCapabilitySetDigestV4,
   readerCapabilitySetDigestV5,
+  readerCapabilitySetDigestV6,
 } from "./reader-capabilities-v2.js";
 export * from "./reader-capability-candidate-v3-generated.js";
 export * from "./reader-capability-candidate-v4-generated.js";

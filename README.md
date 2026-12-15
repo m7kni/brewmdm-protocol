@@ -80,6 +80,8 @@ only.
 
 The [pending native updates read](docs/protocol-batch-2026-12-15-pending-native-updates.md)
 keeps upcoming native work separate from notice receipts and dispatch authority.
+The [forwarded local Homebrew write policy](docs/protocol-batch-2026-12-15-forwarded-local-homebrew-writes.md)
+requires separate reader negotiation before a signed deny can be delivered.
 
 ## Development
 
