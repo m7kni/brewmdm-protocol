@@ -1,0 +1,11 @@
+{
+  "formatVersion": 1,
+  "protocolVersion": 3,
+  "maximumProxyValueBytes": 512,
+  "minimumProxyPort": 1,
+  "maximumProxyPort": 65535,
+  "maximumDNSLabelBytes": 63,
+  "maximumDNSNameBytes": 253,
+  "maximumIPv4PrefixBits": 32,
+  "maximumIPv6PrefixBits": 128
+}

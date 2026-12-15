@@ -6,8 +6,12 @@ import {
   BrewConfigurationProtocolError,
   type BrewConfigurationV2,
   brewConfigurationLimitsV2,
+  brewConfigurationLimitsV3,
   decodeBrewConfigurationV2,
+  decodeBrewConfigurationV3,
   encodeBrewConfigurationV2,
+  encodeBrewConfigurationV3,
+  validBrewConfigurationV3,
 } from "../src/index.js";
 
 const root = resolve(import.meta.dirname, "../..");
@@ -99,6 +103,53 @@ describe("brew configuration v2", () => {
     expect(() =>
       decodeBrewConfigurationV2(read("vectors/valid/brew-configuration-v1.json")),
     ).toThrow();
+  });
+});
+
+describe("brew configuration v3", () => {
+  const v3 = JSON.parse(new TextDecoder().decode(read("vectors/brew-configuration-v3.json"))) as {
+    valid: Record<string, string> & { "all-at-capacity": string; "empty-bypass": string };
+    invalid: Record<string, string>;
+    strictInvalid: Record<string, string>;
+  };
+
+  it.each(Object.entries(v3.valid))("preserves %s", (_, raw) => {
+    const decoded = decodeBrewConfigurationV3(bytes(raw));
+    expect(decoded).toEqual(JSON.parse(raw));
+    expect(decodeBrewConfigurationV3(encodeBrewConfigurationV3(decoded))).toEqual(decoded);
+    expect(() => decodeBrewConfigurationV2(bytes(raw))).toThrow(BrewConfigurationProtocolError);
+  });
+
+  it.each(Object.entries({ ...v3.invalid, ...v3.strictInvalid }))("refuses %s", (_, raw) => {
+    expect(() => decodeBrewConfigurationV3(bytes(raw))).toThrow(BrewConfigurationProtocolError);
+  });
+
+  it("preserves the inherited byte boundary with all proxy and legacy fields present", () => {
+    const raw = v3.valid["all-at-capacity"];
+    const padded = raw.padEnd(brewConfigurationLimitsV3.outerIngressBytes);
+    expect(decodeBrewConfigurationV3(bytes(padded))).toEqual(JSON.parse(raw));
+    expect(() => decodeBrewConfigurationV3(bytes(`${padded} `))).toThrow(
+      BrewConfigurationProtocolError,
+    );
+  });
+
+  it("refuses empty userinfo and getters at the typed write boundary", () => {
+    const doc = decodeBrewConfigurationV3(bytes(v3.valid["empty-bypass"]));
+    const invalid = { ...doc, proxy: { ...doc.proxy, https_proxy: "https://@proxy.example:443" } };
+    expect(validBrewConfigurationV3(invalid)).toBe(false);
+    expect(() => encodeBrewConfigurationV3(invalid)).toThrow(BrewConfigurationProtocolError);
+    let called = false;
+    const accessor = {
+      ...doc,
+      proxy: {
+        get no_proxy() {
+          called = true;
+          return "";
+        },
+      },
+    };
+    expect(() => encodeBrewConfigurationV3(accessor)).toThrow(BrewConfigurationProtocolError);
+    expect(called).toBe(false);
   });
 });
 

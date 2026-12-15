@@ -155,12 +155,14 @@ try {
           canonicalizeHomebrewInventoryContentV1,
           computeDeviceLifecycleKeyFingerprintV1,
           decodeBrewConfigurationV2,
+          decodeBrewConfigurationV3,
           decodeDeviceAuthenticationTransportV1,
           decodeDeviceFactsV1,
           decodeDeviceFactsV2,
           decodeDeviceFactsV3,
           decodeOperationV1,
           encodeBrewConfigurationV2,
+          encodeBrewConfigurationV3,
           hashHomebrewInventoryContentV1,
           hashHomebrewDependencyPlanV1,
           hashHomebrewInventoryContentV2,
@@ -207,6 +209,15 @@ try {
         assert.deepEqual(decodeBrewConfigurationV2(encodeBrewConfigurationV2(absent)).settings, []);
         assert.equal(iteratorCalls, 0, "v2 validation and encoding must not call input iterators");
         console.log("installed package: v2 guard and encoder agree on indexed settings; false and absence preserved");
+        const publicProxyVectors = JSON.parse(readFileSync(process.argv[2], "utf8"));
+        for (const raw of Object.values(publicProxyVectors.valid)) {
+          const expected = JSON.parse(raw);
+          const config = decodeBrewConfigurationV3(textEncoder.encode(raw));
+          assert.deepEqual(JSON.parse(new TextDecoder().decode(encodeBrewConfigurationV3(config))), expected);
+        }
+        for (const raw of Object.values({ ...publicProxyVectors.invalid, ...publicProxyVectors.strictInvalid })) {
+          assert.throws(() => decodeBrewConfigurationV3(textEncoder.encode(raw)), BrewConfigurationProtocolError);
+        }
         const factsBytes = new TextEncoder().encode(JSON.stringify(factsV2));
         const decodedFactsV2 = decodeDeviceFactsV2(factsBytes);
         if (decodedFactsV2.hashRevision !== "brewmdm.device-facts/v2" || decodedFactsV2.homebrewPrefixObservations?.optHomebrew !== "present" || decodedFactsV2.homebrewPrefixObservations?.usrLocal !== "undetermined") {
@@ -342,6 +353,7 @@ try {
         }
       `,
       path.join(root, "vectors", "brew-configuration-v2.json"),
+      path.join(root, "vectors", "brew-configuration-v3.json"),
     ],
     { cwd: consumerDirectory, stdio: "inherit" },
   );
