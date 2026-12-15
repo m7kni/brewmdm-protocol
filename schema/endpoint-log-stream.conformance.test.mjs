@@ -1,5 +1,12 @@
 import assert from "node:assert/strict";
-import { createHash, createPublicKey, verify } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  generateKeyPairSync,
+  randomUUID,
+  sign,
+  verify,
+} from "node:crypto";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
@@ -250,6 +257,70 @@ test("endpoint log batches are closed OTLP JSON with a whole-batch receipt bound
       item.name,
     );
   }
+});
+
+test("resolve response causes require the exact diagnostic record tuple", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const attribute = (key, stringValue) => ({ key: `brewmdm.${key}`, value: { stringValue } });
+  const resolveAttributes = (cause) => [
+    attribute("component", "daemon"),
+    attribute("event", "endpoint-update-poll-failed"),
+    attribute("stage", "resolve"),
+    attribute("cause", cause),
+  ];
+  const check = (name, attributes, expected, additionalFields = {}) => {
+    const value = { ...structuredClone(batch), ...additionalFields, batchId: randomUUID() };
+    // Keep the existing unrelated INFO record in each batch.
+    records(value)[1].attributes = attributes;
+    value.uncompressedPayloadSha256 = createHash("sha256")
+      .update(JSON.stringify(value.resourceLogs))
+      .digest("base64url");
+    value.signature.value = sign("sha256", signedBytes(value), {
+      key: privateKey,
+      dsaEncoding: "ieee-p1363",
+    }).toString("base64url");
+    assert.equal(
+      strictBatch(value, publicKey),
+      true,
+      `${name}: invalid fixture signature or digest`,
+    );
+    assert.equal(validateBatch(value), expected, name);
+  };
+
+  check("legacy invalid-response", resolveAttributes("invalid-response"), true);
+  check(
+    "unrelated dependency-edge cause",
+    [
+      attribute("component", "daemon"),
+      attribute("event", "dependency-edges-publication-failed"),
+      attribute("cause", "invalid-report"),
+    ],
+    true,
+  );
+  check("unknown resolve cause", resolveAttributes("resolve-unregistered"), false);
+
+  for (const cause of [
+    "resolve-content-type",
+    "resolve-content-encoding",
+    "resolve-cache-control",
+    "resolve-wire-contract",
+  ]) {
+    const attributes = resolveAttributes(cause);
+    check(cause, attributes, true);
+    check(
+      `${cause}: unrelated ERROR event`,
+      attributes.with(1, attribute("event", "dependency-edges-publication-failed")),
+      false,
+    );
+  }
+
+  const attributes = resolveAttributes("resolve-content-type");
+  check("wrong stage", attributes.with(2, attribute("stage", "staging")), false);
+  check("missing stage", attributes.toSpliced(2, 1), false);
+  check("wrong component", attributes.with(0, attribute("component", "containment")), false);
+  check("extra detail", [...attributes, attribute("disposition", "failed")], false);
+  // The server owns the class. An in-band claim is invalid, irrespective of the server config.
+  check("endpoint-supplied audit class", attributes, false, { retentionClass: "audit" });
 });
 
 test("endpoint log limits remain the only named numeric source", () => {
