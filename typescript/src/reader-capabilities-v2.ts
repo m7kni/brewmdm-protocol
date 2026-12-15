@@ -20,18 +20,25 @@ import {
   type ReaderCapabilityCandidateV4,
   readerCapabilityCandidateSchemaIdV4,
 } from "./reader-capability-candidate-v4-generated.js";
+import {
+  type ReaderCapabilityCandidateV5,
+  readerCapabilityCandidateSchemaIdV5,
+} from "./reader-capability-candidate-v5-generated.js";
+import { versionLockVisibilityCapabilityV1 } from "./version-lock.js";
 
 const encoder = new TextEncoder();
 const domain = "brewmdm.reader-capabilities/v1";
 type SchemaId =
   | typeof readerCapabilityCandidateSchemaIdV2
   | typeof readerCapabilityCandidateSchemaIdV3
-  | typeof readerCapabilityCandidateSchemaIdV4;
-type TaggedCandidate<T extends SchemaId> = T extends typeof readerCapabilityCandidateSchemaIdV2
-  ? ReaderCapabilityCandidateV2
-  : T extends typeof readerCapabilityCandidateSchemaIdV3
-    ? ReaderCapabilityCandidateV3
-    : ReaderCapabilityCandidateV4;
+  | typeof readerCapabilityCandidateSchemaIdV4
+  | typeof readerCapabilityCandidateSchemaIdV5;
+type TaggedCandidate<T extends SchemaId> = {
+  [readerCapabilityCandidateSchemaIdV2]: ReaderCapabilityCandidateV2;
+  [readerCapabilityCandidateSchemaIdV3]: ReaderCapabilityCandidateV3;
+  [readerCapabilityCandidateSchemaIdV4]: ReaderCapabilityCandidateV4;
+  [readerCapabilityCandidateSchemaIdV5]: ReaderCapabilityCandidateV5;
+}[T];
 function fail(schemaId: SchemaId): never {
   throw new Error(
     `invalid reader capability candidate ${schemaId.slice(schemaId.lastIndexOf(":") + 1)}`,
@@ -47,8 +54,14 @@ function admitted(capability: unknown, schemaId: SchemaId): capability is string
   if (capability === managedTapTrustReaderCapabilityV1)
     return schemaId !== readerCapabilityCandidateSchemaIdV2;
   if (capability === managedScriptsReaderCapabilityV2)
-    return schemaId === readerCapabilityCandidateSchemaIdV4;
-  return false;
+    return (
+      schemaId === readerCapabilityCandidateSchemaIdV4 ||
+      schemaId === readerCapabilityCandidateSchemaIdV5
+    );
+  return (
+    capability === versionLockVisibilityCapabilityV1 &&
+    schemaId === readerCapabilityCandidateSchemaIdV5
+  );
 }
 
 // The tagged contract is selected and closed first. Reuse the public legacy
@@ -79,6 +92,13 @@ function validate<T extends SchemaId>(
       fail(schemaId);
     validateSet(v.readerCapabilities, schemaId);
   }
+  if (
+    schemaId === readerCapabilityCandidateSchemaIdV5 &&
+    (!Object.hasOwn(v, "readerCapabilities") ||
+      !Array.isArray(v.readerCapabilities) ||
+      !v.readerCapabilities.includes(versionLockVisibilityCapabilityV1))
+  )
+    fail(schemaId);
   decodeReaderCapabilityCandidateV1(
     encoder.encode(JSON.stringify({ deviceId: v.deviceId, keyId: v.keyId })),
   );
@@ -98,10 +118,7 @@ function validateSet(capabilities: readonly unknown[], schemaId: SchemaId): void
   }
 }
 
-function encodeTagged(
-  value: ReaderCapabilityCandidateV2 | ReaderCapabilityCandidateV3 | ReaderCapabilityCandidateV4,
-  schemaId: SchemaId,
-): Uint8Array {
+function encodeTagged(value: TaggedCandidate<SchemaId>, schemaId: SchemaId): Uint8Array {
   validate(value, schemaId, true);
   const raw = encoder.encode(
     JSON.stringify({
@@ -194,4 +211,21 @@ export function readerCapabilitySetDigestV4(capabilities: readonly string[]): st
 
 export function readerCapabilityCandidateBodyDigestV4(raw: Uint8Array): string {
   return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV4);
+}
+
+export function encodeReaderCapabilityCandidateV5(value: ReaderCapabilityCandidateV5): Uint8Array {
+  return encodeTagged(value, readerCapabilityCandidateSchemaIdV5);
+}
+
+export function decodeReaderCapabilityCandidateV5(raw: Uint8Array): ReaderCapabilityCandidateV5 {
+  return decodeTagged(raw, readerCapabilityCandidateSchemaIdV5);
+}
+
+/** Digest compatible earlier sets without adding a tag or lock token. */
+export function readerCapabilitySetDigestV5(capabilities: readonly string[]): string {
+  return taggedSetDigest(capabilities, readerCapabilityCandidateSchemaIdV5);
+}
+
+export function readerCapabilityCandidateBodyDigestV5(raw: Uint8Array): string {
+  return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV5);
 }

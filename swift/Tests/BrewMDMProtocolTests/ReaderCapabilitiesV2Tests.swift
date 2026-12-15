@@ -338,4 +338,85 @@ final class ReaderCapabilitiesV2Tests: XCTestCase {
           publicKey: key, signature: signature, envelope: proof))
     }
   }
+
+  func testVersionLockReaderCandidateSharedVectors() throws {
+    let corpus = try V.json("vectors/reader-capability-candidate-v5.json")
+    let cases = try V.cases(corpus)
+    XCTAssertFalse(cases.isEmpty)
+    let earlier: [(Data) throws -> Void] = [
+      { _ = try ReaderCapabilitiesProtocolV1.decode($0) },
+      { _ = try ReaderCapabilitiesProtocolV2.decode($0) },
+      { _ = try ReaderCapabilitiesProtocolV3.decode($0) },
+      { _ = try ReaderCapabilitiesProtocolV4.decode($0) },
+    ]
+    let earlierDigests = [
+      ReaderCapabilitiesProtocolV1.digest, ReaderCapabilitiesProtocolV2.digest,
+      ReaderCapabilitiesProtocolV3.digest, ReaderCapabilitiesProtocolV4.digest,
+    ]
+    for c in cases {
+      let id = try V.text(c, "id")
+      let raw = try V.data(c, "rawJson")
+      let version = try XCTUnwrap(c["readerVersion"] as? Int)
+      for (index, decode) in earlier.enumerated() {
+        if version == index + 1 {
+          XCTAssertNoThrow(try decode(raw), id)
+        } else {
+          XCTAssertThrowsError(try decode(raw), id)
+        }
+      }
+      if version != 0 {
+        let values = try XCTUnwrap(c["capabilities"] as? [String])
+        XCTAssertEqual(try ReaderCapabilitiesProtocolV5.digest(values), try V.text(c, "setDigest"), id)
+        if version < 5 {
+          XCTAssertEqual(try ReaderCapabilitiesProtocolV5.digest(values), try earlierDigests[version - 1](values), id)
+        }
+      }
+      guard version == 5 else {
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV5.decode(raw), id)
+        XCTAssertThrowsError(try ReaderCapabilitiesProtocolV5.bodyDigest(raw), id)
+        continue
+      }
+      var decoded = try ReaderCapabilitiesProtocolV5.decode(raw)
+      XCTAssertEqual(decoded.readerCapabilities, try XCTUnwrap(c["capabilities"] as? [String]), id)
+      let encoded = try ReaderCapabilitiesProtocolV5.encode(decoded)
+      XCTAssertEqual(try ReaderCapabilitiesProtocolV5.decode(encoded), decoded, id)
+      let digest = try ReaderCapabilitiesProtocolV5.bodyDigest(raw)
+      XCTAssertEqual(digest, try V.text(c, "bodyDigest"), id)
+      guard id == "lock-only" else { continue }
+      let proof = try envelope(corpus)
+      XCTAssertEqual(proof.bodyDigest, digest)
+      XCTAssertEqual(proof.deviceId, decoded.deviceId)
+      XCTAssertEqual(proof.keyId, decoded.keyId)
+      XCTAssertEqual(
+        try DeviceAuthenticationProtocolV2.buildSignedBytes(proof),
+        try V.hex(V.text(corpus, "signedBytesHex")))
+      XCTAssertNotEqual(try ReaderCapabilitiesProtocolV5.bodyDigest(encoded), digest)
+      let (oldCorpus, oldCases) = try fixture()
+      let old = try XCTUnwrap(oldCases.first)
+      let oldKey = try V.text(oldCorpus, "publicKey")
+      let oldSignature = try V.text(old, "signature")
+      var oldProof = try envelope(old)
+      XCTAssertTrue(
+        try DeviceAuthenticationProtocolV2.verifySignature(
+          publicKey: oldKey, signature: oldSignature, envelope: oldProof))
+      oldProof.bodyDigest = digest
+      XCTAssertFalse(
+        try DeviceAuthenticationProtocolV2.verifySignature(
+          publicKey: oldKey, signature: oldSignature, envelope: oldProof))
+      let limit = Int(DeviceAuthenticationV2Limits.authenticationIngressBytes)
+      let exact = raw + Data(repeating: 32, count: limit - raw.count)
+      XCTAssertEqual(try ReaderCapabilitiesProtocolV5.decode(exact), decoded)
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV5.bodyDigest(exact + Data([32])))
+      for previousDigest in earlierDigests {
+        XCTAssertThrowsError(try previousDigest(decoded.readerCapabilities))
+      }
+      let lock = try XCTUnwrap(decoded.readerCapabilities.first)
+      decoded.readerCapabilities = Array(
+        repeating: lock, count: Int(DeviceAuthenticationV2Limits.maximumReaderCapabilities) + 1)
+      XCTAssertThrowsError(
+        try ReaderCapabilitiesProtocolV5.bodyDigest(JSONEncoder().encode(decoded)))
+      decoded.readerCapabilities = []
+      XCTAssertThrowsError(try ReaderCapabilitiesProtocolV5.encode(decoded))
+    }
+  }
 }

@@ -217,6 +217,19 @@ func requireJSONShape(raw []byte, target any) error {
 				return ErrInvalidProtocol
 			}
 		}
+	case *EffectivePolicyBundleV3:
+		var payload map[string]json.RawMessage
+		if err := json.Unmarshal(object["payload"], &payload); err != nil {
+			return ErrInvalidProtocol
+		}
+		// Omission is signed absence. Reject explicit null before the typed
+		// pointer decode can collapse it to omission, including folded aliases.
+		for key, assignment := range payload {
+			if strings.EqualFold(key, "versionLockAssignment") &&
+				(key != "versionLockAssignment" || bytes.Equal(assignment, []byte("null"))) {
+				return ErrInvalidProtocol
+			}
+		}
 	case *EffectivePolicyPayloadV2:
 		if !validPayloadRawKeys(object) {
 			return ErrInvalidProtocol
