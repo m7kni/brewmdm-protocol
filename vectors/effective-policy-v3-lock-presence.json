@@ -1,0 +1,95 @@
+{
+  "description": "V3 payload and preimage fixtures. The hosted tests replace the shape-valid stand-in signatures with ephemeral test signatures before verification.",
+  "cases": [
+    {
+      "id": "assigned",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v3",
+        "protocolVersion": 3,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 11,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v3",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": ["homebrew/core/git"],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "allowedTaps": [],
+          "forbiddenLicences": [],
+          "versionLockAssignment": {
+            "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+            "schemaVersion": 1,
+            "semantic": "advisory-desired-state",
+            "requiredConsumerCapability": "version-locking-visibility/v1",
+            "effectiveRevision": 11,
+            "manifestDigest": "abababababababababababababababababababababababababababababababab",
+            "snapshotId": "snapshot-1",
+            "issuedAt": "2026-08-29T21:00:00Z"
+          }
+        },
+        "canonicalPayloadSha256": "oxaZGNdKba9MRQNw2QtvE6xbFSrAGYTJ2nQP0GgcpDE",
+        "canonicalPayloadLength": 623,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A"
+          }
+        ]
+      },
+      "canonicalPayload": "{\"allowedTaps\":[],\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"forbiddenLicences\":[],\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v3\",\"versionLockAssignment\":{\"effectiveRevision\":11,\"issuedAt\":\"2026-08-29T21:00:00Z\",\"manifestDigest\":\"abababababababababababababababababababababababababababababababab\",\"requiredConsumerCapability\":\"version-locking-visibility/v1\",\"schemaId\":\"urn:brewmdm:protocol:version-lock-assignment:v1\",\"schemaVersion\":1,\"semantic\":\"advisory-desired-state\",\"snapshotId\":\"snapshot-1\"}}",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c696379000103001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000b000800000000000000030008000000006a7070000020a3169918d74a6daf4c450370d90b6f13ac5b152ac01984c9da740fd0681ca4310008000000000000026f"
+    },
+    {
+      "id": "omitted",
+      "bundle": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v3",
+        "protocolVersion": 3,
+        "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+        "deviceId": "10213243-5465-7687-98a9-bacbdcedfe0f",
+        "baselineRevision": 7,
+        "effectiveRevision": 12,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1785753600,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v3",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": ["homebrew/core/git"],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "allowedTaps": [],
+          "forbiddenLicences": []
+        },
+        "canonicalPayloadSha256": "BJKkbTTv29CdMfSwCL0rmoiWyMm06Xm1z7GZ0Cfq4yw",
+        "canonicalPayloadLength": 254,
+        "signatures": [
+          {
+            "epoch": 3,
+            "signature": "43_LuNPKzedsHj3KkpQ8FTUSU2o7mqL7SOlnEQM7JR4Rhj3aRGFJhe0ftHMTo9aGpJpIxg38nHIEsxmG61ka-A"
+          }
+        ]
+      },
+      "canonicalPayload": "{\"allowedTaps\":[],\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"forbiddenLicences\":[],\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[\"homebrew/core/git\"]},\"schemaRevision\":\"brewmdm.effective-policy/v3\"}",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c696379000103001000112233445566778899aabbccddeeff0010102132435465768798a9bacbdcedfe0f000800000000000000070008000000000000000c000800000000000000030008000000006a70700000200492a46d34efdbd09d31f4b008bd2b9a8896c8c9b4e979b5cfb199d027eae32c000800000000000000fe"
+    }
+  ]
+}
