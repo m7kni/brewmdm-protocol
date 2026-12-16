@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:effective-policy:v10",
+  "title": "BrewMDM effective policy with evaluated group lock visibility",
+  "$comment": "Use the version 10 signature frame. Require the sole signature under the trusted active epoch, authenticated projection reader and current enrolment binding. Match any assignment to this revision, issuance and selected manifest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "deviceId",
+    "baselineRevision",
+    "effectiveRevision",
+    "signingKeyEpoch",
+    "issuedAt",
+    "payload",
+    "canonicalPayloadSha256",
+    "canonicalPayloadLength",
+    "signatures"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:effective-policy:v10"
+    },
+    "protocolVersion": {
+      "const": 10
+    },
+    "instanceId": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/instanceId"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/deviceId"
+    },
+    "baselineRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/baselineRevision"
+    },
+    "effectiveRevision": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/effectiveRevision"
+    },
+    "signingKeyEpoch": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/signingKeyEpoch"
+    },
+    "issuedAt": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/issuedAt"
+    },
+    "payload": {
+      "$ref": "#/$defs/payload"
+    },
+    "canonicalPayloadSha256": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/canonicalPayloadSha256"
+    },
+    "canonicalPayloadLength": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/canonicalPayloadLength"
+    },
+    "signatures": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v6#/properties/signatures",
+      "type": "array",
+      "maxItems": 1
+    }
+  },
+  "$defs": {
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaRevision", "formulae", "casks", "versionLockProjection"],
+      "properties": {
+        "schemaRevision": {
+          "const": "brewmdm.effective-policy/v10"
+        },
+        "formulae": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/formulae"
+        },
+        "casks": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/casks"
+        },
+        "forbiddenLicences": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/forbiddenLicences"
+        },
+        "forbiddenPackages": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/forbiddenPackages"
+        },
+        "allowedTaps": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/allowedTaps"
+        },
+        "administratorContact": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/administratorContact"
+        },
+        "upgradeSafety": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/upgradeSafety"
+        },
+        "versionLockAssignment": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/versionLockAssignment"
+        },
+        "versionCeilings": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/versionCeilings"
+        },
+        "managedScripts": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/managedScripts"
+        },
+        "localHomebrewWrites": {
+          "const": "deny"
+        },
+        "versionLockProjection": {
+          "enum": ["assigned", "none", "conflict"]
+        }
+      },
+      "if": {
+        "properties": {
+          "versionLockProjection": {
+            "const": "assigned"
+          }
+        },
+        "required": ["versionLockProjection"]
+      },
+      "then": {
+        "properties": {
+          "versionLockAssignment": {}
+        },
+        "required": ["versionLockAssignment"]
+      },
+      "else": {
+        "properties": {
+          "versionLockAssignment": false
+        }
+      },
+      "$comment": "Only none records withdrawal. Conflict is not withdrawal. Reject selections requiring ceilings or managed scripts before issuing to the projection reader."
+    }
+  }
+}

@@ -120,6 +120,8 @@ export {
 export * from "./diagnostics-persistence-directive-generated.js";
 export * from "./effective-policy.js";
 export * from "./effective-policy-v9.js";
+export * from "./effective-policy-tap-and-lock-readers.js";
+export * from "./tap-and-lock-readers-generated.js";
 export * from "./local-homebrew-writes-generated.js";
 export {
   buildEffectivePolicySignedBytesV4,
@@ -133,21 +135,31 @@ export {
   decodeReaderCapabilityCandidateV4,
   decodeReaderCapabilityCandidateV5,
   decodeReaderCapabilityCandidateV6,
+  decodeReaderCapabilityCandidateV7,
+  decodeReaderCapabilityCandidateV8,
   encodeReaderCapabilityCandidateV2,
   encodeReaderCapabilityCandidateV3,
   encodeReaderCapabilityCandidateV4,
   encodeReaderCapabilityCandidateV5,
   encodeReaderCapabilityCandidateV6,
+  encodeReaderCapabilityCandidateV7,
+  encodeReaderCapabilityCandidateV8,
   readerCapabilityCandidateBodyDigestV2,
   readerCapabilityCandidateBodyDigestV3,
   readerCapabilityCandidateBodyDigestV4,
   readerCapabilityCandidateBodyDigestV5,
   readerCapabilityCandidateBodyDigestV6,
+  readerCapabilityCandidateBodyDigestV7,
+  readerCapabilityCandidateBodyDigestV8,
   readerCapabilitySetDigestV2,
   readerCapabilitySetDigestV3,
   readerCapabilitySetDigestV4,
   readerCapabilitySetDigestV5,
   readerCapabilitySetDigestV6,
+  readerCapabilitySetDigestV7,
+  readerCapabilitySetDigestV8,
+  validatePrivateTapReaderSetV2,
+  validateVersionLockProjectionReaderSetV1,
 } from "./reader-capabilities-v2.js";
 export * from "./reader-capability-candidate-v3-generated.js";
 export * from "./reader-capability-candidate-v4-generated.js";

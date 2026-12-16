@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:tap-trust-application-report:v2",
+  "title": "BrewMDM private managed tap trust application report v2",
+  "$comment": "Historical evidence only. Bind to the exact delivered private tap policy, authenticated enrolment and observation window before comparing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaId",
+    "protocolVersion",
+    "instanceId",
+    "deviceId",
+    "policyIdentity",
+    "observedAt",
+    "state"
+  ],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:tap-trust-application-report:v2"
+    },
+    "protocolVersion": {
+      "const": 2
+    },
+    "instanceId": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid"
+    },
+    "policyIdentity": {
+      "$ref": "urn:brewmdm:protocol:operation:v1#/$defs/policyIdentity",
+      "type": "object",
+      "properties": {
+        "authenticatedEnvelopeDigest": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/base64url32"
+        }
+      }
+    },
+    "observedAt": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/safeInteger"
+    },
+    "state": {
+      "enum": ["verified", "unavailable"]
+    },
+    "appliedTaps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tapRemote"
+      },
+      "$ref": "urn:brewmdm:protocol:tap-trust-limits:v1#/$defs/tapList",
+      "$comment": "Require unique repair keys and exact remotes in signed subsequence order. Reject repair key collisions across the entire issued list.",
+      "uniqueItems": true
+    }
+  },
+  "if": {
+    "properties": {
+      "state": {
+        "const": "verified"
+      }
+    },
+    "required": ["state"]
+  },
+  "then": {
+    "properties": {
+      "appliedTaps": {}
+    },
+    "required": ["appliedTaps"]
+  },
+  "else": {
+    "properties": {
+      "appliedTaps": false
+    }
+  },
+  "$defs": {
+    "tapRemote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repairKey", "remote"],
+      "properties": {
+        "repairKey": {
+          "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/base64url32"
+        },
+        "remote": {
+          "$ref": "urn:brewmdm:protocol:tap-operation:v1#/$defs/tap/properties/gitRemoteURL"
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { constants, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import {
   expectedPackageEntries,
   packagePayloadEquals,
+  readerTierSchemas,
+  readerTierVectors,
   validatePackageEntries,
   validatePackedManifest,
 } from "./package-artifact.mjs";
@@ -61,10 +63,17 @@ try {
     "version-lock-visibility-limits.v1.json",
     "version-lock-visibility-manifest.v1.schema.json",
     "version-lock-application-receipt.v1.schema.json",
+    ...readerTierSchemas,
   ]) {
     await copyFile(path.join(root, "schema", name), path.join(packageSchema, name));
   }
+  const stagedVectors = [];
   try {
+    for (const name of readerTierVectors) {
+      const target = path.join(root, "typescript", "vectors", name);
+      await copyFile(path.join(root, "vectors", name), target, constants.COPYFILE_EXCL);
+      stagedVectors.push(target);
+    }
     execFileSync(
       "pnpm",
       ["--dir", "typescript", "pack", "--pack-destination", temporaryDirectory],
@@ -76,6 +85,7 @@ try {
   } finally {
     await rm(packageLicense, { force: true });
     await rm(packageSchema, { force: true, recursive: true });
+    for (const target of stagedVectors) await rm(target, { force: true });
   }
 
   const committed = await readFile(committedPath);
@@ -102,6 +112,8 @@ try {
   findings.push(...validatePackedManifest(manifest));
 
   for (const [directory, name] of [
+    ...readerTierSchemas.map((name) => ["schema", name]),
+    ...readerTierVectors.map((name) => ["vectors", name]),
     ["schema", "effective-policy.v5.schema.json"],
     ["schema", "managed-script.v1.schema.json"],
     ["schema", "managed-script-limits.v1.json"],
@@ -135,6 +147,13 @@ try {
       `
         import assert from "node:assert/strict";
         import { readFileSync } from "node:fs";
+        import {
+          decodeEffectivePolicyTransportV8, decodeEffectivePolicyTransportV10,
+          verifyEffectivePolicyIdentityV8, verifyEffectivePolicyIdentityV10,
+        } from "@brewmdm/protocol";
+        import privateTap from "@brewmdm/protocol/vectors/effective-policy-v8.json" with { type: "json" };
+        import projection from "@brewmdm/protocol/vectors/effective-policy-v10.json" with { type: "json" };
+        import projectionSchema from "@brewmdm/protocol/schema/effective-policy.v10.schema.json" with { type: "json" };
         import factsV2 from "@brewmdm/protocol/vectors/device-facts-prefix-observations-v2.json" with { type: "json" };
         import factsV3 from "@brewmdm/protocol/vectors/device-facts-linux-v3.json" with { type: "json" };
         import golden from "@brewmdm/protocol/vectors/homebrew-inventory-v1.json" with { type: "json" };
@@ -240,6 +259,15 @@ try {
         try { decodeDeviceFactsV1(factsBytes); } catch { refusedV2 = true; }
         if (!refusedV2) throw new Error("installed V1 decoder accepted V2");
         console.log("installed package: V2 accepted with pair retained; V1 refused");
+        assert.equal(projectionSchema.$id, "urn:brewmdm:protocol:effective-policy:v10");
+        for (const [corpus, decode, verify] of [
+          [privateTap, decodeEffectivePolicyTransportV8, verifyEffectivePolicyIdentityV8],
+          [projection, decodeEffectivePolicyTransportV10, verifyEffectivePolicyIdentityV10],
+        ]) {
+          const row = corpus.cases[0];
+          const value = decode(Buffer.from(row.transport), corpus.readerCapabilities);
+          assert.deepEqual(verify(value, corpus), row.policyIdentity);
+        }
         const factsV3Bytes = readFileSync(new URL(import.meta.resolve("@brewmdm/protocol/vectors/device-facts-linux-v3.json")));
         const decodedFactsV3 = decodeDeviceFactsV3(factsV3Bytes);
         if (decodedFactsV3.platform !== "linux" || decodedFactsV3.security.selinux !== factsV3.security.selinux) {

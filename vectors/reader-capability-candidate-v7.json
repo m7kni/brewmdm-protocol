@@ -1,0 +1,60 @@
+{
+  "cases": [
+    {
+      "id": "complete",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v2\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "accept",
+      "bodyDigest": "gdaWZ-rUcanLHgK9T9lOulLnBL_5DS-v0bnuCivkKNo",
+      "setDigest": "eb646873c462bddd19a69affbffa6e92fd2dbf3ccf7ea3b3269f56d9649f0b48"
+    },
+    {
+      "id": "whitespace",
+      "rawJson": " {\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v2\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}\n",
+      "result": "accept",
+      "bodyDigest": "DnkL4HMrRiBR-X_7uO-B9jYmUHYtB-UncmCSfGy2C4M",
+      "setDigest": "eb646873c462bddd19a69affbffa6e92fd2dbf3ccf7ea3b3269f56d9649f0b48"
+    },
+    {
+      "id": "minimum-mac",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v2\"]}",
+      "result": "accept",
+      "bodyDigest": "OHn7Oy9aiLRFOw0jh8v184tGjzai-v1lrg1IHuAvcWU",
+      "setDigest": "2a3a701267bc2158bc2d845f3b86a6216f531686abe18dd25c34ac3216b3169c"
+    },
+    {
+      "id": "no-script-support",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"managed-tap-trust-reader/v2\"]}",
+      "result": "reject-session"
+    },
+    {
+      "id": "v1-tap",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "old-tag",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v6\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v2\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "wrong-order",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"version-locking-visibility/v1\",\"version-ceilings-enforcement/v1\",\"upgrade-safety-reader/v1\",\"managed-tap-trust-reader/v2\",\"managed-scripts-reader/v2\",\"local-homebrew-writes-reader/v1\"]}",
+      "result": "reject-codec"
+    },
+    {
+      "id": "duplicate",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v2\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "missing-required",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v2\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "mixed",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v7\",\"deviceId\":\"ffeeddcc-bbaa-9988-7766-554433221100\",\"keyId\":\"10213243-5465-7687-98a9-bacbdcedfe0f\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v2\",\"managed-tap-trust-reader/v2\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-projection-reader/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "description": "Shape and repair key derivation only, using the synthetic identity in valid/managed-tap-trust-v1.json. Not verified evidence.",
+  "report": {
+    "schemaId": "urn:brewmdm:protocol:tap-trust-application-report:v2",
+    "protocolVersion": 2,
+    "instanceId": "d4000000-0000-4000-8000-000000000001",
+    "deviceId": "d4000000-0000-4000-8000-000000000002",
+    "policyIdentity": {
+      "effectiveRevision": 9,
+      "authenticatedEnvelopeDigest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"
+    },
+    "observedAt": 1800000001,
+    "state": "verified",
+    "appliedTaps": [
+      {
+        "repairKey": "vfCJJr0uweZagktwgIyIwB2Rlj5Gry9wNtFOw3UniBA",
+        "remote": "https://git.example/example/extras.git"
+      },
+      {
+        "repairKey": "ksKzMvzfFY2F6Mnv1oZucwXNeiOskch_VqEB8WjxnZg",
+        "remote": "https://git.example/example/tools.git"
+      }
+    ]
+  },
+  "authenticated": {
+    "issuedCase": "populated",
+    "receivedAt": 1800000002,
+    "expectedRows": [
+      {
+        "repairKey": "d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI",
+        "remote": "https://git.example/example/extras.git"
+      },
+      {
+        "repairKey": "DHrQLh1OH2VckGwTs524uTtvxorSzg9b3W_JLQf_MOA",
+        "remote": "https://git.example/example/tools.git"
+      }
+    ],
+    "cases": [
+      {
+        "id": "exact",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\"},{\"repairKey\":\"DHrQLh1OH2VckGwTs524uTtvxorSzg9b3W_JLQf_MOA\",\"remote\":\"https://git.example/example/tools.git\"}]}",
+        "accept": true
+      },
+      {
+        "id": "subset",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"DHrQLh1OH2VckGwTs524uTtvxorSzg9b3W_JLQf_MOA\",\"remote\":\"https://git.example/example/tools.git\"}]}",
+        "accept": true
+      },
+      {
+        "id": "empty",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[]}",
+        "accept": true
+      },
+      {
+        "id": "unavailable",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"unavailable\"}",
+        "accept": true
+      },
+      {
+        "id": "foreign-policy",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"ZjC6bZNAReuh3_sMUMQADBR7VVwWLIFZi-_qq5s1qb4\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\"},{\"repairKey\":\"DHrQLh1OH2VckGwTs524uTtvxorSzg9b3W_JLQf_MOA\",\"remote\":\"https://git.example/example/tools.git\"}]}",
+        "accept": false
+      },
+      {
+        "id": "wrong-remote",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/tools.git\"}]}",
+        "accept": false
+      },
+      {
+        "id": "reordered",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"DHrQLh1OH2VckGwTs524uTtvxorSzg9b3W_JLQf_MOA\",\"remote\":\"https://git.example/example/tools.git\"},{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\"}]}",
+        "accept": false
+      },
+      {
+        "id": "repeated",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\"},{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\"}]}",
+        "accept": false
+      },
+      {
+        "id": "literal-identity",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v2\",\"protocolVersion\":2,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\",\"identity\":\"example/extras\"}]}",
+        "accept": false
+      },
+      {
+        "id": "old-tag",
+        "transport": "{\"schemaId\":\"urn:brewmdm:protocol:tap-trust-application-report:v1\",\"protocolVersion\":1,\"instanceId\":\"d4000000-0000-4000-8000-000000000001\",\"deviceId\":\"d4000000-0000-4000-8000-000000000002\",\"policyIdentity\":{\"effectiveRevision\":9,\"authenticatedEnvelopeDigest\":\"nHCK5d1hLfnJzwb_I6gKyeB8ssN66S8govO-GPWMKGg\"},\"observedAt\":1800000001,\"state\":\"verified\",\"appliedTaps\":[{\"repairKey\":\"d68JF9t3Nv-ofUruntuu5wwRNCXF7FhWmrn0oNADJHI\",\"remote\":\"https://git.example/example/extras.git\"},{\"repairKey\":\"DHrQLh1OH2VckGwTs524uTtvxorSzg9b3W_JLQf_MOA\",\"remote\":\"https://git.example/example/tools.git\"}]}",
+        "accept": false
+      }
+    ]
+  }
+}

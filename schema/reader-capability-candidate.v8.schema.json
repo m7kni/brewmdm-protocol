@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:reader-capability-candidate:v8",
+  "title": "BrewMDM tagged reader capability candidate v8",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "deviceId", "keyId", "readerCapabilities"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:reader-capability-candidate:v8"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "keyId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "readerCapabilities": {
+      "type": "array",
+      "const": [
+        "local-homebrew-writes-reader/v1",
+        "upgrade-safety-reader/v1",
+        "version-locking-projection-reader/v1",
+        "version-locking-visibility/v1"
+      ]
+    }
+  },
+  "$comment": "The complete ordered set is required even for evaluated absence. This request does not establish an authenticated session."
+}

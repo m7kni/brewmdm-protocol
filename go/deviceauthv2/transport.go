@@ -35,10 +35,14 @@ func DecodeDeviceAuthenticationTransportV2(raw []byte) (map[string]any, error) {
 }
 
 func decodeTransportJSONV2(raw []byte, maximumBytes uint64) (map[string]any, error) {
+	return decodeTransportJSONV2WithMemberRules(raw, maximumBytes, false)
+}
+
+func decodeTransportJSONV2WithMemberRules(raw []byte, maximumBytes uint64, plainMemberNames bool) (map[string]any, error) {
 	if uint64(len(raw)) > maximumBytes || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) {
 		return nil, ErrInvalidProtocol
 	}
-	if err := (&deviceJSONPreflightV2{raw: raw}).run(); err != nil {
+	if err := (&deviceJSONPreflightV2{raw: raw, plainMemberNames: plainMemberNames}).run(); err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
@@ -310,8 +314,9 @@ func exactKeysV2(value map[string]any, expected ...string) bool {
 }
 
 type deviceJSONPreflightV2 struct {
-	raw             []byte
-	position, nodes int
+	raw              []byte
+	position, nodes  int
+	plainMemberNames bool
 }
 
 func (p *deviceJSONPreflightV2) run() error {
@@ -361,9 +366,10 @@ func (p *deviceJSONPreflightV2) object(depth int) error {
 	}
 	keys := map[string]struct{}{}
 	for {
+		start := p.position
 		key, err := p.string()
-		if err != nil {
-			return err
+		if err != nil || (p.plainMemberNames && bytes.IndexByte(p.raw[start:p.position], '\\') >= 0) {
+			return ErrInvalidProtocol
 		}
 		if _, exists := keys[key]; exists {
 			return ErrInvalidProtocol
