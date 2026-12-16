@@ -183,11 +183,19 @@ jobs:
     # (m7kni/ci-fleet: an arm64 VM on labmac). The x64 image installs none, so this job stays here.
     runs-on: ci-fleet-arm64
     timeout-minutes: 15
+    # NEVER MERGE: only the same-repository scratch draft builds the fixed input, not a PR merge ref.
+    env:
+      RELEASE_PROOF_REVISION: >-
+        ${{ github.event_name == 'pull_request' && github.event.pull_request.draft &&
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            github.head_ref == 'run-20261216-1/p-script-archive-proof-v2' &&
+            '5d3676bb08535abedd23a7c758eae31fd34bcb0d' || '' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ env.RELEASE_PROOF_REVISION }}
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -229,6 +237,40 @@ jobs:
       - name: Check package artifact
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: just package-check
+
+      # Run after the checks so preparing the fixed inputs cannot turn the stale baseline green.
+      - name: Prepare and hash archive proof
+        id: release-proof
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && env.RELEASE_PROOF_REVISION != '' }}
+        shell: bash
+        run: |
+          revision=$(git rev-parse HEAD)
+          changes=$(git status --porcelain)
+          test "$revision" = "$RELEASE_PROOF_REVISION"
+          test -z "$changes"
+          printf 'Release proof source: %s\n' "$revision"
+          just release-prepare </dev/null
+
+          package=artifacts/brewmdm-protocol-1.0.0.tgz
+          archive=dist/release/brewmdm-protocol-v1.0.0.tar.gz
+          manifest=release/v1.0.0/SHA256SUMS
+          for file in "$package" "$archive" "$manifest"; do
+            test -f "$file"
+            test ! -L "$file"
+          done
+          sha256sum "$package" "$archive" | sed 's@  .*/@  @' | cmp "$manifest" -
+          sha256sum "$package" "$archive" "$manifest"
+
+      - name: Upload npm archive and release manifest only
+        if: ${{ !cancelled() && steps.release-proof.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: script-release-prepare-${{ github.run_attempt }}
+          path: |
+            artifacts/brewmdm-protocol-1.0.0.tgz
+            release/v1.0.0/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 1
 
   release:
     name: Release archive
