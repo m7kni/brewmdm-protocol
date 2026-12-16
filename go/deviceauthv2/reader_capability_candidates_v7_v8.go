@@ -19,7 +19,10 @@ func DecodeReaderCapabilityCandidateV7(raw []byte) (ReaderCapabilityCandidateV7,
 
 // ReaderCapabilitySetDigestV7 hashes a valid claim's set for caching, not authority.
 func ReaderCapabilitySetDigestV7(capabilities []string) (string, error) {
-	return taggedReaderCapabilitySetDigest(capabilities, ReaderCapabilityCandidateSchemaIDV7)
+	if !validReaderCandidateSetV7(capabilities) {
+		return "", ErrInvalidProtocol
+	}
+	return digestValidatedReaderCapabilitySet(capabilities)
 }
 
 // ReaderCapabilityCandidateBodyDigestV7 validates and hashes the exact received bytes.
@@ -62,7 +65,10 @@ func DecodeReaderCapabilityCandidateV8(raw []byte) (ReaderCapabilityCandidateV8,
 
 // ReaderCapabilitySetDigestV8 hashes the exact set for caching, not authority.
 func ReaderCapabilitySetDigestV8(capabilities []string) (string, error) {
-	return taggedReaderCapabilitySetDigest(capabilities, ReaderCapabilityCandidateSchemaIDV8)
+	if !ValidGroupProjectionReaderSetV8(capabilities) {
+		return "", ErrInvalidProtocol
+	}
+	return digestValidatedReaderCapabilitySet(capabilities)
 }
 
 // ReaderCapabilityCandidateBodyDigestV8 validates and hashes the exact received bytes.

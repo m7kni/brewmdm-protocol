@@ -75,7 +75,23 @@ func checkReaderCandidateFixtures[T ReaderCapabilityCandidateV7 | ReaderCapabili
 			if _, err := DecodeReaderCapabilityCandidateV6(raw); err == nil {
 				t.Fatal("sealed v6 candidate reader accepted a new tag")
 			}
+			capabilities := ReaderCapabilityCandidateV2(candidate).ReaderCapabilities
+			if got, err := ReaderCapabilitySetDigestV6(capabilities); err == nil || got != "" {
+				t.Fatal("sealed v6 digest accepted a new reader set")
+			}
 			if item.ID == "complete" {
+				wrongTierDigest := ReaderCapabilitySetDigestV8
+				if version == "v8" {
+					wrongTierDigest = ReaderCapabilitySetDigestV7
+				}
+				if got, err := wrongTierDigest(capabilities); err == nil || got != "" {
+					t.Fatal("digest accepted the other reader tier's set")
+				}
+				if version == "v8" {
+					if got, err := setDigest(capabilities[1:]); err == nil || got != "" {
+						t.Fatal("v8 digest accepted an incomplete projection reader set")
+					}
+				}
 				for name, invalid := range map[string][]byte{
 					"escaped member":   bytes.Replace(raw, []byte(`"deviceId"`), []byte(`"device\u0049d"`), 1),
 					"duplicate member": append([]byte(`{"deviceId":"ffeeddcc-bbaa-9988-7766-554433221100",`), raw[1:]...),

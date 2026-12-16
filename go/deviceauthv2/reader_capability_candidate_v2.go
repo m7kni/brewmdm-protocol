@@ -131,6 +131,11 @@ func taggedReaderCapabilitySetDigest(capabilities []string, schemaID string) (st
 	if !validTaggedReaderCapabilitySet(capabilities, schemaID) {
 		return "", ErrInvalidProtocol
 	}
+	return digestValidatedReaderCapabilitySet(capabilities)
+}
+
+// Call only after applying the reader version's set rules. The frame does not include a tag.
+func digestValidatedReaderCapabilitySet(capabilities []string) (string, error) {
 	frames := [][]byte{[]byte(readerCapabilitiesDomainV1)}
 	for _, capability := range capabilities {
 		frames = append(frames, []byte(capability))

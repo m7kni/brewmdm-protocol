@@ -1553,6 +1553,20 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/version-lock-visibility-v1.json",
         "vectors/version-lock-visibility-invalid-v1.json",
       ],
+      ["vectors/effective-policy-v8.json", "vectors/effective-policy-v8.json"],
+      ["vectors/effective-policy-v10.json", "vectors/effective-policy-v10.json"],
+      [
+        "vectors/reader-capability-candidate-v7.json",
+        "vectors/reader-capability-candidate-v7.json",
+      ],
+      [
+        "vectors/reader-capability-candidate-v8.json",
+        "vectors/reader-capability-candidate-v8.json",
+      ],
+      [
+        "vectors/tap-trust-application-report-v2.json",
+        "vectors/tap-trust-application-report-v2.json",
+      ],
       ["vectors/comparison/package-version-order-v1.json", "vectors/package-version-order-v1.json"],
       [
         "vectors/comparison/package-version-order-bytes-v1.json",
@@ -1693,6 +1707,11 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/runtime-surface-status-invalid-v1.json",
       "./vectors/version-lock-visibility-v1.json",
       "./vectors/version-lock-visibility-invalid-v1.json",
+      "./vectors/effective-policy-v8.json",
+      "./vectors/effective-policy-v10.json",
+      "./vectors/reader-capability-candidate-v7.json",
+      "./vectors/reader-capability-candidate-v8.json",
+      "./vectors/tap-trust-application-report-v2.json",
       "./vectors/package-version-order-v1.json",
       "./vectors/package-version-order-bytes-v1.json",
       "./vectors/package-version-order-utf16-v1.json",
