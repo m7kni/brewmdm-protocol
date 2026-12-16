@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-script:v3",
+  "title": "BrewMDM expiring non-root script entry",
+  "$comment": "Only inside effective policy v11. Check identity relationships, byte limits, lifetime and current head separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scriptId",
+    "sourceId",
+    "scriptRevision",
+    "purpose",
+    "interpreter",
+    "executionContext",
+    "body",
+    "schedule",
+    "runLimits",
+    "trigger",
+    "expiresAt"
+  ],
+  "properties": {
+    "scriptId": { "$ref": "#/$defs/id" },
+    "sourceId": { "$ref": "#/$defs/id" },
+    "scriptRevision": {
+      "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/scriptRevision"
+    },
+    "purpose": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/purpose" },
+    "interpreter": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/interpreter" },
+    "executionContext": {
+      "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/executionContext"
+    },
+    "body": {
+      "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/body",
+      "type": "string",
+      "pattern": "^(?!\\uFEFF)"
+    },
+    "schedule": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/schedule" },
+    "runLimits": { "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/runLimits" },
+    "attribute": {
+      "$ref": "urn:brewmdm:protocol:managed-script:v1#/properties/attribute",
+      "type": "object",
+      "properties": { "definitionId": { "$ref": "#/$defs/id" } }
+    },
+    "trigger": { "enum": ["assignment", "run-now", "retry"] },
+    "expiresAt": { "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/nonzeroSafeInteger" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "purpose": { "const": "attribute" } } },
+      "then": {
+        "required": ["attribute"],
+        "properties": {
+          "attribute": {},
+          "trigger": { "const": "assignment" },
+          "body": { "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeBody" },
+          "schedule": {
+            "type": "object",
+            "properties": {
+              "kind": { "const": "recurring" },
+              "intervalSeconds": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeIntervalSeconds"
+              }
+            }
+          },
+          "runLimits": {
+            "type": "object",
+            "properties": {
+              "timeoutMilliseconds": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeTimeoutMilliseconds"
+              },
+              "outputBytesPerStream": {
+                "$ref": "urn:brewmdm:protocol:managed-script-limits:v1#/$defs/attributeOutputBytesPerStream"
+              }
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "attribute": false,
+          "body": { "$ref": "urn:brewmdm:protocol:managed-script:v2#/$defs/admin/properties/body" },
+          "schedule": {
+            "$ref": "urn:brewmdm:protocol:managed-script:v2#/$defs/admin/properties/schedule"
+          },
+          "runLimits": {
+            "$ref": "urn:brewmdm:protocol:managed-script:v2#/$defs/admin/properties/runLimits"
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "trigger": { "enum": ["run-now", "retry"] } } },
+      "then": {
+        "properties": {
+          "purpose": { "const": "admin" },
+          "schedule": { "type": "object", "properties": { "kind": { "const": "once" } } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "$ref": "urn:brewmdm:protocol:effective-policy:v4#/$defs/uuid",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    }
+  }
+}

@@ -27,6 +27,13 @@ const ajv = new Ajv2020({ strict: true, allErrors: true })
     limits,
     schema("managed-script.v1"),
     schema("managed-script.v2"),
+    schema("managed-script.v3"),
+    schema("effective-policy.v9"),
+    schema("effective-policy.v10"),
+    schema("effective-policy.v11"),
+    schema("device-authentication.v2"),
+    schema("reader-capability-candidate.v9"),
+    read("managed-script-authority-limits.v1.json"),
     schema("managed-script-result.v1"),
   ]);
 
@@ -68,7 +75,7 @@ function signVector(bundle, privateKey) {
   const digest = bindPayload(bundle);
   const uintHex = (value) => BigInt(value).toString(16).padStart(16, "0");
   const frames = [...previous.signatureFrames];
-  frames[1] = "06";
+  frames[1] = bundle.protocolVersion === 11 ? "0b" : "06";
   frames[5] = uintHex(bundle.effectiveRevision);
   frames[8] = digest.toString("hex");
   frames[9] = uintHex(bundle.canonicalPayloadLength);
@@ -93,6 +100,106 @@ function signVector(bundle, privateKey) {
 }
 
 const acceptPolicy = ajv.getSchema(v6.$id);
+
+test("v11 binds delivery, source revision, exact body, schedule and expiry to one device head", () => {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const fixture = read("../vectors/valid/managed-script-v3.json");
+  const bundle = policyVector();
+  bundle.schemaId = "urn:brewmdm:protocol:effective-policy:v11";
+  bundle.protocolVersion = 11;
+  bundle.payload.schemaRevision = "brewmdm.effective-policy/v11";
+  bundle.payload.localHomebrewWrites = "deny";
+  bundle.payload.managedScripts = fixture.managedScripts;
+  assert.equal(bundle.issuedAt, fixture.issuedAt);
+  const trust = {
+    instanceId: previous.bundle.instanceId,
+    deviceId: previous.bundle.deviceId,
+    signingKeyEpoch: previous.bundle.signingKeyEpoch,
+    publicKey,
+    candidate: fixture.candidate,
+    now: fixture.issuedAt,
+  };
+  const authority = {
+    validateReader: ajv.getSchema("urn:brewmdm:protocol:reader-capability-candidate:v9"),
+    validateLifetime: ajv.getSchema(
+      "urn:brewmdm:protocol:managed-script-authority-limits:v1#/$defs/lifetimeSeconds",
+    ),
+  };
+  const check = (value, pinned = trust) =>
+    managedScriptPolicyRefusal(value, pinned, {
+      validateShape: ajv.getSchema(bundle.schemaId),
+      script: limits.$defs,
+      envelope,
+      authority,
+    });
+  signVector(bundle, privateKey);
+  assert.equal(check(bundle), null);
+  assert.equal(check(bundle, { ...trust, now: fixture.issuedAt - 1 }), "script-time");
+  assert.equal(
+    check(bundle, { ...trust, now: fixture.managedScripts[0].expiresAt }),
+    "script-time",
+  );
+  assert.equal(check(bundle, { ...trust, deviceId: fixture.candidate.keyId }), "pinned-context");
+  assert.equal(
+    check(bundle, { ...trust, signingKeyEpoch: trust.signingKeyEpoch + 1 }),
+    "pinned-context",
+  );
+  const old = structuredClone(trust.candidate);
+  old.readerCapabilities[1] = "managed-scripts-reader/v2";
+  const withdrawal = structuredClone(bundle);
+  delete withdrawal.payload.managedScripts;
+  withdrawal.effectiveRevision++;
+  signVector(withdrawal, privateKey);
+  assert.equal(check(withdrawal), null);
+  assert.equal(check(withdrawal, { ...trust, now: fixture.issuedAt - 1 }), "script-time");
+  const combined = structuredClone(bundle);
+  const assigned = structuredClone(fixture.managedScripts[0]);
+  assigned.scriptId = assigned.sourceId;
+  assigned.trigger = "assignment";
+  combined.payload.managedScripts.push(assigned);
+  assert.equal(check(signVector(combined, privateKey)), null);
+  assigned.body = "# different bytes at the same revision";
+  assert.equal(check(signVector(combined, privateKey)), "script-source");
+  for (const value of [bundle, withdrawal])
+    assert.equal(check(value, { ...trust, candidate: old }), "reader-capability");
+  const legacy = structuredClone(bundle);
+  legacy.schemaId = "urn:brewmdm:protocol:effective-policy:v9";
+  legacy.protocolVersion = 9;
+  legacy.payload.schemaRevision = "brewmdm.effective-policy/v9";
+  assert.equal(ajv.getSchema(legacy.schemaId)(legacy), false);
+  for (const row of read("../vectors/invalid/managed-script-v3.json")) {
+    const changed = structuredClone(bundle);
+    const entry = changed.payload.managedScripts[row.entry];
+    if (Object.hasOwn(row, "value")) entry[row.key] = row.value;
+    else delete entry[row.key];
+    assert.equal(check(signVector(changed, privateKey)), row.reason, row.key);
+  }
+  const duplicate = structuredClone(bundle);
+  duplicate.payload.managedScripts.unshift(fixture.managedScripts[0]);
+  assert.equal(check(signVector(duplicate, privateKey)), "script-order");
+  const max = read("managed-script-authority-limits.v1.json").$defs.lifetimeSeconds.maximum;
+  const boundary = structuredClone(bundle);
+  boundary.payload.managedScripts[0].expiresAt = fixture.issuedAt + max;
+  assert.equal(check(signVector(boundary, privateKey)), null);
+  boundary.payload.managedScripts[0].expiresAt++;
+  assert.equal(check(signVector(boundary, privateKey)), "script-time");
+  for (const [index, patch] of [
+    [0, { scriptRevision: 1 }],
+    [0, { sourceId: fixture.candidate.keyId }],
+    [0, { trigger: "retry" }],
+    [0, { body: "# inert: cafe\u0301\r\n" }],
+    [0, { body: "# inert: café\n" }],
+    [0, { body: "# inert: café" }],
+    [0, { expiresAt: fixture.issuedAt + 1 }],
+    [1, { schedule: { kind: "recurring", intervalSeconds: 7200 } }],
+  ]) {
+    const changed = structuredClone(bundle);
+    Object.assign(changed.payload.managedScripts[index], patch);
+    assert.equal(check(changed), "payload-binding");
+    bindPayload(changed);
+    assert.equal(check(changed), "signature");
+  }
+});
 
 // Changed context must change the signed bytes; it is never an unsigned default.
 test("v6 authority binds root and signed-in-user choices to the signature and reader capability", () => {

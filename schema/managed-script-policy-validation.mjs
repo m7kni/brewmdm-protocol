@@ -51,14 +51,28 @@ function signaturePreimage(bundle, digest, length, limits) {
   );
 }
 
-// Conformance oracle for parsed v5 and v6 vectors, not a raw decoder or consumer API.
+// Conformance oracle for parsed script policy vectors, not a raw decoder or consumer API.
 // Trust is supplied independently: UUIDs, active epoch, validated P-256 key,
 // and already authenticated reader capabilities. No content is evaluated.
-export function managedScriptPolicyRefusal(bundle, trust, { validateShape, script, envelope }) {
+export function managedScriptPolicyRefusal(
+  bundle,
+  trust,
+  { validateShape, script, envelope, authority },
+) {
   if (!validateShape(bundle)) return "schema";
-  const capability =
-    bundle.protocolVersion === 6 ? "managed-scripts-reader/v2" : "managed-scripts-reader/v1";
-  if (!trust?.capabilities?.includes(capability)) return "reader-capability";
+  if (bundle.protocolVersion === 11) {
+    if (
+      !authority ||
+      trust?.candidate?.deviceId !== bundle.deviceId ||
+      !authority.validateReader(trust.candidate)
+    )
+      return "reader-capability";
+    if (!Number.isSafeInteger(trust.now) || trust.now < bundle.issuedAt) return "script-time";
+  } else {
+    const capability =
+      bundle.protocolVersion === 6 ? "managed-scripts-reader/v2" : "managed-scripts-reader/v1";
+    if (!trust?.capabilities?.includes(capability)) return "reader-capability";
+  }
   if (
     bundle.instanceId !== trust.instanceId ||
     bundle.deviceId !== trust.deviceId ||
@@ -79,9 +93,30 @@ export function managedScriptPolicyRefusal(bundle, trust, { validateShape, scrip
     return "signature-encoding";
   }
 
+  const sources = new Map();
   let previousId = "";
-  for (const { scriptId, purpose, body } of bundle.payload.managedScripts ?? []) {
+  for (const entry of bundle.payload.managedScripts ?? []) {
+    const { scriptId, purpose, body } = entry;
     if (scriptId <= previousId) return "script-order";
+    if (bundle.protocolVersion === 11) {
+      if ((entry.trigger === "assignment") !== (entry.sourceId === scriptId))
+        return "script-source";
+      const content = canonical([
+        entry.scriptRevision,
+        purpose,
+        entry.interpreter,
+        entry.executionContext,
+        body,
+        entry.runLimits,
+        entry.attribute ?? null,
+      ]);
+      if (sources.has(entry.sourceId) && sources.get(entry.sourceId) !== content)
+        return "script-source";
+      sources.set(entry.sourceId, content);
+      const lifetime = entry.expiresAt - bundle.issuedAt;
+      if (!authority.validateLifetime(lifetime) || trust.now >= entry.expiresAt)
+        return "script-time";
+    }
     previousId = scriptId;
     if (
       !body.isWellFormed() ||

@@ -1,0 +1,30 @@
+[
+  { "entry": 0, "key": "expiresAt", "reason": "schema" },
+  { "entry": 0, "key": "expiresAt", "value": 1800000000, "reason": "script-time" },
+  {
+    "entry": 0,
+    "key": "sourceId",
+    "value": "10000000-0000-4000-8000-000000000001",
+    "reason": "script-source"
+  },
+  {
+    "entry": 1,
+    "key": "sourceId",
+    "value": "10000000-0000-4000-8000-000000000003",
+    "reason": "script-source"
+  },
+  { "entry": 0, "key": "executionContext", "value": "signed-in-user", "reason": "schema" },
+  { "entry": 0, "key": "executionContext", "value": "coordinator-root", "reason": "schema" },
+  { "entry": 0, "key": "body", "value": "\ufeff# inert", "reason": "schema" },
+  { "entry": 0, "key": "scriptRevision", "value": 0, "reason": "schema" },
+  {
+    "entry": 0,
+    "key": "schedule",
+    "value": { "kind": "recurring", "intervalSeconds": 3600 },
+    "reason": "schema"
+  },
+  { "entry": 1, "key": "schedule", "value": { "kind": "once" }, "reason": "schema" },
+  { "entry": 1, "key": "attribute", "value": null, "reason": "schema" },
+  { "entry": 1, "key": "network", "value": true, "reason": "schema" },
+  { "entry": 1, "key": "trigger", "value": "retry", "reason": "schema" }
+]

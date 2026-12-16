@@ -1,0 +1,47 @@
+{
+  "candidate": {
+    "schemaId": "urn:brewmdm:protocol:reader-capability-candidate:v9",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "keyId": "30000000-0000-4000-8000-000000000003",
+    "readerCapabilities": [
+      "local-homebrew-writes-reader/v1",
+      "managed-scripts-reader/v3",
+      "upgrade-safety-reader/v1",
+      "version-ceilings-enforcement/v1",
+      "version-locking-visibility/v1"
+    ]
+  },
+  "issuedAt": 1800000000,
+  "managedScripts": [
+    {
+      "scriptId": "10000000-0000-4000-8000-000000000001",
+      "sourceId": "10000000-0000-4000-8000-000000000003",
+      "scriptRevision": 7,
+      "trigger": "run-now",
+      "purpose": "admin",
+      "interpreter": "zsh",
+      "executionContext": "daemon-non-root",
+      "body": "# inert: café\r\n",
+      "schedule": { "kind": "once" },
+      "runLimits": { "timeoutMilliseconds": 1000, "outputBytesPerStream": 128 },
+      "expiresAt": 1800003600
+    },
+    {
+      "scriptId": "10000000-0000-4000-8000-000000000002",
+      "sourceId": "10000000-0000-4000-8000-000000000002",
+      "scriptRevision": 2,
+      "trigger": "assignment",
+      "purpose": "attribute",
+      "interpreter": "bash",
+      "executionContext": "daemon-non-root",
+      "body": "# inert: attribute",
+      "schedule": { "kind": "recurring", "intervalSeconds": 3600 },
+      "runLimits": { "timeoutMilliseconds": 1000, "outputBytesPerStream": 128 },
+      "attribute": {
+        "definitionId": "20000000-0000-4000-8000-000000000001",
+        "valueType": "boolean"
+      },
+      "expiresAt": 1800007200
+    }
+  ]
+}
