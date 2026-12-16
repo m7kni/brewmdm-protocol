@@ -14,6 +14,96 @@ final class D8ReaderCodecTests: XCTestCase {
   private typealias Policy = D8EffectivePolicyCodec
   private typealias Report = TapTrustReportCodecV2
 
+  func testScriptReaderOriginalBytesAndAuthenticatedWindow() throws {
+    typealias Codec = EffectivePolicyProtocolV11
+    let fixture = try V.json("vectors/effective-policy-v11.json")
+    let claim = try V.data(fixture, "candidateRaw")
+    XCTAssertEqual(try ReaderCandidateCodecV9.bodyDigest(claim), try V.text(fixture, "bodyDigest"))
+    XCTAssertEqual(try ReaderCandidateCodecV9.setDigest(ScriptAuthorityV3.readerSet),
+      try V.text(fixture, "setDigest"))
+    XCTAssertEqual(ScriptAuthorityV3.maximumLifetimeSeconds,
+      try XCTUnwrap(fixture["maximumLifetimeSeconds"] as? NSNumber).uint64Value)
+    XCTAssertEqual(ScriptAuthorityV3.maximumConcurrentStarts,
+      try XCTUnwrap(fixture["maximumConcurrentStarts"] as? NSNumber).uint64Value)
+    let candidate = try ReaderCandidateCodecV9.decode(claim)
+    let caps = candidate.readerCapabilities
+    XCTAssertThrowsError(try D8ReaderCandidateCodec.decode(claim, tier: .groupLockProjection))
+    XCTAssertThrowsError(try ReaderCandidateCodecV9.bodyDigest(
+      V.replacingBytes(claim, "\"keyId\":", with: "\"keyId\":null,\"keyId\":")))
+    var value = try JSONDecoder().decode(EffectivePolicyEnvelopeV11.self,
+      from: V.encoded(XCTUnwrap(fixture["unsigned"])))
+    let canonical = try Codec.canonicalPayload(value.payload)
+    XCTAssertEqual(canonical, try V.data(fixture, "canonicalPayload"))
+    _ = try Codec.decodeCanonicalPayload(canonical)
+    XCTAssertThrowsError(try Codec.decodeCanonicalPayload(Data([32]) + canonical))
+    let frame = try Codec.signingInput(value, capabilities: caps)
+    XCTAssertEqual(frame, try V.hex(V.text(fixture, "signedBytesHex")))
+    let key = P256.Signing.PrivateKey()
+    let publicKey = DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(key.publicKey.x963Representation)
+    func pin(_ device: String) throws -> PolicyPinnedTrustV2 {
+      PolicyPinnedTrustV2(instanceId: value.instanceId, deviceId: device,
+        policyKeyEpoch: value.signingKeyEpoch, policyRootPublicKey: publicKey,
+        policyRootFingerprint: try EffectivePolicyProtocolV2.keyFingerprint(publicKey))
+    }
+    let trust = try pin(candidate.deviceId)
+    value.signatures = [EffectivePolicySignatureV2(epoch: value.signingKeyEpoch,
+      signature: try signature(key, frame))]
+    let raw = try Codec.encode(value, capabilities: caps)
+    let accepted = try Codec.authenticate(raw, capabilities: caps, pinned: trust, now: value.issuedAt)
+    let first = try XCTUnwrap(accepted.envelope.payload.managedScripts?.first)
+    XCTAssertEqual(first.scriptRevision, 7)
+    var assignment = first
+    assignment.scriptId = first.sourceId
+    assignment.trigger = "assignment"
+    try validateManagedScriptsV3([first, assignment])
+    assignment.body = first.body.decomposedStringWithCanonicalMapping
+    XCTAssertThrowsError(try validateManagedScriptsV3([first, assignment]))
+    XCTAssertEqual(accepted.identity.effectiveRevision, value.effectiveRevision)
+    for now in [value.issuedAt - 1, first.expiresAt] {
+      XCTAssertThrowsError(try Codec.authenticate(raw, capabilities: caps, pinned: trust, now: now))
+    }
+    XCTAssertThrowsError(try Codec.authenticate(raw, capabilities: caps,
+      pinned: pin(candidate.keyId), now: value.issuedAt))
+    XCTAssertThrowsError(try Codec.decode(raw, capabilities: Array(caps.dropFirst())))
+    XCTAssertThrowsError(try EffectivePolicyProtocolV9.decodeEffectivePolicyV9(raw, capabilities: Set(caps)))
+    for replacement in ["\"body\":null,\"body\":", "\"unknown\":true,\"body\":", "\"Body\":"] {
+      let changed = try V.replacingBytes(raw, "\"body\":", with: replacement)
+      XCTAssertThrowsError(try Codec.decode(changed, capabilities: caps))
+    }
+    for row in try XCTUnwrap(fixture["invalid"] as? [[String: Any]]) {
+      var object = try XCTUnwrap(JSONSerialization.jsonObject(with: raw) as? [String: Any])
+      var payload = try XCTUnwrap(object["payload"] as? [String: Any])
+      var scripts = try XCTUnwrap(payload["managedScripts"] as? [[String: Any]])
+      let index = try XCTUnwrap(row["entry"] as? Int)
+      let member = try V.text(row, "key")
+      scripts[index][member] = row["value"]
+      payload["managedScripts"] = scripts
+      object["payload"] = payload
+      let body = try V.encoded(payload)
+      object["canonicalPayloadSha256"] = V.hash(body)
+      object["canonicalPayloadLength"] = body.count
+      XCTAssertThrowsError(try Codec.decode(V.encoded(object), capabilities: caps), member)
+    }
+    func rebind(_ envelope: inout EffectivePolicyEnvelopeV11) throws {
+      let payload = try Codec.canonicalPayload(envelope.payload)
+      envelope.canonicalPayloadLength = UInt64(payload.count)
+      envelope.canonicalPayloadSha256 = V.hash(payload)
+    }
+    value.payload.managedScripts?[0].body = first.body.decomposedStringWithCanonicalMapping
+    try rebind(&value)
+    let changed = try Codec.encode(value, capabilities: caps)
+    XCTAssertThrowsError(try Codec.authenticate(changed, capabilities: caps, pinned: trust, now: value.issuedAt))
+    value.payload.managedScripts?[0].expiresAt = value.issuedAt + ScriptAuthorityV3.maximumLifetimeSeconds
+    try rebind(&value)
+    _ = try Codec.signingInput(value, capabilities: caps)
+    value.payload.managedScripts?[0].expiresAt += 1
+    try rebind(&value)
+    XCTAssertThrowsError(try Codec.signingInput(value, capabilities: caps))
+    value.payload.managedScripts?[0].body = String(repeating: "é",
+      count: Int(ManagedScriptLimitsV1.adminBodyUTF8Bytes / 2) + 1)
+    XCTAssertThrowsError(try Codec.canonicalPayload(value.payload))
+  }
+
   func testCandidateClosedSetsAndExactBodyDigests() throws {
     let fixtures: [(Int, D8ReaderTier, D8ReaderTier)] = [
       (7, .privateTapTrust, .groupLockProjection), (8, .groupLockProjection, .privateTapTrust),

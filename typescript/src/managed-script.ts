@@ -63,6 +63,7 @@ import {
   versionCeilingsEnforcementCapabilityV1,
 } from "./package-version-order-generated.js";
 
+import { type ManagedScriptV3, managedScriptTriggersV3 } from "./script-authority-generated.js";
 export * from "./managed-script-generated.js";
 
 /** A run schedule: once per device and script revision, or recurring with a minimum interval. */
@@ -254,7 +255,73 @@ export function validateManagedScriptsV2(entries: readonly ManagedScriptV2[]): v
   }
 }
 
-function validScript(entry: ManagedScriptV2): boolean {
+const scriptShapeV3: Shape = {
+  required: {
+    ...(scriptShape as ObjectShape).required,
+    sourceId: "text",
+    trigger: "text",
+    expiresAt: "integer",
+  },
+  optional: { ...(scriptShape as ObjectShape).optional },
+};
+/** Validate one head without granting authority or inferring an execution context. */
+export function validateManagedScriptsV3(entries: readonly ManagedScriptV3[]): void {
+  shape(entries, { array: scriptShapeV3 });
+  if (
+    !entries.length ||
+    entries.length > limits.adminScriptsPerPolicy + limits.attributeScriptsPerPolicy
+  )
+    fail();
+  const zero = "00000000-0000-0000-0000-000000000000";
+  let previous = "";
+  let admin = 0;
+  let attribute = 0;
+  const sources = new Map<string, string>();
+  for (const e of entries) {
+    if (
+      e.scriptId <= previous ||
+      e.scriptId === zero ||
+      e.sourceId === zero ||
+      !uuid.test(e.sourceId) ||
+      e.expiresAt === 0 ||
+      e.body.startsWith("\ufeff") ||
+      !managedScriptTriggersV3.includes(e.trigger) ||
+      (e.trigger === "assignment") !== (e.scriptId === e.sourceId) ||
+      !validScript(e, managedScriptExecutionContextValuesV1)
+    )
+      fail();
+    if (e.purpose === managedScriptPurposeAdminV1) {
+      admin++;
+      if (e.trigger !== "assignment" && e.schedule.kind !== managedScriptScheduleOnceV1) fail();
+    } else if (e.purpose === managedScriptPurposeAttributeV1) {
+      attribute++;
+      if (
+        e.trigger !== "assignment" ||
+        e.schedule.kind !== managedScriptScheduleRecurringV1 ||
+        e.attribute?.definitionId === zero
+      )
+        fail();
+    } else fail();
+    const content = canonical([
+      e.scriptRevision,
+      e.purpose,
+      e.interpreter,
+      e.executionContext,
+      e.body,
+      e.runLimits,
+      e.attribute ?? null,
+    ]);
+    if (sources.has(e.sourceId) && sources.get(e.sourceId) !== content) fail();
+    sources.set(e.sourceId, content);
+    previous = e.scriptId;
+  }
+  if (admin > limits.adminScriptsPerPolicy || attribute > limits.attributeScriptsPerPolicy) fail();
+}
+
+function validScript(
+  entry: ManagedScriptV2,
+  adminContexts: readonly string[] = managedScriptExecutionContextValuesV2,
+): boolean {
   const bounds = boundsByPurpose[entry.purpose];
   if (
     bounds === undefined ||
@@ -264,10 +331,7 @@ function validScript(entry: ManagedScriptV2): boolean {
   )
     return false;
   if (entry.purpose === managedScriptPurposeAdminV1) {
-    if (
-      entry.attribute !== undefined ||
-      !oneOf(managedScriptExecutionContextValuesV2, entry.executionContext)
-    )
+    if (entry.attribute !== undefined || !oneOf(adminContexts, entry.executionContext))
       return false;
   } else {
     if (

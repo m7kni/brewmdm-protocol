@@ -3357,6 +3357,14 @@ if (invokedAsScript) {
   execFileSync(
     process.execPath,
     [
+      resolve(typescriptRoot, "scripts/generate-script-authority.mjs"),
+      ...(process.argv.includes("--check") ? ["--check"] : []),
+    ],
+    { stdio: "inherit" },
+  );
+  execFileSync(
+    process.execPath,
+    [
       resolve(typescriptRoot, "scripts/generate-tap-and-lock-readers.mjs"),
       ...(process.argv.includes("--check") ? ["--check"] : []),
     ],

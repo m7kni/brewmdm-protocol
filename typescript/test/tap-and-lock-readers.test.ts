@@ -2,6 +2,19 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
+  authenticateEffectivePolicyV11,
+  buildEffectivePolicySignedBytesV11,
+  canonicalizeEffectivePolicyPayloadV11,
+  decodeCanonicalEffectivePolicyPayloadV11,
+  decodeEffectivePolicyTransportV11,
+  decodeReaderCapabilityCandidateV9,
+  type EffectivePolicyBundleV11,
+  encodeEffectivePolicyTransportV11,
+  managedScriptMaximumLifetimeSecondsV3,
+  managedScriptLimitsV1,
+  readerCapabilityCandidateBodyDigestV9,
+  readerCapabilitySetDigestV9,
+  managedScriptMaximumConcurrentStartsV3,
   buildEffectivePolicySignedBytesV10,
   buildEffectivePolicySignedBytesV8,
   canonicalizeEffectivePolicyPayloadV10,
@@ -33,6 +46,7 @@ import {
   type TapTrustApplicationReportV2,
   type TapTrustBindingContextV2,
   validatePrivateTapReaderSetV2,
+  validateManagedScriptsV3,
   verifyEffectivePolicyIdentityV10,
   verifyEffectivePolicyIdentityV8,
   verifyTapTrustApplicationReportBindingV2,
@@ -176,6 +190,121 @@ function syntheticSigner() {
 }
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
 const wire = (value: unknown) => Buffer.from(JSON.stringify(value));
+
+it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity window", () => {
+  const fixture = read<{
+    candidateRaw: string;
+    bodyDigest: string;
+    setDigest: string;
+    maximumLifetimeSeconds: number;
+    maximumConcurrentStarts: number;
+    unsigned: EffectivePolicyBundleV11;
+    canonicalPayload: string;
+    signedBytesHex: string;
+    invalid: { entry: number; key: string; value?: unknown }[];
+  }>("vectors/effective-policy-v11.json");
+  const claim = Buffer.from(fixture.candidateRaw);
+  const candidate = decodeReaderCapabilityCandidateV9(claim);
+  const caps = candidate.readerCapabilities;
+  expect(readerCapabilityCandidateBodyDigestV9(claim)).toBe(fixture.bodyDigest);
+  expect(readerCapabilitySetDigestV9(caps)).toBe(fixture.setDigest);
+  expect(managedScriptMaximumLifetimeSecondsV3).toBe(fixture.maximumLifetimeSeconds);
+  expect(managedScriptMaximumConcurrentStartsV3).toBe(fixture.maximumConcurrentStarts);
+  expect(() => decodeReaderCapabilityCandidateV8(claim)).toThrow();
+  expect(() =>
+    readerCapabilityCandidateBodyDigestV9(
+      Buffer.from(claim.toString().replace('"keyId":', '"keyId":null,"keyId":')),
+    ),
+  ).toThrow();
+  const value = fixture.unsigned;
+  const payload = canonicalizeEffectivePolicyPayloadV11(value.payload);
+  expect(Buffer.from(payload).toString()).toBe(fixture.canonicalPayload);
+  expect(decodeCanonicalEffectivePolicyPayloadV11(payload)).toEqual(value.payload);
+  expect(() =>
+    decodeCanonicalEffectivePolicyPayloadV11(Buffer.from(` ${fixture.canonicalPayload}`)),
+  ).toThrow();
+  const signed = buildEffectivePolicySignedBytesV11(value, caps);
+  expect(Buffer.from(signed).toString("hex")).toBe(fixture.signedBytesHex);
+  const signer = syntheticSigner();
+  const envelope = {
+    ...value,
+    signatures: [{ epoch: value.signingKeyEpoch, signature: signer.signature(signed) }],
+  };
+  const raw = encodeEffectivePolicyTransportV11(envelope, caps);
+  const context = {
+    readerCapabilities: caps,
+    deviceId: candidate.deviceId,
+    instanceId: value.instanceId,
+    signingKeyEpoch: value.signingKeyEpoch,
+    publicKey: signer.publicKey,
+  };
+  const verified = authenticateEffectivePolicyV11(raw, context, value.issuedAt);
+  const script = first(verified.envelope.payload.managedScripts ?? []);
+  expect(script.scriptRevision).toBe(7);
+  const assignment = { ...script, scriptId: script.sourceId, trigger: "assignment" as const };
+  expect(() => validateManagedScriptsV3([script, assignment])).not.toThrow();
+  expect(() =>
+    validateManagedScriptsV3([script, { ...assignment, body: assignment.body.normalize("NFD") }]),
+  ).toThrow();
+  expect(verified.identity.effectiveRevision).toBe(value.effectiveRevision);
+  for (const now of [value.issuedAt - 1, script.expiresAt])
+    expect(() => authenticateEffectivePolicyV11(raw, context, now)).toThrow();
+  expect(() =>
+    authenticateEffectivePolicyV11(raw, { ...context, deviceId: candidate.keyId }, value.issuedAt),
+  ).toThrow();
+  expect(() => decodeEffectivePolicyTransportV11(raw, caps.slice(1))).toThrow();
+  expect(() => decodeEffectivePolicyTransportV9(raw, caps)).toThrow();
+  for (const key of ['"body":"other","body":', '"other":true,"body":', '"Body":'])
+    expect(() =>
+      decodeEffectivePolicyTransportV11(
+        Buffer.from(Buffer.from(raw).toString().replace('"body":', key)),
+        caps,
+      ),
+    ).toThrow();
+  const rebind = (canonical: string) => ({
+    ...envelope,
+    payload: JSON.parse(canonical),
+    canonicalPayloadLength: Buffer.byteLength(canonical),
+    canonicalPayloadSha256: sha(Buffer.from(canonical)),
+  });
+  for (const row of fixture.invalid) {
+    const clone = JSON.parse(fixture.canonicalPayload);
+    const entry = clone.managedScripts[row.entry];
+    if (Object.hasOwn(row, "value")) entry[row.key] = row.value;
+    else delete entry[row.key];
+    const keys = new Set<string>();
+    JSON.stringify(clone, (k, v) => {
+      keys.add(k);
+      return v;
+    });
+    expect(
+      () =>
+        decodeEffectivePolicyTransportV11(
+          wire(rebind(JSON.stringify(clone, [...keys].sort()))),
+          caps,
+        ),
+      row.key,
+    ).toThrow();
+  }
+  const changed = encodeEffectivePolicyTransportV11(
+    rebind(fixture.canonicalPayload.replace("é", "e\u0301")),
+    caps,
+  );
+  expect(() => authenticateEffectivePolicyV11(changed, context, value.issuedAt)).toThrow();
+  const atLimit = value.issuedAt + managedScriptMaximumLifetimeSecondsV3;
+  const withExpiry = (expires: number) =>
+    rebind(fixture.canonicalPayload.replace(String(script.expiresAt), String(expires)));
+  expect(() => buildEffectivePolicySignedBytesV11(withExpiry(atLimit), caps)).not.toThrow();
+  expect(() => buildEffectivePolicySignedBytesV11(withExpiry(atLimit + 1), caps)).toThrow();
+  expect(() =>
+    canonicalizeEffectivePolicyPayloadV11({
+      ...value.payload,
+      managedScripts: [
+        { ...script, body: "é".repeat(managedScriptLimitsV1.adminBodyUTF8Bytes / 2 + 1) },
+      ],
+    }),
+  ).toThrow();
+});
 
 type SharedPolicyCorpus = Parameters<typeof verifyEffectivePolicyIdentityV8>[1] & {
   cases: {

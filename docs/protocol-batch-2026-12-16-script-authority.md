@@ -1,6 +1,6 @@
 # Expiring script entries in ordinary device policy
 
-This is a passive schema and conformance candidate, not a reader or an execution grant. It replaces the proposal in [Service-account script authority](protocol-batch-2026-12-15-service-account-scripts.md). Existing readers must continue to refuse it.
+These passive codecs validate policy data. They do not advertise a reader or grant execution. It replaces the proposal in [Service-account script authority](protocol-batch-2026-12-15-service-account-scripts.md). Existing readers must continue to refuse it.
 
 ## One signed head
 
@@ -20,4 +20,4 @@ Record issuance and the signed head together. Match authenticated result v1 by i
 
 Refresh online. Serialise acceptance with final admission under the existing non-root coordinator. Recheck the accepted head, target, active key and `issuedAt <= now < expiresAt` after waiting. A newer accepted omission wins. Reject rollback, equal-revision differences and uncertain state. Durably reserve before admission by instance, device, purpose, script ID and script revision. Do not evict replayable starts. Renewal, withdrawal, restart or a schedule edit cannot reopen once. Recurrence uses the persisted last start and current interval. Pass no credentials. Require structural network denial for collection, or refuse without starting. No new privilege or service.
 
-Control and macOS need strict original-byte codecs and authenticated integration before use. Schema validation alone cannot establish these properties. Agent core and Linux must remain non-advertising. No existing schema, signature purpose or authentication proof changes.
+Control and macOS must use the original-byte authentication entry points, not decoded projections. Use `AuthenticateEffectivePolicyV11` in Go, `EffectivePolicyProtocolV11.authenticate` in Swift or `authenticateEffectivePolicyV11` in TypeScript. Supply the trusted active key and target, current authenticated reader set and current Unix second independently. These checks cannot establish that the head is still current or a start has not already been consumed. Agent core and Linux must remain non-advertising. No existing schema, signature purpose or authentication proof changes.

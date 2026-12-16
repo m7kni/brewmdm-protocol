@@ -41,6 +41,12 @@ import {
 } from "./tap-and-lock-readers-generated.js";
 import { versionLockVisibilityCapabilityV1 } from "./version-lock.js";
 
+import {
+  type ReaderCapabilityCandidateV9,
+  readerCapabilityCandidateSchemaIdV9,
+  readerCapabilitiesExactSetV9,
+} from "./script-authority-generated.js";
+
 const encoder = new TextEncoder();
 const domain = "brewmdm.reader-capabilities/v1";
 type SchemaId =
@@ -277,10 +283,13 @@ export function readerCapabilityCandidateBodyDigestV6(raw: Uint8Array): string {
 }
 
 type ReaderTierSchemaId =
-  typeof readerCapabilityCandidateSchemaIdV7 | typeof readerCapabilityCandidateSchemaIdV8;
+  | typeof readerCapabilityCandidateSchemaIdV7
+  | typeof readerCapabilityCandidateSchemaIdV8
+  | typeof readerCapabilityCandidateSchemaIdV9;
 type ReaderTierCandidate<T extends ReaderTierSchemaId> = {
   [readerCapabilityCandidateSchemaIdV7]: ReaderCapabilityCandidateV7;
   [readerCapabilityCandidateSchemaIdV8]: ReaderCapabilityCandidateV8;
+  [readerCapabilityCandidateSchemaIdV9]: ReaderCapabilityCandidateV9;
 }[T];
 const tierFields = ["schemaId", "deviceId", "keyId", "readerCapabilities"];
 const tierUuid = new RegExp(readerTierCandidateUuidPattern, "u");
@@ -291,12 +300,12 @@ function failTier(): never {
 
 function validateTierSet(value: unknown, id: ReaderTierSchemaId): void {
   if (!Array.isArray(value) || value.length > limits.maximumReaderCapabilities) failTier();
-  if (id === readerCapabilityCandidateSchemaIdV8) {
-    if (
-      value.length !== readerCapabilitiesExactSetV8.length ||
-      !readerCapabilitiesExactSetV8.every((token, i) => token === value[i])
-    )
-      failTier();
+  if (id === readerCapabilityCandidateSchemaIdV8 || id === readerCapabilityCandidateSchemaIdV9) {
+    const exact =
+      id === readerCapabilityCandidateSchemaIdV8
+        ? readerCapabilitiesExactSetV8
+        : readerCapabilitiesExactSetV9;
+    if (value.length !== exact.length || !exact.every((token, i) => token === value[i])) failTier();
     return;
   }
   let previous = "";
@@ -408,5 +417,24 @@ export function readerCapabilitySetDigestV8(capabilities: readonly string[]): st
 /** Bind the original validated request bytes to the existing authentication proof. */
 export function readerCapabilityCandidateBodyDigestV8(raw: Uint8Array): string {
   decodeReaderCapabilityCandidateV8(raw);
+  return createHash("sha256").update(raw).digest("base64url");
+}
+
+/** Require the complete authenticated set even when the signed head withdraws all entries. */
+export function validateScriptReaderSetV9(capabilities: readonly string[]): void {
+  validateTierSet(capabilities, readerCapabilityCandidateSchemaIdV9);
+}
+export function encodeReaderCapabilityCandidateV9(value: ReaderCapabilityCandidateV9): Uint8Array {
+  return encodeTier(value, readerCapabilityCandidateSchemaIdV9);
+}
+/** Validate the original claim, not the session. */
+export function decodeReaderCapabilityCandidateV9(raw: Uint8Array): ReaderCapabilityCandidateV9 {
+  return decodeTier(raw, readerCapabilityCandidateSchemaIdV9);
+}
+export function readerCapabilitySetDigestV9(capabilities: readonly string[]): string {
+  return tierSetDigest(capabilities, readerCapabilityCandidateSchemaIdV9);
+}
+export function readerCapabilityCandidateBodyDigestV9(raw: Uint8Array): string {
+  decodeReaderCapabilityCandidateV9(raw);
   return createHash("sha256").update(raw).digest("base64url");
 }
