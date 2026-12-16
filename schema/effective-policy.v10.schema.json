@@ -92,12 +92,8 @@
         "versionLockAssignment": {
           "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/versionLockAssignment"
         },
-        "versionCeilings": {
-          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/versionCeilings"
-        },
-        "managedScripts": {
-          "$ref": "urn:brewmdm:protocol:effective-policy:v6#/$defs/payload/properties/managedScripts"
-        },
+        "versionCeilings": false,
+        "managedScripts": false,
         "localHomebrewWrites": {
           "const": "deny"
         },

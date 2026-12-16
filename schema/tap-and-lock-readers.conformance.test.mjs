@@ -166,6 +166,34 @@ test("projection is explicit and only assigned permits and requires an advisory 
   }
 });
 
+test("projection excludes otherwise valid ceilings and managed scripts", () => {
+  const accept = validate("effective-policy:v10");
+  const previous = validate("effective-policy:v9");
+  const { transport } = vector("effective-policy-v10").cases.find(({ id }) => id === "none");
+  const bundle = JSON.parse(transport);
+  assert.equal(accept(bundle), true, JSON.stringify(accept.errors));
+
+  const { versionCeilings } = vector("valid/effective-policy-v4").cases[0].bundle.payload;
+  const { managedScripts } = vector("valid/effective-policy-v6").bundle.payload;
+  const { versionLockProjection: _projection, ...inherited } = bundle.payload;
+  // These mutations test transport shape, not cryptographic verification.
+  for (const [field, value] of Object.entries({ versionCeilings, managedScripts })) {
+    assert.ok(value.length > 0, `expected a populated fixture for ${field}`);
+    const legacy = {
+      ...bundle,
+      schemaId: "urn:brewmdm:protocol:effective-policy:v9",
+      protocolVersion: 9,
+      payload: { ...inherited, schemaRevision: "brewmdm.effective-policy/v9", [field]: value },
+    };
+    assert.equal(previous(legacy), true, JSON.stringify(previous.errors));
+    assert.equal(accept({ ...bundle, payload: { ...bundle.payload, [field]: value } }), false);
+    assert.deepEqual(
+      accept.errors.map(({ instancePath }) => instancePath),
+      [`/payload/${field}`],
+    );
+  }
+});
+
 test("shared T and P transports carry an active signature and independently valid older controls", () => {
   const publicKey = (text) => {
     const point = Buffer.from(text, "base64url");
