@@ -3,11 +3,15 @@ package protocol
 import (
 	"bytes"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/m7kni/brewmdm-protocol/go/deviceauthv2"
+	"github.com/m7kni/brewmdm-protocol/go/versionlock"
 )
+
+var assignmentTimestampV11 = regexp.MustCompile(versionlock.TimestampPatternV1)
 
 const zeroScriptUUID = "00000000-0000-0000-0000-000000000000"
 
@@ -64,6 +68,11 @@ func ValidateManagedScriptsV3(entries []ManagedScriptV3) error {
 
 // CanonicalizeEffectivePolicyPayloadV11 renders every term without normalising body bytes.
 func CanonicalizeEffectivePolicyPayloadV11(p EffectivePolicyPayloadV11) ([]byte, error) {
+	// The inherited calendar check uses time.Parse, which also accepts a comma
+	// fraction. Require the shared wire grammar first, only for this revision.
+	if lock := p.VersionLockAssignment; lock != nil && !assignmentTimestampV11.MatchString(lock.IssuedAt) {
+		return nil, ErrInvalidProtocol
+	}
 	inherited := EffectivePolicyPayloadV6{
 		SchemaRevision: EffectivePolicyV6PayloadSchemaRevision, Formulae: p.Formulae, Casks: p.Casks,
 		ForbiddenLicences: p.ForbiddenLicences, ForbiddenPackages: p.ForbiddenPackages,

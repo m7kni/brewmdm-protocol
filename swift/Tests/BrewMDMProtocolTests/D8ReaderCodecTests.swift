@@ -59,6 +59,53 @@ final class D8ReaderCodecTests: XCTestCase {
     assignment.body = first.body.decomposedStringWithCanonicalMapping
     XCTAssertThrowsError(try validateManagedScriptsV3([first, assignment]))
     XCTAssertEqual(accepted.identity.effectiveRevision, value.effectiveRevision)
+    let controls = try V.json("vectors/managed-script-v3-withdrawal.json")
+    var lock = try JSONDecoder().decode(VersionLockAssignmentV1.self,
+      from: V.encoded(XCTUnwrap(controls["assignment"])))
+    func rebind(_ envelope: inout EffectivePolicyEnvelopeV11) throws {
+      let payload = try Codec.canonicalPayload(envelope.payload)
+      envelope.canonicalPayloadLength = UInt64(payload.count)
+      envelope.canonicalPayloadSha256 = V.hash(payload)
+    }
+    var head = value
+    var replacement = assignment
+    replacement.scriptRevision += 1
+    replacement.body = try V.text(controls, "replacementBody")
+    var wrongEpoch = trust
+    wrongEpoch.policyKeyEpoch += 1
+    for withdraw in [false, true] {
+      if withdraw { lock.effectiveRevision += 1 }
+      head.effectiveRevision = lock.effectiveRevision
+      head.payload.versionLockAssignment = lock
+      head.payload.managedScripts = withdraw ? nil : [replacement]
+      head.signatures = []
+      try rebind(&head)
+      let input = try Codec.signingInput(head, capabilities: caps)
+      head.signatures = [EffectivePolicySignatureV2(epoch: head.signingKeyEpoch,
+        signature: try signature(key, input))]
+      let transport = try Codec.encode(head, capabilities: caps)
+      let result = try Codec.authenticate(transport, capabilities: caps, pinned: trust, now: head.issuedAt)
+      XCTAssertEqual(result.envelope.payload.versionLockAssignment, lock)
+      XCTAssertEqual(result.envelope.payload.managedScripts == nil, withdraw)
+      let signatures = try V.encoded(JSONSerialization.jsonObject(with: JSONEncoder().encode(head.signatures)))
+      XCTAssertEqual(result.identity.authenticatedEnvelopeDigest, V.hash(input + signatures))
+      XCTAssertEqual(result.identity.effectiveRevision, head.effectiveRevision)
+      XCTAssertThrowsError(try Codec.authenticate(transport, capabilities: caps,
+        pinned: wrongEpoch, now: head.issuedAt))
+      for set in [Array(caps.dropFirst()), Array(caps.reversed()), caps + ["managed-scripts-reader/v2"]] {
+        XCTAssertThrowsError(try Codec.authenticate(transport, capabilities: set,
+          pinned: trust, now: head.issuedAt))
+      }
+      if !withdraw {
+        _ = try Codec.authenticate(transport, capabilities: caps, pinned: trust, now: first.expiresAt - 1)
+        let malformed = try V.replacingBytes(transport, "\u{fffd}", with: V.text(controls, "malformedEscape"))
+        XCTAssertThrowsError(try Codec.authenticate(malformed, capabilities: caps,
+          pinned: trust, now: head.issuedAt))
+      }
+      var invalid = head.payload
+      invalid.versionLockAssignment?.issuedAt = try V.text(controls, "invalidIssuedAt")
+      XCTAssertThrowsError(try Codec.canonicalPayload(invalid))
+    }
     for now in [value.issuedAt - 1, first.expiresAt] {
       XCTAssertThrowsError(try Codec.authenticate(raw, capabilities: caps, pinned: trust, now: now))
     }
@@ -83,11 +130,6 @@ final class D8ReaderCodecTests: XCTestCase {
       object["canonicalPayloadSha256"] = V.hash(body)
       object["canonicalPayloadLength"] = body.count
       XCTAssertThrowsError(try Codec.decode(V.encoded(object), capabilities: caps), member)
-    }
-    func rebind(_ envelope: inout EffectivePolicyEnvelopeV11) throws {
-      let payload = try Codec.canonicalPayload(envelope.payload)
-      envelope.canonicalPayloadLength = UInt64(payload.count)
-      envelope.canonicalPayloadSha256 = V.hash(payload)
     }
     value.payload.managedScripts?[0].body = first.body.decomposedStringWithCanonicalMapping
     try rebind(&value)

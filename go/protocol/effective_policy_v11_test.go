@@ -101,8 +101,78 @@ func TestScriptReaderV11OriginalBytes(t *testing.T) {
 	if _, err := DecodeEffectivePolicyTransportV9(raw, caps); err == nil {
 		t.Fatal("old decoder")
 	}
-	if _, err := DecodeEffectivePolicyTransportV11(bytes.Replace(raw, []byte("café"), []byte(`caf\ud800`), 1), caps); err == nil {
+	var controls struct {
+		Assignment                                        VersionLockAssignmentV1
+		InvalidIssuedAt, ReplacementBody, MalformedEscape string
+	}
+	readTapAndLockVector(t, "managed-script-v3-withdrawal.json", &controls)
+	// A tolerant parser substitutes U+FFFD for an unpaired surrogate. Sign that
+	// exact scalar first so neither the digest nor the signature can mask a bad parser.
+	head := value
+	head.EffectiveRevision = controls.Assignment.EffectiveRevision
+	head.Payload.VersionLockAssignment = &controls.Assignment
+	head.Payload.ManagedScripts = []ManagedScriptV3{assignment}
+	head.Payload.ManagedScripts[0].ScriptRevision++
+	head.Payload.ManagedScripts[0].Body = controls.ReplacementBody
+	checkHead := func() []byte {
+		t.Helper()
+		body, err := CanonicalizeEffectivePolicyPayloadV11(head.Payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		head.CanonicalPayloadSHA256, head.CanonicalPayloadLength = readerTestCommitment(body)
+		head.Signatures = nil
+		frame, err := BuildEffectivePolicySignedBytesV11(head, caps)
+		if err != nil {
+			t.Fatal(err)
+		}
+		head.Signatures = []EffectivePolicySignatureV2{readerTestSignature(t, key, head.SigningKeyEpoch, frame)}
+		wire, err := EncodeEffectivePolicyTransportV11(head, caps)
+		if err != nil {
+			t.Fatal(err)
+		}
+		verified, id, err := AuthenticateEffectivePolicyV11(wire, caps, trust, head.IssuedAt)
+		if err != nil || id != readerTestIdentity(head.EffectiveRevision, frame, head.Signatures[0]) ||
+			verified.Payload.VersionLockAssignment == nil || *verified.Payload.VersionLockAssignment != controls.Assignment ||
+			(verified.Payload.ManagedScripts == nil) != (head.Payload.ManagedScripts == nil) {
+			t.Fatal("signed assignment or withdrawal", err)
+		}
+		stale := trust
+		stale.SigningKeyEpoch++
+		if _, _, err := AuthenticateEffectivePolicyV11(wire, caps, stale, head.IssuedAt); err == nil {
+			t.Fatal("wrong pinned epoch")
+		}
+		reordered := append([]string(nil), caps...)
+		reordered[0], reordered[1] = reordered[1], reordered[0]
+		for _, set := range [][]string{caps[1:], reordered, append(append([]string(nil), caps...), deviceauthv2.ManagedScriptsReaderCapabilityV2)} {
+			if _, _, err := AuthenticateEffectivePolicyV11(wire, set, trust, head.IssuedAt); err == nil {
+				t.Fatal("wrong reader set")
+			}
+		}
+		return wire
+	}
+	populated := checkHead()
+	if _, _, err := AuthenticateEffectivePolicyV11(populated, caps, trust, request.ExpiresAt-1); err != nil {
+		t.Fatal(err)
+	}
+	malformed := bytes.Replace(populated, []byte("\ufffd"), []byte(controls.MalformedEscape), 1)
+	var permissive EffectivePolicyBundleV11
+	if err := json.Unmarshal(malformed, &permissive); err != nil || bytes.Equal(populated, malformed) {
+		t.Fatal("invalid surrogate control", err)
+	}
+	if restored, err := EncodeEffectivePolicyTransportV11(permissive, caps); err != nil || !bytes.Equal(restored, populated) {
+		t.Fatal("lossy decode must recover the signed control", err)
+	}
+	if _, _, err := AuthenticateEffectivePolicyV11(malformed, caps, trust, head.IssuedAt); err == nil {
 		t.Fatal("unpaired surrogate")
+	}
+	head.EffectiveRevision++
+	controls.Assignment.EffectiveRevision = head.EffectiveRevision
+	head.Payload.ManagedScripts = nil
+	checkHead()
+	controls.Assignment.IssuedAt = controls.InvalidIssuedAt
+	if _, err := CanonicalizeEffectivePolicyPayloadV11(head.Payload); err == nil {
+		t.Fatal("accepted comma fraction in v11 assignment")
 	}
 	for _, replacement := range []string{`"unknown":0,"body":`, `"body":"other","body":`, `"Body":`} {
 		if _, err := DecodeEffectivePolicyTransportV11(bytes.Replace(raw, []byte(`"body":`), []byte(replacement), 1), caps); err == nil {

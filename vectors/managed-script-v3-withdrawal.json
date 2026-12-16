@@ -1,0 +1,15 @@
+{
+  "assignment": {
+    "effectiveRevision": 21,
+    "issuedAt": "2027-01-15T08:00:00.125Z",
+    "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+    "requiredConsumerCapability": "version-locking-visibility/v1",
+    "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+    "schemaVersion": 1,
+    "semantic": "advisory-desired-state",
+    "snapshotId": "homebrew-core-2026-08-29"
+  },
+  "invalidIssuedAt": "2027-01-15T08:00:00,125Z",
+  "replacementBody": "# inert: \ufffd",
+  "malformedEscape": "\\ud800"
+}

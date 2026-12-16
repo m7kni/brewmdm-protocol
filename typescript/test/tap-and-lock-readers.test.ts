@@ -247,6 +247,87 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
     validateManagedScriptsV3([script, { ...assignment, body: assignment.body.normalize("NFD") }]),
   ).toThrow();
   expect(verified.identity.effectiveRevision).toBe(value.effectiveRevision);
+  const controls = read<{
+    assignment: NonNullable<EffectivePolicyBundleV11["payload"]["versionLockAssignment"]>;
+    invalidIssuedAt: string;
+    replacementBody: string;
+    malformedEscape: string;
+  }>("vectors/managed-script-v3-withdrawal.json");
+  const { managedScripts: _entries, ...ordinary } = value.payload;
+  const checkHead = (withdraw: boolean) => {
+    const effectiveRevision = controls.assignment.effectiveRevision + Number(withdraw);
+    const versionLockAssignment = { ...controls.assignment, effectiveRevision };
+    const nextPayload = {
+      ...ordinary,
+      versionLockAssignment,
+      ...(withdraw
+        ? {}
+        : {
+            managedScripts: [
+              {
+                ...assignment,
+                scriptRevision: script.scriptRevision + 1,
+                body: controls.replacementBody,
+              },
+            ],
+          }),
+    };
+    const bytes = canonicalizeEffectivePolicyPayloadV11(nextPayload);
+    const head = {
+      ...value,
+      effectiveRevision,
+      payload: nextPayload,
+      canonicalPayloadLength: bytes.length,
+      canonicalPayloadSha256: sha(bytes),
+    };
+    const frame = buildEffectivePolicySignedBytesV11(head, caps);
+    const signatures = [{ epoch: head.signingKeyEpoch, signature: signer.signature(frame) }];
+    const transport = encodeEffectivePolicyTransportV11({ ...head, signatures }, caps);
+    const result = authenticateEffectivePolicyV11(transport, context, value.issuedAt);
+    expect(result.envelope.payload.versionLockAssignment).toEqual(versionLockAssignment);
+    expect(result.envelope.payload.managedScripts === undefined).toBe(withdraw);
+    expect(result.identity).toEqual({
+      effectiveRevision,
+      authenticatedEnvelopeDigest: sha(Buffer.concat([frame, wire(signatures)])),
+    });
+    expect(() =>
+      authenticateEffectivePolicyV11(
+        transport,
+        { ...context, signingKeyEpoch: value.signingKeyEpoch + 1 },
+        value.issuedAt,
+      ),
+    ).toThrow();
+    for (const readerCapabilities of [
+      caps.slice(1),
+      [...caps].reverse(),
+      [...caps, "managed-scripts-reader/v2"],
+    ]) {
+      expect(() =>
+        authenticateEffectivePolicyV11(
+          transport,
+          { ...context, readerCapabilities },
+          value.issuedAt,
+        ),
+      ).toThrow();
+    }
+    expect(() =>
+      canonicalizeEffectivePolicyPayloadV11({
+        ...nextPayload,
+        versionLockAssignment: { ...versionLockAssignment, issuedAt: controls.invalidIssuedAt },
+      }),
+    ).toThrow();
+    return transport;
+  };
+  const populated = checkHead(false);
+  expect(() =>
+    authenticateEffectivePolicyV11(populated, context, script.expiresAt - 1),
+  ).not.toThrow();
+  const malformed = Buffer.from(
+    Buffer.from(populated).toString().replace("\ufffd", controls.malformedEscape),
+  );
+  expect(malformed.equals(populated)).toBe(false);
+  expect(() => authenticateEffectivePolicyV11(malformed, context, value.issuedAt)).toThrow();
+  checkHead(true);
   for (const now of [value.issuedAt - 1, script.expiresAt])
     expect(() => authenticateEffectivePolicyV11(raw, context, now)).toThrow();
   expect(() =>
