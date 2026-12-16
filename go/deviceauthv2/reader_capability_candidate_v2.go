@@ -26,7 +26,16 @@ func encodeTaggedReaderCandidate(value ReaderCapabilityCandidateV2, schemaID str
 	if _, err := decodeUUID(value.KeyID); err != nil {
 		return nil, ErrInvalidProtocol
 	}
-	return json.Marshal(value)
+	raw, err := json.Marshal(value)
+	if err != nil {
+		return nil, err
+	}
+	if usesPlainReaderCandidateNames(schemaID) {
+		if uint64(len(raw)) > DeviceAuthenticationV2AuthenticationIngressBytes || (&deviceJSONPreflightV2{raw: raw, plainMemberNames: true}).run() != nil {
+			return nil, ErrInvalidProtocol
+		}
+	}
+	return raw, nil
 }
 
 func DecodeReaderCapabilityCandidateV2(raw []byte) (ReaderCapabilityCandidateV2, error) {
@@ -35,7 +44,7 @@ func DecodeReaderCapabilityCandidateV2(raw []byte) (ReaderCapabilityCandidateV2,
 
 func decodeTaggedReaderCandidate(raw []byte, schemaID string) (ReaderCapabilityCandidateV2, error) {
 	var v ReaderCapabilityCandidateV2
-	object, err := decodeTransportJSONV2(raw, DeviceAuthenticationV2AuthenticationIngressBytes)
+	object, err := decodeTransportJSONV2WithMemberRules(raw, DeviceAuthenticationV2AuthenticationIngressBytes, usesPlainReaderCandidateNames(schemaID))
 	if err != nil || (!exactKeysV2(object, "schemaId", "deviceId", "keyId") && !exactKeysV2(object, "schemaId", "deviceId", "keyId", "readerCapabilities")) ||
 		object["schemaId"] != schemaID || !validUUIDFieldV2(object, "deviceId") || !validUUIDFieldV2(object, "keyId") {
 		return v, ErrInvalidProtocol
@@ -63,7 +72,17 @@ func decodeTaggedReaderCandidate(raw []byte, schemaID string) (ReaderCapabilityC
 	return v, nil
 }
 
+func usesPlainReaderCandidateNames(schemaID string) bool {
+	return schemaID == ReaderCapabilityCandidateSchemaIDV7 || schemaID == ReaderCapabilityCandidateSchemaIDV8
+}
+
 func validTaggedReaderCandidateSet(capabilities []string, schemaID string) bool {
+	switch schemaID {
+	case ReaderCapabilityCandidateSchemaIDV7:
+		return validReaderCandidateSetV7(capabilities)
+	case ReaderCapabilityCandidateSchemaIDV8:
+		return ValidGroupProjectionReaderSetV8(capabilities)
+	}
 	return validTaggedReaderCapabilitySet(capabilities, schemaID) &&
 		(schemaID != ReaderCapabilityCandidateSchemaIDV5 || slices.Contains(capabilities, versionlock.VisibilityCapabilityV1)) &&
 		(schemaID != ReaderCapabilityCandidateSchemaIDV6 || slices.Contains(capabilities, LocalHomebrewWritesReaderCapabilityV1))
@@ -112,6 +131,11 @@ func taggedReaderCapabilitySetDigest(capabilities []string, schemaID string) (st
 	if !validTaggedReaderCapabilitySet(capabilities, schemaID) {
 		return "", ErrInvalidProtocol
 	}
+	return digestValidatedReaderCapabilitySet(capabilities)
+}
+
+// Call only after applying the reader version's set rules. The frame does not include a tag.
+func digestValidatedReaderCapabilitySet(capabilities []string) (string, error) {
 	frames := [][]byte{[]byte(readerCapabilitiesDomainV1)}
 	for _, capability := range capabilities {
 		frames = append(frames, []byte(capability))

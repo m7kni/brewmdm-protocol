@@ -1,5 +1,15 @@
+import { createHash } from "node:crypto";
+import { decodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { decodeStrictProtocolJSONValue } from "./device-authentication-v2.js";
 import { effectivePolicyProtocolLimitsV2 as policyLimits } from "./effective-policy-generated.js";
+import {
+  type TapTrustApplicationReportV2,
+  tapTrustApplicationReportProtocolVersionV2,
+  tapTrustApplicationReportSchemaIdV2,
+  tapTrustApplicationReportStateUnavailableV2,
+  tapTrustApplicationReportStateVerifiedV2,
+  type TapTrustPairV2,
+} from "./tap-and-lock-readers-generated.js";
 import { isCanonicalPublicTapRemoteV1 } from "./tap-operation.js";
 import { tapOperationLimitsV1 } from "./tap-operation-generated.js";
 import {
@@ -220,4 +230,170 @@ export function verifyTapTrustApplicationReportBindingV1(
       )
     )
       fail();
+}
+
+/** Context for one currently eligible, authenticated and delivered v8 policy. */
+export type TapTrustBindingContextV2 = TapTrustBindingContextV1 &
+  Readonly<{
+    issuedAt: number;
+    receivedAt: number;
+  }>;
+
+const repairDomainV2 = "brewmdm.tap-trust-repair.v2\0";
+
+function digestV2(value: unknown): Uint8Array {
+  const encoded = text(value);
+  if (encoded.length !== policyLimits.base64url32TextBytes) fail();
+  try {
+    return decodeCanonicalBase64urlV1(encoded, policyLimits.payloadDigestBytes);
+  } catch {
+    return fail();
+  }
+}
+
+function secondsV2(value: unknown): number {
+  if (Object.is(value, -0)) fail();
+  return safeInteger(value);
+}
+
+function validateReportV2(value: unknown): asserts value is TapTrustApplicationReportV2 {
+  const report = record(value);
+  exact(
+    report,
+    [
+      "schemaId",
+      "protocolVersion",
+      "instanceId",
+      "deviceId",
+      "policyIdentity",
+      "observedAt",
+      "state",
+    ],
+    ["appliedTaps"],
+  );
+  if (
+    report.schemaId !== tapTrustApplicationReportSchemaIdV2 ||
+    report.protocolVersion !== tapTrustApplicationReportProtocolVersionV2 ||
+    !uuid.test(text(report.instanceId)) ||
+    !uuid.test(text(report.deviceId))
+  )
+    fail();
+  secondsV2(report.observedAt);
+  const identity = record(report.policyIdentity);
+  exact(identity, ["effectiveRevision", "authenticatedEnvelopeDigest"]);
+  secondsV2(identity.effectiveRevision);
+  digestV2(identity.authenticatedEnvelopeDigest);
+  if (report.state === tapTrustApplicationReportStateUnavailableV2) {
+    if (Object.hasOwn(report, "appliedTaps")) fail();
+    return;
+  }
+  if (
+    report.state !== tapTrustApplicationReportStateVerifiedV2 ||
+    !Object.hasOwn(report, "appliedTaps")
+  )
+    fail();
+  const rows = list(report.appliedTaps);
+  if (rows.length > tapTrustLimitsV1.maximumTaps) fail();
+  const keys = new Set<string>();
+  for (const item of rows) {
+    const row = record(item);
+    exact(row, ["repairKey", "remote"]);
+    const repairKey = text(row.repairKey);
+    digestV2(repairKey);
+    const remote = text(row.remote);
+    if (
+      keys.has(repairKey) ||
+      encoder.encode(remote).byteLength > tapOperationLimitsV1.gitRemoteURLUTF8Bytes ||
+      !isCanonicalPublicTapRemoteV1(remote)
+    )
+      fail();
+    keys.add(repairKey);
+  }
+}
+
+function renderReportV2(value: TapTrustApplicationReportV2): Uint8Array {
+  const { schemaId, protocolVersion, instanceId, deviceId, observedAt, state } = value;
+  const { effectiveRevision, authenticatedEnvelopeDigest } = value.policyIdentity;
+  return encoder.encode(
+    JSON.stringify({
+      schemaId,
+      protocolVersion,
+      instanceId,
+      deviceId,
+      policyIdentity: { effectiveRevision, authenticatedEnvelopeDigest },
+      observedAt,
+      state,
+      ...(value.state === tapTrustApplicationReportStateVerifiedV2
+        ? { appliedTaps: value.appliedTaps.map(({ repairKey, remote }) => ({ repairKey, remote })) }
+        : {}),
+    }),
+  );
+}
+
+/** Decode closed private historical evidence, without authorising its admission. */
+export function decodeTapTrustApplicationReportV2(bytes: Uint8Array): TapTrustApplicationReportV2 {
+  const value = parse(bytes);
+  validateReportV2(value);
+  if (renderReportV2(value).length > policyLimits.canonicalPayloadBytes) fail();
+  return value;
+}
+
+/** Encode a bounded receipt, keeping an explicit empty verified observation. */
+export function encodeTapTrustApplicationReportV2(value: TapTrustApplicationReportV2): Uint8Array {
+  validateReportV2(value);
+  const bytes = renderReportV2(value);
+  if (bytes.length > policyLimits.canonicalPayloadBytes) fail();
+  parse(bytes);
+  return bytes;
+}
+
+/**
+ * Map the exact already authenticated v8 intent to policy-specific evidence rows.
+ * The caller supplies the verified identity; this cannot authenticate a policy.
+ */
+export function deriveTapTrustRepairRowsV2(
+  identity: TapTrustPolicyIdentityV1,
+  tapTrust: readonly TapTrustEntryV1[],
+): readonly TapTrustPairV2[] {
+  if (!Array.isArray(tapTrust) || tapTrust.length > tapTrustLimitsV1.maximumTaps) fail();
+  validateTapTrustV1(tapTrust);
+  secondsV2(identity.effectiveRevision);
+  const digest = digestV2(identity.authenticatedEnvelopeDigest);
+  const keys = new Set<string>();
+  return tapTrust.map(({ identity: tapIdentity, remote }) => {
+    const repairKey = createHash("sha256")
+      .update(repairDomainV2, "ascii")
+      .update(digest)
+      .update(tapIdentity, "ascii")
+      .digest("base64url");
+    if (keys.has(repairKey)) fail();
+    keys.add(repairKey);
+    return { repairKey, remote };
+  });
+}
+
+/** Check the exact issued identity, observation window and signed-order subset, not live trust. */
+export function verifyTapTrustApplicationReportBindingV2(
+  report: TapTrustApplicationReportV2,
+  context: TapTrustBindingContextV2,
+): void {
+  encodeTapTrustApplicationReportV2(report);
+  if (
+    report.instanceId !== context.instanceId ||
+    report.deviceId !== context.deviceId ||
+    report.policyIdentity.effectiveRevision !== context.issuedPolicyIdentity.effectiveRevision ||
+    report.policyIdentity.authenticatedEnvelopeDigest !==
+      context.issuedPolicyIdentity.authenticatedEnvelopeDigest ||
+    report.observedAt < secondsV2(context.issuedAt) ||
+    report.observedAt > secondsV2(context.receivedAt)
+  )
+    fail();
+  // Check collisions across the whole signed intent, including unobserved rows.
+  const eligible = deriveTapTrustRepairRowsV2(context.issuedPolicyIdentity, context.tapTrust);
+  let next = 0;
+  for (const row of report.appliedTaps ?? []) {
+    while (next < eligible.length && eligible[next]?.repairKey !== row.repairKey) next++;
+    if (eligible[next]?.remote !== row.remote) fail();
+    next++;
+  }
 }

@@ -3354,6 +3354,14 @@ const invokedAsScript =
 if (invokedAsScript) {
   const { syncEnrollmentSuccessorBindings } = await import("./generate-enrollment-successors.mjs");
   syncEnrollmentSuccessorBindings(repositoryRoot, process.argv.includes("--check"));
+  execFileSync(
+    process.execPath,
+    [
+      resolve(typescriptRoot, "scripts/generate-tap-and-lock-readers.mjs"),
+      ...(process.argv.includes("--check") ? ["--check"] : []),
+    ],
+    { stdio: "inherit" },
+  );
 }
 if (invokedAsScript && process.argv.includes("--check")) {
   if (readFileSync(outputPath, "utf8") !== generated) {

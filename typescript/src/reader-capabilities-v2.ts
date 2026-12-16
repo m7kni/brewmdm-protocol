@@ -29,6 +29,16 @@ import {
   type ReaderCapabilityCandidateV5,
   readerCapabilityCandidateSchemaIdV5,
 } from "./reader-capability-candidate-v5-generated.js";
+import {
+  managedTapTrustReaderCapabilityV2,
+  type ReaderCapabilityCandidateV7,
+  type ReaderCapabilityCandidateV8,
+  readerCapabilitiesExactSetV8,
+  readerCapabilitiesVocabularyV7,
+  readerCapabilityCandidateSchemaIdV7,
+  readerCapabilityCandidateSchemaIdV8,
+  readerTierCandidateUuidPattern,
+} from "./tap-and-lock-readers-generated.js";
 import { versionLockVisibilityCapabilityV1 } from "./version-lock.js";
 
 const encoder = new TextEncoder();
@@ -264,4 +274,139 @@ export function readerCapabilitySetDigestV6(capabilities: readonly string[]): st
 
 export function readerCapabilityCandidateBodyDigestV6(raw: Uint8Array): string {
   return taggedBodyDigest(raw, readerCapabilityCandidateSchemaIdV6);
+}
+
+type ReaderTierSchemaId =
+  typeof readerCapabilityCandidateSchemaIdV7 | typeof readerCapabilityCandidateSchemaIdV8;
+type ReaderTierCandidate<T extends ReaderTierSchemaId> = {
+  [readerCapabilityCandidateSchemaIdV7]: ReaderCapabilityCandidateV7;
+  [readerCapabilityCandidateSchemaIdV8]: ReaderCapabilityCandidateV8;
+}[T];
+const tierFields = ["schemaId", "deviceId", "keyId", "readerCapabilities"];
+const tierUuid = new RegExp(readerTierCandidateUuidPattern, "u");
+const privateTapVocabulary: readonly string[] = readerCapabilitiesVocabularyV7;
+function failTier(): never {
+  throw new Error("invalid tap or group projection reader candidate");
+}
+
+function validateTierSet(value: unknown, id: ReaderTierSchemaId): void {
+  if (!Array.isArray(value) || value.length > limits.maximumReaderCapabilities) failTier();
+  if (id === readerCapabilityCandidateSchemaIdV8) {
+    if (
+      value.length !== readerCapabilitiesExactSetV8.length ||
+      !readerCapabilitiesExactSetV8.every((token, i) => token === value[i])
+    )
+      failTier();
+    return;
+  }
+  let previous = "";
+  for (const token of value) {
+    // The closed vocabulary is ASCII, so string order is UTF-8 byte order.
+    if (typeof token !== "string" || !privateTapVocabulary.includes(token) || token <= previous)
+      failTier();
+    previous = token;
+  }
+  if (!value.includes(managedTapTrustReaderCapabilityV2)) failTier();
+}
+
+/** Check whether the exact v7 set supports the Mac T session, not whether it is authorised. */
+export function validatePrivateTapReaderSetV2(capabilities: readonly string[]): void {
+  validateTierSet(capabilities, readerCapabilityCandidateSchemaIdV7);
+  if (!capabilities.includes(managedScriptsReaderCapabilityV2)) failTier();
+}
+
+/** Require the complete ordered P set even for evaluated absence. */
+export function validateVersionLockProjectionReaderSetV1(capabilities: readonly string[]): void {
+  validateTierSet(capabilities, readerCapabilityCandidateSchemaIdV8);
+}
+
+function validateTierCandidate<T extends ReaderTierSchemaId>(
+  value: unknown,
+  id: T,
+): asserts value is ReaderTierCandidate<T> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return failTier();
+  const v = value as Record<string, unknown>;
+  if (
+    Object.keys(v).length !== tierFields.length ||
+    !tierFields.every((key) => Object.hasOwn(v, key)) ||
+    v.schemaId !== id ||
+    typeof v.deviceId !== "string" ||
+    tierUuid.exec(v.deviceId)?.[0] !== v.deviceId ||
+    typeof v.keyId !== "string" ||
+    tierUuid.exec(v.keyId)?.[0] !== v.keyId
+  )
+    return failTier();
+  validateTierSet(v.readerCapabilities, id);
+}
+
+function decodeTier<T extends ReaderTierSchemaId>(raw: Uint8Array, id: T): ReaderTierCandidate<T> {
+  const value = decodeStrictProtocolJSONObject(
+    raw,
+    limits.authenticationIngressBytes,
+    limits.nestingDepth,
+    limits.aggregateJsonNodes,
+    new Set(),
+    true,
+    true,
+  );
+  validateTierCandidate(value, id);
+  return value;
+}
+
+function encodeTier(value: ReaderTierCandidate<ReaderTierSchemaId>, id: ReaderTierSchemaId) {
+  validateTierCandidate(value, id);
+  const { schemaId, deviceId, keyId, readerCapabilities } = value;
+  const raw = encoder.encode(JSON.stringify({ schemaId, deviceId, keyId, readerCapabilities }));
+  decodeTier(raw, id);
+  return raw;
+}
+
+function tierSetDigest(capabilities: readonly string[], id: ReaderTierSchemaId): string {
+  validateTierSet(capabilities, id);
+  const sha = createHash("sha256");
+  for (const token of [domain, ...capabilities]) {
+    const bytes = encoder.encode(token);
+    const frame = Buffer.alloc(limits.frameLengthBytes);
+    frame.writeUInt16BE(bytes.length);
+    sha.update(frame).update(bytes);
+  }
+  return sha.digest("hex");
+}
+
+export function encodeReaderCapabilityCandidateV7(value: ReaderCapabilityCandidateV7): Uint8Array {
+  return encodeTier(value, readerCapabilityCandidateSchemaIdV7);
+}
+
+/** Decode a v7 claim only; Mac admission also needs validatePrivateTapReaderSetV2. */
+export function decodeReaderCapabilityCandidateV7(raw: Uint8Array): ReaderCapabilityCandidateV7 {
+  return decodeTier(raw, readerCapabilityCandidateSchemaIdV7);
+}
+
+export function readerCapabilitySetDigestV7(capabilities: readonly string[]): string {
+  return tierSetDigest(capabilities, readerCapabilityCandidateSchemaIdV7);
+}
+
+/** Bind the original validated request bytes to the existing authentication proof. */
+export function readerCapabilityCandidateBodyDigestV7(raw: Uint8Array): string {
+  decodeReaderCapabilityCandidateV7(raw);
+  return createHash("sha256").update(raw).digest("base64url");
+}
+
+export function encodeReaderCapabilityCandidateV8(value: ReaderCapabilityCandidateV8): Uint8Array {
+  return encodeTier(value, readerCapabilityCandidateSchemaIdV8);
+}
+
+/** Decode a v8 claim only; this does not establish an authenticated session. */
+export function decodeReaderCapabilityCandidateV8(raw: Uint8Array): ReaderCapabilityCandidateV8 {
+  return decodeTier(raw, readerCapabilityCandidateSchemaIdV8);
+}
+
+export function readerCapabilitySetDigestV8(capabilities: readonly string[]): string {
+  return tierSetDigest(capabilities, readerCapabilityCandidateSchemaIdV8);
+}
+
+/** Bind the original validated request bytes to the existing authentication proof. */
+export function readerCapabilityCandidateBodyDigestV8(raw: Uint8Array): string {
+  decodeReaderCapabilityCandidateV8(raw);
+  return createHash("sha256").update(raw).digest("base64url");
 }

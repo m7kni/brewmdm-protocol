@@ -1,0 +1,592 @@
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import {
+  buildEffectivePolicySignedBytesV10,
+  buildEffectivePolicySignedBytesV8,
+  canonicalizeEffectivePolicyPayloadV10,
+  canonicalizeEffectivePolicyPayloadV8,
+  decodeEffectivePolicyTransportV10,
+  decodeEffectivePolicyTransportV8,
+  decodeEffectivePolicyTransportV9,
+  decodeReaderCapabilityCandidateV6,
+  decodeReaderCapabilityCandidateV7,
+  decodeReaderCapabilityCandidateV8,
+  decodeTapTrustApplicationReportV1,
+  decodeTapTrustApplicationReportV2,
+  deriveTapTrustRepairRowsV2,
+  type EffectivePolicyBundleV10,
+  type EffectivePolicyBundleV8,
+  effectivePolicyProtocolVersionV10,
+  effectivePolicySchemaIdV10,
+  encodeEffectivePolicyTransportV10,
+  encodeEffectivePolicyTransportV8,
+  encodeReaderCapabilityCandidateV7,
+  encodeReaderCapabilityCandidateV8,
+  encodeTapTrustApplicationReportV2,
+  readerCapabilityCandidateBodyDigestV6,
+  readerCapabilityCandidateBodyDigestV7,
+  readerCapabilityCandidateBodyDigestV8,
+  readerCapabilitySetDigestV6,
+  readerCapabilitySetDigestV7,
+  readerCapabilitySetDigestV8,
+  type TapTrustApplicationReportV2,
+  type TapTrustBindingContextV2,
+  validatePrivateTapReaderSetV2,
+  verifyEffectivePolicyIdentityV10,
+  verifyEffectivePolicyIdentityV8,
+  verifyTapTrustApplicationReportBindingV2,
+} from "../src/index.js";
+
+function read<T>(path: string): T {
+  return JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8")) as T;
+}
+
+type CandidateVector = {
+  cases: {
+    id: string;
+    rawJson: string;
+    result: string;
+    bodyDigest?: string;
+    setDigest?: string;
+  }[];
+};
+const v7 = read<CandidateVector>("vectors/reader-capability-candidate-v7.json");
+const v8 = read<CandidateVector>("vectors/reader-capability-candidate-v8.json");
+function first<T>(items: readonly T[]): T {
+  const item = items[0];
+  if (item === undefined) throw new Error("empty fixture");
+  return item;
+}
+const tCaps: readonly string[] = JSON.parse(first(v7.cases).rawJson).readerCapabilities;
+const pCaps: readonly string[] = JSON.parse(first(v8.cases).rawJson).readerCapabilities;
+
+it("applies the shared v7 and v8 candidate cases without a legacy fallback", () => {
+  for (const c of v7.cases) {
+    const raw = Buffer.from(c.rawJson);
+    if (c.result === "reject-codec" || c.result === "reject-schema") {
+      expect(() => readerCapabilityCandidateBodyDigestV7(raw), c.id).toThrow();
+      continue;
+    }
+    const candidate = decodeReaderCapabilityCandidateV7(raw);
+    expect(decodeReaderCapabilityCandidateV7(encodeReaderCapabilityCandidateV7(candidate))).toEqual(
+      candidate,
+    );
+    expect(() => decodeReaderCapabilityCandidateV8(raw)).toThrow();
+    expect(() => decodeReaderCapabilityCandidateV6(raw)).toThrow();
+    if (c.result === "reject-session") {
+      expect(() => validatePrivateTapReaderSetV2(candidate.readerCapabilities)).toThrow();
+      continue;
+    }
+    expect(() => validatePrivateTapReaderSetV2(candidate.readerCapabilities)).not.toThrow();
+    expect(readerCapabilityCandidateBodyDigestV7(raw), c.id).toBe(c.bodyDigest);
+    expect(readerCapabilitySetDigestV7(candidate.readerCapabilities), c.id).toBe(c.setDigest);
+  }
+  for (const c of v8.cases) {
+    const raw = Buffer.from(c.rawJson);
+    if (c.result !== "accept") {
+      expect(() => readerCapabilityCandidateBodyDigestV8(raw), c.id).toThrow();
+      continue;
+    }
+    const candidate = decodeReaderCapabilityCandidateV8(raw);
+    expect(decodeReaderCapabilityCandidateV8(encodeReaderCapabilityCandidateV8(candidate))).toEqual(
+      candidate,
+    );
+    expect(readerCapabilityCandidateBodyDigestV8(raw), c.id).toBe(c.bodyDigest);
+    expect(readerCapabilitySetDigestV8(candidate.readerCapabilities), c.id).toBe(c.setDigest);
+    expect(() => decodeReaderCapabilityCandidateV7(raw)).toThrow();
+    expect(() => decodeReaderCapabilityCandidateV6(raw)).toThrow();
+  }
+  const legacy = read<{
+    candidateRaw: string;
+    candidateBodyDigest: string;
+    capabilitySetDigest: string;
+  }>("vectors/forwarded-local-homebrew-writes-v1.json");
+  const raw = Buffer.from(legacy.candidateRaw);
+  expect(readerCapabilityCandidateBodyDigestV6(raw)).toBe(legacy.candidateBodyDigest);
+  expect(
+    readerCapabilitySetDigestV6(decodeReaderCapabilityCandidateV6(raw).readerCapabilities),
+  ).toBe(legacy.capabilitySetDigest);
+  expect(() => decodeReaderCapabilityCandidateV7(raw)).toThrow();
+  expect(() => decodeReaderCapabilityCandidateV8(raw)).toThrow();
+});
+
+it("rejects ambiguous and over-budget candidate bytes at original ingress", () => {
+  const { authenticationIngressBytes } = read<{ authenticationIngressBytes: number }>(
+    "schema/device-authentication-limits.v2.json",
+  );
+  for (const [vector, decode] of [
+    [v7, decodeReaderCapabilityCandidateV7],
+    [v8, decodeReaderCapabilityCandidateV8],
+  ] as const) {
+    const { rawJson } = first(vector.cases);
+    const limit = rawJson.padEnd(authenticationIngressBytes, " ");
+    expect(() => decode(Buffer.from(limit))).not.toThrow();
+    expect(() => decode(Buffer.from(`${limit} `))).toThrow();
+    for (const invalid of [
+      Buffer.from(rawJson.replace('"keyId"', '"k\\u0065yId"')),
+      Buffer.from(`{"keyId":null,${rawJson.slice(1)}`),
+      Buffer.from(`${rawJson} {}`),
+      Buffer.concat([Buffer.from(rawJson.slice(0, -1)), Buffer.from([0xff, 0x7d])]),
+    ])
+      expect(() => decode(invalid)).toThrow();
+  }
+});
+
+const v10 = read<
+  Pick<
+    EffectivePolicyBundleV10,
+    "instanceId" | "deviceId" | "baselineRevision" | "issuedAt" | "signingKeyEpoch"
+  > & {
+    cases: {
+      id: string;
+      effectiveRevision: number;
+      canonicalPayload: string;
+      canonicalPayloadLength: number;
+      canonicalPayloadSha256: string;
+      signedBytesHex: string;
+    }[];
+  }
+>("vectors/effective-policy-v10.json");
+const taps = read<{ policy: EffectivePolicyBundleV8; report: unknown }>(
+  "vectors/valid/managed-tap-trust-v1.json",
+);
+
+function syntheticSigner() {
+  // These ephemeral test keys are never read from disk or used by a service.
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const point = publicKey.export({ format: "jwk" });
+  const publicKeyText = Buffer.concat([
+    Buffer.from([4]),
+    Buffer.from(point.x ?? "", "base64url"),
+    Buffer.from(point.y ?? "", "base64url"),
+  ]).toString("base64url");
+  const order = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+  return {
+    publicKey: publicKeyText,
+    signature(bytes: Uint8Array) {
+      const signature = sign("sha256", bytes, { key: privateKey, dsaEncoding: "ieee-p1363" });
+      const half = signature.length / 2;
+      const s = BigInt(`0x${signature.subarray(half).toString("hex")}`);
+      if (s > order / 2n)
+        Buffer.from((order - s).toString(16).padStart(half * 2, "0"), "hex").copy(signature, half);
+      return signature.toString("base64url");
+    },
+  };
+}
+const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("base64url");
+const wire = (value: unknown) => Buffer.from(JSON.stringify(value));
+
+type SharedPolicyCorpus = Parameters<typeof verifyEffectivePolicyIdentityV8>[1] & {
+  cases: {
+    id: string;
+    transport: string;
+    canonicalPayload: string;
+    signedBytesHex: string;
+    policyIdentity: ReturnType<typeof verifyEffectivePolicyIdentityV8>;
+    extraOlderTransport: string;
+    alteredOlderTransport: string;
+  }[];
+};
+
+it("authenticates the same signed transports, frames and repair rows in both reader tiers", () => {
+  const privateTap = read<SharedPolicyCorpus>("vectors/effective-policy-v8.json");
+  const projection = read<SharedPolicyCorpus>("vectors/effective-policy-v10.json");
+  expect(privateTap.cases).toHaveLength(4);
+  expect(projection.cases).toHaveLength(6);
+  for (const fixture of privateTap.cases) {
+    const value = decodeEffectivePolicyTransportV8(
+      Buffer.from(fixture.transport),
+      privateTap.readerCapabilities,
+    );
+    const identity = verifyEffectivePolicyIdentityV8(value, privateTap);
+    expect(identity, fixture.id).toEqual(fixture.policyIdentity);
+    expect(Buffer.from(canonicalizeEffectivePolicyPayloadV8(value.payload)).toString()).toBe(
+      fixture.canonicalPayload,
+    );
+    expect(
+      Buffer.from(buildEffectivePolicySignedBytesV8(value, privateTap.readerCapabilities)).toString(
+        "hex",
+      ),
+    ).toBe(fixture.signedBytesHex);
+    for (const raw of [fixture.extraOlderTransport, fixture.alteredOlderTransport]) {
+      expect(() =>
+        decodeEffectivePolicyTransportV8(Buffer.from(raw), privateTap.readerCapabilities),
+      ).toThrow();
+      expect(() => verifyEffectivePolicyIdentityV8(JSON.parse(raw), privateTap)).toThrow();
+    }
+    if (fixture.id !== "populated") continue;
+    const { authenticated } = read<{
+      authenticated: {
+        issuedCase: string;
+        receivedAt: number;
+        expectedRows: ReturnType<typeof deriveTapTrustRepairRowsV2>;
+        cases: { id: string; transport: string; accept: boolean }[];
+      };
+    }>("vectors/tap-trust-application-report-v2.json");
+    expect(authenticated.issuedCase).toBe(fixture.id);
+    expect(authenticated.cases).toHaveLength(10);
+    const context = {
+      instanceId: value.instanceId,
+      deviceId: value.deviceId,
+      issuedAt: value.issuedAt,
+      issuedPolicyIdentity: identity,
+      tapTrust: value.payload.tapTrust,
+      receivedAt: authenticated.receivedAt,
+    };
+    expect(deriveTapTrustRepairRowsV2(identity, context.tapTrust)).toEqual(
+      authenticated.expectedRows,
+    );
+    for (const row of authenticated.cases) {
+      const bind = () => {
+        const report = decodeTapTrustApplicationReportV2(Buffer.from(row.transport));
+        verifyTapTrustApplicationReportBindingV2(report, context);
+        return report;
+      };
+      if (row.accept) {
+        const report = bind();
+        expect(
+          decodeTapTrustApplicationReportV2(encodeTapTrustApplicationReportV2(report)),
+        ).toEqual(report);
+      } else {
+        expect(bind, row.id).toThrow();
+      }
+    }
+  }
+  for (const fixture of projection.cases) {
+    const value = decodeEffectivePolicyTransportV10(
+      Buffer.from(fixture.transport),
+      projection.readerCapabilities,
+    );
+    expect(verifyEffectivePolicyIdentityV10(value, projection), fixture.id).toEqual(
+      fixture.policyIdentity,
+    );
+    expect(Buffer.from(canonicalizeEffectivePolicyPayloadV10(value.payload)).toString()).toBe(
+      fixture.canonicalPayload,
+    );
+    expect(
+      Buffer.from(
+        buildEffectivePolicySignedBytesV10(value, projection.readerCapabilities),
+      ).toString("hex"),
+    ).toBe(fixture.signedBytesHex);
+    for (const raw of [fixture.extraOlderTransport, fixture.alteredOlderTransport]) {
+      expect(() =>
+        decodeEffectivePolicyTransportV10(Buffer.from(raw), projection.readerCapabilities),
+      ).toThrow();
+      expect(() => verifyEffectivePolicyIdentityV10(JSON.parse(raw), projection)).toThrow();
+    }
+  }
+});
+
+it("binds all six v10 projection payloads to the shared signed bytes and a sole trusted signature", () => {
+  const { cases, ...header } = v10;
+  // Only copy envelope coordinates, not the fixture's metadata.
+  const { instanceId, deviceId, baselineRevision, issuedAt, signingKeyEpoch } = header;
+  const active = syntheticSigner();
+  const old = syntheticSigner();
+  const context = {
+    instanceId,
+    deviceId,
+    signingKeyEpoch,
+    publicKey: active.publicKey,
+    readerCapabilities: pCaps,
+  };
+  for (const c of cases) {
+    const unsigned: EffectivePolicyBundleV10 = {
+      schemaId: effectivePolicySchemaIdV10,
+      protocolVersion: effectivePolicyProtocolVersionV10,
+      instanceId,
+      deviceId,
+      baselineRevision,
+      issuedAt,
+      signingKeyEpoch,
+      effectiveRevision: c.effectiveRevision,
+      payload: JSON.parse(c.canonicalPayload),
+      canonicalPayloadLength: c.canonicalPayloadLength,
+      canonicalPayloadSha256: c.canonicalPayloadSha256,
+      signatures: [],
+    };
+    expect(
+      Buffer.from(canonicalizeEffectivePolicyPayloadV10(unsigned.payload)).toString(),
+      c.id,
+    ).toBe(c.canonicalPayload);
+    const signedBytes = buildEffectivePolicySignedBytesV10(unsigned, pCaps);
+    expect(Buffer.from(signedBytes).toString("hex"), c.id).toBe(c.signedBytesHex);
+    const signature = active.signature(signedBytes);
+    const value = { ...unsigned, signatures: [{ epoch: signingKeyEpoch, signature }] };
+    const raw = encodeEffectivePolicyTransportV10(value, pCaps);
+    expect(decodeEffectivePolicyTransportV10(raw, pCaps)).toEqual(value);
+    expect(verifyEffectivePolicyIdentityV10(value, context)).toEqual({
+      effectiveRevision: c.effectiveRevision,
+      authenticatedEnvelopeDigest: sha(
+        Buffer.concat([
+          signedBytes,
+          Buffer.from(`[{"epoch":${signingKeyEpoch},"signature":"${signature}"}]`),
+        ]),
+      ),
+    });
+    expect(() =>
+      verifyEffectivePolicyIdentityV10(value, { ...context, signingKeyEpoch: signingKeyEpoch + 1 }),
+    ).toThrow();
+    expect(() =>
+      verifyEffectivePolicyIdentityV10(value, { ...context, publicKey: old.publicKey }),
+    ).toThrow();
+    expect(() =>
+      verifyEffectivePolicyIdentityV10(value, { ...context, deviceId: instanceId }),
+    ).toThrow();
+    expect(() => decodeEffectivePolicyTransportV10(raw, tCaps)).toThrow();
+    expect(() => decodeEffectivePolicyTransportV9(raw, pCaps)).toThrow();
+    for (const older of [old.signature(signedBytes), signature]) {
+      const extra = {
+        ...value,
+        signatures: [{ epoch: signingKeyEpoch - 1, signature: older }, ...value.signatures],
+      };
+      expect(() => encodeEffectivePolicyTransportV10(extra, pCaps)).toThrow();
+      expect(() => decodeEffectivePolicyTransportV10(wire(extra), pCaps)).toThrow();
+      expect(() => verifyEffectivePolicyIdentityV10(extra, context)).toThrow();
+    }
+    const changedFrame = { ...value, baselineRevision: baselineRevision + 1 };
+    expect(decodeEffectivePolicyTransportV10(wire(changedFrame), pCaps)).toEqual(changedFrame);
+    expect(() => verifyEffectivePolicyIdentityV10(changedFrame, context)).toThrow();
+    expect(() => decodeEffectivePolicyTransportV10(wire(unsigned), pCaps)).toThrow();
+    const { versionLockProjection, versionLockAssignment, ...payload } = value.payload;
+    for (const invalid of [
+      payload,
+      { ...payload, versionLockProjection: null },
+      { ...payload, versionLockProjection, versionCeilings: [] },
+      { ...payload, versionLockProjection, managedScripts: [] },
+      { ...payload, versionLockProjection, versionLockAssignment: null },
+      ...(versionLockAssignment
+        ? [
+            { ...payload, versionLockProjection: "none", versionLockAssignment },
+            {
+              ...payload,
+              versionLockProjection,
+              versionLockAssignment: {
+                ...versionLockAssignment,
+                effectiveRevision: value.effectiveRevision + 1,
+              },
+            },
+            {
+              ...payload,
+              versionLockProjection,
+              versionLockAssignment: { ...versionLockAssignment, issuedAt: "2027-01-15T08:00:01Z" },
+            },
+            {
+              ...payload,
+              versionLockProjection,
+              versionLockAssignment: {
+                ...versionLockAssignment,
+                issuedAt: "2027-01-15T08:00:00+00:00",
+              },
+            },
+          ]
+        : [{ ...payload, versionLockProjection: "assigned" }]),
+    ]) {
+      // Recommit to the changed payload so rejecting the stale hash cannot satisfy this check.
+      const canonical = wire(sortMembers(invalid));
+      expect(() =>
+        decodeEffectivePolicyTransportV10(
+          wire({
+            ...value,
+            payload: invalid,
+            canonicalPayloadLength: canonical.length,
+            canonicalPayloadSha256: sha(canonical),
+          }),
+          pCaps,
+        ),
+      ).toThrow();
+    }
+    const text = Buffer.from(raw).toString();
+    for (const invalid of [
+      text.replace('"versionLockProjection"', '"versionLockProjecti\\u006fn"'),
+      text.replace(
+        '"versionLockProjection":',
+        '"versionLockProjection":"none","versionLockProjection":',
+      ),
+      text.replace(`"issuedAt":${issuedAt}`, `"issuedAt":${issuedAt}.0`),
+      `${text} []`,
+    ])
+      expect(() => decodeEffectivePolicyTransportV10(Buffer.from(invalid), pCaps)).toThrow();
+  }
+});
+
+function sortMembers(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortMembers);
+  if (typeof value !== "object" || value === null) return value;
+  const object = value as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.keys(object)
+      .sort()
+      .map((key) => [key, sortMembers(object[key])]),
+  );
+}
+
+it("authenticates v8 provenance and explicit empty withdrawal without allowing a deny or projection", () => {
+  const { policy } = taps;
+  const active = syntheticSigner();
+  const { instanceId, deviceId, signingKeyEpoch } = policy;
+  const context = {
+    instanceId,
+    deviceId,
+    signingKeyEpoch,
+    publicKey: active.publicKey,
+    readerCapabilities: tCaps,
+  };
+  function commit(payload: EffectivePolicyBundleV8["payload"]) {
+    const bytes = canonicalizeEffectivePolicyPayloadV8(payload);
+    return { payload, canonicalPayloadLength: bytes.length, canonicalPayloadSha256: sha(bytes) };
+  }
+  const unsigned = { ...policy, ...commit(policy.payload), signatures: [] };
+  const bytes = buildEffectivePolicySignedBytesV8(unsigned, tCaps);
+  expect(Buffer.from(bytes).subarray(26, 29).toString("hex")).toBe("000108");
+  const signature = active.signature(bytes);
+  const signed = { ...unsigned, signatures: [{ epoch: signingKeyEpoch, signature }] };
+  const raw = encodeEffectivePolicyTransportV8(signed, tCaps);
+  expect(decodeEffectivePolicyTransportV8(raw, tCaps)).toEqual(signed);
+  const identity = verifyEffectivePolicyIdentityV8(signed, context);
+  expect(identity.authenticatedEnvelopeDigest).toBe(
+    sha(Buffer.concat([bytes, wire(signed.signatures)])),
+  );
+  expect(() => decodeEffectivePolicyTransportV8(raw, pCaps)).toThrow();
+  expect(() => decodeEffectivePolicyTransportV10(raw, pCaps)).toThrow();
+  const extra = {
+    ...signed,
+    signatures: [
+      { epoch: signingKeyEpoch - 1, signature: syntheticSigner().signature(bytes) },
+      ...signed.signatures,
+    ],
+  };
+  expect(() => decodeEffectivePolicyTransportV8(wire(extra), tCaps)).toThrow();
+  expect(() => verifyEffectivePolicyIdentityV8(extra, context)).toThrow();
+  const changed = {
+    ...signed,
+    ...commit({
+      ...policy.payload,
+      tapTrust: policy.payload.tapTrust.map((entry) => ({
+        ...entry,
+        sources: ["allowed-policy"] as const,
+      })),
+    }),
+  };
+  expect(() => verifyEffectivePolicyIdentityV8(changed, context)).toThrow();
+  const empty = {
+    ...unsigned,
+    ...commit({ ...policy.payload, tapTrust: [] }),
+    effectiveRevision: signed.effectiveRevision + 1,
+  };
+  const withdrew = {
+    ...empty,
+    signatures: [
+      {
+        epoch: signingKeyEpoch,
+        signature: active.signature(buildEffectivePolicySignedBytesV8(empty, tCaps)),
+      },
+    ],
+  };
+  expect(
+    decodeEffectivePolicyTransportV8(encodeEffectivePolicyTransportV8(withdrew, tCaps), tCaps)
+      .payload.tapTrust,
+  ).toEqual([]);
+  expect(verifyEffectivePolicyIdentityV8(withdrew, context)).not.toEqual(identity);
+  const { tapTrust, ...missing } = signed.payload;
+  for (const payload of [
+    missing,
+    { ...missing, tapTrust: null },
+    { ...signed.payload, localHomebrewWrites: "deny" },
+    { ...signed.payload, versionLockProjection: "none" },
+    { ...missing, tapTrust: [...tapTrust].reverse() },
+  ])
+    expect(() => decodeEffectivePolicyTransportV8(wire({ ...signed, payload }), tCaps)).toThrow();
+});
+
+it("binds private tap observations to exact remotes in signed subsequence order", () => {
+  const { report } = read<{ report: Extract<TapTrustApplicationReportV2, { state: "verified" }> }>(
+    "vectors/tap-trust-application-report-v2.json",
+  );
+  const context: TapTrustBindingContextV2 = {
+    instanceId: taps.policy.instanceId,
+    deviceId: taps.policy.deviceId,
+    issuedPolicyIdentity: report.policyIdentity,
+    tapTrust: taps.policy.payload.tapTrust,
+    issuedAt: taps.policy.issuedAt,
+    receivedAt: report.observedAt,
+  };
+  expect(deriveTapTrustRepairRowsV2(context.issuedPolicyIdentity, context.tapTrust)).toEqual(
+    report.appliedTaps,
+  );
+  expect(decodeTapTrustApplicationReportV2(encodeTapTrustApplicationReportV2(report))).toEqual(
+    report,
+  );
+  const { appliedTaps, ...header } = report;
+  const unavailable = { ...header, state: "unavailable" } as const;
+  for (const value of [
+    report,
+    { ...report, appliedTaps: appliedTaps.slice(1) },
+    { ...report, appliedTaps: [] },
+    unavailable,
+  ]) {
+    expect(() => verifyTapTrustApplicationReportBindingV2(value, context)).not.toThrow();
+    expect(decodeTapTrustApplicationReportV2(encodeTapTrustApplicationReportV2(value))).toEqual(
+      value,
+    );
+  }
+  const firstPair = first(appliedTaps);
+  for (const invalid of [
+    header,
+    { ...report, state: "unavailable" },
+    { ...report, appliedTaps: [{ ...firstPair, identity: "example/tap" }] },
+    {
+      ...report,
+      appliedTaps: [firstPair, { ...firstPair, remote: "https://git.example/elsewhere/tap.git" }],
+    },
+    taps.report,
+  ])
+    expect(() => decodeTapTrustApplicationReportV2(wire(invalid))).toThrow();
+  expect(() => decodeTapTrustApplicationReportV1(wire(report))).toThrow();
+  for (const invalid of [
+    { ...report, appliedTaps: [...appliedTaps].reverse() },
+    { ...report, appliedTaps: [{ ...firstPair, remote: "https://git.example/elsewhere/tap.git" }] },
+    { ...report, appliedTaps: [{ ...firstPair, repairKey: sha(Buffer.from("other policy")) }] },
+    {
+      ...report,
+      policyIdentity: {
+        ...report.policyIdentity,
+        effectiveRevision: report.policyIdentity.effectiveRevision + 1,
+      },
+    },
+    { ...report, observedAt: context.issuedAt - 1 },
+    { ...report, observedAt: context.receivedAt + 1 },
+    { ...report, deviceId: context.instanceId },
+  ]) {
+    const decoded = decodeTapTrustApplicationReportV2(wire(invalid));
+    expect(() => verifyTapTrustApplicationReportBindingV2(decoded, context)).toThrow();
+  }
+  const raw = Buffer.from(encodeTapTrustApplicationReportV2(report)).toString();
+  const { outerIngressBytes } = read<{ outerIngressBytes: number }>(
+    "schema/effective-policy-limits.v1.json",
+  );
+  const limit = raw.padEnd(outerIngressBytes, " ");
+  expect(decodeTapTrustApplicationReportV2(Buffer.from(limit))).toEqual(report);
+  expect(() => decodeTapTrustApplicationReportV2(Buffer.from(`${limit} `))).toThrow();
+  for (const invalid of [
+    raw.replace('"repairKey"', '"repairK\\u0065y"'),
+    raw.replace('"repairKey":', '"repairKey":"duplicate","repairKey":'),
+    raw.replace(`"observedAt":${report.observedAt}`, `"observedAt":${report.observedAt}.0`),
+    `${raw} {}`,
+  ])
+    expect(() => decodeTapTrustApplicationReportV2(Buffer.from(invalid))).toThrow();
+  const {
+    $defs: {
+      tapList: { maxItems },
+    },
+  } = read<{ $defs: { tapList: { maxItems: number } } }>("schema/tap-trust-limits.v1.json");
+  const rows = Array.from({ length: maxItems + 1 }, (_, i) => ({
+    ...firstPair,
+    repairKey: sha(Buffer.from(`synthetic row ${i}`)),
+  }));
+  expect(
+    decodeTapTrustApplicationReportV2(wire({ ...report, appliedTaps: rows.slice(1) })),
+  ).toEqual({ ...report, appliedTaps: rows.slice(1) });
+  expect(() => decodeTapTrustApplicationReportV2(wire({ ...report, appliedTaps: rows }))).toThrow();
+});

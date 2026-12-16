@@ -1,6 +1,34 @@
 import { isDeepStrictEqual } from "node:util";
 import { gunzipSync } from "node:zlib";
 
+// Closed additive inputs for the two reader tiers, including the transitive schema references.
+export const readerTierSchemas = Object.freeze([
+  "device-authentication-limits.v2.json",
+  "effective-policy-limits.v1.json",
+  "effective-policy.v6.schema.json",
+  "effective-policy.v8.schema.json",
+  "effective-policy.v10.schema.json",
+  "managed-script.v2.schema.json",
+  "operation.v1.schema.json",
+  "reader-capability-candidate.v7.schema.json",
+  "reader-capability-candidate.v8.schema.json",
+  "tap-operation-limits.v1.json",
+  "tap-operation.v1.schema.json",
+  "tap-trust-application-report.v2.schema.json",
+  "tap-trust-limits.v1.json",
+]);
+export const readerTierVectors = Object.freeze([
+  "effective-policy-v8.json",
+  "effective-policy-v10.json",
+  "reader-capability-candidate-v7.json",
+  "reader-capability-candidate-v8.json",
+  "tap-trust-application-report-v2.json",
+]);
+const readerTierData = [
+  ...readerTierSchemas.map((name) => `schema/${name}`),
+  ...readerTierVectors.map((name) => `vectors/${name}`),
+];
+
 export const expectedPackageEntries = Object.freeze(
   [
     "package/LICENSE",
@@ -96,6 +124,11 @@ export const expectedPackageEntries = Object.freeze(
     "package/dist/effective-policy-v4.js",
     "package/dist/effective-policy-v9.d.ts",
     "package/dist/effective-policy-v9.js",
+    "package/dist/effective-policy-tap-and-lock-readers.d.ts",
+    "package/dist/effective-policy-tap-and-lock-readers.js",
+    "package/dist/tap-and-lock-readers-generated.d.ts",
+    "package/dist/tap-and-lock-readers-generated.js",
+    ...readerTierData.map((entry) => `package/${entry}`),
     "package/dist/local-homebrew-writes-generated.d.ts",
     "package/dist/local-homebrew-writes-generated.js",
     "package/dist/reader-capabilities-v2.d.ts",
@@ -354,6 +387,7 @@ export const expectedPackageEntries = Object.freeze(
 
 export const expectedExports = {
   ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
+  ...Object.fromEntries(readerTierData.map((entry) => [`./${entry}`, `./${entry}`])),
   "./vectors/homebrew-inventory-v1.json": "./vectors/homebrew-inventory-v1.json",
   "./vectors/homebrew-inventory-v2.json": "./vectors/homebrew-inventory-v2.json",
   "./vectors/homebrew-dependency-plan-v1.json": "./vectors/homebrew-dependency-plan-v1.json",

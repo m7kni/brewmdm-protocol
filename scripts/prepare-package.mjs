@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { constants, copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { readerTierSchemas, readerTierVectors } from "./package-artifact.mjs";
 import { normalizeGzipHeader, PACKAGE_ARCHIVE_NAME } from "./release-archive.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -43,10 +44,17 @@ for (const name of [
   "version-lock-visibility-limits.v1.json",
   "version-lock-visibility-manifest.v1.schema.json",
   "version-lock-application-receipt.v1.schema.json",
+  ...readerTierSchemas,
 ]) {
   await copyFile(path.join(root, "schema", name), path.join(packageSchema, name));
 }
+const stagedVectors = [];
 try {
+  for (const name of readerTierVectors) {
+    const target = path.join(root, "typescript", "vectors", name);
+    await copyFile(path.join(root, "vectors", name), target, constants.COPYFILE_EXCL);
+    stagedVectors.push(target);
+  }
   execFileSync("pnpm", ["--dir", "typescript", "pack", "--pack-destination", artifacts], {
     cwd: root,
     stdio: "inherit",
@@ -54,6 +62,7 @@ try {
 } finally {
   await rm(packageLicense, { force: true });
   await rm(packageSchema, { force: true, recursive: true });
+  for (const target of stagedVectors) await rm(target, { force: true });
 }
 
 const artifactPath = path.join(artifacts, PACKAGE_ARCHIVE_NAME);
