@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const {
@@ -1553,20 +1554,6 @@ describe("deterministic TypeScript generation", () => {
         "vectors/invalid/version-lock-visibility-v1.json",
         "vectors/version-lock-visibility-invalid-v1.json",
       ],
-      ["vectors/effective-policy-v8.json", "vectors/effective-policy-v8.json"],
-      ["vectors/effective-policy-v10.json", "vectors/effective-policy-v10.json"],
-      [
-        "vectors/reader-capability-candidate-v7.json",
-        "vectors/reader-capability-candidate-v7.json",
-      ],
-      [
-        "vectors/reader-capability-candidate-v8.json",
-        "vectors/reader-capability-candidate-v8.json",
-      ],
-      [
-        "vectors/tap-trust-application-report-v2.json",
-        "vectors/tap-trust-application-report-v2.json",
-      ],
       ["vectors/comparison/package-version-order-v1.json", "vectors/package-version-order-v1.json"],
       [
         "vectors/comparison/package-version-order-bytes-v1.json",
@@ -1605,6 +1592,20 @@ describe("deterministic TypeScript generation", () => {
       expect(actual.equals(expected), `Packaged vector ${packaged} differs from ${source}`).toBe(
         true,
       );
+    }
+    // Package preparation stages these root vectors only for packing, then deletes the copies.
+    const archive = fileURLToPath(new URL("artifacts/brewmdm-protocol-1.0.0.tgz", repositoryRoot));
+    for (const name of [
+      "effective-policy-v8.json",
+      "effective-policy-v10.json",
+      "reader-capability-candidate-v7.json",
+      "reader-capability-candidate-v8.json",
+      "tap-trust-application-report-v2.json",
+    ]) {
+      const source = `vectors/${name}`;
+      const actual = execFileSync("tar", ["-xOzf", archive, `package/${source}`]);
+      const expected = readFileSync(new URL(source, repositoryRoot));
+      expect(actual.equals(expected), `Packed vector ${source} differs from its source`).toBe(true);
     }
     const manifest = JSON.parse(readFileSync(new URL("package.json", packageRoot), "utf8")) as {
       exports: Record<string, unknown>;
