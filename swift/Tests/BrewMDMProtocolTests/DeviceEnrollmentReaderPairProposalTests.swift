@@ -11,6 +11,25 @@ final class DeviceEnrollmentReaderPairProposalTests: XCTestCase {
     private typealias Codec = DeviceEnrollmentCommitmentProtocolV1
     private typealias Envelope = DeviceEnrollmentCommitmentSignedEnvelopeV1
 
+    func testSharedReaderPairProposalSignatures() throws {
+        struct PublicFixture: Decodable {
+            let publicKey: String
+            let ordinarySignature: String
+            let pairedSignature: String
+        }
+        let vector = try readPairedProposalVector()
+        let url = readerPairVectorDirectory.appendingPathComponent("device-enrollment-reader-pair-signatures-v1.json")
+        let fixture = try JSONDecoder().decode(PublicFixture.self, from: Data(contentsOf: url))
+        let paired = vector.pairedEnvelope
+        var ordinary = paired
+        ordinary.bodyDigest = vector.ordinary.bodyDigest
+        XCTAssertNotEqual(paired.bodyDigest, ordinary.bodyDigest)
+        XCTAssertTrue(try Codec.verifySignature(publicKey: fixture.publicKey, signature: fixture.ordinarySignature, envelope: ordinary))
+        XCTAssertTrue(try Codec.verifySignature(publicKey: fixture.publicKey, signature: fixture.pairedSignature, envelope: paired))
+        XCTAssertFalse(try Codec.verifySignature(publicKey: fixture.publicKey, signature: fixture.ordinarySignature, envelope: paired))
+        XCTAssertFalse(try Codec.verifySignature(publicKey: fixture.publicKey, signature: fixture.pairedSignature, envelope: ordinary))
+    }
+
     func testPairedTranscriptAndUnchangedOrdinaryFrame() throws {
         let vector = try readPairedProposalVector()
         let expected = try proposal(vector.expected)
@@ -140,9 +159,12 @@ private struct ReaderPairProposalVector: Decodable {
     let refusals: [Refusal]
 }
 
+private var readerPairVectorDirectory: URL {
+    URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/valid")
+}
+
 private func readPairedProposalVector() throws -> ReaderPairProposalVector {
-    let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("vectors/valid/device-enrollment-reader-pair-proposal-v1.json")
+    let url = readerPairVectorDirectory.appendingPathComponent("device-enrollment-reader-pair-proposal-v1.json")
     return try JSONDecoder().decode(ReaderPairProposalVector.self, from: Data(contentsOf: url))
 }

@@ -35,6 +35,43 @@ func readPairedProposalVector(t *testing.T) pairedProposalVector {
 	return vector
 }
 
+func TestReaderPairProposalSharedSignatures(t *testing.T) {
+	v := readPairedProposalVector(t)
+	raw, err := os.ReadFile("../../vectors/valid/device-enrollment-reader-pair-signatures-v1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var public struct {
+		PublicKey, OrdinarySignature, PairedSignature string
+	}
+	if err := json.Unmarshal(raw, &public); err != nil {
+		t.Fatal(err)
+	}
+	paired := v.PairedEnvelope
+	ordinary := paired
+	ordinary.BodyDigest = v.Ordinary.BodyDigest
+	if paired.BodyDigest == ordinary.BodyDigest {
+		t.Fatal("expected distinct fixture digests")
+	}
+	for _, item := range []struct {
+		name, signature string
+		envelope        SignedEnvelope
+		want            bool
+	}{
+		{"ordinary", public.OrdinarySignature, ordinary, true},
+		{"paired", public.PairedSignature, paired, true},
+		{"ordinary signature over paired digest", public.OrdinarySignature, paired, false},
+		{"paired signature over ordinary digest", public.PairedSignature, ordinary, false},
+	} {
+		t.Run(item.name, func(t *testing.T) {
+			got, err := VerifySignature(public.PublicKey, item.signature, item.envelope)
+			if err != nil || got != item.want {
+				t.Fatalf("verified=%t, want %t; error=%v", got, item.want, err)
+			}
+		})
+	}
+}
+
 func TestPairedProposalTranscript(t *testing.T) {
 	v := readPairedProposalVector(t)
 	paired := []byte(v.Paired.Raw)
