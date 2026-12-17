@@ -102,8 +102,9 @@ func TestScriptReaderV11OriginalBytes(t *testing.T) {
 		t.Fatal("old decoder")
 	}
 	var controls struct {
-		Assignment                                        VersionLockAssignmentV1
-		InvalidIssuedAt, ReplacementBody, MalformedEscape string
+		Assignment                                            VersionLockAssignmentV1
+		ValidOffsetIssuedAt, ReplacementBody, MalformedEscape string
+		InvalidIssuedAt                                       []string
 	}
 	readTapAndLockVector(t, "managed-script-v3-withdrawal.json", &controls)
 	// A tolerant parser substitutes U+FFFD for an unpaired surrogate. Sign that
@@ -170,9 +171,13 @@ func TestScriptReaderV11OriginalBytes(t *testing.T) {
 	controls.Assignment.EffectiveRevision = head.EffectiveRevision
 	head.Payload.ManagedScripts = nil
 	checkHead()
-	controls.Assignment.IssuedAt = controls.InvalidIssuedAt
-	if _, err := CanonicalizeEffectivePolicyPayloadV11(head.Payload); err == nil {
-		t.Fatal("accepted comma fraction in v11 assignment")
+	controls.Assignment.IssuedAt = controls.ValidOffsetIssuedAt
+	checkHead()
+	for _, timestamp := range controls.InvalidIssuedAt {
+		controls.Assignment.IssuedAt = timestamp
+		if _, err := CanonicalizeEffectivePolicyPayloadV11(head.Payload); err == nil {
+			t.Errorf("accepted invalid v11 assignment timestamp %q", timestamp)
+		}
 	}
 	for _, replacement := range []string{`"unknown":0,"body":`, `"body":"other","body":`, `"Body":`} {
 		if _, err := DecodeEffectivePolicyTransportV11(bytes.Replace(raw, []byte(`"body":`), []byte(replacement), 1), caps); err == nil {

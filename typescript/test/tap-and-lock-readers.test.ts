@@ -249,14 +249,15 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
   expect(verified.identity.effectiveRevision).toBe(value.effectiveRevision);
   const controls = read<{
     assignment: NonNullable<EffectivePolicyBundleV11["payload"]["versionLockAssignment"]>;
-    invalidIssuedAt: string;
+    validOffsetIssuedAt: string;
+    invalidIssuedAt: string[];
     replacementBody: string;
     malformedEscape: string;
   }>("vectors/managed-script-v3-withdrawal.json");
   const { managedScripts: _entries, ...ordinary } = value.payload;
-  const checkHead = (withdraw: boolean) => {
+  const checkHead = (withdraw: boolean, issuedAt = controls.assignment.issuedAt) => {
     const effectiveRevision = controls.assignment.effectiveRevision + Number(withdraw);
-    const versionLockAssignment = { ...controls.assignment, effectiveRevision };
+    const versionLockAssignment = { ...controls.assignment, effectiveRevision, issuedAt };
     const nextPayload = {
       ...ordinary,
       versionLockAssignment,
@@ -310,12 +311,14 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
         ),
       ).toThrow();
     }
-    expect(() =>
-      canonicalizeEffectivePolicyPayloadV11({
-        ...nextPayload,
-        versionLockAssignment: { ...versionLockAssignment, issuedAt: controls.invalidIssuedAt },
-      }),
-    ).toThrow();
+    for (const invalid of controls.invalidIssuedAt) {
+      expect(() =>
+        canonicalizeEffectivePolicyPayloadV11({
+          ...nextPayload,
+          versionLockAssignment: { ...versionLockAssignment, issuedAt: invalid },
+        }),
+      ).toThrow();
+    }
     return transport;
   };
   const populated = checkHead(false);
@@ -328,6 +331,7 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
   expect(malformed.equals(populated)).toBe(false);
   expect(() => authenticateEffectivePolicyV11(malformed, context, value.issuedAt)).toThrow();
   checkHead(true);
+  checkHead(true, controls.validOffsetIssuedAt);
   for (const now of [value.issuedAt - 1, script.expiresAt])
     expect(() => authenticateEffectivePolicyV11(raw, context, now)).toThrow();
   expect(() =>

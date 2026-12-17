@@ -146,6 +146,11 @@ public enum EffectivePolicyProtocolV11 {
 
   public static func canonicalPayload(_ p: EffectivePolicyPayloadV11) throws -> Data {
     guard p.schemaRevision.utf8.elementsEqual(ScriptAuthorityV3.payloadRevision.utf8) else { throw invalid }
+    // Check the zone before the inherited calendar parser can normalise an invalid offset.
+    if let lock = p.versionLockAssignment {
+      guard lock.issuedAt.range(of: #"(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$"#,
+        options: .regularExpression) != nil else { throw invalid }
+    }
     let inherited = EffectivePolicyPayloadV9(formulae: p.formulae, casks: p.casks,
       forbiddenLicences: p.forbiddenLicences, forbiddenPackages: p.forbiddenPackages,
       allowedTaps: p.allowedTaps, administratorContact: p.administratorContact,

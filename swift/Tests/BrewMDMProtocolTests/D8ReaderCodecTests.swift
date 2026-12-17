@@ -16,7 +16,11 @@ final class D8ReaderCodecTests: XCTestCase {
 
   func testScriptReaderOriginalBytesAndAuthenticatedWindow() throws {
     typealias Codec = EffectivePolicyProtocolV11
-    let fixture = try V.json("vectors/effective-policy-v11.json")
+    // JSONSerialization can consume a literal leading BOM when reading a fixture string.
+    // Escape it only while loading; the rebound transport below must contain the original bytes.
+    let source = try Data(contentsOf: V.root.appendingPathComponent("vectors/effective-policy-v11.json"))
+    let escaped = try V.replacingBytes(source, "\u{feff}", with: #"\uFEFF"#)
+    let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: escaped) as? [String: Any])
     let claim = try V.data(fixture, "candidateRaw")
     XCTAssertEqual(try ReaderCandidateCodecV9.bodyDigest(claim), try V.text(fixture, "bodyDigest"))
     XCTAssertEqual(try ReaderCandidateCodecV9.setDigest(ScriptAuthorityV3.readerSet),
@@ -73,8 +77,11 @@ final class D8ReaderCodecTests: XCTestCase {
     replacement.body = try V.text(controls, "replacementBody")
     var wrongEpoch = trust
     wrongEpoch.policyKeyEpoch += 1
-    for withdraw in [false, true] {
-      if withdraw { lock.effectiveRevision += 1 }
+    let offset = try V.text(controls, "validOffsetIssuedAt")
+    let revision = lock.effectiveRevision
+    for (withdraw, timestamp) in [(false, lock.issuedAt), (true, lock.issuedAt), (true, offset)] {
+      lock.effectiveRevision = withdraw ? revision + 1 : revision
+      lock.issuedAt = timestamp
       head.effectiveRevision = lock.effectiveRevision
       head.payload.versionLockAssignment = lock
       head.payload.managedScripts = withdraw ? nil : [replacement]
@@ -103,8 +110,10 @@ final class D8ReaderCodecTests: XCTestCase {
           pinned: trust, now: head.issuedAt))
       }
       var invalid = head.payload
-      invalid.versionLockAssignment?.issuedAt = try V.text(controls, "invalidIssuedAt")
-      XCTAssertThrowsError(try Codec.canonicalPayload(invalid))
+      for timestamp in try XCTUnwrap(controls["invalidIssuedAt"] as? [String]) {
+        invalid.versionLockAssignment?.issuedAt = timestamp
+        XCTAssertThrowsError(try Codec.canonicalPayload(invalid), timestamp)
+      }
     }
     for now in [value.issuedAt - 1, first.expiresAt] {
       XCTAssertThrowsError(try Codec.authenticate(raw, capabilities: caps, pinned: trust, now: now))
@@ -129,13 +138,18 @@ final class D8ReaderCodecTests: XCTestCase {
       let body = try V.encoded(payload)
       object["canonicalPayloadSha256"] = V.hash(body)
       object["canonicalPayloadLength"] = body.count
-      XCTAssertThrowsError(try Codec.decode(V.encoded(object), capabilities: caps), member)
+      let transport = try V.encoded(object)
+      if member == "body" {
+        XCTAssertNotNil(transport.range(of: Data("\"body\":\"\u{feff}# inert\"".utf8)))
+      }
+      XCTAssertThrowsError(try Codec.decode(transport, capabilities: caps), "managedScripts[\(index)].\(member)")
     }
     value.payload.managedScripts?[0].body = first.body.decomposedStringWithCanonicalMapping
     try rebind(&value)
     let changed = try Codec.encode(value, capabilities: caps)
     XCTAssertThrowsError(try Codec.authenticate(changed, capabilities: caps, pinned: trust, now: value.issuedAt))
-    value.payload.managedScripts?[0].expiresAt = value.issuedAt + ScriptAuthorityV3.maximumLifetimeSeconds
+    let latestExpiry = value.issuedAt + ScriptAuthorityV3.maximumLifetimeSeconds
+    value.payload.managedScripts?[0].expiresAt = latestExpiry
     try rebind(&value)
     _ = try Codec.signingInput(value, capabilities: caps)
     value.payload.managedScripts?[0].expiresAt += 1
