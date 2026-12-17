@@ -1,0 +1,28 @@
+{
+  "scope": "Synthetic public conformance fixture only; not a trust root or release attestation.",
+  "source": "One-time offline generation using Node.js 26.15.0 and OpenSSL 4.1.1. Reproduce by retaining the exact checked-in public bytes, not by generating new signatures.",
+  "algorithm": "P-256 ECDSA with SHA-256, low-S IEEE P1363",
+  "supplement": {
+    "file": "valid/device-enrollment-reader-pair-signatures-v1.json",
+    "sha256": "b5dffda554a44493f6b63a752c125ebda670121bfcd93764d773f9e6b50804bf",
+    "bytes": 333
+  },
+  "proposal": {
+    "file": "valid/device-enrollment-reader-pair-proposal-v1.json",
+    "sha256": "29d43a5acc9788ccb6ae3f2f8fac5ee25e88129603038ce3a7e5a86cbf58a4c9"
+  },
+  "frameOracle": {
+    "file": "valid/device-enrollment-commitment-v1.json",
+    "sha256": "f869f9cc378fd2a3468746e26df454803afd9023c30305ee2887c94443e69ec7",
+    "case": "present-policy-epoch",
+    "method": "Keep the oracle frame through the last length prefix. Replace only its final body digest with the SHA-256 of each exact UTF-8 proposal.",
+    "ordinarySha256": "4c1a74707a9b275b28731695ad117de835c8546619ac04f7e417f5a6530f12bc",
+    "pairedSha256": "b29458ed08910208f063a1c75d053e8ea2a45ab0d9414a2781e0348ec7e56542"
+  },
+  "independentPublicVerification": {
+    "ordinaryOnOrdinary": true,
+    "pairedOnPaired": true,
+    "ordinaryOnPaired": false,
+    "pairedOnOrdinary": false
+  }
+}

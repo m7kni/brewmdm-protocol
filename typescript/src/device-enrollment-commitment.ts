@@ -1,4 +1,4 @@
-import { createPublicKey, verify } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
 import {
   decodeCanonicalBase64urlV1,
   encodeCanonicalBase64urlV1,
@@ -249,6 +249,124 @@ export function decodeDeviceEnrollmentPlatformPrefixProposalV1(
     return { platform: platform as "macos" | "linux", homebrewPrefix };
   } catch {
     return invalid();
+  }
+}
+
+export const deviceEnrollmentReaderPairProposalSchemaIdV1 =
+  "urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1";
+
+/** The six UUIDs carried by the paired proposal; the encoder supplies its three fixed literals. */
+export interface DeviceEnrollmentReaderPairProposalV1 {
+  readonly authenticationGeneration: string;
+  readonly claimId: string;
+  readonly deviceId: string;
+  readonly enrolmentId: string;
+  readonly instanceId: string;
+  readonly keyId: string;
+}
+
+const readerPairUUIDKeys = [
+  "authenticationGeneration",
+  "claimId",
+  "deviceId",
+  "enrolmentId",
+  "instanceId",
+  "keyId",
+] as const;
+const readerPairPlatform = "macos";
+const readerPairHomebrewPrefix = "/opt/homebrew";
+
+/** Encode the one byte representation of a paired proposal. */
+export function encodePairedProposal(value: DeviceEnrollmentReaderPairProposalV1): Uint8Array {
+  const { authenticationGeneration, claimId, deviceId, enrolmentId, instanceId, keyId } = value;
+  for (const id of [authenticationGeneration, claimId, deviceId, enrolmentId, instanceId, keyId]) {
+    if (
+      typeof id !== "string" ||
+      id === "00000000-0000-0000-0000-000000000000" ||
+      encodeUUID(decodeUUID(id)) !== id
+    )
+      invalid();
+  }
+  validatePlatformPrefix(readerPairPlatform, readerPairHomebrewPrefix);
+  const raw = encoder.encode(
+    JSON.stringify({
+      authenticationGeneration,
+      claimId,
+      deviceId,
+      enrolmentId,
+      homebrewPrefix: readerPairHomebrewPrefix,
+      instanceId,
+      keyId,
+      platform: readerPairPlatform,
+      schemaId: deviceEnrollmentReaderPairProposalSchemaIdV1,
+    }),
+  );
+  if (raw.length > limits.ingressBytes) invalid();
+  return raw;
+}
+
+/** Accept only exact canonical paired bytes, without falling back to either ordinary revision. */
+export function decodePairedProposal(raw: Uint8Array): DeviceEnrollmentReaderPairProposalV1 {
+  try {
+    const object = decodeStrictProtocolJSONObject(
+      raw,
+      limits.ingressBytes,
+      limits.nestingDepth,
+      limits.aggregateJsonNodes,
+    );
+    if (!exactKeys(object, [...readerPairUUIDKeys, "homebrewPrefix", "platform", "schemaId"]))
+      invalid();
+    const value = {
+      authenticationGeneration: text(object, "authenticationGeneration"),
+      claimId: text(object, "claimId"),
+      deviceId: text(object, "deviceId"),
+      enrolmentId: text(object, "enrolmentId"),
+      instanceId: text(object, "instanceId"),
+      keyId: text(object, "keyId"),
+    };
+    if (Buffer.compare(raw, encodePairedProposal(value)) !== 0) invalid();
+    return value;
+  } catch {
+    return invalid();
+  }
+}
+
+/** Validate the proposal and hash the original bytes. */
+export function pairedProposalDigest(raw: Uint8Array): string {
+  decodePairedProposal(raw);
+  return hashPairedProposal(raw);
+}
+
+function hashPairedProposal(raw: Uint8Array): string {
+  return encodeCanonicalBase64urlV1(createHash("sha256").update(raw).digest());
+}
+
+/**
+ * Compare the proposal with independently held UUIDs and the v1 signed envelope.
+ * Call only in an explicitly paired context. This does not check a signature,
+ * a live challenge, staging, installation or authority.
+ */
+export function matchPairedCommitment(
+  raw: Uint8Array,
+  envelope: DeviceEnrollmentCommitmentSignedEnvelopeV1,
+  expected: DeviceEnrollmentReaderPairProposalV1,
+): void {
+  try {
+    const value = decodePairedProposal(raw);
+    if (
+      readerPairUUIDKeys.some((key) => value[key] !== expected[key]) ||
+      envelope.expectedPolicyKeyEpoch === null ||
+      envelope.instanceId !== value.instanceId ||
+      envelope.deviceId !== value.deviceId ||
+      envelope.keyId !== value.keyId ||
+      envelope.platform !== readerPairPlatform ||
+      envelope.homebrewPrefix !== readerPairHomebrewPrefix ||
+      envelope.bodyDigest !== hashPairedProposal(raw)
+    )
+      invalid();
+    validateEnvelope(envelope);
+  } catch {
+    invalid();
   }
 }
 

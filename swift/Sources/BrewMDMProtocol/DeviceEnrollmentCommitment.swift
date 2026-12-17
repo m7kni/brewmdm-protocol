@@ -130,6 +130,117 @@ public enum DeviceEnrollmentCommitmentProtocolV1 {
     }
 }
 
+/// The six UUIDs carried by the paired proposal. The encoder supplies its three fixed literals.
+public struct DeviceEnrollmentReaderPairProposalV1: Equatable, Sendable {
+    public static let schemaID = "urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1"
+    public let authenticationGeneration: String
+    public let claimId: String
+    public let deviceId: String
+    public let enrolmentId: String
+    public let instanceId: String
+    public let keyId: String
+
+    public init(authenticationGeneration: String, claimId: String, deviceId: String,
+                enrolmentId: String, instanceId: String, keyId: String) {
+        self.authenticationGeneration = authenticationGeneration
+        self.claimId = claimId
+        self.deviceId = deviceId
+        self.enrolmentId = enrolmentId
+        self.instanceId = instanceId
+        self.keyId = keyId
+    }
+}
+
+extension DeviceEnrollmentCommitmentProtocolV1 {
+    private static let readerPairPlatform = "macos"
+    private static let readerPairHomebrewPrefix = "/opt/homebrew"
+    private static let readerPairMemberNames = Set([
+        "authenticationGeneration", "claimId", "deviceId", "enrolmentId", "homebrewPrefix",
+        "instanceId", "keyId", "platform", "schemaId",
+    ].map { Data($0.utf8) })
+
+    /// Encode the one byte representation of a paired proposal.
+    public static func encodePairedProposal(_ value: DeviceEnrollmentReaderPairProposalV1) throws -> Data {
+        for id in [value.authenticationGeneration, value.claimId, value.deviceId,
+                   value.enrolmentId, value.instanceId, value.keyId] {
+            guard id != "00000000-0000-0000-0000-000000000000" else {
+                throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+            }
+            _ = try uuid(id)
+        }
+        try validatePlatformPrefix(readerPairPlatform, readerPairHomebrewPrefix)
+        // Interpolate only validated ASCII UUIDs and fixed literals in wire order.
+        let raw = Data((
+            #"{"authenticationGeneration":"\#(value.authenticationGeneration)","claimId":"\#(value.claimId)","deviceId":"\#(value.deviceId)","enrolmentId":"\#(value.enrolmentId)","# +
+            #""homebrewPrefix":"\#(readerPairHomebrewPrefix)","instanceId":"\#(value.instanceId)","keyId":"\#(value.keyId)","# +
+            #""platform":"\#(readerPairPlatform)","schemaId":"\#(DeviceEnrollmentReaderPairProposalV1.schemaID)"}"#
+        ).utf8)
+        guard raw.count <= Int(DeviceEnrollmentCommitmentV1Limits.ingressBytes) else {
+            throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+        }
+        return raw
+    }
+
+    /// Accept only exact canonical paired bytes, without falling back to either ordinary revision.
+    public static func decodePairedProposal(_ raw: Data) throws -> DeviceEnrollmentReaderPairProposalV1 {
+        do {
+            try StrictJSONPreflight.validate(
+                raw, maximumBytes: Int(DeviceEnrollmentCommitmentV1Limits.ingressBytes),
+                maximumNestingDepth: Int(DeviceEnrollmentCommitmentV1Limits.nestingDepth),
+                maximumNodes: Int(DeviceEnrollmentCommitmentV1Limits.aggregateJsonNodes),
+                exactRootObjectMemberNames: readerPairMemberNames
+            )
+            guard let fields = try JSONSerialization.jsonObject(with: raw) as? [String: String],
+                  let generation = fields["authenticationGeneration"], let claimId = fields["claimId"],
+                  let deviceId = fields["deviceId"], let enrolmentId = fields["enrolmentId"],
+                  let instanceId = fields["instanceId"], let keyId = fields["keyId"] else {
+                throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+            }
+            let value = DeviceEnrollmentReaderPairProposalV1(
+                authenticationGeneration: generation, claimId: claimId, deviceId: deviceId,
+                enrolmentId: enrolmentId, instanceId: instanceId, keyId: keyId
+            )
+            guard try encodePairedProposal(value) == raw else {
+                throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+            }
+            return value
+        } catch {
+            throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+        }
+    }
+
+    /// Validate the proposal and hash the original bytes.
+    public static func pairedProposalDigest(_ raw: Data) throws -> String {
+        _ = try decodePairedProposal(raw)
+        return hashPairedProposal(raw)
+    }
+
+    private static func hashPairedProposal(_ raw: Data) -> String {
+        DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(Data(BrewMDMCryptoSHA256.hash(data: raw)))
+    }
+
+    /// Compare independently held UUIDs and the v1 signed envelope in an explicitly paired context.
+    /// This does not check a signature, a live challenge, staging, installation or authority.
+    public static func matchPairedCommitment(
+        _ raw: Data, envelope: DeviceEnrollmentCommitmentSignedEnvelopeV1,
+        expected: DeviceEnrollmentReaderPairProposalV1
+    ) throws {
+        let value = try decodePairedProposal(raw)
+        guard value == expected, envelope.expectedPolicyKeyEpoch != nil,
+              envelope.instanceId == value.instanceId, envelope.deviceId == value.deviceId,
+              envelope.keyId == value.keyId, envelope.platform == readerPairPlatform,
+              envelope.homebrewPrefix == readerPairHomebrewPrefix,
+              envelope.bodyDigest == hashPairedProposal(raw) else {
+            throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+        }
+        do {
+            try validate(envelope)
+        } catch {
+            throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+        }
+    }
+}
+
 /// The custody declaration is bound by a signature, not independently attested.
 public struct DeviceEnrollmentCommitmentSignedEnvelopeV2: Equatable, Sendable {
     /// The fields common to both revisions, with `protocolVersion` set to v2.
