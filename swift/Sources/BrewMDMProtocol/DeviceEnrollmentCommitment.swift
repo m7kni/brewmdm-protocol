@@ -216,7 +216,7 @@ extension DeviceEnrollmentCommitmentProtocolV1 {
     }
 
     private static func hashPairedProposal(_ raw: Data) -> String {
-        DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(Data(SHA256.hash(data: raw)))
+        DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(Data(BrewMDMCryptoSHA256.hash(data: raw)))
     }
 
     /// Compare independently held UUIDs and the v1 signed envelope in an explicitly paired context.
