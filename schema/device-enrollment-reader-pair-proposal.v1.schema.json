@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1",
+  "title": "BrewMDM device enrollment reader pair proposal v1",
+  "$comment": "Validates the object shape only. The passive codecs also require exact canonical bytes and validate commitment context separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "authenticationGeneration",
+    "claimId",
+    "deviceId",
+    "enrolmentId",
+    "homebrewPrefix",
+    "instanceId",
+    "keyId",
+    "platform",
+    "schemaId"
+  ],
+  "properties": {
+    "authenticationGeneration": { "$ref": "#/$defs/uuid" },
+    "claimId": { "$ref": "#/$defs/uuid" },
+    "deviceId": { "$ref": "#/$defs/uuid" },
+    "enrolmentId": { "$ref": "#/$defs/uuid" },
+    "homebrewPrefix": { "type": "string", "const": "/opt/homebrew" },
+    "instanceId": { "$ref": "#/$defs/uuid" },
+    "keyId": { "$ref": "#/$defs/uuid" },
+    "platform": { "type": "string", "const": "macos" },
+    "schemaId": {
+      "type": "string",
+      "const": "urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1"
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?![\\s\\S])",
+      "not": { "const": "00000000-0000-0000-0000-000000000000" }
+    }
+  }
+}
