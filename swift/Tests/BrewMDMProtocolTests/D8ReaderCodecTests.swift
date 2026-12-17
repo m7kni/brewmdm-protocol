@@ -80,8 +80,10 @@ final class D8ReaderCodecTests: XCTestCase {
     var wrongEpoch = trust
     wrongEpoch.policyKeyEpoch += 1
     let offset = try V.text(controls, "validOffsetIssuedAt")
+    let leap = try V.text(controls, "leapIssuedAt")
     let revision = lock.effectiveRevision
-    for (withdraw, timestamp) in [(false, lock.issuedAt), (true, lock.issuedAt), (true, offset)] {
+    let heads = [(false, lock.issuedAt), (true, lock.issuedAt), (true, offset), (true, leap)]
+    for (withdraw, timestamp) in heads {
       lock.effectiveRevision = withdraw ? revision + 1 : revision
       lock.issuedAt = timestamp
       head.effectiveRevision = lock.effectiveRevision
@@ -90,6 +92,9 @@ final class D8ReaderCodecTests: XCTestCase {
       head.signatures = []
       try rebind(&head)
       let input = try Codec.signingInput(head, capabilities: caps)
+      if timestamp == leap {
+        XCTAssertEqual(input, try V.hex(V.text(controls, "leapWithdrawalSignedBytesHex")))
+      }
       head.signatures = [EffectivePolicySignatureV2(epoch: head.signingKeyEpoch,
         signature: try signature(key, input))]
       let transport = try Codec.encode(head, capabilities: caps)
@@ -111,10 +116,19 @@ final class D8ReaderCodecTests: XCTestCase {
         XCTAssertThrowsError(try Codec.authenticate(malformed, capabilities: caps,
           pinned: trust, now: head.issuedAt))
       }
-      var invalid = head.payload
-      for timestamp in try XCTUnwrap(controls["invalidIssuedAt"] as? [String]) {
-        invalid.versionLockAssignment?.issuedAt = timestamp
-        XCTAssertThrowsError(try Codec.canonicalPayload(invalid), timestamp)
+      let payload = try Codec.canonicalPayload(head.payload)
+      for invalid in try XCTUnwrap(controls["invalidIssuedAt"] as? [String]) {
+        var rebound = head
+        rebound.payload.versionLockAssignment?.issuedAt = invalid
+        XCTAssertThrowsError(try Codec.canonicalPayload(rebound.payload), invalid)
+        if timestamp == leap {
+          let changed = try V.replacingBytes(payload, leap, with: invalid)
+          XCTAssertThrowsError(try Codec.decodeCanonicalPayload(changed), invalid)
+          rebound.canonicalPayloadLength = UInt64(changed.count)
+          rebound.canonicalPayloadSha256 = V.hash(changed)
+          let wire = try JSONEncoder().encode(rebound)
+          XCTAssertThrowsError(try Codec.decode(wire, capabilities: caps), invalid)
+        }
       }
     }
     for now in [value.issuedAt - 1, first.expiresAt] {

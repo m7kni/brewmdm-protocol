@@ -250,6 +250,8 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
   const controls = read<{
     assignment: NonNullable<EffectivePolicyBundleV11["payload"]["versionLockAssignment"]>;
     validOffsetIssuedAt: string;
+    leapIssuedAt: string;
+    leapWithdrawalSignedBytesHex: string;
     invalidIssuedAt: string[];
     replacementBody: string;
     malformedEscape: string;
@@ -282,6 +284,9 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
       canonicalPayloadSha256: sha(bytes),
     };
     const frame = buildEffectivePolicySignedBytesV11(head, caps);
+    if (issuedAt === controls.leapIssuedAt) {
+      expect(Buffer.from(frame).toString("hex")).toBe(controls.leapWithdrawalSignedBytesHex);
+    }
     const signatures = [{ epoch: head.signingKeyEpoch, signature: signer.signature(frame) }];
     const transport = encodeEffectivePolicyTransportV11({ ...head, signatures }, caps);
     const result = authenticateEffectivePolicyV11(transport, context, value.issuedAt);
@@ -312,12 +317,23 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
       ).toThrow();
     }
     for (const invalid of controls.invalidIssuedAt) {
-      expect(() =>
-        canonicalizeEffectivePolicyPayloadV11({
-          ...nextPayload,
-          versionLockAssignment: { ...versionLockAssignment, issuedAt: invalid },
-        }),
-      ).toThrow();
+      const invalidPayload = {
+        ...nextPayload,
+        versionLockAssignment: { ...versionLockAssignment, issuedAt: invalid },
+      };
+      expect(() => canonicalizeEffectivePolicyPayloadV11(invalidPayload)).toThrow();
+      if (issuedAt === controls.leapIssuedAt) {
+        const changed = Buffer.from(Buffer.from(bytes).toString().replace(issuedAt, invalid));
+        expect(() => decodeCanonicalEffectivePolicyPayloadV11(changed)).toThrow();
+        const rebound = wire({
+          ...head,
+          payload: invalidPayload,
+          signatures,
+          canonicalPayloadSha256: sha(changed),
+          canonicalPayloadLength: changed.length,
+        });
+        expect(() => decodeEffectivePolicyTransportV11(rebound, caps)).toThrow();
+      }
     }
     return transport;
   };
@@ -332,6 +348,7 @@ it("binds script v3 bytes to one v9 subject, v11 frame and exclusive validity wi
   expect(() => authenticateEffectivePolicyV11(malformed, context, value.issuedAt)).toThrow();
   checkHead(true);
   checkHead(true, controls.validOffsetIssuedAt);
+  checkHead(true, controls.leapIssuedAt);
   for (const now of [value.issuedAt - 1, script.expiresAt])
     expect(() => authenticateEffectivePolicyV11(raw, context, now)).toThrow();
   expect(() =>

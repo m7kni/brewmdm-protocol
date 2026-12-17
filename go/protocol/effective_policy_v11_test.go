@@ -104,6 +104,7 @@ func TestScriptReaderV11OriginalBytes(t *testing.T) {
 	var controls struct {
 		Assignment                                            VersionLockAssignmentV1
 		ValidOffsetIssuedAt, ReplacementBody, MalformedEscape string
+		LeapIssuedAt, LeapWithdrawalSignedBytesHex            string
 		InvalidIssuedAt                                       []string
 	}
 	readTapAndLockVector(t, "managed-script-v3-withdrawal.json", &controls)
@@ -126,6 +127,9 @@ func TestScriptReaderV11OriginalBytes(t *testing.T) {
 		frame, err := BuildEffectivePolicySignedBytesV11(head, caps)
 		if err != nil {
 			t.Fatal(err)
+		}
+		if controls.Assignment.IssuedAt == controls.LeapIssuedAt && hex.EncodeToString(frame) != controls.LeapWithdrawalSignedBytesHex {
+			t.Fatal("leap day withdrawal frame mismatch")
 		}
 		head.Signatures = []EffectivePolicySignatureV2{readerTestSignature(t, key, head.SigningKeyEpoch, frame)}
 		wire, err := EncodeEffectivePolicyTransportV11(head, caps)
@@ -173,10 +177,28 @@ func TestScriptReaderV11OriginalBytes(t *testing.T) {
 	checkHead()
 	controls.Assignment.IssuedAt = controls.ValidOffsetIssuedAt
 	checkHead()
+	controls.Assignment.IssuedAt = controls.LeapIssuedAt
+	checkHead()
+	leapPayload, err := CanonicalizeEffectivePolicyPayloadV11(head.Payload)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, timestamp := range controls.InvalidIssuedAt {
 		controls.Assignment.IssuedAt = timestamp
 		if _, err := CanonicalizeEffectivePolicyPayloadV11(head.Payload); err == nil {
 			t.Errorf("accepted invalid v11 assignment timestamp %q", timestamp)
+		}
+		changed := bytes.Replace(leapPayload, []byte(controls.LeapIssuedAt), []byte(timestamp), 1)
+		if _, err := DecodeCanonicalEffectivePolicyPayloadV11(changed); err == nil {
+			t.Errorf("accepted invalid canonical timestamp %q", timestamp)
+		}
+		head.CanonicalPayloadSHA256, head.CanonicalPayloadLength = readerTestCommitment(changed)
+		rebound, err := json.Marshal(head)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := DecodeEffectivePolicyTransportV11(rebound, caps); err == nil {
+			t.Errorf("accepted rebound timestamp %q", timestamp)
 		}
 	}
 	for _, replacement := range []string{`"unknown":0,"body":`, `"body":"other","body":`, `"Body":`} {

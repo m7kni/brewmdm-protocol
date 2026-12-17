@@ -144,6 +144,19 @@ public enum EffectivePolicyProtocolV11 {
     return value
   }
 
+  // After the inherited wire grammar check, validate the written Gregorian components.
+  // Foundation can roll an impossible local date into the next month before applying the zone.
+  private static func validCalendar(_ timestamp: String) -> Bool {
+    let parts = timestamp.prefix(19).split { $0 == "-" || $0 == "T" || $0 == ":" }
+      .compactMap { Int($0) }
+    guard parts.count == 6, (1...12).contains(parts[1]),
+      parts[3] < 24, parts[4] < 60, parts[5] < 60 else { return false }
+    let year = parts[0]
+    let leap = year.isMultiple(of: 4) && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
+    let days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    return (1...days[parts[1] - 1]).contains(parts[2])
+  }
+
   public static func canonicalPayload(_ p: EffectivePolicyPayloadV11) throws -> Data {
     guard p.schemaRevision.utf8.elementsEqual(ScriptAuthorityV3.payloadRevision.utf8) else { throw invalid }
     // Check the zone before the inherited calendar parser can normalise an invalid offset.
@@ -157,6 +170,7 @@ public enum EffectivePolicyProtocolV11 {
       upgradeSafety: p.upgradeSafety, versionLockAssignment: p.versionLockAssignment,
       versionCeilings: p.versionCeilings, localHomebrewWrites: p.localHomebrewWrites)
     let bytes = try EffectivePolicyProtocolV9.canonicalEffectivePolicyPayloadV9(inherited)
+    if let lock = p.versionLockAssignment, !validCalendar(lock.issuedAt) { throw invalid }
     guard var fields = try JSONSerialization.jsonObject(with: bytes) as? [String: Any] else { throw invalid }
     fields["schemaRevision"] = p.schemaRevision
     if let scripts = p.managedScripts {

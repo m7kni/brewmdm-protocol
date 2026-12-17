@@ -385,6 +385,14 @@ export function canonicalizeEffectivePolicyPayloadV11(
     ...inherited,
     schemaRevision: effectivePolicyPayloadSchemaRevisionV6,
   });
+  const lock = inherited.versionLockAssignment;
+  if (lock !== undefined) {
+    // The inherited grammar checks the fraction and zone, but Date.parse can roll an
+    // impossible date or 24:00 into tomorrow. Check the written clock before any offset.
+    const clock = lock.issuedAt.slice(0, 19);
+    const date = new Date(`${clock}Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 19) !== clock) fail();
+  }
   return renderPayload(payload);
 }
 
