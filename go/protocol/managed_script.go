@@ -128,13 +128,17 @@ func ValidateManagedScriptsV2(entries []ManagedScriptV2) error {
 }
 
 func validManagedScriptV2(entry ManagedScriptV2) bool {
+	return validScriptFields(entry, managedScriptV2ExecutionContextValues)
+}
+
+func validScriptFields(entry ManagedScriptV2, adminContexts []string) bool {
 	bounds, known := managedScriptBoundsByPurposeV1[entry.Purpose]
 	if _, err := decodeUUID(entry.ScriptID); err != nil || !known || entry.ScriptRevision == 0 || !safe(entry.ScriptRevision) || !slices.Contains(managedScriptV1InterpreterValues, entry.Interpreter) {
 		return false
 	}
 	switch entry.Purpose {
 	case ManagedScriptV1PurposeAdmin:
-		if entry.Attribute != nil || !slices.Contains(managedScriptV2ExecutionContextValues, entry.ExecutionContext) {
+		if entry.Attribute != nil || !slices.Contains(adminContexts, entry.ExecutionContext) {
 			return false
 		}
 	default:

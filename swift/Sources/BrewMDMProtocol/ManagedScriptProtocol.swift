@@ -210,7 +210,10 @@ public func validateManagedScriptsV2(_ entries: [ManagedScriptV2]) throws {
   else { throw ManagedScriptProtocolError.invalidProtocol }
 }
 
-private func validManagedScriptV2(_ entry: ManagedScriptV2) -> Bool {
+func validManagedScriptV2(
+  _ entry: ManagedScriptV2,
+  adminContexts: [String] = ManagedScriptV1Constants.executionContextV2Values
+) -> Bool {
   guard let bounds = ManagedScriptBoundsV1.forPurpose(entry.purpose),
     managedScriptUUID(entry.scriptId), entry.scriptRevision >= 1,
     entry.scriptRevision <= EffectivePolicyV2Generated.maximumSafeInteger,
@@ -218,7 +221,7 @@ private func validManagedScriptV2(_ entry: ManagedScriptV2) -> Bool {
   else { return false }
   if entry.purpose == ManagedScriptV1Constants.purposeAdmin {
     guard entry.attribute == nil,
-      ManagedScriptV1Constants.executionContextV2Values.contains(entry.executionContext)
+      adminContexts.contains(entry.executionContext)
     else { return false }
   } else {
     guard let attribute = entry.attribute,
@@ -375,7 +378,7 @@ public enum EffectivePolicyProtocolV6 {
     return canonical
   }
 
-  static func preflight(_ data: Data) throws {
+  static func preflight(_ data: Data, extraUnsigned: [String] = []) throws {
     try V4JSON.preflight(
       data, bytes: EffectivePolicyV2Generated.outerIngressBytes,
       depth: EffectivePolicyV2Generated.nestingDepth,
@@ -384,14 +387,14 @@ public enum EffectivePolicyProtocolV6 {
         "protocolVersion", "baselineRevision", "effectiveRevision", "signingKeyEpoch",
         "canonicalPayloadLength", "epoch", "schemaVersion", "startMinute", "endMinute",
         "scriptRevision", "timeoutMilliseconds", "outputBytesPerStream", "intervalSeconds",
-      ],
+      ] + extraUnsigned,
       nullableUnsigned: ["deadlineAt"], unsignedOrString: ["issuedAt"],
       plainMemberNames: true)
   }
 
   private static func invalid() -> EffectivePolicyProtocolError { .invalidEnvelope }
 
-  private static let scriptShape: V4JSON.Shape = .object(
+  static let scriptShape: V4JSON.Shape = .object(
     [
       "scriptId": .leaf, "scriptRevision": .leaf, "purpose": .leaf, "interpreter": .leaf,
       "executionContext": .leaf, "body": .leaf,

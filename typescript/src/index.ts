@@ -122,6 +122,7 @@ export * from "./effective-policy.js";
 export * from "./effective-policy-v9.js";
 export * from "./effective-policy-tap-and-lock-readers.js";
 export * from "./tap-and-lock-readers-generated.js";
+export * from "./script-authority-generated.js";
 export * from "./local-homebrew-writes-generated.js";
 export {
   buildEffectivePolicySignedBytesV4,
@@ -137,6 +138,11 @@ export {
   decodeReaderCapabilityCandidateV6,
   decodeReaderCapabilityCandidateV7,
   decodeReaderCapabilityCandidateV8,
+  decodeReaderCapabilityCandidateV9,
+  encodeReaderCapabilityCandidateV9,
+  readerCapabilityCandidateBodyDigestV9,
+  readerCapabilitySetDigestV9,
+  validateScriptReaderSetV9,
   encodeReaderCapabilityCandidateV2,
   encodeReaderCapabilityCandidateV3,
   encodeReaderCapabilityCandidateV4,

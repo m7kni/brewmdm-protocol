@@ -12,6 +12,7 @@ import {
 import { bundleShape, canonical, parse, type Shape, shape } from "./effective-policy-v4.js";
 import {
   canonicalizeEffectivePolicyPayloadV6,
+  validateManagedScriptsV3,
   effectivePolicyPayloadSchemaRevisionV6,
 } from "./managed-script.js";
 import type { PolicyIdentityV1 } from "./operation.js";
@@ -19,6 +20,7 @@ import { versionCeilingsEnforcementCapabilityV1 } from "./package-version-order-
 import { upgradeSafetyReaderCapabilityV1 } from "./reader-capabilities.js";
 import {
   validatePrivateTapReaderSetV2,
+  validateScriptReaderSetV9,
   validateVersionLockProjectionReaderSetV1,
 } from "./reader-capabilities-v2.js";
 import {
@@ -41,7 +43,15 @@ import {
 } from "./tap-trust-generated.js";
 import { versionLockVisibilityCapabilityV1 } from "./version-lock.js";
 
-type TierBundle = EffectivePolicyBundleV8 | EffectivePolicyBundleV10;
+import {
+  type EffectivePolicyBundleV11,
+  type EffectivePolicyPayloadV11,
+  effectivePolicyPayloadSchemaRevisionV11,
+  effectivePolicyProtocolVersionV11,
+  effectivePolicySchemaIdV11,
+  managedScriptMaximumLifetimeSecondsV3,
+} from "./script-authority-generated.js";
+type TierBundle = EffectivePolicyBundleV8 | EffectivePolicyBundleV10 | EffectivePolicyBundleV11;
 type TierVersion = TierBundle["protocolVersion"];
 
 /** The caller must establish the active policy key, current enrolment and winning GET context. */
@@ -67,7 +77,7 @@ function requireObject(value: unknown): void {
   if (typeof value !== "object" || value === null || Array.isArray(value)) fail();
 }
 
-function renderPayload(payload: EffectivePolicyPayloadV8 | EffectivePolicyPayloadV10): Uint8Array {
+function renderPayload(payload: TierBundle["payload"]): Uint8Array {
   const bytes = encoder.encode(canonical(payload));
   if (bytes.length > limits.canonicalPayloadBytes) fail();
   parse(bytes);
@@ -163,6 +173,21 @@ function checkPolicy(
       !readerCapabilities.includes(versionCeilingsEnforcementCapabilityV1)
     )
       fail();
+  } else if (value.protocolVersion === effectivePolicyProtocolVersionV11) {
+    if (
+      value.schemaId !== effectivePolicySchemaIdV11 ||
+      [value.instanceId, value.deviceId].includes("00000000-0000-0000-0000-000000000000")
+    )
+      fail();
+    validateScriptReaderSetV9(readerCapabilities);
+    bytes = canonicalizeEffectivePolicyPayloadV11(value.payload);
+    for (const entry of value.payload.managedScripts ?? []) {
+      if (
+        entry.expiresAt <= value.issuedAt ||
+        entry.expiresAt - value.issuedAt > managedScriptMaximumLifetimeSecondsV3
+      )
+        fail();
+    }
   } else {
     if (value.schemaId !== effectivePolicySchemaIdV10) fail();
     validateVersionLockProjectionReaderSetV1(readerCapabilities);
@@ -339,4 +364,86 @@ export function verifyEffectivePolicyIdentityV10(
   context: EffectivePolicyTierVerificationContext,
 ): PolicyIdentityV1 {
   return verifyIdentity(value, effectivePolicyProtocolVersionV10, context);
+}
+
+/** Render the complete ordinary policy with exact script body bytes and no context defaults. */
+export function canonicalizeEffectivePolicyPayloadV11(
+  payload: EffectivePolicyPayloadV11,
+): Uint8Array {
+  requireObject(payload);
+  const { localHomebrewWrites, managedScripts, ...inherited } = payload;
+  if (
+    inherited.schemaRevision !== effectivePolicyPayloadSchemaRevisionV11 ||
+    (Object.hasOwn(payload, "localHomebrewWrites") && localHomebrewWrites !== "deny")
+  )
+    fail();
+  if (Object.hasOwn(payload, "managedScripts")) {
+    if (!managedScripts) fail();
+    validateManagedScriptsV3(managedScripts);
+  }
+  canonicalizeEffectivePolicyPayloadV6({
+    ...inherited,
+    schemaRevision: effectivePolicyPayloadSchemaRevisionV6,
+  });
+  const lock = inherited.versionLockAssignment;
+  if (lock !== undefined) {
+    // The inherited grammar checks the fraction and zone, but Date.parse can roll an
+    // impossible date or 24:00 into tomorrow. Check the written clock before any offset.
+    const clock = lock.issuedAt.slice(0, 19);
+    const date = new Date(`${clock}Z`);
+    if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 19) !== clock) fail();
+  }
+  return renderPayload(payload);
+}
+
+/** Parse only exact canonical bytes. Not an authority or restore path. */
+export function decodeCanonicalEffectivePolicyPayloadV11(
+  raw: Uint8Array,
+): EffectivePolicyPayloadV11 {
+  if (raw.length > limits.canonicalPayloadBytes) fail();
+  const payload = parse(raw) as unknown as EffectivePolicyPayloadV11;
+  if (!Buffer.from(raw).equals(canonicalizeEffectivePolicyPayloadV11(payload))) fail();
+  return payload;
+}
+
+/** Validate the final singleton signature encoding and the payload commitment. */
+export function encodeEffectivePolicyTransportV11(
+  value: EffectivePolicyBundleV11,
+  capabilities: readonly string[],
+): Uint8Array {
+  return checkPolicy(value, effectivePolicyProtocolVersionV11, capabilities, false);
+}
+/** Validate original bytes without selecting trust. */
+export function decodeEffectivePolicyTransportV11(
+  raw: Uint8Array,
+  capabilities: readonly string[],
+): EffectivePolicyBundleV11 {
+  const value = parse(raw) as unknown as EffectivePolicyBundleV11;
+  encodeEffectivePolicyTransportV11(value, capabilities);
+  return value;
+}
+/** Measure the final envelope before producing the versioned signature frame. */
+export function buildEffectivePolicySignedBytesV11(
+  value: EffectivePolicyBundleV11,
+  capabilities: readonly string[],
+): Uint8Array {
+  checkPolicy(value, effectivePolicyProtocolVersionV11, capabilities, true);
+  return signedBytes(value);
+}
+/** Verify raw bytes using independently trusted coordinates, authenticated v9 set and Unix second.
+ * Current-head selection, revision floors and replay checks remain caller duties. */
+export function authenticateEffectivePolicyV11(
+  raw: Uint8Array,
+  context: EffectivePolicyTierVerificationContext,
+  now: number,
+): Readonly<{ envelope: EffectivePolicyBundleV11; identity: PolicyIdentityV1 }> {
+  const envelope = parse(raw) as unknown as EffectivePolicyBundleV11;
+  const identity = verifyIdentity(envelope, effectivePolicyProtocolVersionV11, context);
+  if (
+    !Number.isSafeInteger(now) ||
+    now < envelope.issuedAt ||
+    envelope.payload.managedScripts?.some((entry) => now >= entry.expiresAt)
+  )
+    fail();
+  return { envelope, identity };
 }

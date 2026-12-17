@@ -149,10 +149,12 @@ try {
         import { readFileSync } from "node:fs";
         import {
           decodeEffectivePolicyTransportV8, decodeEffectivePolicyTransportV10,
+          decodeReaderCapabilityCandidateV9, buildEffectivePolicySignedBytesV11,
           verifyEffectivePolicyIdentityV8, verifyEffectivePolicyIdentityV10,
         } from "@brewmdm/protocol";
         import privateTap from "@brewmdm/protocol/vectors/effective-policy-v8.json" with { type: "json" };
         import projection from "@brewmdm/protocol/vectors/effective-policy-v10.json" with { type: "json" };
+        import scriptPolicy from "@brewmdm/protocol/vectors/effective-policy-v11.json" with { type: "json" };
         import projectionSchema from "@brewmdm/protocol/schema/effective-policy.v10.schema.json" with { type: "json" };
         import factsV2 from "@brewmdm/protocol/vectors/device-facts-prefix-observations-v2.json" with { type: "json" };
         import factsV3 from "@brewmdm/protocol/vectors/device-facts-linux-v3.json" with { type: "json" };
@@ -260,6 +262,8 @@ try {
         if (!refusedV2) throw new Error("installed V1 decoder accepted V2");
         console.log("installed package: V2 accepted with pair retained; V1 refused");
         assert.equal(projectionSchema.$id, "urn:brewmdm:protocol:effective-policy:v10");
+        const scriptClaim = decodeReaderCapabilityCandidateV9(Buffer.from(JSON.stringify(scriptPolicy.candidate)));
+        assert.equal(Buffer.from(buildEffectivePolicySignedBytesV11(scriptPolicy.unsigned, scriptClaim.readerCapabilities)).toString("hex"), scriptPolicy.signedBytesHex);
         for (const [corpus, decode, verify] of [
           [privateTap, decodeEffectivePolicyTransportV8, verifyEffectivePolicyIdentityV8],
           [projection, decodeEffectivePolicyTransportV10, verifyEffectivePolicyIdentityV10],

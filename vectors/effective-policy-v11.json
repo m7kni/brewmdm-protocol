@@ -1,0 +1,177 @@
+{
+  "candidate": {
+    "schemaId": "urn:brewmdm:protocol:reader-capability-candidate:v9",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "keyId": "30000000-0000-4000-8000-000000000003",
+    "readerCapabilities": [
+      "local-homebrew-writes-reader/v1",
+      "managed-scripts-reader/v3",
+      "upgrade-safety-reader/v1",
+      "version-ceilings-enforcement/v1",
+      "version-locking-visibility/v1"
+    ]
+  },
+  "candidateRaw": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v9\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"local-homebrew-writes-reader/v1\",\"managed-scripts-reader/v3\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}\n",
+  "bodyDigest": "zR1NUgeGleOaEGzrZkdc4q7vhwOlMk_LDeCBrwnf-zo",
+  "setDigest": "604465376f7d092b409f12e7bb05ba9b0570c513337a863b3815f92f2edcd5d0",
+  "maximumLifetimeSeconds": 86400,
+  "maximumConcurrentStarts": 1,
+  "unsigned": {
+    "schemaId": "urn:brewmdm:protocol:effective-policy:v11",
+    "protocolVersion": 11,
+    "instanceId": "30000000-0000-4000-8000-000000000001",
+    "deviceId": "30000000-0000-4000-8000-000000000002",
+    "baselineRevision": 10,
+    "effectiveRevision": 20,
+    "signingKeyEpoch": 3,
+    "issuedAt": 1800000000,
+    "payload": {
+      "schemaRevision": "brewmdm.effective-policy/v11",
+      "formulae": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "casks": {
+        "admission": "open",
+        "allowed": [],
+        "required": [],
+        "prohibited": []
+      },
+      "managedScripts": [
+        {
+          "scriptId": "10000000-0000-4000-8000-000000000001",
+          "sourceId": "10000000-0000-4000-8000-000000000003",
+          "scriptRevision": 7,
+          "trigger": "run-now",
+          "purpose": "admin",
+          "interpreter": "zsh",
+          "executionContext": "daemon-non-root",
+          "body": "# inert: café\r\n",
+          "schedule": {
+            "kind": "once"
+          },
+          "runLimits": {
+            "timeoutMilliseconds": 1000,
+            "outputBytesPerStream": 128
+          },
+          "expiresAt": 1800003600
+        },
+        {
+          "scriptId": "10000000-0000-4000-8000-000000000002",
+          "sourceId": "10000000-0000-4000-8000-000000000002",
+          "scriptRevision": 2,
+          "trigger": "assignment",
+          "purpose": "attribute",
+          "interpreter": "bash",
+          "executionContext": "daemon-non-root",
+          "body": "# inert: attribute",
+          "schedule": {
+            "kind": "recurring",
+            "intervalSeconds": 3600
+          },
+          "runLimits": {
+            "timeoutMilliseconds": 1000,
+            "outputBytesPerStream": 128
+          },
+          "attribute": {
+            "definitionId": "20000000-0000-4000-8000-000000000001",
+            "valueType": "boolean"
+          },
+          "expiresAt": 1800007200
+        }
+      ],
+      "localHomebrewWrites": "deny"
+    },
+    "canonicalPayloadSha256": "C8snubJXNIu7yq4dLhT5oL0M3oKWquk6fksrUzQXO1k",
+    "canonicalPayloadLength": 1094,
+    "signatures": []
+  },
+  "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"localHomebrewWrites\":\"deny\",\"managedScripts\":[{\"body\":\"# inert: café\\r\\n\",\"executionContext\":\"daemon-non-root\",\"expiresAt\":1800003600,\"interpreter\":\"zsh\",\"purpose\":\"admin\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"kind\":\"once\"},\"scriptId\":\"10000000-0000-4000-8000-000000000001\",\"scriptRevision\":7,\"sourceId\":\"10000000-0000-4000-8000-000000000003\",\"trigger\":\"run-now\"},{\"attribute\":{\"definitionId\":\"20000000-0000-4000-8000-000000000001\",\"valueType\":\"boolean\"},\"body\":\"# inert: attribute\",\"executionContext\":\"daemon-non-root\",\"expiresAt\":1800007200,\"interpreter\":\"bash\",\"purpose\":\"attribute\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"intervalSeconds\":3600,\"kind\":\"recurring\"},\"scriptId\":\"10000000-0000-4000-8000-000000000002\",\"scriptRevision\":2,\"sourceId\":\"10000000-0000-4000-8000-000000000002\",\"trigger\":\"assignment\"}],\"schemaRevision\":\"brewmdm.effective-policy/v11\"}",
+  "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c69637900010b0010300000000000400080000000000000010010300000000000400080000000000000020008000000000000000a00080000000000000014000800000000000000030008000000006b49d20000200bcb27b9b257348bbbcaae1d2e14f9a0bd0cde8296aae93a7e4b2b5334173b5900080000000000000446",
+  "invalid": [
+    {
+      "entry": 0,
+      "key": "expiresAt",
+      "reason": "schema"
+    },
+    {
+      "entry": 0,
+      "key": "expiresAt",
+      "value": 1800000000,
+      "reason": "script-time"
+    },
+    {
+      "entry": 0,
+      "key": "sourceId",
+      "value": "10000000-0000-4000-8000-000000000001",
+      "reason": "script-source"
+    },
+    {
+      "entry": 1,
+      "key": "sourceId",
+      "value": "10000000-0000-4000-8000-000000000003",
+      "reason": "script-source"
+    },
+    {
+      "entry": 0,
+      "key": "executionContext",
+      "value": "signed-in-user",
+      "reason": "schema"
+    },
+    {
+      "entry": 0,
+      "key": "executionContext",
+      "value": "coordinator-root",
+      "reason": "schema"
+    },
+    {
+      "entry": 0,
+      "key": "body",
+      "value": "﻿# inert",
+      "reason": "schema"
+    },
+    {
+      "entry": 0,
+      "key": "scriptRevision",
+      "value": 0,
+      "reason": "schema"
+    },
+    {
+      "entry": 0,
+      "key": "schedule",
+      "value": {
+        "kind": "recurring",
+        "intervalSeconds": 3600
+      },
+      "reason": "schema"
+    },
+    {
+      "entry": 1,
+      "key": "schedule",
+      "value": {
+        "kind": "once"
+      },
+      "reason": "schema"
+    },
+    {
+      "entry": 1,
+      "key": "attribute",
+      "value": null,
+      "reason": "schema"
+    },
+    {
+      "entry": 1,
+      "key": "network",
+      "value": true,
+      "reason": "schema"
+    },
+    {
+      "entry": 1,
+      "key": "trigger",
+      "value": "retry",
+      "reason": "schema"
+    }
+  ]
+}

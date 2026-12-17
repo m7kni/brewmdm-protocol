@@ -1598,6 +1598,7 @@ describe("deterministic TypeScript generation", () => {
     for (const name of [
       "effective-policy-v8.json",
       "effective-policy-v10.json",
+      "effective-policy-v11.json",
       "reader-capability-candidate-v7.json",
       "reader-capability-candidate-v8.json",
       "tap-trust-application-report-v2.json",
@@ -1710,6 +1711,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/version-lock-visibility-invalid-v1.json",
       "./vectors/effective-policy-v8.json",
       "./vectors/effective-policy-v10.json",
+      "./vectors/effective-policy-v11.json",
       "./vectors/reader-capability-candidate-v7.json",
       "./vectors/reader-capability-candidate-v8.json",
       "./vectors/tap-trust-application-report-v2.json",
