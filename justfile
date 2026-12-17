@@ -38,7 +38,7 @@ _go-vet:
 
 [private]
 _go-test:
-    cd go && go test ./... -race
+    cd go && go test ./... -race -v
 
 [private]
 _test-schema:
