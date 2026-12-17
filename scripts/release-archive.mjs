@@ -3,9 +3,11 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-const ARCHIVE_ROOT = "brewmdm-protocol-v1.0.0";
+export const RELEASE_VERSION = "1.1.0";
+const ARCHIVE_ROOT = `brewmdm-protocol-v${RELEASE_VERSION}`;
 export const RELEASE_ARCHIVE_NAME = `${ARCHIVE_ROOT}.tar.gz`;
-export const PACKAGE_ARCHIVE_NAME = "brewmdm-protocol-1.0.0.tgz";
+export const PACKAGE_ARCHIVE_NAME = `brewmdm-protocol-${RELEASE_VERSION}.tgz`;
+export const RELEASE_MANIFEST_DIRECTORY = `release/v${RELEASE_VERSION}`;
 const BLOCK_SIZE = 512;
 // CONTRIBUTING.md is vended from the shared repository and rewritten by every
 // sync, so it is not part of the protocol contract and stays out of this set.

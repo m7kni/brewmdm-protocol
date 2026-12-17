@@ -12,7 +12,7 @@ of any BrewMDM control plane or endpoint.
   narrowing, canonical-byte change, digest change, schema-ID reassignment, or
   incompatible generated API.
 
-Each schema ID is immutable. The current schema IDs through v1.0.0 are:
+Each schema ID is immutable. The v1.0.0 baseline includes these schema IDs:
 
 - `urn:brewmdm:protocol:homebrew-inventory-content:v1`
 - `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`
@@ -62,11 +62,11 @@ duplicate member names after escape decoding, unknown fields, invalid transport
 values, and non-registered proof tuples. An API accepting an already-parsed
 value is not a conforming raw-wire decoder.
 
-For the v1.0.0 release line, BrewMDM consumers pin the protocol by the full Git
-commit object ID. A tag or release is discovery metadata, not dependency
-authority. Compatibility claims cover the checked-in schemas, limits, vectors,
-canonicalization rules, generated TypeScript, Swift, and Go conformance APIs, and
-package exports at that immutable object.
+BrewMDM consumers pin the protocol by the full Git commit object ID. A tag or
+release is discovery metadata, not dependency authority. Compatibility claims
+cover the checked-in schemas, limits, vectors, canonicalization rules, generated
+TypeScript, Swift, and Go conformance APIs, and package exports at that immutable
+object.
 
 The v0.1.0 inventory-only line remains compatible for consumers which pin its
 exact historical commit and artifact. It does not gain the v0.2.0 device
