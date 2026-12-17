@@ -7,6 +7,7 @@ import {
   collectReleaseInputs,
   PACKAGE_ARCHIVE_NAME,
   RELEASE_ARCHIVE_NAME,
+  RELEASE_MANIFEST_DIRECTORY,
   sha256,
   verifyChecksumManifest,
 } from "./release-archive.mjs";
@@ -14,7 +15,7 @@ import {
 const root = fileURLToPath(new URL("..", import.meta.url));
 const packageArchive = await readFile(path.join(root, "artifacts", PACKAGE_ARCHIVE_NAME));
 const archive = await buildReleaseArchive(root, await collectReleaseInputs(root));
-const manifest = await readFile(path.join(root, "release/v1.0.0/SHA256SUMS"), "utf8");
+const manifest = await readFile(path.join(root, RELEASE_MANIFEST_DIRECTORY, "SHA256SUMS"), "utf8");
 
 verifyChecksumManifest(manifest, [
   { digest: sha256(packageArchive), name: PACKAGE_ARCHIVE_NAME },

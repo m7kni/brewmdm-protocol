@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from "node:util";
 import { gunzipSync } from "node:zlib";
 
+import { RELEASE_VERSION } from "./release-archive.mjs";
+
 // Closed additive inputs for the two reader tiers, including the transitive schema references.
 export const readerTierSchemas = Object.freeze([
   "device-authentication-limits.v2.json",
@@ -611,8 +613,8 @@ export function validatePackedManifest(manifest) {
   if (manifest.name !== "@brewmdm/protocol") {
     findings.push("packed package must be named @brewmdm/protocol");
   }
-  if (manifest.version !== "1.0.0") {
-    findings.push("packed package must be version 1.0.0");
+  if (manifest.version !== RELEASE_VERSION) {
+    findings.push(`packed package must be version ${RELEASE_VERSION}`);
   }
   if (manifest.license !== "Apache-2.0") {
     findings.push("packed package must declare Apache-2.0");

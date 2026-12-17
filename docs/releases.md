@@ -6,14 +6,14 @@ Every consumer pins a full Git commit object ID. A release tag or GitHub
 release helps humans discover that commit but never overrides it. Lockfiles
 must resolve the same object and retain the dependency integrity digest.
 
-The v1.0.0 TypeScript dependency is the committed
-`artifacts/brewmdm-protocol-1.0.0.tgz`, fetched through a raw GitHub URL whose
+The v1.1.0 TypeScript dependency is the committed
+`artifacts/brewmdm-protocol-1.1.0.tgz`, fetched through a raw GitHub URL whose
 path contains the full 40-hex release commit. pnpm must retain its independent
-SHA-512 integrity. The package has no install/prepare authority and is
-reproduced byte-for-byte by `just package-check`. SwiftPM consumers use the
-repository URL with `.revision("<full-commit>")` and the root
-`BrewMDMProtocol` product. Go consumers use the `go` module directory at that
-same exact revision.
+SHA-512 integrity. The package has no install/prepare authority. The
+`just package-check` gate verifies the package contents and installed API.
+SwiftPM consumers use the repository URL with `.revision("<full-commit>")` and
+the root `BrewMDMProtocol` product. Go consumers use the `go` module directory
+at that same exact revision.
 
 Check the control plane's Go module pin against its CI checkout pin. For an
 endpoint that uses both the protocol and shared agent core, check its direct
@@ -26,55 +26,46 @@ validates a particular field.
 
 When only release documentation changes, run `node scripts/prepare-release.mjs`
 from the repository root. This uses the committed TypeScript package without
-rebuilding it. Commit the refreshed `release/v1.0.0/SHA256SUMS`, not the local
-archive under `dist/release/`. The **Release archive** CI job runs
-`just release-check` to reproduce the archive and compare the committed
-manifest. A matching manifest does not publish a release or change a consumer pin.
+rebuilding it. Before the release is cut, commit the refreshed active manifest
+under `release/`, not the local archive under `dist/release/`. The **Release
+archive** CI job runs `just release-check` to reproduce the archive and compare
+the committed manifest. A matching manifest does not publish a release or
+change a consumer pin.
 
-## Preparing the v1.0.0 release
+## Preparing the v1.1.0 release
 
-1. Regenerate the Go, Swift and TypeScript bindings and review the changed output.
-2. Build the committed TypeScript package artifact.
-3. Build the release bundle and committed checksum manifest from those tracked
-   inputs.
-4. Run the complete local gate and verify regeneration and repacking make no
-   changes.
-5. Push the commit and wait for terminal CI success for that exact SHA.
-6. Confirm the released-tag ruleset prevents updating or deleting `v*` tags.
-7. Create a draft GitHub release at that exact commit, attach the pre-built
-   artifacts and checksum manifest, then publish it.
-8. Read back the published release, tag object, asset sizes, and checksums.
+1. On the hosted runner, run `just release-prepare` from the exact source
+   candidate. It checks the bindings, prepares the package and builds the bundle
+   and checksum manifest.
+2. Commit `artifacts/brewmdm-protocol-1.1.0.tgz` and
+   `release/v1.1.0/SHA256SUMS`. Keep
+   `dist/release/brewmdm-protocol-v1.1.0.tar.gz` as a release asset only.
+3. Require the full hosted gate on the exact release revision. Verify that
+   regeneration yields the same three files byte for byte.
+4. Confirm the released-tag ruleset prevents updating or deleting `v*` tags.
+5. Create a draft GitHub release in the private repository at that exact commit.
+   Attach the `.tgz`, `.tar.gz` and `SHA256SUMS` before publication. Do not publish
+   to a package registry.
+6. Read back the published release, tag object, asset sizes and checksums.
 
-For v1.0.0, prepare and check the artifacts with:
+GitHub immutable releases must be enabled before publication. Once published,
+the associated tag and assets cannot be changed. Release artefacts are not
+dependency inputs if immutability cannot be independently read back.
 
-```bash
-just package-prepare
-just release-prepare
-just check
-```
+The gzip operating-system header is fixed to the format-neutral value `255`, so
+both archives use the same header on macOS and Linux. The manifest uses SHA-256
+and deterministic asset names; it does not claim a digital signature.
 
-The release commands produce and verify:
+## Historical release lines
 
-- `artifacts/brewmdm-protocol-1.0.0.tgz`
-- `dist/release/brewmdm-protocol-v1.0.0.tar.gz`
-- `release/v1.0.0/SHA256SUMS`
-
-Attach the `.tgz`, `.tar.gz`, and `SHA256SUMS` as the v1.0.0 GitHub release
-assets. GitHub immutable releases must be enabled before publication. Once
-published, the associated tag and assets cannot be changed. Release artifacts
-are not dependency inputs if immutability cannot be independently read back.
+Use the exact v1.0.0 release commit to retrieve its archived package and manifest.
+The v1.1.0 preparation commands do not refresh those paths.
 
 The v1.0.0 bundle retains the v0.1 inventory, v0.2 enrollment/authentication and
 v0.3 lifecycle contracts, preserves v0.4.0 as immutable historical evidence,
 and adds instance-bound effective-policy/bootstrap/transition v2 schemas,
 TypeScript/Swift/Go conformance implementations, pure evaluators and
 monotonic-state checks.
-The gzip operating-system header is fixed to the
-format-neutral value `255`, so both archives reproduce byte-for-byte on macOS
-and Linux. The manifest uses SHA-256 and deterministic asset names; it does not
-claim a digital signature.
-
-## Historical release lines
 
 The v0.4.0 release published the effective-policy v1 surface in
 `brewmdm-protocol-0.4.0.tgz`. It remains immutable evidence for exact-commit

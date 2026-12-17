@@ -1,16 +1,17 @@
 # BrewMDM Protocol
 
 This repository is the language-neutral source for independently consumable
-BrewMDM wire contracts. Version 1.0.0 retains the normalized Homebrew inventory
-and v1 device enrollment, authentication, and lifecycle contracts, and adds the
-immutable effective-policy v2 trust, signed-envelope, evaluator, bootstrap, and
-transition surface shared by the AGPL control plane and Apache-2.0 macOS agent.
+BrewMDM wire contracts shared by the AGPL control plane and Apache-2.0 macOS agent.
+Version 1.1.0 includes passive codecs for effective policy v11, reader capability
+candidate v9 and managed script v3. Those codecs validate policy data without
+advertising a reader or enabling execution. See the
+[script policy contract](docs/protocol-batch-2026-12-16-script-authority.md).
 
 The authoritative source is JSON Schema 2020-12 under `schema/`. TypeScript,
 Swift, and Go bindings are generated deterministically and checked against the
 same fixed vectors. No implementation defines the wire format.
 
-## Version 1.0.0 surface
+## Foundational protocol contracts
 
 - Homebrew inventory v1: `urn:brewmdm:protocol:homebrew-inventory-content:v1`,
   `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`, and
@@ -110,7 +111,7 @@ discovery metadata, not dependency authority. See
 [`docs/releases.md`](docs/releases.md).
 
 TypeScript consumers install the committed
-`artifacts/brewmdm-protocol-1.0.0.tgz` through a
+`artifacts/brewmdm-protocol-1.1.0.tgz` through a
 `raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-commit>/...` URL. The
 package's root export provides inventory and strict device transport/
 authentication APIs; its fixed vector subpaths are listed in
@@ -119,8 +120,8 @@ repository URL with an exact revision and the `BrewMDMProtocol` product. Neither
 lane uses a floating branch or tag. Go consumers use the `go` module directory
 at that same exact revision.
 
-The v0.1.0 through v0.4.0 release lines remain historical compatibility
-evidence; new consumers should use v1.0.0.
+The v0.1.0 through v1.0.0 release lines remain historical compatibility
+evidence at their exact release commits.
 
 ## Licence
 
