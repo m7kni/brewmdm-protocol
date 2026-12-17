@@ -16,11 +16,13 @@ final class D8ReaderCodecTests: XCTestCase {
 
   func testScriptReaderOriginalBytesAndAuthenticatedWindow() throws {
     typealias Codec = EffectivePolicyProtocolV11
-    // JSONSerialization can consume a literal leading BOM when reading a fixture string.
-    // Escape it only while loading; the rebound transport below must contain the original bytes.
+    // Keep the leading BOM out of JSONSerialization, even as a Unicode escape.
+    // Restore its bytes only after serialising the payload and the transport.
     let source = try Data(contentsOf: V.root.appendingPathComponent("vectors/effective-policy-v11.json"))
-    let escaped = try V.replacingBytes(source, "\u{feff}", with: #"\uFEFF"#)
-    let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: escaped) as? [String: Any])
+    let marker = "__BOM__"
+    XCTAssertNil(source.range(of: Data(marker.utf8)))
+    let marked = try V.replacingBytes(source, "\u{feff}", with: marker)
+    let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: marked) as? [String: Any])
     let claim = try V.data(fixture, "candidateRaw")
     XCTAssertEqual(try ReaderCandidateCodecV9.bodyDigest(claim), try V.text(fixture, "bodyDigest"))
     XCTAssertEqual(try ReaderCandidateCodecV9.setDigest(ScriptAuthorityV3.readerSet),
@@ -136,13 +138,32 @@ final class D8ReaderCodecTests: XCTestCase {
       payload["managedScripts"] = scripts
       object["payload"] = payload
       let body = try V.encoded(payload)
-      object["canonicalPayloadSha256"] = V.hash(body)
-      object["canonicalPayloadLength"] = body.count
-      let transport = try V.encoded(object)
-      if member == "body" {
-        XCTAssertNotNil(transport.range(of: Data("\"body\":\"\u{feff}# inert\"".utf8)))
+      func rebound(_ bytes: Data) throws -> Data {
+        object["canonicalPayloadSha256"] = V.hash(bytes)
+        object["canonicalPayloadLength"] = bytes.count
+        return try V.encoded(object)
       }
-      XCTAssertThrowsError(try Codec.decode(transport, capabilities: caps), "managedScripts[\(index)].\(member)")
+      let transport: Data
+      if member == "body" {
+        func restoring(_ prefix: String) throws -> Data {
+          let bytes = try V.replacingBytes(body, marker, with: prefix)
+          let wire = try V.replacingBytes(rebound(bytes), marker, with: prefix)
+          XCTAssertNotNil(wire.range(of: bytes))
+          return wire
+        }
+        _ = try Codec.decode(restoring(""), capabilities: caps)
+        transport = try restoring("\u{feff}")
+        XCTAssertNotNil(transport.range(of: Data("\"body\":\"\u{feff}# inert\"".utf8)))
+      } else {
+        transport = try rebound(body)
+      }
+      let label = "managedScripts[\(index)].\(member)"
+      XCTAssertThrowsError(try Codec.decode(transport, capabilities: caps), label) { error in
+        if member == "body" {
+          // A stale digest or length would instead fail envelope validation.
+          XCTAssertEqual(error as? ManagedScriptProtocolError, .invalidProtocol)
+        }
+      }
     }
     value.payload.managedScripts?[0].body = first.body.decomposedStringWithCanonicalMapping
     try rebind(&value)
