@@ -1,0 +1,92 @@
+{
+  "expected": {
+    "authenticationGeneration": "66778899-aabb-4cdd-8eff-001122334455",
+    "claimId": "44556677-8899-4abb-8cdd-eeff00112233",
+    "deviceId": "22334455-6677-8899-aabb-ccddeeff0011",
+    "enrolmentId": "55667788-99aa-4bcc-8dee-ff0011223344",
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "keyId": "33445566-7788-99aa-bbcc-ddeeff001122"
+  },
+  "pairedEnvelope": {
+    "protocolVersion": 1,
+    "instanceId": "00112233-4455-6677-8899-aabbccddeeff",
+    "proofKind": "enrollment-commitment",
+    "challenge": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "challengeId": "11223344-5566-7788-99aa-bbccddeeff00",
+    "deviceId": "22334455-6677-8899-aabb-ccddeeff0011",
+    "keyId": "33445566-7788-99aa-bbcc-ddeeff001122",
+    "deviceAuthorityVersion": 7,
+    "expectedPolicyKeyEpoch": 3,
+    "platform": "macos",
+    "homebrewPrefix": "/opt/homebrew",
+    "method": "POST",
+    "registeredRoute": "/agent/v1/enrollment/complete",
+    "issuedAt": 1785888000,
+    "expiresAt": 1785888300,
+    "bodyDigest": "BxW_J0PGBtT-hy2t3MLxWCE-JKGObC7sIbvEd3OTzQA"
+  },
+  "paired": {
+    "raw": "{\"authenticationGeneration\":\"66778899-aabb-4cdd-8eff-001122334455\",\"claimId\":\"44556677-8899-4abb-8cdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"enrolmentId\":\"55667788-99aa-4bcc-8dee-ff0011223344\",\"homebrewPrefix\":\"/opt/homebrew\",\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"platform\":\"macos\",\"schemaId\":\"urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1\"}",
+    "signedBytesSha256": "b29458ed08910208f063a1c75d053e8ea2a45ab0d9414a2781e0348ec7e56542"
+  },
+  "ordinary": {
+    "raw": "{\"homebrewPrefix\":\"/opt/homebrew\",\"platform\":\"macos\"}",
+    "bodyDigest": "q8uxBQpT0EYXq4NsnTLuJzGlWEp6sBLfD0yf3xu2VL8",
+    "signedBytesSha256": "4c1a74707a9b275b28731695ad117de835c8546619ac04f7e417f5a6530f12bc"
+  },
+  "custodyV2Raw": "{\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\"}",
+  "invalidUtf8Prefix": [255],
+  "refusals": [
+    { "name": "BOM", "from": "{", "to": "\ufeff{" },
+    { "name": "space", "from": "{", "to": "{ " },
+    { "name": "newline", "from": "}", "to": "}\n" },
+    { "name": "trailing value", "from": "}", "to": "}{}" },
+    {
+      "name": "different member order",
+      "from": "\"platform\":\"macos\",\"schemaId\":\"urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1\"",
+      "to": "\"schemaId\":\"urn:brewmdm:protocol:device-enrollment-reader-pair-proposal:v1\",\"platform\":\"macos\""
+    },
+    {
+      "name": "escaped member name",
+      "from": "\"schemaId\"",
+      "to": "\"schema\\u0049d\""
+    },
+    { "name": "escaped member value", "from": "/opt/homebrew", "to": "\\/opt/homebrew" },
+    { "name": "duplicate member", "from": "{", "to": "{\"platform\":\"macos\"," },
+    {
+      "name": "missing member",
+      "from": "\"platform\":\"macos\",",
+      "to": "",
+      "invalidShape": true
+    },
+    { "name": "extra member", "from": "{", "to": "{\"extra\":\"\",", "invalidShape": true },
+    { "name": "null literal", "from": "\"macos\"", "to": "null", "invalidShape": true },
+    {
+      "name": "numeric UUID",
+      "from": "\"44556677-8899-4abb-8cdd-eeff00112233\"",
+      "to": "1234",
+      "invalidShape": true
+    },
+    { "name": "wrong tag", "from": "proposal:v1", "to": "proposal:v2", "invalidShape": true },
+    { "name": "wrong platform", "from": "\"macos\"", "to": "\"linux\"", "invalidShape": true },
+    { "name": "wrong prefix", "from": "/opt/homebrew", "to": "/opt/other", "invalidShape": true },
+    {
+      "name": "zero UUID",
+      "from": "44556677-8899-4abb-8cdd-eeff00112233",
+      "to": "00000000-0000-0000-0000-000000000000",
+      "invalidShape": true
+    },
+    {
+      "name": "uppercase UUID",
+      "from": "44556677-8899-4abb-8cdd-eeff00112233",
+      "to": "44556677-8899-4ABB-8CDD-EEFF00112233",
+      "invalidShape": true
+    },
+    {
+      "name": "UUID with trailing line feed",
+      "from": "44556677-8899-4abb-8cdd-eeff00112233",
+      "to": "44556677-8899-4abb-8cdd-eeff00112233\\n",
+      "invalidShape": true
+    }
+  ]
+}
