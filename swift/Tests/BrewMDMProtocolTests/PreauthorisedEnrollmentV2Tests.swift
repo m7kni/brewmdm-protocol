@@ -236,6 +236,54 @@ func preauthorisedEnrolmentV2RefusesEveryInvalidCase() throws {
   ])
 }
 
+@Test("pre-authorised enrolment v2 enforces ingress byte limit before canonical number scan")
+func preauthorisedEnrolmentV2EnforcesIngressByteLimitBeforeCanonicalScan() throws {
+  let limit = DeviceAuthenticationV2Limits.enrollmentIngressBytes
+
+  func paddedPayload(prefix: String, suffix: String, totalBytes: Int) -> Data {
+    let padCount = totalBytes - prefix.utf8.count - suffix.utf8.count
+    precondition(padCount >= 0)
+    return Data((prefix + String(repeating: "a", count: padCount) + suffix).utf8)
+  }
+
+  let oversizedLeadingZero = paddedPayload(prefix: "{\"n\":01,\"p\":\"", suffix: "\"}", totalBytes: limit + 1)
+  let oversizedExponent = paddedPayload(prefix: "{\"n\":1e2,\"p\":\"", suffix: "\"}", totalBytes: limit + 1)
+  let oversizedNonObject = paddedPayload(prefix: "[\"", suffix: "\"]", totalBytes: limit + 1)
+  let oversizedObject = paddedPayload(prefix: "{\"p\":\"", suffix: "\"}", totalBytes: limit + 1)
+
+  for payload in [oversizedLeadingZero, oversizedExponent, oversizedNonObject, oversizedObject] {
+    #expect(payload.count == limit + 1)
+    #expect(throws: DeviceAuthenticationProtocolError.limitExceeded) {
+      _ = try PreauthorisedEnrollmentProtocolV2.decodeTransport(payload)
+    }
+  }
+
+  let atLimitLeadingZero = paddedPayload(prefix: "{\"n\":01,\"p\":\"", suffix: "\"}", totalBytes: limit)
+  let atLimitNonObject = paddedPayload(prefix: "[\"", suffix: "\"]", totalBytes: limit)
+  for payload in [atLimitLeadingZero, atLimitNonObject] {
+    #expect(payload.count == limit)
+    #expect(throws: DeviceAuthenticationProtocolError.invalidJSON) {
+      _ = try PreauthorisedEnrollmentProtocolV2.decodeTransport(payload)
+    }
+  }
+
+  let vector = try preauthValidVector()
+  let message = try preauthCase("prepare-initiation-first", in: vector)["message"] as! [String: Any]
+  let encoded = try JSONSerialization.data(withJSONObject: message)
+  let paddedValid = Data(repeating: 0x20, count: limit - encoded.count) + encoded
+  #expect(paddedValid.count == limit)
+  #expect(throws: Never.self) {
+    _ = try PreauthorisedEnrollmentProtocolV2.decodeTransport(paddedValid)
+  }
+
+  // Non-zero startIndex Data slice should scan identically without copying.
+  let slicedValid = (Data([0xFF, 0xFE]) + encoded).dropFirst(2)
+  #expect(slicedValid.startIndex != 0)
+  #expect(throws: Never.self) {
+    _ = try PreauthorisedEnrollmentProtocolV2.decodeTransport(slicedValid)
+  }
+}
+
 // MARK: - Corpus helpers
 
 private func preauthRepositoryRoot() -> URL {
