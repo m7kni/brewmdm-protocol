@@ -37,10 +37,14 @@ public enum PreauthorisedEnrollmentProtocolV2 {
 
   /// Decodes a complete pre-authorised transport message: predecode, then the closed branch rules.
   ///
-  /// Predecode rejects a non-canonical integer form before the shared size, UTF-8, duplicate-member
-  /// and object-root checks run. Approval provenance carries no `messageType`, so the shared
-  /// enrollment dispatch always refuses it and its branches are closed here instead.
+  /// Predecode enforces the enrollment ingress byte limit before rejecting non-canonical integer
+  /// forms and running the shared UTF-8, duplicate-member and object-root checks. Approval
+  /// provenance carries no `messageType`, so the shared enrollment dispatch always refuses it and
+  /// its branches are closed here instead.
   public static func decodeTransport(_ data: Data) throws -> [String: Any] {
+    guard data.count <= DeviceAuthenticationV2Limits.enrollmentIngressBytes else {
+      throw DeviceAuthenticationProtocolError.limitExceeded
+    }
     try requireCanonicalNumbers(data)
     do {
       return try DeviceAuthenticationProtocolV2.decodeEnrollmentTransport(data)
@@ -534,41 +538,43 @@ public enum PreauthorisedEnrollmentProtocolV2 {
   /// form. A leading zero or an exponent is a non-canonical spelling of an integer and never reaches
   /// the branch rules; a genuine fraction is well-formed here and is refused by them instead.
   private static func requireCanonicalNumbers(_ data: Data) throws {
-    let bytes = Array(data)
-    guard let root = bytes.first(where: { ![0x20, 0x09, 0x0A, 0x0D].contains($0) }), root == 0x7B
-    else { throw DeviceAuthenticationProtocolError.invalidJSON }
-    var index = 0
-    var inString = false
-    while index < bytes.count {
-      let byte = bytes[index]
-      if inString {
-        if byte == 0x5C { index += 2; continue }
-        if byte == 0x22 { inString = false }
-        index += 1
-        continue
-      }
-      if byte == 0x22 {
-        inString = true
-        index += 1
-        continue
-      }
-      guard byte == 0x2D || (byte >= 0x30 && byte <= 0x39) else {
-        index += 1
-        continue
-      }
-      if byte == 0x2D { index += 1 }
-      let start = index
-      while index < bytes.count, bytes[index] >= 0x30, bytes[index] <= 0x39 { index += 1 }
-      guard index > start else { throw DeviceAuthenticationProtocolError.invalidJSON }
-      if bytes[start] == 0x30, index - start > 1 {
-        throw DeviceAuthenticationProtocolError.invalidJSON
-      }
-      if index < bytes.count, bytes[index] == 0x2E {
-        index += 1
+    try data.withUnsafeBytes { bytes in
+      guard let root = bytes.first(where: { $0 != 0x20 && $0 != 0x09 && $0 != 0x0A && $0 != 0x0D }),
+        root == 0x7B
+      else { throw DeviceAuthenticationProtocolError.invalidJSON }
+      var index = 0
+      var inString = false
+      while index < bytes.count {
+        let byte = bytes[index]
+        if inString {
+          if byte == 0x5C { index += 2; continue }
+          if byte == 0x22 { inString = false }
+          index += 1
+          continue
+        }
+        if byte == 0x22 {
+          inString = true
+          index += 1
+          continue
+        }
+        guard byte == 0x2D || (byte >= 0x30 && byte <= 0x39) else {
+          index += 1
+          continue
+        }
+        if byte == 0x2D { index += 1 }
+        let start = index
         while index < bytes.count, bytes[index] >= 0x30, bytes[index] <= 0x39 { index += 1 }
-      }
-      if index < bytes.count, bytes[index] == 0x65 || bytes[index] == 0x45 {
-        throw DeviceAuthenticationProtocolError.invalidJSON
+        guard index > start else { throw DeviceAuthenticationProtocolError.invalidJSON }
+        if bytes[start] == 0x30, index - start > 1 {
+          throw DeviceAuthenticationProtocolError.invalidJSON
+        }
+        if index < bytes.count, bytes[index] == 0x2E {
+          index += 1
+          while index < bytes.count, bytes[index] >= 0x30, bytes[index] <= 0x39 { index += 1 }
+        }
+        if index < bytes.count, bytes[index] == 0x65 || bytes[index] == 0x45 {
+          throw DeviceAuthenticationProtocolError.invalidJSON
+        }
       }
     }
   }
