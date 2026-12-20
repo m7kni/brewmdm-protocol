@@ -24,17 +24,13 @@ concurrency:
   group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# The short checks run on the ci-fleet-x64 runners (Linux x86_64, ephemeral, one job per runner; see
-# m7kni/ci-fleet). The actions' own caches are used for Node modules and Go. Node, pnpm and Go are
-# fetched by their setup actions; just, libatomic and a C compiler come from the runner. Two
-# jobs stay where they were: the generated bindings check needs a Swift toolchain that only the
-# fleet's arm64 image carries, and the macOS job has its own pool. The Swift Linux job runs on the x64
-# pool and checks the linux/amd64 image.
+# Use the same standard GitHub-hosted images for all events. The release job
+# checks archive reproducibility only. It never publishes or signs.
 jobs:
   path-gate:
     name: Classify pull request paths
     if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ci-fleet-x64-small
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       skip-swift: ${{ steps.paths.outputs.skip-swift }}
@@ -110,7 +106,7 @@ jobs:
 
   source-checks:
     name: Node and Go checks
-    runs-on: ci-fleet-x64
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -118,9 +114,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assert runner Just is the job image's
-        id: just
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - uses: ./.github/actions/linux-just
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -136,11 +130,11 @@ jobs:
           path: |
             node_modules
             typescript/node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
         id: dependencies
-        run: just setup
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just setup
 
       # fmt-check inside the node quality gate runs gofmt, so Go is installed first.
       - name: Install Go
@@ -151,7 +145,7 @@ jobs:
           cache: false
 
       - name: Run node quality gate
-        run: just node-quality
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just node-quality
 
       - name: Restore Go module and build cache
         if: ${{ !cancelled() && steps.go.outcome == 'success' }}
@@ -167,21 +161,19 @@ jobs:
 
       - name: Run schema and vector gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.go.outcome == 'success' }}
-        run: just schema-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just schema-check
 
       - name: Run catalogue vector gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just catalogue-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just catalogue-check
 
       - name: Run Go conformance gate
         if: ${{ !cancelled() && steps.go.outcome == 'success' && (steps.go-cache.outcome == 'success' || steps.go-cache.outcome == 'skipped') }}
-        run: just go-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just go-check
 
   binding-checks:
     name: TypeScript, bindings, and package checks
-    # `just gen-check` needs a Swift toolchain, which only the fleet's arm64 image carries
-    # (m7kni/ci-fleet: an arm64 VM on labmac). The x64 image installs none, so this job stays here.
-    runs-on: ci-fleet-arm64
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -197,8 +189,12 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Assert runner Just is the job image's
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - uses: ./.github/actions/linux-just
+
+      - name: Record the native Swift generator toolchain
+        run: |
+          test "$(uname -m)" = aarch64
+          swift --version
 
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
@@ -206,7 +202,7 @@ jobs:
           path: |
             node_modules
             typescript/node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install Go for the generator toolchain
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -216,23 +212,23 @@ jobs:
 
       - name: Install dependencies
         id: dependencies
-        run: just setup
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just setup
 
       - name: Run TypeScript conformance gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just typescript-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just typescript-check
 
       - name: Check generated bindings
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just gen-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just gen-check
 
       - name: Check package artifact
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just package-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just package-check
 
   release:
     name: Release archive
-    runs-on: ci-fleet-x64-medium
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -248,8 +244,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - name: Assert runner Just is the job image's
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - uses: ./.github/actions/linux-just
 
       - name: Restore Node modules
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
@@ -257,19 +252,19 @@ jobs:
           path: |
             node_modules
             typescript/node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
+          key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: just setup
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just setup
 
       - name: Check release archive
-        run: just release-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just release-check
 
   swift-macos:
     name: Swift macOS conformance
     needs: path-gate
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.path-gate.result == 'success' && needs.path-gate.outputs.skip-swift != 'true')) }}
-    runs-on: macos-pool
+    runs-on: macos-26
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -333,7 +328,7 @@ jobs:
     needs: path-gate
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.path-gate.result == 'success' && needs.path-gate.outputs.skip-swift != 'true')) }}
     # `just swift-linux` streams the checkout into an amd64 Swift container on the host's daemon.
-    runs-on: ci-fleet-x64-medium
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -341,11 +336,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assert runner Just is the job image's
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - uses: ./.github/actions/linux-just
 
       - name: Build both products and run tests on Linux
-        run: just swift-linux
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just swift-linux
 
   linux-facts:
     name: Linux facts images (${{ matrix.architecture }})
@@ -354,9 +348,9 @@ jobs:
       matrix:
         include:
           - architecture: x86_64
-            runner: ci-fleet-x64-medium
+            runner: ubuntu-24.04
           - architecture: arm64
-            runner: ci-fleet-arm64
+            runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
@@ -365,8 +359,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Assert runner Just is the job image's
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - uses: ./.github/actions/linux-just
 
       - name: Install Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -377,7 +370,7 @@ jobs:
       - name: Check both distribution families on the native Docker daemon
         env:
           ARCHITECTURE: ${{ matrix.architecture }}
-        run: just linux-facts "$ARCHITECTURE"
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just linux-facts "$ARCHITECTURE"
 
   # The ruleset requires this aggregate for this workflow. The packed jobs, both Swift platform
   # jobs and both native Linux facts jobs must report success. The pull request metadata checks
@@ -387,7 +380,7 @@ jobs:
     name: ci-success
     needs: [path-gate, source-checks, binding-checks, release, swift-macos, swift-linux, linux-facts]
     if: always()
-    runs-on: ci-fleet-x64-small
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Verify all jobs passed
