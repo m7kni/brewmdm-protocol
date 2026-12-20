@@ -20,6 +20,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  hosted-routes:
+    name: Verify hosted pull request routes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check direct, matrix and reusable runner selections
+        run: |
+          ruby -ryaml - <<'RUBY'
+          %w[ci pr-metadata].each do |workflow|
+            jobs = YAML.safe_load_file(".github/workflows/#{workflow}.yml").fetch('jobs')
+            jobs.each do |id, job|
+              label = job.key?('uses') ? job.fetch('with').fetch('runs-on') : job.fetch('runs-on')
+              case id
+              when 'linux-facts'
+                matrix = job.fetch('strategy').fetch('matrix')
+                expected = [{'architecture'=>'x86_64', 'runner'=>'ubuntu-24.04'},
+                            {'architecture'=>'arm64', 'runner'=>'ubuntu-24.04-arm'}]
+                ok = label == '$' + '{{ matrix.runner }}' && matrix == {'include'=>expected}
+              when 'binding-checks' then ok = label == 'ubuntu-24.04-arm'
+              when 'swift-macos' then ok = label == 'macos-26'
+              else ok = label == 'ubuntu-24.04'
+              end
+              abort "#{workflow}/#{id}: expected a standard GitHub-hosted runner" unless ok
+            end
+          end
+          RUBY
+
   # Every pull request closes issues with an evidence row per acceptance
   # criterion, or says "Task: none, <reason>" (private repository, no outside
   # contributors). Renovate's prFooter supplies that line on dependency PRs.
@@ -60,7 +90,7 @@ jobs:
   # few-second job of its own cost a runner start) and still fails this check.
   pr-metadata-success:
     name: pr-metadata-success
-    needs: [ac-evidence, pr-metadata]
+    needs: [hosted-routes, ac-evidence, pr-metadata]
     if: always()
     runs-on: ci-fleet-x64-small
     timeout-minutes: 5
@@ -69,11 +99,12 @@ jobs:
     steps:
       - name: Require every job to succeed
         env:
+          ROUTES: ${{ needs.hosted-routes.result }}
           EVIDENCE: ${{ needs.ac-evidence.result }}
           METADATA: ${{ needs.pr-metadata.result }}
         run: |
-          if [ "$EVIDENCE" != "success" ] || [ "$METADATA" != "success" ]; then
-            echo "evidence=$EVIDENCE metadata=$METADATA (all must succeed)"
+          if [ "$ROUTES" != "success" ] || [ "$EVIDENCE" != "success" ] || [ "$METADATA" != "success" ]; then
+            echo "routes=$ROUTES evidence=$EVIDENCE metadata=$METADATA (all must succeed)"
             exit 1
           fi
 
