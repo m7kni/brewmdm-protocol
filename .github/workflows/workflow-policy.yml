@@ -26,6 +26,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          cat > "$RUNNER_TEMP/collect-workflow-policy" <<'SH'
           python3 -I - <<'PY'
           from pathlib import Path
           import os, re, subprocess
@@ -65,6 +66,8 @@ jobs:
               dest.write_bytes(data)
           (root / '.github/actionlint.yaml').write_bytes(git('show', f'{base}:.github/actionlint.yaml'))
           PY
+          SH
+          bash "$RUNNER_TEMP/collect-workflow-policy"
 
       - name: Run actionlint with the base runner policy
         working-directory: audit
@@ -140,3 +143,128 @@ jobs:
           fi
           printf '%s\n' "$output"
           grep -F 'undeclared-fixture-input' <<< "$output" | grep -F '[action]'
+
+      - name: Prove independent pull request workflow policy
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -I - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+          import tempfile
+
+          collector = Path(os.environ['RUNNER_TEMP']) / 'collect-workflow-policy'
+          workflow = '.github/workflows/example.yml'
+          ci = '.github/workflows/ci.yml'
+          action = 'fixtures/tool/action.yaml'
+          caller = '''on: [push, pull_request]
+          jobs:
+            verify:
+              runs-on: ubuntu-24.04
+              steps:
+                - uses: ./fixtures/tool
+          '''
+          manifest = '''name: Fixture
+          description: Synthetic composite
+          runs:
+            using: composite
+            steps:
+              - shell: bash
+                run: 'true'
+          '''
+          matrix = '''on: pull_request
+          jobs:
+            linux-facts:
+              strategy:
+                matrix:
+                  include:
+                    - {architecture: x86_64, runner: ubuntu-24.04}
+                    - {architecture: arm64, runner: ubuntu-24.04-arm}
+              runs-on: $''' + '''{{ matrix.runner }}
+              steps:
+                - run: 'true'
+          '''
+          # Keep synthetic comments out of the workflow's own waiver scan.
+          waiver = '# ' + 'zizmor: ignore[cache-poisoning] synthetic fixture'
+          waived_step = f"      - uses: actions/cache@{'1' * 40} # v1.0.0 {waiver}"
+          waived = caller.replace('      - uses: ./fixtures/tool', waived_step)
+          repinned = waived.replace('1' * 40, '2' * 40).replace('v1.0.0', 'v1.0.1')
+          legacy = caller.replace('[push, pull_request]', 'push').replace('ubuntu-24.04', 'fixture-runner')
+          reused = '''on: pull_request
+          jobs:
+            verify:
+              uses: ./.github/workflows/called.yml
+          '''
+          called = legacy.replace('on: push', 'on: workflow_call')
+          unapproved = reused.replace('./.github/workflows/called.yml',
+                                       'example/ci/.github/workflows/check.yml@' + '1' * 40)
+          unapproved += '    with:\n      runs-on: ubuntu-24.04\n'
+          fixtures = [
+              ('resolved local action', {workflow: caller, action: manifest}, {}, None),
+              ('missing local action', {workflow: caller}, {}, 'Expected exactly one collected local action manifest'),
+              ('ambiguous local action', {workflow: caller, action: manifest,
+                                          'fixtures/tool/action.yml': manifest}, {},
+               'Expected exactly one collected local action manifest'),
+              ('nested local action', {workflow: caller, action: manifest.replace(
+                  "- shell: bash\n      run: 'true'", '- uses: ./fixtures/missing')}, {},
+               'Expected exactly one collected local action manifest'),
+              ('push-only runner', {workflow: legacy, action: manifest}, {}, None),
+              ('extra pull request workflow', {workflow: caller.replace('ubuntu-24.04', 'fixture-runner'),
+                                              action: manifest}, {}, 'Expected an approved GitHub-hosted runner'),
+              ('local reusable runner', {workflow: reused, '.github/workflows/called.yml': called}, {},
+               'Expected an approved GitHub-hosted runner'),
+              ('unapproved remote reusable', {workflow: unapproved}, {}, 'Expected an approved GitHub-hosted runner'),
+              ('approved facts matrix', {ci: matrix}, {}, None),
+              ('changed facts matrix', {ci: matrix.replace('ubuntu-24.04-arm', 'ubuntu-24.04')}, {},
+               'Expected an approved GitHub-hosted runner'),
+              ('waiver dependency repin', {workflow: waived}, {workflow: repinned}, None),
+              ('waiver trigger move', {workflow: waived},
+               {workflow: waived.replace('[push, pull_request]', 'pull_request_target')},
+               'Inline lint exception scope changed'),
+              ('waiver job move', {workflow: waived}, {workflow: waived.replace('verify:', 'other:')},
+               'Inline lint exception scope changed'),
+              ('waiver step move', {workflow: waived}, {workflow: waived.replace(waived_step,
+                   "      - run: 'true'\n" + waived_step)}, 'Inline lint exception scope changed'),
+          ]
+
+          failures = []
+          for label, files, changes, expected in fixtures:
+              with tempfile.TemporaryDirectory() as tmp:
+                  root = Path(tmp)
+                  candidate = root / 'candidate'
+                  candidate.mkdir()
+
+                  def git(*args):
+                      return subprocess.check_output(['git', '-C', candidate, *args], text=True).strip()
+
+                  def write_files(paths):
+                      for name, data in paths.items():
+                          path = candidate / name
+                          path.parent.mkdir(parents=True, exist_ok=True)
+                          path.write_text(data, encoding='utf-8')
+                      git('add', '--', '.github', *(['fixtures'] if (candidate / 'fixtures').exists() else []))
+
+                  git('init', '--quiet', '--template=')
+                  git('config', 'user.name', 'Workflow Fixture')
+                  git('config', 'user.email', 'fixture@example.invalid')
+                  write_files({**files, '.github/actionlint.yaml': '{}\n'})
+                  git('commit', '--quiet', '-m', 'Fixture base')
+                  base = git('rev-parse', 'HEAD')
+                  write_files(changes)
+                  tree = git('write-tree')
+                  head = git('commit-tree', tree, '-p', base, '-m', 'Fixture head')
+                  merge = git('commit-tree', tree, '-p', base, '-p', head, '-m', 'Fixture merge')
+                  git('reset', '--quiet', '--soft', merge)
+                  result = subprocess.run(['bash', collector], cwd=root, env={**os.environ, 'BASE': base},
+                                          text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              if expected is None and result.returncode != 0:
+                  failures.append(f'{label}: expected policy acceptance\n{result.stdout}')
+              elif expected and result.returncode == 0:
+                  failures.append(f'{label}: expected policy rejection: {expected}')
+              elif expected and expected not in result.stdout.splitlines():
+                  failures.append(f'{label}: wrong policy rejection; expected {expected}\n{result.stdout}')
+              else:
+                  print(f'{label}: passed')
+          if failures:
+              raise SystemExit('\n'.join(failures))
+          PY
