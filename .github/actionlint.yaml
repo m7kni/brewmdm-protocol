@@ -1,13 +1,4 @@
-# actionlint validates `runs-on` against GitHub's own hosted-runner labels and fails on anything it
-# does not recognise. The self-hosted runners are addressed by label, so each one used in a
-# workflow here has to be declared.
+# Only documentation sync (main push or manual dispatch) needs this label.
 self-hosted-runner:
   labels:
-    - macos-pool
-    # The Zoomies runner fleet (x86_64, runner group zoomies-private); see m7kni/ci-fleet.
-    - ci-fleet-x64
-    - ci-fleet-x64-medium
-    # The fleet's arm64 pool (m7kni/ci-fleet), an Ubuntu VM on labmac.
-    - ci-fleet-arm64
-    # The fleet's small pool (0.5 CPU, no Docker), for metadata checks and ci-success sentinels.
     - ci-fleet-x64-small

@@ -1,0 +1,31 @@
+name: Install Linux Just
+description: Verify and select the pinned native binary on GitHub-hosted Ubuntu.
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        VERSION: "1.59.0"
+      run: |
+        arch=$(uname -m)
+        case "$arch" in
+          x86_64) digest=409044617b6f06517c1035e55ca38c8c856ff8b650e41bc2aa1ef82d5903a23e ;;
+          aarch64) digest=23871b1702bfd550fb5f901778fd4290ecf2ee034a45a889fbe96d89b188086d ;;
+          *) echo "Unsupported Linux architecture: $arch" >&2; exit 1 ;;
+        esac
+        asset="just-$VERSION-$arch-unknown-linux-musl.tar.gz"
+        dir=$(mktemp -d "$RUNNER_TEMP/just.XXXXXX")
+        curl --fail --location --retry 3 --output "$dir/$asset" \
+          "https://github.com/casey/just/releases/download/$VERSION/$asset"
+        printf '%s  %s\n' "$digest" "$dir/$asset" | sha256sum --check --strict
+        tar -xzf "$dir/$asset" -C "$dir" just
+        test "$("$dir/just" --version)" = "just $VERSION"
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+    - shell: bash
+      env:
+        BIN: ${{ steps.install.outputs.dir }}
+      run: |
+        test "$(command -v just)" = "$BIN/just"
+        just --version
