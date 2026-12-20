@@ -74,6 +74,9 @@ jobs:
             https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $archive" | sha256sum --check --strict
           tar -xzf "$archive" -C "$RUNNER_TEMP" actionlint
+          # actionlint resolves local actions only inside a Git project. Give
+          # the filtered manifests a fresh root, never the checkout's Git data.
+          git init --quiet --template=
           "$RUNNER_TEMP/actionlint" -config-file .github/actionlint.yaml .github/workflows/*
 
       - name: Set the reusable checker's hash-pin policy

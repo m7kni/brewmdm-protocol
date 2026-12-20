@@ -3,8 +3,7 @@ description: Verify and select the pinned native binary on GitHub-hosted Ubuntu.
 runs:
   using: composite
   steps:
-    - id: install
-      shell: bash
+    - shell: bash
       env:
         VERSION: "1.59.0"
       run: |
@@ -15,17 +14,13 @@ runs:
           *) echo "Unsupported Linux architecture: $arch" >&2; exit 1 ;;
         esac
         asset="just-$VERSION-$arch-unknown-linux-musl.tar.gz"
-        dir=$(mktemp -d "$RUNNER_TEMP/just.XXXXXX")
+        dir="$RUNNER_TEMP/just-bin"
+        mkdir "$dir"
         curl --fail --location --retry 3 --output "$dir/$asset" \
           "https://github.com/casey/just/releases/download/$VERSION/$asset"
         printf '%s  %s\n' "$digest" "$dir/$asset" | sha256sum --check --strict
         tar -xzf "$dir/$asset" -C "$dir" just
-        test "$("$dir/just" --version)" = "just $VERSION"
-        echo "$dir" >> "$GITHUB_PATH"
-        echo "dir=$dir" >> "$GITHUB_OUTPUT"
-    - shell: bash
-      env:
-        BIN: ${{ steps.install.outputs.dir }}
-      run: |
-        test "$(command -v just)" = "$BIN/just"
+        export PATH="$dir:$PATH"
+        test "$(command -v just)" = "$dir/just"
+        test "$(just --version)" = "just $VERSION"
         just --version

@@ -134,7 +134,7 @@ jobs:
 
       - name: Install dependencies
         id: dependencies
-        run: just setup
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just setup
 
       # fmt-check inside the node quality gate runs gofmt, so Go is installed first.
       - name: Install Go
@@ -145,7 +145,7 @@ jobs:
           cache: false
 
       - name: Run node quality gate
-        run: just node-quality
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just node-quality
 
       - name: Restore Go module and build cache
         if: ${{ !cancelled() && steps.go.outcome == 'success' }}
@@ -161,15 +161,15 @@ jobs:
 
       - name: Run schema and vector gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && steps.go.outcome == 'success' }}
-        run: just schema-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just schema-check
 
       - name: Run catalogue vector gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just catalogue-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just catalogue-check
 
       - name: Run Go conformance gate
         if: ${{ !cancelled() && steps.go.outcome == 'success' && (steps.go-cache.outcome == 'success' || steps.go-cache.outcome == 'skipped') }}
-        run: just go-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just go-check
 
   binding-checks:
     name: TypeScript, bindings, and package checks
@@ -212,19 +212,19 @@ jobs:
 
       - name: Install dependencies
         id: dependencies
-        run: just setup
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just setup
 
       - name: Run TypeScript conformance gate
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just typescript-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just typescript-check
 
       - name: Check generated bindings
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just gen-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just gen-check
 
       - name: Check package artifact
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: just package-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just package-check
 
   release:
     name: Release archive
@@ -255,10 +255,10 @@ jobs:
           key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.node-version', 'pnpm-lock.yaml') }}
 
       - name: Install dependencies
-        run: just setup
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just setup
 
       - name: Check release archive
-        run: just release-check
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just release-check
 
   swift-macos:
     name: Swift macOS conformance
@@ -339,7 +339,7 @@ jobs:
       - uses: ./.github/actions/linux-just
 
       - name: Build both products and run tests on Linux
-        run: just swift-linux
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just swift-linux
 
   linux-facts:
     name: Linux facts images (${{ matrix.architecture }})
@@ -370,7 +370,7 @@ jobs:
       - name: Check both distribution families on the native Docker daemon
         env:
           ARCHITECTURE: ${{ matrix.architecture }}
-        run: just linux-facts "$ARCHITECTURE"
+        run: PATH="$RUNNER_TEMP/just-bin:$PATH" just linux-facts "$ARCHITECTURE"
 
   # The ruleset requires this aggregate for this workflow. The packed jobs, both Swift platform
   # jobs and both native Linux facts jobs must report success. The pull request metadata checks
