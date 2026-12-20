@@ -1,0 +1,27 @@
+{
+  "raw": "{\"schemaId\":\"urn:brewmdm:protocol:device-enrollment-reader-selection:v1\",\"instanceId\":\"11111111-1111-1111-1111-111111111111\",\"claimId\":\"22222222-2222-2222-2222-222222222222\",\"deviceId\":\"33333333-3333-3333-3333-333333333333\",\"keyId\":\"44444444-4444-4444-4444-444444444444\",\"enrolmentId\":\"55555555-5555-5555-5555-555555555555\",\"authenticationGeneration\":\"66666666-6666-6666-6666-666666666666\",\"occurrenceId\":\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",\"expiresAt\":1900000000}",
+  "refusals": [
+    { "from": "reader-selection:v1", "to": "reader-pair-proposal:v1" },
+    { "from": "\"claimId\"", "to": "\"claimID\"" },
+    { "from": "\"keyId\"", "to": "\"keyId\":null,\"key\\u0049d\"", "rawOnly": true },
+    { "from": "\"deviceId\"", "to": "\"deviceId\":false,\"deviceId\"", "rawOnly": true },
+    { "from": "\"enrolmentId\"", "to": "\"enrollmentId\"" },
+    {
+      "from": "66666666-6666-6666-6666-666666666666",
+      "to": "00000000-0000-0000-0000-000000000000"
+    },
+    { "from": "11111111-1111", "to": "111111111111" },
+    { "from": "aaaaaaaa-aaaa", "to": "AAAAAAAA-AAAA" },
+    { "from": "\"occurrenceId\":\"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa\",", "to": "" },
+    { "from": "1900000000", "to": "null" },
+    { "from": "1900000000", "to": "true" },
+    { "from": "1900000000", "to": "\"1900000000\"" },
+    { "from": "1900000000", "to": "-1" },
+    { "from": "1900000000", "to": "-0", "rawOnly": true },
+    { "from": "1900000000", "to": "1.0", "rawOnly": true },
+    { "from": "1900000000", "to": "1e3", "rawOnly": true },
+    { "from": "1900000000", "to": "253402300800" },
+    { "from": "}", "to": ",\"platform\":\"macos\"}" },
+    { "from": "}", "to": "}{}", "rawOnly": true }
+  ]
+}
