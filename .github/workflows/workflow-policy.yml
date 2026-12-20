@@ -99,3 +99,41 @@ jobs:
           config: policy.yml
           advanced-security: false
           annotations: true
+
+      # Run after collection so neither linter sees the deliberately invalid
+      # fixture as part of the candidate. Never execute the fixture action.
+      - name: Prove actionlint rejects undeclared local action inputs
+        if: ${{ !cancelled() }}
+        working-directory: audit
+        run: |
+          fixture=$(mktemp -d ./lint-fixture.XXXXXX)
+          caller=$(mktemp .github/workflows/lint-fixture.XXXXXX.yml)
+          cat > "$fixture/action.yml" <<'YAML'
+          name: Fixture
+          description: Accept one input
+          inputs:
+            declared:
+              description: Fixture value
+              required: false
+          runs:
+            using: composite
+            steps:
+              - shell: bash
+                run: 'true'
+          YAML
+          cat > "$caller" <<YAML
+          on: push
+          jobs:
+            fixture:
+              runs-on: ubuntu-24.04
+              steps:
+                - uses: $fixture
+                  with:
+                    undeclared-fixture-input: example
+          YAML
+          if output=$("$RUNNER_TEMP/actionlint" -no-color -config-file .github/actionlint.yaml "$caller" 2>&1); then
+            echo 'actionlint accepted an undeclared local action input' >&2
+            exit 1
+          fi
+          printf '%s\n' "$output"
+          grep -F 'undeclared-fixture-input' <<< "$output" | grep -F '[action]'
