@@ -1,97 +1,105 @@
-# BrewMDM Protocol
+# BrewMDM Protocol - language-neutral wire contracts and conformance bindings
 
-This repository is the language-neutral source for independently consumable
-BrewMDM wire contracts shared by the AGPL control plane and Apache-2.0 macOS agent.
-Version 1.1.0 includes passive codecs for effective policy v11, reader capability
-candidate v9 and managed script v3. Those codecs validate policy data without
-advertising a reader or enabling execution. See the
-[script policy contract](docs/protocol-batch-2026-12-16-script-authority.md).
+[![CI](https://github.com/m7kni/brewmdm-protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/m7kni/brewmdm-protocol/actions/workflows/ci.yml)
+[![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-003f40)](LICENSE)
+[![Schema: JSON Schema 2020-12](https://img.shields.io/badge/schema-JSON%20Schema%202020--12-003f40)](schema/)
+[![Bindings: Go | Swift | TypeScript](https://img.shields.io/badge/bindings-Go%20%7C%20Swift%20%7C%20TypeScript-003f40)](docs/architecture.md)
+[![Site: brewmdm.app](https://img.shields.io/badge/site-brewmdm.app-003f40)](https://brewmdm.app/)
 
-The authoritative source is JSON Schema 2020-12 under `schema/`. TypeScript,
-Swift, and Go bindings are generated deterministically and checked against the
-same fixed vectors. No implementation defines the wire format.
+Language-neutral **JSON Schema 2020-12** wire contracts, normative resource limits, fixed conformance vectors, and deterministically generated **Go, Swift, and TypeScript** bindings for [BrewMDM](https://brewmdm.app/) - the open-source control plane and endpoint agents for fleet-scale Homebrew management.
 
-## Foundational protocol contracts
+This repository is the Apache-2.0 compatibility boundary shared by the AGPL control plane, shared agent core, and Apache-2.0 endpoint agents. **Application authority does not live here** - the protocol specifies wire shapes, byte-first ingress validation, canonical hashing, and proof construction, never tenant policy, authorisation, key custody, replay storage, or execution scheduling.
 
-- Homebrew inventory v1: `urn:brewmdm:protocol:homebrew-inventory-content:v1`,
-  `urn:brewmdm:protocol:homebrew-inventory-metadata:v1`, and
-  `urn:brewmdm:protocol:homebrew-inventory-snapshot:v1`.
-- Interactive device enrollment v1:
-  `urn:brewmdm:protocol:device-enrollment:v1`.
-- P-256 device authentication v1:
-  `urn:brewmdm:protocol:device-authentication:v1` and its fixed ingress limits.
-- P-256 device key rotation, owner-approved re-enrollment and immutable public
-  lifecycle receipts: `urn:brewmdm:protocol:device-lifecycle:v1`.
-- Immutable effective policy, enrollment-bound policy-root bootstrap and
-  pinned-root transition: `urn:brewmdm:protocol:effective-policy:v2`,
-  `urn:brewmdm:protocol:policy-trust-bootstrap:v2`, and
-  `urn:brewmdm:protocol:policy-trust-transition:v2`.
-- Typed Wave 3 operation request, immutable targeting, offer, HTTP receipt,
-  output-manifest, result and endpoint-journal contracts. See
-  [`docs/operation-v1.md`](docs/operation-v1.md).
-- Canonical JSON for the number-free inventory schema subset, SHA-256 content
-  digests encoded as unpadded base64url, byte-oriented ingress limits, and
-  duplicate-member rejection.
-- Strict byte-oriented TypeScript and Swift enrollment/authentication transport
-  decoders, plus literal, hand-derived authentication signed-byte vectors.
-- Go framing bindings for effective-policy and policy-trust v2 conformance.
+> **Pre-release boundary:** BrewMDM is pre-release and protocol revisions are immutable once consumed. Version `1.2.0` adds passive codecs for [paired enrolment reader proposal v1](docs/protocol-batch-2026-12-17-enrolment-reader-pair-proposal.md), alongside the `1.1.0` passive codecs for effective policy v11, reader capability candidate v9, and managed script v3 ([script policy contract](docs/protocol-batch-2026-12-16-script-authority.md)). Those codecs validate data without advertising a reader or enabling execution.
 
-Device authentication has exactly two registered `(proof kind, method, route)`
-tuples:
+## Architecture and dependency boundary
 
-- proof kind `enrollment-key-possession`, method `POST`, route
-  `/agent/v1/enrollment/complete`;
-- proof kind `device-session`, method `POST`, route
-  `/agent/v1/authentication/session`; its response carries a newly issued
-  bearer credential.
+The authoritative wire definition lives in [`schema/`](schema/) and [`vectors/`](vectors/). Generated code and handwritten strict decoders are consumer surfaces checked against the same fixed vectors - no implementation defines the wire format, and dependency direction is strictly one way:
 
-Enrollment proves possession twice, in order. Claim creation carries the first
-pre-approval `enrollment-key-possession` challenge; after owner approval, claim
-consumption supplies a fresh challenge whose proof completes enrollment. The
-two challenges are not interchangeable or reusable.
+```mermaid
+flowchart LR
+    subgraph Source["Authoritative source"]
+        S["schema/ - JSON Schema 2020-12 and *-limits.v1.json"]
+        V["vectors/ - valid, invalid, and literal low-S ES256 fixtures"]
+    end
 
-The signed envelope binds its proof kind, challenge and IDs, method, registered
-route, issuance and expiry times, and body digest. Both bindings consume
-`vectors/valid/device-authentication-v1.json` and
-`vectors/invalid/device-authentication-v1.json`; the valid file fixes literal
-framed bytes, signed-byte digests, and distinct genuine low-S ES256 signatures
-for both tuples. TypeScript and Swift positively verify both signatures and
-prove that every signed field, including proof-kind substitution in either
-direction, changes the verification result. The invalid vectors also cover
-strict encoding, raw ingress, key, signature, and envelope rejection.
+    subgraph Bindings["Deterministic bindings and strict decoders"]
+        GO["Go module (github.com/m7kni/brewmdm-protocol/go)"]
+        SW["SwiftPM package (BrewMDMProtocol)"]
+        TS["TypeScript package (@brewmdm/protocol)"]
+    end
 
-The enrollment and authentication decoders apply their normative limits before
-strict UTF-8 and JSON decoding. Both reject
-a BOM, malformed UTF-8, unpaired surrogates, duplicate decoded member names,
-unknown fields, invalid transport values, and non-registered proof tuples.
+    subgraph Consumers["Pinned by full 40-char Git commit SHA"]
+        CP["Control plane (AGPL)"]
+        AC["Shared agent core"]
+        EA["Endpoint agents (Apache-2.0)"]
+    end
 
-Application authority does not live here. Tenant, membership, session,
-recovery, WebAuthn, persistence, policy, operation, approval, and deployment
-semantics remain in their implementation repositories. The protocol specifies
-wire shapes and proof construction, not authorization or replay-storage policy.
-The lifecycle proof framing, exact registrations, closed messages and public
-receipt shapes are documented in
-[`docs/device-lifecycle-v1.md`](docs/device-lifecycle-v1.md).
-The policy package grammar, number-free canonical payload, framed
-signed envelopes, literal low-S vectors, trust transition, monotonic state and
-presence/admission-only evaluator are documented in
-[`docs/policy-v2.md`](docs/policy-v2.md). Enrollment and re-enrollment remain
-the authority for accepting an initial root; a self-signature proves possession
-only.
+    S --> GO
+    S --> SW
+    S --> TS
+    V -. conformance .-> GO
+    V -. conformance .-> SW
+    V -. conformance .-> TS
 
-The [pending native updates read](docs/protocol-batch-2026-12-15-pending-native-updates.md)
-keeps upcoming native work separate from notice receipts and dispatch authority.
-The [forwarded local Homebrew write policy](docs/protocol-batch-2026-12-15-forwarded-local-homebrew-writes.md)
-requires separate reader negotiation before a signed deny can be delivered.
+    CP --> GO
+    CP --> TS
+    AC --> GO
+    EA --> SW
+    EA --> AC
+```
+
+See [Repository boundary](docs/architecture.md) and [Compatibility policy](docs/compatibility.md) for revision and consumer rules.
+
+## Protocol families
+
+| Family | Scope | Reference |
+| --- | --- | --- |
+| Homebrew inventory v1 | Number-free canonical JSON (RFC 8785 subset), unpadded base64url SHA-256 content digests, metadata, and snapshot contracts (`urn:brewmdm:protocol:homebrew-inventory-{content,metadata,snapshot}:v1`) | [Canonicalization and validation](docs/canonicalization.md) |
+| Device enrolment and authentication v1 | Interactive two-challenge enrolment (`urn:brewmdm:protocol:device-enrollment:v1`), P-256 / low-S ES256 framed proofs (`urn:brewmdm:protocol:device-authentication:v1`), and byte-oriented ingress limits | [Canonicalization and validation](docs/canonicalization.md) |
+| Device lifecycle v1 | P-256 device key rotation, owner-approved re-enrolment, replacement sessions, and immutable public lifecycle receipts (`urn:brewmdm:protocol:device-lifecycle:v1`) | [Device lifecycle v1](docs/device-lifecycle-v1.md) |
+| Effective policy and trust v2 | Instance- and device-bound signed policy envelopes, enrolment-bound policy-root bootstrap, pinned-root monotonic transition, and pure presence/admission evaluation (`urn:brewmdm:protocol:{effective-policy,policy-trust-bootstrap,policy-trust-transition}:v2`) | [Effective policy v2](docs/policy-v2.md) |
+| Policy application acknowledgement v1 | Endpoint reporting for `applied`, `refused`, and `failed` outcomes without treating absence as failure | [Policy application acknowledgement v1](docs/policy-application-acknowledgement-v1.md) |
+| Operation v1 | Closed remote-delivery vocabulary for typed Homebrew operation requests, immutable targeting, offers, HTTP receipts, output summaries, results, and local journal records | [Operation v1](docs/operation-v1.md) |
+| Endpoint updates and passive v1.1 / v1.2 surfaces | Signed endpoint-update trust boundaries, pending native updates read, forwarded local Homebrew write policy, managed script authority, and paired enrolment reader proposals | [Endpoint update trust model](docs/endpoint-update-trust-model.md) |
+
+Additional frozen batch notes for recent passive boundaries:
+
+- [Pending native updates read](docs/protocol-batch-2026-12-15-pending-native-updates.md) keeps upcoming native work separate from notice receipts and dispatch authority.
+- [Forwarded local Homebrew write policy](docs/protocol-batch-2026-12-15-forwarded-local-homebrew-writes.md) requires separate reader negotiation before a signed deny can be delivered.
+- [Script policy contract](docs/protocol-batch-2026-12-16-script-authority.md) and [paired enrolment reader proposal v1](docs/protocol-batch-2026-12-17-enrolment-reader-pair-proposal.md) define passive validation surfaces with no active reader advertisement or execution authority.
+
+## Proof framing and strict ingress
+
+Device authentication v1 freezes two registered `(proof kind, method, route)` tuples:
+
+- `enrollment-key-possession` - `POST /agent/v1/enrollment/complete`
+- `device-session` - `POST /agent/v1/authentication/session` (response carries a newly issued bearer credential)
+
+Enrolment proves key possession twice in order: claim creation supplies the pre-approval `enrollment-key-possession` challenge, and claim consumption supplies a fresh post-approval challenge whose proof completes enrolment. The two challenges are neither interchangeable nor reusable. Enrolment and re-enrolment remain the authority for accepting an initial policy root; a self-signature proves key possession only.
+
+The signed envelope binds proof kind, challenge and identifiers, HTTP method, registered route, issuance and expiry timestamps, and body digest. Both TypeScript and Swift bindings consume [`vectors/valid/device-authentication-v1.json`](vectors/valid/device-authentication-v1.json) and [`vectors/invalid/device-authentication-v1.json`](vectors/invalid/device-authentication-v1.json), positively verifying genuine low-S ES256 signatures and proving that substituting any signed field - including proof-kind substitution in either direction - changes verification.
+
+All byte-oriented decoders apply their normative `*-limits` bounds before UTF-8 and JSON parsing. They reject a BOM, malformed UTF-8, unpaired surrogates, duplicate decoded member names, unknown fields, invalid transport values, and non-registered proof tuples. Validation never repairs or normalises input.
+
+## Consumption
+
+BrewMDM consumers pin a released protocol by its **full 40-character Git commit object ID** and retain lockfile integrity. Git tags and releases are discovery metadata, not dependency authority. See [Compatibility policy](docs/compatibility.md) and [Release and supply-chain procedure](docs/releases.md).
+
+- **Go** - require module `github.com/m7kni/brewmdm-protocol/go` pinned to the exact release revision in `go.mod`.
+- **SwiftPM** - depend on this repository URL with `.revision("<full-40-char-commit>")` and the `BrewMDMProtocol` library product (never a floating branch or tag).
+- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-1.2.0.tgz`](artifacts/brewmdm-protocol-1.2.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-1.2.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
+
+The `v0.1.0` through `v1.1.0` release lines remain immutable historical compatibility evidence at their exact release commits.
 
 ## Development
 
 Requirements:
 
-- Node and pnpm as pinned in `.node-version` and `package.json` `packageManager` (pnpm through Corepack)
-- Just 1.59.0
-- Swift 6.2 or newer
-- Go 1.26 or newer
+- Node.js and pnpm as pinned in [`.node-version`](.node-version) and [`package.json`](package.json) (`pnpm` via Corepack)
+- Just `1.59.0`
+- Swift `6.2` or newer
+- Go `1.26` or newer
 
 ```bash
 corepack enable
@@ -99,31 +107,10 @@ just setup
 just check
 ```
 
-Do not edit generated files directly. Change the language-neutral source,
-update fixed vectors, regenerate every binding, and run the complete gate.
+Do not edit generated files directly. Change the language-neutral source under `schema/`, update fixed vectors under `vectors/`, regenerate every binding (`just gen`), update handwritten strict decoders and conformance tests, and refresh the active release checksum manifest (`just release-prepare`, or `node scripts/prepare-release.mjs` for documentation-only edits).
 
-## Consumption
+## Security and licence
 
-BrewMDM implementation repositories pin a released protocol by its full Git
-commit object ID and retain package-lock integrity. Tags and releases are
-discovery metadata, not dependency authority. See
-[`docs/compatibility.md`](docs/compatibility.md) and
-[`docs/releases.md`](docs/releases.md).
+Report vulnerabilities through [SECURITY.md](SECURITY.md).
 
-TypeScript consumers install the committed
-`artifacts/brewmdm-protocol-1.1.0.tgz` through a
-`raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-commit>/...` URL. The
-package's root export provides inventory and strict device transport/
-authentication APIs; its fixed vector subpaths are listed in
-[`typescript/README.md`](typescript/README.md). SwiftPM consumers use this
-repository URL with an exact revision and the `BrewMDMProtocol` product. Neither
-lane uses a floating branch or tag. Go consumers use the `go` module directory
-at that same exact revision.
-
-The v0.1.0 through v1.0.0 release lines remain historical compatibility
-evidence at their exact release commits.
-
-## Licence
-
-Copyright 2026 BrewMDM contributors. Licensed under the Apache License 2.0; see
-[LICENSE](LICENSE) and [NOTICE](NOTICE).
+Copyright 2026 BrewMDM contributors. Licensed under the Apache License 2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE).
