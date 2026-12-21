@@ -248,11 +248,11 @@ jobs:
       - name: Check out fixed release source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 883085fdb342447cde88aacbc4c8927e0794f3e1
+          ref: ef34c1e763b89b575e2642eae691987011974513
           persist-credentials: false
 
       - name: Verify release source
-        run: test "$(git rev-parse HEAD)" = 883085fdb342447cde88aacbc4c8927e0794f3e1
+        run: test "$(git rev-parse HEAD)" = ef34c1e763b89b575e2642eae691987011974513
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
