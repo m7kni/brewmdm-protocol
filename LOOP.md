@@ -34,8 +34,13 @@ Maintainers: the tracker working model is `~/repos/agent-docs/docs/github-tracke
 
 ## Credentials
 
-None held. CI authenticates only the docs-sync trigger, through the OpenBao role
-`brewmdm-docs-sync-protocol`.
+None held. Protocol CI does not trigger documentation rebuilds.
+
+## Documentation refresh
+
+The private documentation hub pulls `main` daily at 06:00 UTC. For an earlier refresh, a
+maintainer can use the hub's existing manual rebuild. Changes may take up to one scheduled cycle
+to appear. The documentation site remains access restricted.
 
 ## Traps
 
