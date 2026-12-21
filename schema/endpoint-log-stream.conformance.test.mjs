@@ -323,6 +323,63 @@ test("resolve response causes require the exact diagnostic record tuple", () => 
   check("endpoint-supplied audit class", attributes, false, { retentionClass: "audit" });
 });
 
+test("local command outcomes require the exact terminal record tuple", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const attribute = (key, stringValue) => ({ key: `brewmdm.${key}`, value: { stringValue } });
+  const command = (kind) => attribute("local-command", kind);
+  const terminal = (kind, disposition) => [
+    attribute("component", "containment"),
+    attribute("event", "containment-terminal"),
+    attribute("disposition", disposition),
+    command(kind),
+  ];
+  const update = terminal("update", "executed-contained");
+  const denied = terminal("install", "denied").toSpliced(2, 0, attribute("stage", "admission"));
+  const check = (name, attributes, expected, severityNumber = 9, severityText = "INFO") => {
+    const value = structuredClone(batch);
+    records(value)[1] = { ...records(value)[1], severityNumber, severityText, attributes };
+    value.uncompressedPayloadSha256 = createHash("sha256")
+      .update(JSON.stringify(value.resourceLogs))
+      .digest("base64url");
+    value.signature.value = sign("sha256", signedBytes(value), {
+      key: privateKey,
+      dsaEncoding: "ieee-p1363",
+    }).toString("base64url");
+    assert.equal(
+      strictBatch(value, publicKey),
+      true,
+      `${name}: invalid fixture signature or digest`,
+    );
+    assert.equal(validateBatch(value), expected, name);
+  };
+
+  check("signed local update outcome must be admitted", update, true);
+  check("empty upgrade-all", terminal("upgrade-all", "completed"), true);
+  check("fleet denial at admission", denied, true);
+  check("target upgrade denied", terminal("upgrade", "target-denied"), true);
+  check("uninstall execution failed", terminal("uninstall", "execution-failed-contained"), true);
+  check("scheduled terminal without a command", update.slice(0, -1), true);
+  check("fleet denial without a command", denied.slice(0, -1), true);
+
+  check("unknown command", update.with(3, command("other")), false);
+  check("unrelated event", update.with(1, attribute("event", "containment-started")), false);
+  check("wrong component", update.with(0, attribute("component", "daemon")), false);
+  check("wrong severity", update, false, 17, "ERROR");
+  check("missing disposition", update.toSpliced(2, 1), false);
+  check(
+    "non-local disposition",
+    update.with(2, attribute("disposition", "state-unavailable")),
+    false,
+  );
+  check("completed outside upgrade-all", terminal("update", "completed"), false);
+  check("fleet denial without the admission stage", denied.toSpliced(2, 1), false);
+  check("fleet denial at the wrong stage", denied.with(2, attribute("stage", "resolve")), false);
+  check("stage on a non-denial", update.toSpliced(2, 0, attribute("stage", "admission")), false);
+  check("duplicate command", [...update, command("update")], false);
+  check("out of order", update.with(2, update[3]).with(3, update[2]), false);
+  check("extra output attribute", [...update, attribute("output", "synthetic")], false);
+});
+
 test("endpoint log limits remain the only named numeric source", () => {
   assert.deepEqual(Object.keys(limits).sort(), [
     "aggregateJsonNodes",
