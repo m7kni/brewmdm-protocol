@@ -11,6 +11,8 @@ Language-neutral **JSON Schema 2020-12** wire contracts, normative resource limi
 This repository is the Apache-2.0 compatibility boundary shared by the AGPL control plane, shared agent core, and Apache-2.0 endpoint agents. **Application authority does not live here** - the protocol specifies wire shapes, byte-first ingress validation, canonical hashing, and proof construction, never tenant policy, authorisation, key custody, replay storage, or execution scheduling.
 
 > **Pre-release boundary:** BrewMDM is pre-release and protocol revisions are immutable once consumed. Version `1.2.0` adds passive codecs for [paired enrolment reader proposal v1](docs/protocol-batch-2026-12-17-enrolment-reader-pair-proposal.md), alongside the `1.1.0` passive codecs for effective policy v11, reader capability candidate v9, and managed script v3 ([script policy contract](docs/protocol-batch-2026-12-16-script-authority.md)). Those codecs validate data without advertising a reader or enabling execution.
+>
+> Version `1.3.0` includes [confirmed enrolment reader selection](docs/protocol-batch-2026-12-20-enrolment-reader-selection.md) and [optional, bounded local command outcomes](docs/protocol-batch-local-command-outcomes.md). Neither adds execution authority.
 
 ## Architecture and dependency boundary
 
@@ -88,9 +90,9 @@ BrewMDM consumers pin a released protocol by its **full 40-character Git commit 
 
 - **Go** - require module `github.com/m7kni/brewmdm-protocol/go` pinned to the exact release revision in `go.mod`.
 - **SwiftPM** - depend on this repository URL with `.revision("<full-40-char-commit>")` and the `BrewMDMProtocol` library product (never a floating branch or tag).
-- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-1.2.0.tgz`](artifacts/brewmdm-protocol-1.2.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-1.2.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
+- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-1.3.0.tgz`](artifacts/brewmdm-protocol-1.3.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-1.3.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
 
-The `v0.1.0` through `v1.1.0` release lines remain immutable historical compatibility evidence at their exact release commits.
+The `v0.1.0` through `v1.2.0` release lines remain immutable historical compatibility evidence at their exact release commits.
 
 ## Development
 
