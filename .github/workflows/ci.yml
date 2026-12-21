@@ -30,7 +30,7 @@ jobs:
   path-gate:
     name: Classify pull request paths
     if: ${{ github.event_name == 'pull_request' }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
       skip-swift: ${{ steps.paths.outputs.skip-swift }}
@@ -106,7 +106,7 @@ jobs:
 
   source-checks:
     name: Node and Go checks
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -173,7 +173,7 @@ jobs:
 
   binding-checks:
     name: TypeScript, bindings, and package checks
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -228,7 +228,7 @@ jobs:
 
   release:
     name: Release archive
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -328,7 +328,7 @@ jobs:
     needs: path-gate
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || (needs.path-gate.result == 'success' && needs.path-gate.outputs.skip-swift != 'true')) }}
     # `just swift-linux` streams the checkout into an amd64 Swift container on the host's daemon.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     steps:
       - name: Check out repository
@@ -380,7 +380,7 @@ jobs:
     name: ci-success
     needs: [path-gate, source-checks, binding-checks, release, swift-macos, swift-linux, linux-facts]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Verify all jobs passed
