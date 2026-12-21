@@ -3,7 +3,7 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 
-export const RELEASE_VERSION = "1.2.0";
+export const RELEASE_VERSION = "1.3.0";
 const ARCHIVE_ROOT = `brewmdm-protocol-v${RELEASE_VERSION}`;
 export const RELEASE_ARCHIVE_NAME = `${ARCHIVE_ROOT}.tar.gz`;
 export const PACKAGE_ARCHIVE_NAME = `brewmdm-protocol-${RELEASE_VERSION}.tgz`;
