@@ -18,14 +18,24 @@ function requireArray(source: JsonObject, key: string, expected: readonly string
     throw new Error(`unsupported ${key} in Wave 33 contract source`);
 }
 
+function readEnum(source: JsonObject, path: readonly string[]): string[] {
+  let value: unknown = source;
+  for (const key of path) value = (value as JsonObject)[key];
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    !value.every((item) => typeof item === "string")
+  )
+    throw new Error(`unsupported enum at ${path.join("/")}`);
+  return value;
+}
+
 function requireEnum(
   source: JsonObject,
   path: readonly string[],
   expected: readonly string[],
 ): void {
-  let value: unknown = source;
-  for (const key of path) value = (value as JsonObject)[key];
-  if (JSON.stringify(value) !== JSON.stringify(expected))
+  if (JSON.stringify(readEnum(source, path)) !== JSON.stringify(expected))
     throw new Error(`unsupported enum at ${path.join("/")}`);
 }
 
@@ -97,6 +107,25 @@ requireEnum(
   ["$defs", "endpointLogBatchReceipt", "properties", "disposition", "enum"],
   ["accepted", "replayed", "refused"],
 );
+const localCommandKinds = {
+  update: "update",
+  upgradeAll: "upgrade-all",
+  upgrade: "upgrade",
+  install: "install",
+  uninstall: "uninstall",
+};
+const logAttributeEnumPath = (name: string) =>
+  ["$defs", name, "properties", "value", "properties", "stringValue", "enum"] as const;
+requireEnum(
+  endpointBatch,
+  logAttributeEnumPath("localCommandAttribute"),
+  Object.values(localCommandKinds),
+);
+const localCommandDispositions = readEnum(
+  endpointBatch,
+  logAttributeEnumPath("localCommandDispositionAttribute"),
+);
+const localCommandKey = "brewmdm.local-command";
 requireClosedSchema(
   diagnosticsDirective,
   "urn:brewmdm:protocol:diagnostics-persistence-directive:v1",
@@ -145,6 +174,10 @@ export const endpointLogBatchSchemaIdV1 = "urn:brewmdm:protocol:endpoint-log-bat
 export const endpointLogBatchReceiptSchemaIdV1 = "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1" as const;
 export type EndpointLogStreamStateV1 = "disabled" | "enabled";
 export type EndpointLogRetentionClassV1 = "diagnostic" | "audit";
+export const endpointLogLocalCommandKeyV1 = ${JSON.stringify(localCommandKey)} as const;
+export type EndpointLogLocalCommandKindV1 = ${Object.values(localCommandKinds)
+  .map((value) => JSON.stringify(value))
+  .join(" | ")};
 export type EndpointLogSeverityV1 = "debug" | "info" | "error";
 export type EndpointLogLossReasonV1 = "buffer-pressure" | "record-invalid" | "record-oversize" | "batch-oversize" | "authorization-expired" | "batch-expired" | "signing-unavailable" | "server-refused";
 export type EndpointLogBatchDispositionV1 = "accepted" | "replayed" | "refused";
@@ -172,6 +205,11 @@ ${endpointLimitBindings.swift}
 public enum EndpointLogStreamV1Constants { public static let configurationSchemaId = "urn:brewmdm:protocol:endpoint-log-stream-configuration:v1"; public static let batchSchemaId = "urn:brewmdm:protocol:endpoint-log-batch:v1"; public static let receiptSchemaId = "urn:brewmdm:protocol:endpoint-log-batch-receipt:v1"; public static let protocolVersion: UInt64 = 1 }
 public enum EndpointLogStreamStateV1: String, Codable, Equatable, Sendable { case disabled, enabled }
 public enum EndpointLogRetentionClassV1: String, Codable, Equatable, Sendable { case diagnostic, audit }
+public enum EndpointLogLocalCommandKindV1: String, Codable, Equatable, Sendable { ${Object.entries(
+  localCommandKinds,
+)
+  .map(([name, value]) => `case ${name} = ${JSON.stringify(value)}`)
+  .join("; ")}; public static let attributeKey = ${JSON.stringify(localCommandKey)} }
 public enum EndpointLogSeverityV1: String, Codable, Equatable, Sendable { case debug, info, error }
 public enum EndpointLogLossReasonV1: String, Codable, Equatable, Sendable { case bufferPressure = "buffer-pressure"; case recordInvalid = "record-invalid"; case recordOversize = "record-oversize"; case batchOversize = "batch-oversize"; case authorizationExpired = "authorization-expired"; case batchExpired = "batch-expired"; case signingUnavailable = "signing-unavailable"; case serverRefused = "server-refused" }
 public enum EndpointLogBatchDispositionV1: String, Codable, Equatable, Sendable { case accepted, replayed, refused }
@@ -204,6 +242,21 @@ type StreamStateV1 string
 const ( StreamStateV1Disabled StreamStateV1 = "disabled"; StreamStateV1Enabled StreamStateV1 = "enabled" )
 type RetentionClassV1 string
 const ( RetentionClassV1Diagnostic RetentionClassV1 = "diagnostic"; RetentionClassV1Audit RetentionClassV1 = "audit" )
+const LocalCommandKeyV1 = ${JSON.stringify(localCommandKey)}
+type LocalCommandKindV1 string
+const ( ${Object.entries(localCommandKinds)
+  .map(
+    ([name, value]) =>
+      `LocalCommandKindV1${goName(name)} LocalCommandKindV1 = ${JSON.stringify(value)}`,
+  )
+  .join("; ")} )
+func isLocalCommandDispositionV1(value string) bool {
+  switch value {
+  case ${localCommandDispositions.map((value) => JSON.stringify(value)).join(", ")}:
+    return true
+  }
+  return false
+}
 type ConfigurationV1 struct { SchemaID string \`json:"schemaId"\`; ProtocolVersion uint64 \`json:"protocolVersion"\`; State StreamStateV1 \`json:"state"\`; IssuedAt uint64 \`json:"issuedAt"\`; ExpiresAt uint64 \`json:"expiresAt"\`; RetentionClass RetentionClassV1 \`json:"retentionClass"\` }
 type AttributeValueV1 struct { StringValue string \`json:"stringValue"\` }
 type AttributeV1 struct { Key string \`json:"key"\`; Value AttributeValueV1 \`json:"value"\` }

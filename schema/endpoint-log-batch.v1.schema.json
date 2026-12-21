@@ -476,8 +476,104 @@
         }
       ]
     },
+    "localCommandAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.local-command" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": { "enum": ["update", "upgrade-all", "upgrade", "install", "uninstall"] }
+          }
+        }
+      }
+    },
+    "localCommandDispositionAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "value"],
+      "properties": {
+        "key": { "const": "brewmdm.disposition" },
+        "value": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stringValue"],
+          "properties": {
+            "stringValue": {
+              "enum": [
+                "report-pending",
+                "policy-unavailable-or-corrupt",
+                "target-denied",
+                "prediction-unavailable-or-ambiguous",
+                "predicted-member-denied",
+                "pre-state-changed",
+                "executed-contained",
+                "executed-with-admitted-divergence",
+                "execution-failed-contained",
+                "containment-breach",
+                "containment-unknown"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "localCommandTerminalComponent": {
+      "const": { "key": "brewmdm.component", "value": { "stringValue": "containment" } }
+    },
+    "localCommandTerminalEvent": {
+      "const": { "key": "brewmdm.event", "value": { "stringValue": "containment-terminal" } }
+    },
+    "localCommandOutcomeAttributes": {
+      "oneOf": [
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/localCommandTerminalComponent" },
+            { "$ref": "#/$defs/localCommandTerminalEvent" },
+            { "$ref": "#/$defs/localCommandDispositionAttribute" },
+            { "$ref": "#/$defs/localCommandAttribute" }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/localCommandTerminalComponent" },
+            { "$ref": "#/$defs/localCommandTerminalEvent" },
+            { "const": { "key": "brewmdm.disposition", "value": { "stringValue": "completed" } } },
+            {
+              "const": { "key": "brewmdm.local-command", "value": { "stringValue": "upgrade-all" } }
+            }
+          ],
+          "minItems": 4,
+          "maxItems": 4,
+          "items": false
+        },
+        {
+          "type": "array",
+          "prefixItems": [
+            { "$ref": "#/$defs/localCommandTerminalComponent" },
+            { "$ref": "#/$defs/localCommandTerminalEvent" },
+            { "const": { "key": "brewmdm.stage", "value": { "stringValue": "admission" } } },
+            { "const": { "key": "brewmdm.disposition", "value": { "stringValue": "denied" } } },
+            { "$ref": "#/$defs/localCommandAttribute" }
+          ],
+          "minItems": 5,
+          "maxItems": 5,
+          "items": false
+        }
+      ]
+    },
     "infoLogAttributes": {
       "oneOf": [
+        { "$ref": "#/$defs/localCommandOutcomeAttributes" },
         {
           "type": "array",
           "prefixItems": [
