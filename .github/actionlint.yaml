@@ -1,4 +1,2 @@
-# Only documentation sync (main push or manual dispatch) needs this label.
-self-hosted-runner:
-  labels:
-    - ci-fleet-x64-small
+# No custom runner labels.
+{}
