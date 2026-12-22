@@ -74,6 +74,14 @@ public enum DeviceLifecycleProtocolError: String, Error, Sendable {
   case duplicateKey = "duplicate-key"
   case limitExceeded = "limit-exceeded"
   case invalidTransport = "invalid-transport"
+
+  init(preflight error: HomebrewInventoryProtocolError) {
+    switch error.code {
+    case .limitExceeded: self = .limitExceeded
+    case .duplicateKey: self = .duplicateKey
+    default: self = .invalidJSON
+    }
+  }
 }
 
 public enum DeviceLifecycleProtocolV1 {
@@ -297,14 +305,16 @@ public enum DeviceLifecycleProtocolV1 {
     _ data: Data,
     maximumBytes: Int
   ) throws -> [String: Any] {
-    guard data.count <= maximumBytes else {
-      throw DeviceLifecycleProtocolError.limitExceeded
+    do {
+      try StrictJSONPreflight.validate(
+        data, maximumBytes: maximumBytes,
+        maximumNestingDepth: DeviceLifecycleLimitsV1.nestingDepth,
+        maximumNodes: DeviceLifecycleLimitsV1.aggregateJsonNodes,
+        stringRules: .pairedSurrogates
+      )
+    } catch let error as HomebrewInventoryProtocolError {
+      throw DeviceLifecycleProtocolError(preflight: error)
     }
-    guard String(data: data, encoding: .utf8) != nil else {
-      throw DeviceLifecycleProtocolError.invalidJSON
-    }
-    var preflight = LifecycleJSONPreflight(bytes: Array(data))
-    try preflight.parseDocument()
     let decoded: Any
     do {
       decoded = try JSONSerialization.jsonObject(with: data)
@@ -679,180 +689,4 @@ private func lifecycleHexData(_ value: String) throws -> Data {
     index = next
   }
   return data
-}
-
-private struct LifecycleJSONPreflight {
-  let bytes: [UInt8]
-  var position = 0
-  var aggregateNodes = 0
-
-  mutating func parseDocument() throws {
-    space()
-    try value(containerDepth: 0)
-    space()
-    guard position == bytes.count else { throw invalid() }
-  }
-
-  private mutating func value(containerDepth: Int) throws {
-    guard aggregateNodes < DeviceLifecycleLimitsV1.aggregateJsonNodes else {
-      throw DeviceLifecycleProtocolError.limitExceeded
-    }
-    aggregateNodes += 1
-    guard let current else { throw invalid() }
-    switch current {
-    case 0x7B:
-      guard containerDepth + 1 <= DeviceLifecycleLimitsV1.nestingDepth else {
-        throw DeviceLifecycleProtocolError.limitExceeded
-      }
-      try object(containerDepth: containerDepth + 1)
-    case 0x5B:
-      guard containerDepth + 1 <= DeviceLifecycleLimitsV1.nestingDepth else {
-        throw DeviceLifecycleProtocolError.limitExceeded
-      }
-      try array(containerDepth: containerDepth + 1)
-    case 0x22: _ = try string()
-    case 0x74: try literal([0x74, 0x72, 0x75, 0x65])
-    case 0x66: try literal([0x66, 0x61, 0x6C, 0x73, 0x65])
-    case 0x6E: try literal([0x6E, 0x75, 0x6C, 0x6C])
-    case 0x2D, 0x30...0x39: try number()
-    default: throw invalid()
-    }
-  }
-
-  private mutating func object(containerDepth: Int) throws {
-    position += 1
-    space()
-    if take(0x7D) { return }
-    var keys = Set<Data>()
-    while true {
-      let key = try string()
-      guard keys.insert(key).inserted else {
-        throw DeviceLifecycleProtocolError.duplicateKey
-      }
-      space()
-      guard take(0x3A) else { throw invalid() }
-      space()
-      try value(containerDepth: containerDepth)
-      space()
-      if take(0x7D) { return }
-      guard take(0x2C) else { throw invalid() }
-      space()
-    }
-  }
-
-  private mutating func array(containerDepth: Int) throws {
-    position += 1
-    space()
-    if take(0x5D) { return }
-    while true {
-      try value(containerDepth: containerDepth)
-      space()
-      if take(0x5D) { return }
-      guard take(0x2C) else { throw invalid() }
-      space()
-    }
-  }
-
-  private mutating func string() throws -> Data {
-    guard take(0x22) else { throw invalid() }
-    var result: [UInt8] = []
-    while let byte = current {
-      position += 1
-      switch byte {
-      case 0x22: return Data(result)
-      case 0x00...0x1F: throw invalid()
-      case 0x5C:
-        guard let escaped = current else { throw invalid() }
-        position += 1
-        switch escaped {
-        case 0x22, 0x2F, 0x5C: result.append(escaped)
-        case 0x62: result.append(0x08)
-        case 0x66: result.append(0x0C)
-        case 0x6E: result.append(0x0A)
-        case 0x72: result.append(0x0D)
-        case 0x74: result.append(0x09)
-        case 0x75: try unicodeEscape(into: &result)
-        default: throw invalid()
-        }
-      default: result.append(byte)
-      }
-    }
-    throw invalid()
-  }
-
-  private mutating func unicodeEscape(into result: inout [UInt8]) throws {
-    let first = try hexQuad()
-    let scalar: UInt32
-    if (0xD800...0xDBFF).contains(first) {
-      guard take(0x5C), take(0x75) else { throw invalid() }
-      let second = try hexQuad()
-      guard (0xDC00...0xDFFF).contains(second) else { throw invalid() }
-      scalar = 0x10000 + ((first - 0xD800) << 10) + second - 0xDC00
-    } else {
-      guard !(0xDC00...0xDFFF).contains(first) else { throw invalid() }
-      scalar = first
-    }
-    guard let unicode = UnicodeScalar(scalar) else { throw invalid() }
-    result.append(contentsOf: String(unicode).utf8)
-  }
-
-  private mutating func hexQuad() throws -> UInt32 {
-    var value: UInt32 = 0
-    for _ in 0..<4 {
-      guard let byte = current else { throw invalid() }
-      let digit: UInt32
-      switch byte {
-      case 0x30...0x39: digit = UInt32(byte - 0x30)
-      case 0x41...0x46: digit = UInt32(byte - 0x41 + 10)
-      case 0x61...0x66: digit = UInt32(byte - 0x61 + 10)
-      default: throw invalid()
-      }
-      position += 1
-      value = (value << 4) | digit
-    }
-    return value
-  }
-
-  private mutating func number() throws {
-    let start = position
-    if take(0x2D), current == nil { throw invalid() }
-    if take(0x30) {
-      if let current, (0x30...0x39).contains(current) { throw invalid() }
-    } else {
-      guard let first = current, (0x31...0x39).contains(first) else { throw invalid() }
-      position += 1
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
-    }
-    if take(0x2E) {
-      guard let first = current, (0x30...0x39).contains(first) else { throw invalid() }
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
-    }
-    if current == 0x65 || current == 0x45 {
-      position += 1
-      if current == 0x2B || current == 0x2D { position += 1 }
-      guard let first = current, (0x30...0x39).contains(first) else { throw invalid() }
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
-    }
-    guard position > start else { throw invalid() }
-  }
-
-  private mutating func literal(_ expected: [UInt8]) throws {
-    guard position + expected.count <= bytes.count,
-      Array(bytes[position..<(position + expected.count)]) == expected
-    else { throw invalid() }
-    position += expected.count
-  }
-
-  private mutating func space() {
-    while let current, [0x20, 0x09, 0x0A, 0x0D].contains(current) { position += 1 }
-  }
-
-  private mutating func take(_ byte: UInt8) -> Bool {
-    guard current == byte else { return false }
-    position += 1
-    return true
-  }
-
-  private var current: UInt8? { position < bytes.count ? bytes[position] : nil }
-  private func invalid() -> DeviceLifecycleProtocolError { .invalidJSON }
 }
