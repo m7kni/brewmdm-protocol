@@ -16,7 +16,7 @@ This repository is the Apache-2.0 compatibility boundary shared by the AGPL cont
 >
 > Version `1.4.0` lets a pre-authorised claim carry an optional [serial number and hardware UUID](docs/protocol-batch-2026-12-22-enrolment-presenter-identity.md). Both values are self-reported.
 >
-> Version `1.5.0` adds passive codecs for [one reader and one policy version](docs/protocol-batch-2026-12-22-combined-policy-reader.md) that carry expiring scripts, managed tap trust and evaluated group locks together. They do not advertise a reader or enable execution.
+> Version `1.5.0` adds passive codecs for [one reader and one policy version](docs/protocol-batch-2026-12-22-combined-policy-reader.md) that carry expiring scripts, managed tap trust and evaluated group locks together. They do not advertise a reader or enable execution. It also adds [definition file scopes and receipts](docs/protocol-batch-2026-12-22-definition-file-readings.md), which let a Mac report the path, size and digest of reviewed files. A scope is not a command.
 
 ## Architecture and dependency boundary
 
