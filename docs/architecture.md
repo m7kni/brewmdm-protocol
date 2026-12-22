@@ -36,7 +36,7 @@ admission, persistence, key custody, policy activation, command results, update
 manifests and public OpenAPI fragments remain outside this repository until
 separately versioned.
 
-Wave 4 publishes the email magic-link, invitation, and OIDC limit documents
+The protocol publishes the email magic-link, invitation, and OIDC limit documents
 through generated Go, Swift, and TypeScript bindings. Invitation idempotency
 uses the existing Owner-mutation header contract: one visible ASCII key, with
 the source-owned minimum and maximum bounds in `invitation-limits.v1.json`.
