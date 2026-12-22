@@ -19,7 +19,7 @@ func DecodeHomebrewInventorySnapshotV2(raw []byte) (HomebrewInventorySnapshotV2,
 	if uint64(len(raw)) > HomebrewInventorySnapshotV2IngressBytes || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) {
 		return value, ErrInvalidProtocol
 	}
-	p := jsonPreflight{raw: raw, maximumNodes: int(homebrewInventoryAggregateJSONNodes), maximumDepth: int(homebrewInventoryNestingDepth)}
+	p := jsonPreflight{raw: raw, maximumNodes: homebrewInventoryAggregateJSONNodes, maximumDepth: homebrewInventoryNestingDepth}
 	if p.run() != nil || requireHomebrewSnapshotV2Shape(raw) != nil {
 		return value, ErrInvalidProtocol
 	}

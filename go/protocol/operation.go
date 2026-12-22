@@ -11,6 +11,7 @@ import (
 	"sort"
 
 	catalogueprotocol "github.com/m7kni/brewmdm-protocol/go/catalogue"
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 const OperationDomainV1 = "brewmdm.operation"
@@ -756,59 +757,20 @@ func decodeOperationOutputTypedV1[T any](raw []byte, valid func(T) bool) (T, err
 	return decodeOperationTypedWithLimitsV1(raw, valid, OperationOutputIngressBytes, OperationOutputNestingDepth, OperationOutputAggregateJsonNodes)
 }
 func validOperationJSONStructureV1(raw []byte, maximumDepth, maximumNodes uint64) bool {
-	return (&jsonPreflight{raw: raw, maximumDepth: int(maximumDepth), maximumNodes: int(maximumNodes)}).run() == nil
+	return (&jsonPreflight{raw: raw, maximumDepth: maximumDepth, maximumNodes: maximumNodes}).run() == nil
 }
 func hasDuplicateOperationJSONKeys(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	if err := walkOperationJSONValue(decoder); err != nil {
-		return true
+	rules := strictjson.Tokens{
+		MaximumDepth: strictjson.Unlimited,
+		MaximumNodes: strictjson.Unlimited,
+		// Also refuse a number outside the float64 range.
+		Number: func(number json.Number) bool {
+			_, err := number.Float64()
+			return err == nil
+		},
 	}
-	_, err := decoder.Token()
-	return err != io.EOF
+	return !rules.Valid(raw)
 }
-func walkOperationJSONValue(decoder *json.Decoder) error {
-	token, err := decoder.Token()
-	if err != nil {
-		return err
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		keys := map[string]struct{}{}
-		for decoder.More() {
-			key, err := decoder.Token()
-			if err != nil {
-				return err
-			}
-			name, ok := key.(string)
-			if !ok {
-				return fmt.Errorf("invalid operation")
-			}
-			if _, exists := keys[name]; exists {
-				return fmt.Errorf("invalid operation")
-			}
-			keys[name] = struct{}{}
-			if err := walkOperationJSONValue(decoder); err != nil {
-				return err
-			}
-		}
-		_, err := decoder.Token()
-		return err
-	case '[':
-		for decoder.More() {
-			if err := walkOperationJSONValue(decoder); err != nil {
-				return err
-			}
-		}
-		_, err := decoder.Token()
-		return err
-	}
-	return fmt.Errorf("invalid operation")
-}
-
 func validateOperationV1(value any) (string, error) {
 	var schemaID string
 	switch v := value.(type) {

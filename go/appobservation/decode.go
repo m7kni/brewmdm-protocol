@@ -1,15 +1,14 @@
 package appobservation
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"regexp"
 	"strconv"
 	"unicode/utf8"
 
 	"github.com/m7kni/brewmdm-protocol/go/deviceauthv2"
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 // ErrInvalidProtocol indicates that the bytes are not valid for the selected receipt family.
@@ -123,7 +122,6 @@ var (
 	scopeIDPattern          = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z`)
 	bundleIdentifierPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*\z`)
 	patcherReleasePattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+-]*\z`)
-	unsignedIntegerPattern  = regexp.MustCompile(`^(0|[1-9][0-9]*)\z`)
 )
 
 func boundedText(value any, maximum int, pattern *regexp.Regexp) bool {
@@ -146,117 +144,17 @@ func unixSeconds(value any) (uint64, bool) {
 }
 
 func preflightJSON(raw []byte, maximumBytes uint64) (any, error) {
-	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) {
+	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) || strictjson.HasUnpairedSurrogateEscape(raw) {
 		return nil, ErrInvalidProtocol
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var nodes uint64
-	value, err := readJSONValue(decoder, 0, &nodes)
-	if err != nil {
-		return nil, ErrInvalidProtocol
+	rules := strictjson.Tokens{
+		MaximumDepth: deviceauthv2.DeviceAuthenticationV2NestingDepth,
+		MaximumNodes: deviceauthv2.DeviceAuthenticationV2AggregateJsonNodes,
+		Number:       strictjson.CanonicalUnsigned,
 	}
-	if _, err := decoder.Token(); err != io.EOF || hasUnpairedSurrogateEscape(raw) {
+	value, ok := rules.Decode(raw)
+	if !ok {
 		return nil, ErrInvalidProtocol
 	}
 	return value, nil
-}
-
-// Count the root and each JSON value once, excluding object member names.
-// The root container is at depth one, matching the authentication transport.
-func readJSONValue(decoder *json.Decoder, depth uint64, nodes *uint64) (any, error) {
-	(*nodes)++
-	if *nodes > deviceauthv2.DeviceAuthenticationV2AggregateJsonNodes {
-		return nil, ErrInvalidProtocol
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return nil, err
-	}
-	switch token {
-	case json.Delim('{'):
-		if depth >= deviceauthv2.DeviceAuthenticationV2NestingDepth {
-			return nil, ErrInvalidProtocol
-		}
-		fields := object{}
-		for decoder.More() {
-			keyToken, err := decoder.Token()
-			if err != nil {
-				return nil, err
-			}
-			key, ok := keyToken.(string)
-			if _, duplicate := fields[key]; !ok || duplicate {
-				return nil, ErrInvalidProtocol
-			}
-			value, err := readJSONValue(decoder, depth+1, nodes)
-			if err != nil {
-				return nil, err
-			}
-			fields[key] = value
-		}
-		return fields, closeJSONContainer(decoder, '}')
-	case json.Delim('['):
-		if depth >= deviceauthv2.DeviceAuthenticationV2NestingDepth {
-			return nil, ErrInvalidProtocol
-		}
-		var items []any
-		for decoder.More() {
-			value, err := readJSONValue(decoder, depth+1, nodes)
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, value)
-		}
-		return items, closeJSONContainer(decoder, ']')
-	default:
-		if number, ok := token.(json.Number); ok && !unsignedIntegerPattern.MatchString(number.String()) {
-			return nil, ErrInvalidProtocol
-		}
-		return token, nil
-	}
-}
-
-func closeJSONContainer(decoder *json.Decoder, want json.Delim) error {
-	token, err := decoder.Token()
-	if err != nil || token != want {
-		return ErrInvalidProtocol
-	}
-	return nil
-}
-
-// On a complete JSON document the token reader has validated escape syntax,
-// but encoding/json silently replaces unpaired UTF-16 surrogate escapes.
-// Walk the original escapes, skipping escaped backslashes and paired units.
-func hasUnpairedSurrogateEscape(raw []byte) bool {
-	for i := 0; i < len(raw); i++ {
-		if raw[i] != '\\' {
-			continue
-		}
-		i++
-		if i >= len(raw) {
-			return true
-		}
-		if raw[i] != 'u' {
-			continue
-		}
-		if i+4 >= len(raw) {
-			return true
-		}
-		unit, _ := strconv.ParseUint(string(raw[i+1:i+5]), 16, 16)
-		i += 4
-		switch {
-		case unit >= 0xd800 && unit <= 0xdbff:
-			if i+6 >= len(raw) || raw[i+1] != '\\' || raw[i+2] != 'u' {
-				return true
-			}
-			low, _ := strconv.ParseUint(string(raw[i+3:i+7]), 16, 16)
-			if low < 0xdc00 || low > 0xdfff {
-				return true
-			}
-			i += 6
-		case unit >= 0xdc00 && unit <= 0xdfff:
-			return true
-		}
-	}
-	return false
 }

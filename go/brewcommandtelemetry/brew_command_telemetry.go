@@ -1,12 +1,12 @@
 package brewcommandtelemetry
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"time"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid brew command telemetry")
@@ -84,67 +84,14 @@ func DecodeV1(raw []byte) (TelemetryV1, error) {
 // validJSONStructure rejects duplicate object members and enforces the frozen
 // depth and aggregate-node bounds before encoding/json can erase that evidence.
 func validJSONStructure(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	if err := walkJSONValue(decoder, 0, &nodes); err != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth:     BrewCommandTelemetryV1NestingDepth,
+		MaximumNodes:     BrewCommandTelemetryV1AggregateJsonNodes,
+		ScalarsHaveDepth: true,
 	}
-	_, err := decoder.Token()
-	return err == io.EOF
+	return rules.Valid(raw)
 }
 
-func walkJSONValue(decoder *json.Decoder, parentDepth uint64, nodes *uint64) error {
-	depth := parentDepth + 1
-	if depth > BrewCommandTelemetryV1NestingDepth {
-		return ErrInvalidProtocol
-	}
-	*nodes++
-	if *nodes > BrewCommandTelemetryV1AggregateJsonNodes {
-		return ErrInvalidProtocol
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return ErrInvalidProtocol
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		seen := map[string]struct{}{}
-		for decoder.More() {
-			keyToken, keyErr := decoder.Token()
-			if keyErr != nil {
-				return ErrInvalidProtocol
-			}
-			key, isString := keyToken.(string)
-			if !isString {
-				return ErrInvalidProtocol
-			}
-			if _, duplicate := seen[key]; duplicate {
-				return ErrInvalidProtocol
-			}
-			seen[key] = struct{}{}
-			if err := walkJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-	case '[':
-		for decoder.More() {
-			if err := walkJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-	default:
-		return ErrInvalidProtocol
-	}
-	if _, err := decoder.Token(); err != nil {
-		return ErrInvalidProtocol
-	}
-	return nil
-}
 func EncodeV1(v TelemetryV1) ([]byte, error) {
 	if !valid(v) {
 		return nil, ErrInvalidProtocol

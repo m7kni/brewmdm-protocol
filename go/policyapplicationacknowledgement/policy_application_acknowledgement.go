@@ -1,14 +1,14 @@
 package policyapplicationacknowledgement
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"regexp"
 	"strconv"
 	"time"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid policy application acknowledgement")
@@ -65,58 +65,10 @@ func DecodeV1(raw []byte) (AcknowledgementV1, error) {
 	return value, nil
 }
 func validJSON(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	if walk(decoder, 0, &nodes) != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth:     PolicyApplicationAcknowledgementV1NestingDepth,
+		MaximumNodes:     PolicyApplicationAcknowledgementV1AggregateJsonNodes,
+		ScalarsHaveDepth: true,
 	}
-	_, err := decoder.Token()
-	return err == io.EOF
-}
-func walk(decoder *json.Decoder, parent uint64, nodes *uint64) error {
-	depth := parent + 1
-	if depth > PolicyApplicationAcknowledgementV1NestingDepth {
-		return ErrInvalidProtocol
-	}
-	*nodes++
-	if *nodes > PolicyApplicationAcknowledgementV1AggregateJsonNodes {
-		return ErrInvalidProtocol
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return err
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	if delimiter == '{' {
-		seen := map[string]struct{}{}
-		for decoder.More() {
-			key, err := decoder.Token()
-			if err != nil {
-				return err
-			}
-			text, ok := key.(string)
-			if !ok {
-				return ErrInvalidProtocol
-			}
-			if _, duplicate := seen[text]; duplicate {
-				return ErrInvalidProtocol
-			}
-			seen[text] = struct{}{}
-			if walk(decoder, depth, nodes) != nil {
-				return ErrInvalidProtocol
-			}
-		}
-	} else if delimiter == '[' {
-		for decoder.More() {
-			if walk(decoder, depth, nodes) != nil {
-				return ErrInvalidProtocol
-			}
-		}
-	}
-	_, err = decoder.Token()
-	return err
+	return rules.Valid(raw)
 }

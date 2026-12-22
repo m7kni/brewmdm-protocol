@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/sha256"
@@ -18,6 +19,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 const effectivePolicyDomainV2 = "brewmdm.effective-policy"
@@ -752,280 +755,24 @@ func verifySignature(publicKey, signature string, signed []byte) (bool, error) {
 	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], new(big.Int).SetBytes(raw[:len(raw)/2]), new(big.Int).SetBytes(raw[len(raw)/2:])), nil
 }
 
+// jsonPreflight applies strictjson.Preflight with this package's error. A zero
+// limit selects the effective-policy bound.
 type jsonPreflight struct {
-	raw                                         []byte
-	position, nodes, maximumNodes, maximumDepth int
-	// plainMemberNames refuses a member name written with any escape, so a
-	// name is matched by its original bytes as the other languages' readers do.
-	plainMemberNames bool
-	// canonicalUnsignedNumbers refuses signed, leading-zero, fractional and
-	// exponent number spellings, accepting only 0 or [1-9][0-9]*.
-	canonicalUnsignedNumbers bool
-}
-
-func (p *jsonPreflight) nodeLimit() int {
-	if p.maximumNodes != 0 {
-		return p.maximumNodes
-	}
-	return int(effectivePolicyAggregateJsonNodes)
-}
-func (p *jsonPreflight) depthLimit() int {
-	if p.maximumDepth != 0 {
-		return p.maximumDepth
-	}
-	return int(effectivePolicyNestingDepth)
+	raw                        []byte
+	maximumNodes, maximumDepth uint64
+	plainMemberNames           bool
+	canonicalUnsignedNumbers   bool
 }
 
 func (p *jsonPreflight) run() error {
-	p.space()
-	if err := p.value(0); err != nil {
-		return err
+	rules := strictjson.Preflight{
+		MaximumDepth:             cmp.Or(p.maximumDepth, uint64(effectivePolicyNestingDepth)),
+		MaximumNodes:             cmp.Or(p.maximumNodes, effectivePolicyAggregateJsonNodes),
+		PlainMemberNames:         p.plainMemberNames,
+		CanonicalUnsignedNumbers: p.canonicalUnsignedNumbers,
 	}
-	p.space()
-	if p.position != len(p.raw) {
+	if !rules.Valid(p.raw) {
 		return ErrInvalidProtocol
 	}
 	return nil
-}
-func (p *jsonPreflight) value(depth int) error {
-	p.nodes++
-	if p.nodes > p.nodeLimit() {
-		return ErrInvalidProtocol
-	}
-	if p.position >= len(p.raw) {
-		return ErrInvalidProtocol
-	}
-	switch p.raw[p.position] {
-	case '{':
-		return p.object(depth + 1)
-	case '[':
-		return p.array(depth + 1)
-	case '"':
-		_, err := p.string()
-		return err
-	case 't':
-		return p.literal("true")
-	case 'f':
-		return p.literal("false")
-	case 'n':
-		return p.literal("null")
-	default:
-		return p.number()
-	}
-}
-func (p *jsonPreflight) object(depth int) error {
-	if depth > p.depthLimit() {
-		return ErrInvalidProtocol
-	}
-	p.position++
-	p.space()
-	if p.take('}') {
-		return nil
-	}
-	keys := map[string]struct{}{}
-	for {
-		start := p.position
-		key, err := p.string()
-		if err != nil || (p.plainMemberNames && bytes.IndexByte(p.raw[start:p.position], '\\') >= 0) {
-			return ErrInvalidProtocol
-		}
-		if _, ok := keys[key]; ok {
-			return ErrInvalidProtocol
-		}
-		keys[key] = struct{}{}
-		p.space()
-		if !p.take(':') {
-			return ErrInvalidProtocol
-		}
-		p.space()
-		if err := p.value(depth); err != nil {
-			return err
-		}
-		p.space()
-		if p.take('}') {
-			return nil
-		}
-		if !p.take(',') {
-			return ErrInvalidProtocol
-		}
-		p.space()
-	}
-}
-func (p *jsonPreflight) array(depth int) error {
-	if depth > p.depthLimit() {
-		return ErrInvalidProtocol
-	}
-	p.position++
-	p.space()
-	if p.take(']') {
-		return nil
-	}
-	for {
-		if err := p.value(depth); err != nil {
-			return err
-		}
-		p.space()
-		if p.take(']') {
-			return nil
-		}
-		if !p.take(',') {
-			return ErrInvalidProtocol
-		}
-		p.space()
-	}
-}
-func (p *jsonPreflight) string() (string, error) {
-	start := p.position
-	if !p.take('"') {
-		return "", ErrInvalidProtocol
-	}
-	for p.position < len(p.raw) {
-		b := p.raw[p.position]
-		if b == '"' {
-			p.position++
-			var value string
-			if err := json.Unmarshal(p.raw[start:p.position], &value); err != nil {
-				return "", ErrInvalidProtocol
-			}
-			return value, nil
-		}
-		if b < 0x20 {
-			return "", ErrInvalidProtocol
-		}
-		if b == '\\' {
-			p.position++
-			if p.position >= len(p.raw) {
-				return "", ErrInvalidProtocol
-			}
-			escaped := p.raw[p.position]
-			if escaped == 'u' {
-				unit, err := p.hexUnit(p.position + 1)
-				if err != nil {
-					return "", err
-				}
-				p.position += 5
-				if unit >= 0xd800 && unit <= 0xdbff {
-					if p.position+6 > len(p.raw) || p.raw[p.position] != '\\' || p.raw[p.position+1] != 'u' {
-						return "", ErrInvalidProtocol
-					}
-					low, err := p.hexUnit(p.position + 2)
-					if err != nil || low < 0xdc00 || low > 0xdfff {
-						return "", ErrInvalidProtocol
-					}
-					p.position += 6
-				} else if unit >= 0xdc00 && unit <= 0xdfff {
-					return "", ErrInvalidProtocol
-				}
-			} else if !bytes.ContainsRune([]byte{'"', '\\', '/', 'b', 'f', 'n', 'r', 't'}, rune(escaped)) {
-				return "", ErrInvalidProtocol
-			} else {
-				p.position++
-			}
-		} else {
-			p.position++
-		}
-	}
-	return "", ErrInvalidProtocol
-}
-func (p *jsonPreflight) hexUnit(start int) (uint16, error) {
-	if start+4 > len(p.raw) {
-		return 0, ErrInvalidProtocol
-	}
-	var result uint16
-	for _, b := range p.raw[start : start+4] {
-		var n byte
-		switch {
-		case b >= '0' && b <= '9':
-			n = b - '0'
-		case b >= 'a' && b <= 'f':
-			n = b - 'a' + 10
-		case b >= 'A' && b <= 'F':
-			n = b - 'A' + 10
-		default:
-			return 0, ErrInvalidProtocol
-		}
-		result = result<<4 | uint16(n)
-	}
-	return result, nil
-}
-func (p *jsonPreflight) literal(expected string) error {
-	if len(p.raw)-p.position < len(expected) || string(p.raw[p.position:p.position+len(expected)]) != expected {
-		return ErrInvalidProtocol
-	}
-	p.position += len(expected)
-	return nil
-}
-func (p *jsonPreflight) number() error {
-	start := p.position
-	if p.canonicalUnsignedNumbers {
-		if p.take('0') {
-			if p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-				return ErrInvalidProtocol
-			}
-		} else {
-			if p.position >= len(p.raw) || p.raw[p.position] < '1' || p.raw[p.position] > '9' {
-				return ErrInvalidProtocol
-			}
-			p.position++
-			for p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-				p.position++
-			}
-		}
-		if p.position < len(p.raw) && (p.raw[p.position] == '.' || p.raw[p.position] == 'e' || p.raw[p.position] == 'E') {
-			return ErrInvalidProtocol
-		}
-		return nil
-	}
-	if p.take('-') && p.position == len(p.raw) {
-		return ErrInvalidProtocol
-	}
-	if p.take('0') {
-		if p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-			return ErrInvalidProtocol
-		}
-	} else {
-		if p.position >= len(p.raw) || p.raw[p.position] < '1' || p.raw[p.position] > '9' {
-			return ErrInvalidProtocol
-		}
-		p.position++
-		for p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-			p.position++
-		}
-	}
-	if p.take('.') {
-		if !p.digits() {
-			return ErrInvalidProtocol
-		}
-	}
-	if p.position < len(p.raw) && (p.raw[p.position] == 'e' || p.raw[p.position] == 'E') {
-		p.position++
-		p.take('+')
-		p.take('-')
-		if !p.digits() {
-			return ErrInvalidProtocol
-		}
-	}
-	if p.position == start {
-		return ErrInvalidProtocol
-	}
-	return nil
-}
-func (p *jsonPreflight) digits() bool {
-	start := p.position
-	for p.position < len(p.raw) && p.raw[p.position] >= '0' && p.raw[p.position] <= '9' {
-		p.position++
-	}
-	return p.position > start
-}
-func (p *jsonPreflight) space() {
-	for p.position < len(p.raw) && bytes.ContainsRune([]byte(" \t\r\n"), rune(p.raw[p.position])) {
-		p.position++
-	}
-}
-func (p *jsonPreflight) take(want byte) bool {
-	if p.position < len(p.raw) && p.raw[p.position] == want {
-		p.position++
-		return true
-	}
-	return false
 }

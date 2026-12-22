@@ -19,7 +19,7 @@ func strictInventoryDecode(raw []byte, maximumBytes, maximumDepth, maximumNodes 
 	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) {
 		return ErrInvalidDeviceInventory
 	}
-	p := jsonPreflight{raw: raw, maximumDepth: int(maximumDepth), maximumNodes: int(maximumNodes)}
+	p := jsonPreflight{raw: raw, maximumDepth: maximumDepth, maximumNodes: maximumNodes}
 	if p.run() != nil {
 		return ErrInvalidDeviceInventory
 	}

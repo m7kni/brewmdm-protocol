@@ -13,6 +13,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var (
@@ -220,9 +222,6 @@ func strictDecode(raw []byte, target any) error {
 	if !validJSONStructure(raw) {
 		return errors.New("invalid json structure")
 	}
-	if err := rejectDuplicateMembers(raw); err != nil {
-		return err
-	}
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(target); err != nil {
@@ -250,133 +249,16 @@ func strictDecode(raw []byte, target any) error {
 }
 
 func validJSONStructure(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	if err := walkJSONValue(decoder, 0, &nodes); err != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth:     NestingDepth,
+		MaximumNodes:     AggregateJsonNodes,
+		ScalarsHaveDepth: true,
+		Number: func(number json.Number) bool {
+			value, ok := strictjson.CanonicalUint64(number)
+			return ok && value <= MaximumSafeInteger
+		},
 	}
-	_, err := decoder.Token()
-	return errors.Is(err, io.EOF)
-}
-
-func walkJSONValue(decoder *json.Decoder, parentDepth uint64, nodes *uint64) error {
-	depth := parentDepth + 1
-	if depth > NestingDepth {
-		return errors.New("json nesting depth exceeded")
-	}
-	*nodes++
-	if *nodes > AggregateJsonNodes {
-		return errors.New("json aggregate node limit exceeded")
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return err
-	}
-	delimiter, isDelimiter := token.(json.Delim)
-	if !isDelimiter {
-		if number, isNumber := token.(json.Number); isNumber && !validCanonicalUnsignedInteger(number.String()) {
-			return errors.New("non-canonical unsigned integer")
-		}
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		seen := map[string]struct{}{}
-		for decoder.More() {
-			keyToken, keyErr := decoder.Token()
-			if keyErr != nil {
-				return keyErr
-			}
-			key, isString := keyToken.(string)
-			if !isString {
-				return errors.New("invalid object member")
-			}
-			if _, duplicate := seen[key]; duplicate {
-				return errors.New("duplicate object member")
-			}
-			seen[key] = struct{}{}
-			if err := walkJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-	case '[':
-		for decoder.More() {
-			if err := walkJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-	default:
-		return errors.New("unexpected json delimiter")
-	}
-	_, err = decoder.Token()
-	return err
-}
-
-func validCanonicalUnsignedInteger(value string) bool {
-	if value == "0" {
-		return true
-	}
-	if value == "" || value[0] < '1' || value[0] > '9' {
-		return false
-	}
-	for index := 1; index < len(value); index++ {
-		if value[index] < '0' || value[index] > '9' {
-			return false
-		}
-	}
-	parsed, err := strconv.ParseUint(value, 10, 64)
-	return err == nil && parsed <= MaximumSafeInteger
-}
-
-func rejectDuplicateMembers(raw []byte) error {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	var walk func() error
-	walk = func() error {
-		token, err := decoder.Token()
-		if err != nil {
-			return err
-		}
-		delim, ok := token.(json.Delim)
-		if !ok {
-			return nil
-		}
-		switch delim {
-		case '{':
-			keys := map[string]struct{}{}
-			for decoder.More() {
-				token, err := decoder.Token()
-				if err != nil {
-					return err
-				}
-				key, ok := token.(string)
-				if !ok {
-					return errors.New("invalid member")
-				}
-				if _, found := keys[key]; found {
-					return errors.New("duplicate member")
-				}
-				keys[key] = struct{}{}
-				if err := walk(); err != nil {
-					return err
-				}
-			}
-			_, err = decoder.Token()
-			return err
-		case '[':
-			for decoder.More() {
-				if err := walk(); err != nil {
-					return err
-				}
-			}
-			_, err = decoder.Token()
-			return err
-		default:
-			return errors.New("unexpected delimiter")
-		}
-	}
-	return walk()
+	return rules.Valid(raw)
 }
 
 func validDigest(value string) bool {

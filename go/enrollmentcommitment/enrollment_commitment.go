@@ -9,11 +9,12 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io"
 	"math/big"
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid BrewMDM device enrollment commitment")
@@ -382,76 +383,17 @@ func strictObject(raw []byte) (map[string]any, error) {
 	if uint64(len(raw)) > DeviceEnrollmentCommitmentV1IngressBytes || !utf8.Valid(raw) || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) {
 		return nil, ErrInvalidProtocol
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	value, err := decodeJSONValue(decoder, 1, &nodes)
-	if err != nil {
-		return nil, ErrInvalidProtocol
+	rules := strictjson.Tokens{
+		MaximumDepth:     DeviceEnrollmentCommitmentV1NestingDepth,
+		MaximumNodes:     DeviceEnrollmentCommitmentV1AggregateJsonNodes,
+		ScalarsHaveDepth: true,
 	}
-	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return nil, ErrInvalidProtocol
-	}
+	value, _ := rules.Decode(raw)
 	object, ok := value.(map[string]any)
 	if !ok {
 		return nil, ErrInvalidProtocol
 	}
 	return object, nil
-}
-func decodeJSONValue(decoder *json.Decoder, depth uint64, nodes *uint64) (any, error) {
-	if *nodes >= DeviceEnrollmentCommitmentV1AggregateJsonNodes || depth > DeviceEnrollmentCommitmentV1NestingDepth {
-		return nil, ErrInvalidProtocol
-	}
-	*nodes++
-	token, err := decoder.Token()
-	if err != nil {
-		return nil, err
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return token, nil
-	}
-	switch delimiter {
-	case '{':
-		result := map[string]any{}
-		for decoder.More() {
-			keyToken, err := decoder.Token()
-			if err != nil {
-				return nil, err
-			}
-			key, ok := keyToken.(string)
-			if !ok {
-				return nil, ErrInvalidProtocol
-			}
-			if _, exists := result[key]; exists {
-				return nil, ErrInvalidProtocol
-			}
-			value, err := decodeJSONValue(decoder, depth+1, nodes)
-			if err != nil {
-				return nil, err
-			}
-			result[key] = value
-		}
-		if end, err := decoder.Token(); err != nil || end != json.Delim('}') {
-			return nil, ErrInvalidProtocol
-		}
-		return result, nil
-	case '[':
-		var result []any
-		for decoder.More() {
-			value, err := decodeJSONValue(decoder, depth+1, nodes)
-			if err != nil {
-				return nil, err
-			}
-			result = append(result, value)
-		}
-		if end, err := decoder.Token(); err != nil || end != json.Delim(']') {
-			return nil, ErrInvalidProtocol
-		}
-		return result, nil
-	default:
-		return nil, ErrInvalidProtocol
-	}
 }
 func exactKeys(value map[string]any, keys ...string) bool {
 	if len(value) != len(keys) {

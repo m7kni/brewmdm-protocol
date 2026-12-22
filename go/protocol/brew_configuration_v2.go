@@ -52,7 +52,7 @@ func DecodeBrewConfigurationV2(raw []byte) (BrewConfigurationV2, error) {
 	if uint64(len(raw)) > BrewConfigurationV2OuterIngressBytes || !utf8.Valid(raw) {
 		return BrewConfigurationV2{}, ErrInvalidProtocol
 	}
-	p := jsonPreflight{raw: raw, maximumNodes: int(BrewConfigurationV2AggregateJSONNodes), maximumDepth: int(BrewConfigurationV2NestingDepth)}
+	p := jsonPreflight{raw: raw, maximumNodes: BrewConfigurationV2AggregateJSONNodes, maximumDepth: BrewConfigurationV2NestingDepth}
 	if p.run() != nil {
 		return BrewConfigurationV2{}, ErrInvalidProtocol
 	}

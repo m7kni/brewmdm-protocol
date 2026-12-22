@@ -103,7 +103,7 @@ func DecodeBrewConfigurationV3(raw []byte) (BrewConfigurationV3, error) {
 		return zero, ErrInvalidProtocol
 	}
 	p := jsonPreflight{
-		raw: raw, maximumNodes: int(BrewConfigurationV3AggregateJSONNodes), maximumDepth: int(BrewConfigurationV3NestingDepth),
+		raw: raw, maximumNodes: BrewConfigurationV3AggregateJSONNodes, maximumDepth: BrewConfigurationV3NestingDepth,
 		canonicalUnsignedNumbers: true,
 	}
 	if p.run() != nil {
