@@ -2,6 +2,19 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import {
+  authenticateEffectivePolicyV12,
+  authenticateStandingPolicyV12,
+  buildEffectivePolicySignedBytesV12,
+  canonicalizeEffectivePolicyPayloadV12,
+  decodeCanonicalEffectivePolicyPayloadV12,
+  decodeEffectivePolicyTransportV12,
+  decodeReaderCapabilityCandidateV10,
+  type EffectivePolicyBundleV12,
+  encodeEffectivePolicyTransportV12,
+  encodeReaderCapabilityCandidateV10,
+  readerCapabilityCandidateBodyDigestV10,
+  readerCapabilitySetDigestV10,
+  verifyTapTrustApplicationReportBindingV12,
   authenticateEffectivePolicyV11,
   buildEffectivePolicySignedBytesV11,
   canonicalizeEffectivePolicyPayloadV11,
@@ -820,4 +833,162 @@ it("binds private tap observations to exact remotes in signed subsequence order"
     decodeTapTrustApplicationReportV2(wire({ ...report, appliedTaps: rows.slice(1) })),
   ).toEqual({ ...report, appliedTaps: rows.slice(1) });
   expect(() => decodeTapTrustApplicationReportV2(wire({ ...report, appliedTaps: rows }))).toThrow();
+});
+
+it("accepts candidate v10 only as its exact ordered set", () => {
+  const { cases } = read<CandidateVector>("vectors/reader-capability-candidate-v10.json");
+  expect(cases.filter(({ result }) => result === "accept")).toHaveLength(2);
+  for (const { id, rawJson, result, bodyDigest, setDigest } of cases) {
+    const raw = Buffer.from(rawJson);
+    if (result !== "accept") {
+      expect(() => decodeReaderCapabilityCandidateV10(raw), id).toThrow();
+      expect(() => readerCapabilityCandidateBodyDigestV10(raw), id).toThrow();
+      continue;
+    }
+    const value = decodeReaderCapabilityCandidateV10(raw);
+    expect(readerCapabilityCandidateBodyDigestV10(raw), id).toBe(bodyDigest);
+    expect(readerCapabilitySetDigestV10(value.readerCapabilities), id).toBe(setDigest);
+    expect(decodeReaderCapabilityCandidateV10(encodeReaderCapabilityCandidateV10(value))).toEqual(
+      value,
+    );
+    expect(() => decodeReaderCapabilityCandidateV9(raw), id).toThrow();
+    expect(() => decodeReaderCapabilityCandidateV8(raw), id).toThrow();
+  }
+});
+
+it("carries scripts, tap trust and locks in v12 and keeps lasting terms after script expiry", () => {
+  const fixture = read<{
+    readerCapabilities: string[];
+    cases: {
+      id: string;
+      unsigned: EffectivePolicyBundleV12;
+      canonicalPayload: string;
+      signedBytesHex: string;
+    }[];
+    invalid: { id: string; set: Record<string, unknown>; remove: string[] }[];
+  }>("vectors/effective-policy-v12.json");
+  const caps = fixture.readerCapabilities;
+  expect(fixture.cases).toHaveLength(4);
+  const active = syntheticSigner();
+  for (const { id, unsigned, canonicalPayload, signedBytesHex } of fixture.cases) {
+    const payload = canonicalizeEffectivePolicyPayloadV12(unsigned.payload);
+    expect(Buffer.from(payload).toString(), id).toBe(canonicalPayload);
+    expect(decodeCanonicalEffectivePolicyPayloadV12(payload)).toEqual(unsigned.payload);
+    expect(() =>
+      decodeCanonicalEffectivePolicyPayloadV12(Buffer.from(` ${canonicalPayload}`)),
+    ).toThrow();
+    const bytes = buildEffectivePolicySignedBytesV12(unsigned, caps);
+    expect(Buffer.from(bytes).toString("hex"), id).toBe(signedBytesHex);
+    const signatures = [{ epoch: unsigned.signingKeyEpoch, signature: active.signature(bytes) }];
+    const signed = { ...unsigned, signatures };
+    const raw = encodeEffectivePolicyTransportV12(signed, caps);
+    const context = {
+      instanceId: unsigned.instanceId,
+      deviceId: unsigned.deviceId,
+      signingKeyEpoch: unsigned.signingKeyEpoch,
+      publicKey: active.publicKey,
+      readerCapabilities: caps,
+    };
+    const { envelope, identity } = authenticateEffectivePolicyV12(raw, context, unsigned.issuedAt);
+    expect(envelope).toEqual(signed);
+    expect(identity).toEqual({
+      effectiveRevision: unsigned.effectiveRevision,
+      authenticatedEnvelopeDigest: sha(Buffer.concat([bytes, wire(signatures)])),
+    });
+    expect(() => authenticateEffectivePolicyV12(raw, context, unsigned.issuedAt - 1)).toThrow();
+    const expiry = unsigned.payload.managedScripts?.[0]?.expiresAt;
+    if (expiry !== undefined) {
+      expect(() => authenticateEffectivePolicyV12(raw, context, expiry - 1)).not.toThrow();
+      expect(() => authenticateEffectivePolicyV12(raw, context, expiry)).toThrow();
+    }
+    const standing = authenticateStandingPolicyV12(raw, context);
+    expect(standing.identity).toEqual(identity);
+    expect(Object.hasOwn(standing.payload, "managedScripts")).toBe(false);
+    expect(standing.payload.tapTrust).toEqual(unsigned.payload.tapTrust);
+    expect(standing.payload.versionLockProjection).toBe(unsigned.payload.versionLockProjection);
+    for (const readerCapabilities of [
+      ...caps.map((token) => caps.filter((other) => other !== token)),
+      [...caps].reverse(),
+      [...caps, "version-locking-visibility/v2"],
+    ]) {
+      const partial = { ...context, readerCapabilities };
+      expect(() => authenticateStandingPolicyV12(raw, partial)).toThrow();
+      expect(() => authenticateEffectivePolicyV12(raw, partial, unsigned.issuedAt)).toThrow();
+    }
+    for (const wrong of [
+      { ...context, deviceId: context.instanceId },
+      { ...context, signingKeyEpoch: context.signingKeyEpoch + 1 },
+      { ...context, publicKey: syntheticSigner().publicKey },
+    ])
+      expect(() => authenticateStandingPolicyV12(raw, wrong)).toThrow();
+    expect(() => decodeEffectivePolicyTransportV11(raw, caps)).toThrow();
+    const text = Buffer.from(raw).toString();
+    for (const member of ['"tapTrust":[],"tapTrust":', '"unknown":0,"tapTrust":', '"TapTrust":'])
+      expect(() =>
+        decodeEffectivePolicyTransportV12(Buffer.from(text.replace('"tapTrust":', member)), caps),
+      ).toThrow();
+
+    // The observation is later than any script can live, so evidence outlasts script expiry.
+    const observedAt = unsigned.issuedAt + managedScriptMaximumLifetimeSecondsV3 + 1;
+    const rows = unsigned.payload.tapTrust.map(({ identity: tap, remote }) => ({
+      repairKey: createHash("sha256")
+        .update("brewmdm.tap-trust-repair.v2")
+        .update(Buffer.from([0]))
+        .update(Buffer.from(identity.authenticatedEnvelopeDigest, "base64url"))
+        .update(tap)
+        .digest("base64url"),
+      remote,
+    }));
+    const report = (appliedTaps = rows): TapTrustApplicationReportV2 => ({
+      schemaId: "urn:brewmdm:protocol:tap-trust-application-report:v2",
+      protocolVersion: 2,
+      instanceId: unsigned.instanceId,
+      deviceId: unsigned.deviceId,
+      policyIdentity: identity,
+      observedAt,
+      state: "verified",
+      appliedTaps,
+    });
+    const bind = (value: TapTrustApplicationReportV2, receivedAt = observedAt) => {
+      // Prove the report is well formed, so only the binding can refuse it.
+      const parsed = decodeTapTrustApplicationReportV2(encodeTapTrustApplicationReportV2(value));
+      return () => verifyTapTrustApplicationReportBindingV12(parsed, standing, receivedAt);
+    };
+    const [first, second] = rows;
+    expect(bind(report())).not.toThrow();
+    expect(bind(report([]))).not.toThrow();
+    expect(bind(report(), observedAt - 1)).toThrow();
+    expect(bind({ ...report(), observedAt: unsigned.issuedAt - 1 })).toThrow();
+    expect(bind({ ...report(), deviceId: unsigned.instanceId })).toThrow();
+    const newer = { ...identity, effectiveRevision: identity.effectiveRevision + 1 };
+    expect(bind({ ...report(), policyIdentity: newer })).toThrow();
+    const remote = "https://git.example/example/tools.git";
+    expect(bind(report([{ repairKey: unsigned.canonicalPayloadSha256, remote }]))).toThrow();
+    if (first && second) {
+      expect(bind(report([second]))).not.toThrow();
+      expect(bind(report([second, first]))).toThrow();
+      expect(bind(report([{ ...first, remote: second.remote }]))).toThrow();
+    }
+  }
+
+  const [base] = fixture.cases;
+  if (!base) throw new Error("missing v12 case");
+  const signature = active.signature(Buffer.from("shape only"));
+  const rebound = (set: Record<string, unknown>, remove: readonly string[]) => {
+    const payload: Record<string, unknown> = { ...base.unsigned.payload, ...set };
+    for (const member of remove) delete payload[member];
+    const bytes = wire(sortMembers(payload));
+    return wire({
+      ...base.unsigned,
+      payload,
+      canonicalPayloadLength: bytes.length,
+      canonicalPayloadSha256: sha(bytes),
+      signatures: [{ epoch: base.unsigned.signingKeyEpoch, signature }],
+    });
+  };
+  // The unchanged control proves that no row below is refused for a stale commitment.
+  expect(() => decodeEffectivePolicyTransportV12(rebound({}, []), caps)).not.toThrow();
+  expect(fixture.invalid.length).toBeGreaterThan(0);
+  for (const { id, set, remove } of fixture.invalid)
+    expect(() => decodeEffectivePolicyTransportV12(rebound(set, remove), caps), id).toThrow();
 });

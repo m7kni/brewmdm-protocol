@@ -46,6 +46,11 @@ import {
   readerCapabilityCandidateSchemaIdV9,
   readerCapabilitiesExactSetV9,
 } from "./script-authority-generated.js";
+import {
+  type ReaderCapabilityCandidateV10,
+  readerCapabilitiesExactSetV10,
+  readerCapabilityCandidateSchemaIdV10,
+} from "./combined-policy-generated.js";
 
 const encoder = new TextEncoder();
 const domain = "brewmdm.reader-capabilities/v1";
@@ -285,12 +290,21 @@ export function readerCapabilityCandidateBodyDigestV6(raw: Uint8Array): string {
 type ReaderTierSchemaId =
   | typeof readerCapabilityCandidateSchemaIdV7
   | typeof readerCapabilityCandidateSchemaIdV8
-  | typeof readerCapabilityCandidateSchemaIdV9;
+  | typeof readerCapabilityCandidateSchemaIdV9
+  | typeof readerCapabilityCandidateSchemaIdV10;
 type ReaderTierCandidate<T extends ReaderTierSchemaId> = {
   [readerCapabilityCandidateSchemaIdV7]: ReaderCapabilityCandidateV7;
   [readerCapabilityCandidateSchemaIdV8]: ReaderCapabilityCandidateV8;
   [readerCapabilityCandidateSchemaIdV9]: ReaderCapabilityCandidateV9;
+  [readerCapabilityCandidateSchemaIdV10]: ReaderCapabilityCandidateV10;
 }[T];
+const exactTierSets: Readonly<
+  Record<Exclude<ReaderTierSchemaId, typeof readerCapabilityCandidateSchemaIdV7>, readonly string[]>
+> = {
+  [readerCapabilityCandidateSchemaIdV8]: readerCapabilitiesExactSetV8,
+  [readerCapabilityCandidateSchemaIdV9]: readerCapabilitiesExactSetV9,
+  [readerCapabilityCandidateSchemaIdV10]: readerCapabilitiesExactSetV10,
+};
 const tierFields = ["schemaId", "deviceId", "keyId", "readerCapabilities"];
 const tierUuid = new RegExp(readerTierCandidateUuidPattern, "u");
 const privateTapVocabulary: readonly string[] = readerCapabilitiesVocabularyV7;
@@ -300,11 +314,8 @@ function failTier(): never {
 
 function validateTierSet(value: unknown, id: ReaderTierSchemaId): void {
   if (!Array.isArray(value) || value.length > limits.maximumReaderCapabilities) failTier();
-  if (id === readerCapabilityCandidateSchemaIdV8 || id === readerCapabilityCandidateSchemaIdV9) {
-    const exact =
-      id === readerCapabilityCandidateSchemaIdV8
-        ? readerCapabilitiesExactSetV8
-        : readerCapabilitiesExactSetV9;
+  if (id !== readerCapabilityCandidateSchemaIdV7) {
+    const exact = exactTierSets[id];
     if (value.length !== exact.length || !exact.every((token, i) => token === value[i])) failTier();
     return;
   }
@@ -436,5 +447,26 @@ export function readerCapabilitySetDigestV9(capabilities: readonly string[]): st
 }
 export function readerCapabilityCandidateBodyDigestV9(raw: Uint8Array): string {
   decodeReaderCapabilityCandidateV9(raw);
+  return createHash("sha256").update(raw).digest("base64url");
+}
+
+/** Require the complete authenticated set even when the policy withdraws every term. */
+export function validateCombinedReaderSetV10(capabilities: readonly string[]): void {
+  validateTierSet(capabilities, readerCapabilityCandidateSchemaIdV10);
+}
+export function encodeReaderCapabilityCandidateV10(
+  value: ReaderCapabilityCandidateV10,
+): Uint8Array {
+  return encodeTier(value, readerCapabilityCandidateSchemaIdV10);
+}
+/** Validate the original claim, not the session. */
+export function decodeReaderCapabilityCandidateV10(raw: Uint8Array): ReaderCapabilityCandidateV10 {
+  return decodeTier(raw, readerCapabilityCandidateSchemaIdV10);
+}
+export function readerCapabilitySetDigestV10(capabilities: readonly string[]): string {
+  return tierSetDigest(capabilities, readerCapabilityCandidateSchemaIdV10);
+}
+export function readerCapabilityCandidateBodyDigestV10(raw: Uint8Array): string {
+  decodeReaderCapabilityCandidateV10(raw);
   return createHash("sha256").update(raw).digest("base64url");
 }

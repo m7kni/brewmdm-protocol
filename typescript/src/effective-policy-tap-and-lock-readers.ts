@@ -19,6 +19,7 @@ import type { PolicyIdentityV1 } from "./operation.js";
 import { versionCeilingsEnforcementCapabilityV1 } from "./package-version-order-generated.js";
 import { upgradeSafetyReaderCapabilityV1 } from "./reader-capabilities.js";
 import {
+  validateCombinedReaderSetV10,
   validatePrivateTapReaderSetV2,
   validateScriptReaderSetV9,
   validateVersionLockProjectionReaderSetV1,
@@ -28,6 +29,7 @@ import {
   type EffectivePolicyBundleV8,
   type EffectivePolicyPayloadV10,
   type EffectivePolicyPayloadV8,
+  type TapTrustApplicationReportV2,
   effectivePolicyPayloadSchemaRevisionV10,
   effectivePolicyPayloadSchemaRevisionV8,
   effectivePolicyProtocolVersionV10,
@@ -36,7 +38,12 @@ import {
   versionLockProjectionAssignedV1,
   versionLockProjectionStatesV1,
 } from "./tap-and-lock-readers-generated.js";
-import { deriveTapTrustRepairRowsV2, tapTrustLimitsV1, validateTapTrustV1 } from "./tap-trust.js";
+import {
+  deriveTapTrustRepairRowsV2,
+  tapTrustLimitsV1,
+  validateTapTrustV1,
+  verifyTapTrustApplicationReportBindingV2,
+} from "./tap-trust.js";
 import {
   effectivePolicyProtocolVersionV8,
   effectivePolicySchemaIdV8,
@@ -51,7 +58,18 @@ import {
   effectivePolicySchemaIdV11,
   managedScriptMaximumLifetimeSecondsV3,
 } from "./script-authority-generated.js";
-type TierBundle = EffectivePolicyBundleV8 | EffectivePolicyBundleV10 | EffectivePolicyBundleV11;
+import {
+  type EffectivePolicyBundleV12,
+  type EffectivePolicyPayloadV12,
+  effectivePolicyPayloadSchemaRevisionV12,
+  effectivePolicyProtocolVersionV12,
+  effectivePolicySchemaIdV12,
+} from "./combined-policy-generated.js";
+type TierBundle =
+  | EffectivePolicyBundleV8
+  | EffectivePolicyBundleV10
+  | EffectivePolicyBundleV11
+  | EffectivePolicyBundleV12;
 type TierVersion = TierBundle["protocolVersion"];
 
 /** The caller must establish the active policy key, current enrolment and winning GET context. */
@@ -173,14 +191,22 @@ function checkPolicy(
       !readerCapabilities.includes(versionCeilingsEnforcementCapabilityV1)
     )
       fail();
-  } else if (value.protocolVersion === effectivePolicyProtocolVersionV11) {
-    if (
-      value.schemaId !== effectivePolicySchemaIdV11 ||
-      [value.instanceId, value.deviceId].includes("00000000-0000-0000-0000-000000000000")
-    )
-      fail();
-    validateScriptReaderSetV9(readerCapabilities);
-    bytes = canonicalizeEffectivePolicyPayloadV11(value.payload);
+  } else if (
+    value.protocolVersion === effectivePolicyProtocolVersionV11 ||
+    value.protocolVersion === effectivePolicyProtocolVersionV12
+  ) {
+    if ([value.instanceId, value.deviceId].includes("00000000-0000-0000-0000-000000000000")) fail();
+    if (value.protocolVersion === effectivePolicyProtocolVersionV11) {
+      if (value.schemaId !== effectivePolicySchemaIdV11) fail();
+      validateScriptReaderSetV9(readerCapabilities);
+      bytes = canonicalizeEffectivePolicyPayloadV11(value.payload);
+    } else {
+      if (value.schemaId !== effectivePolicySchemaIdV12) fail();
+      validateCombinedReaderSetV10(readerCapabilities);
+      bytes = canonicalizeEffectivePolicyPayloadV12(value.payload);
+      if (value.payload.versionLockAssignment !== undefined)
+        validateAssignmentTime(value.payload.versionLockAssignment.issuedAt, value.issuedAt);
+    }
     for (const entry of value.payload.managedScripts ?? []) {
       if (
         entry.expiresAt <= value.issuedAt ||
@@ -345,7 +371,10 @@ function verifyIdentity(
       .update(canonical(value.signatures), "utf8")
       .digest("base64url"),
   };
-  if (value.protocolVersion === effectivePolicyProtocolVersionV8)
+  if (
+    value.protocolVersion === effectivePolicyProtocolVersionV8 ||
+    value.protocolVersion === effectivePolicyProtocolVersionV12
+  )
     deriveTapTrustRepairRowsV2(identity, value.payload.tapTrust);
   return identity;
 }
@@ -446,4 +475,131 @@ export function authenticateEffectivePolicyV11(
   )
     fail();
   return { envelope, identity };
+}
+
+/** Canonicalise the full v12 payload. Empty tapTrust withdraws trust; conflict is not withdrawal. */
+export function canonicalizeEffectivePolicyPayloadV12(
+  payload: EffectivePolicyPayloadV12,
+): Uint8Array {
+  requireObject(payload);
+  const { tapTrust, versionLockProjection, ...inherited } = payload;
+  if (
+    inherited.schemaRevision !== effectivePolicyPayloadSchemaRevisionV12 ||
+    !Object.hasOwn(payload, "tapTrust") ||
+    !Object.hasOwn(payload, "versionLockProjection") ||
+    !projectionStates.includes(versionLockProjection) ||
+    (versionLockProjection === versionLockProjectionAssignedV1) !==
+      Object.hasOwn(payload, "versionLockAssignment")
+  )
+    fail();
+  if (!Array.isArray(tapTrust) || tapTrust.length > tapTrustLimitsV1.maximumTaps) fail();
+  validateTapTrustV1(tapTrust);
+  // Reuse inherited data rules, never sign or authenticate the reduced payload.
+  canonicalizeEffectivePolicyPayloadV11({
+    ...inherited,
+    schemaRevision: effectivePolicyPayloadSchemaRevisionV11,
+  });
+  if (inherited.versionLockAssignment?.issuedAt.endsWith("Z") === false) fail();
+  return renderPayload(payload);
+}
+
+/** Parse only exact canonical bytes. Not an authority or restore path. */
+export function decodeCanonicalEffectivePolicyPayloadV12(
+  raw: Uint8Array,
+): EffectivePolicyPayloadV12 {
+  if (raw.length > limits.canonicalPayloadBytes) fail();
+  const payload = parse(raw) as unknown as EffectivePolicyPayloadV12;
+  if (!Buffer.from(raw).equals(canonicalizeEffectivePolicyPayloadV12(payload))) fail();
+  return payload;
+}
+
+/** Encode only a complete v12 envelope with its single active signature. */
+export function encodeEffectivePolicyTransportV12(
+  value: EffectivePolicyBundleV12,
+  capabilities: readonly string[],
+): Uint8Array {
+  return checkPolicy(value, effectivePolicyProtocolVersionV12, capabilities, false);
+}
+
+/** Validate original bytes without selecting trust. */
+export function decodeEffectivePolicyTransportV12(
+  raw: Uint8Array,
+  capabilities: readonly string[],
+): EffectivePolicyBundleV12 {
+  const value = parse(raw) as unknown as EffectivePolicyBundleV12;
+  encodeEffectivePolicyTransportV12(value, capabilities);
+  return value;
+}
+
+/** Build the full v12 signature input; empty signatures are legal only at this step. */
+export function buildEffectivePolicySignedBytesV12(
+  value: EffectivePolicyBundleV12,
+  capabilities: readonly string[],
+): Uint8Array {
+  checkPolicy(value, effectivePolicyProtocolVersionV12, capabilities, true);
+  return signedBytes(value);
+}
+
+/**
+ * Accept a policy or admit one of its scripts, using independently trusted coordinates, the
+ * authenticated v10 set and the current Unix second. Current-head selection, revision floors and
+ * replay checks remain caller duties.
+ */
+export function authenticateEffectivePolicyV12(
+  raw: Uint8Array,
+  context: EffectivePolicyTierVerificationContext,
+  now: number,
+): Readonly<{ envelope: EffectivePolicyBundleV12; identity: PolicyIdentityV1 }> {
+  const envelope = parse(raw) as unknown as EffectivePolicyBundleV12;
+  const identity = verifyIdentity(envelope, effectivePolicyProtocolVersionV12, context);
+  if (
+    !Number.isSafeInteger(now) ||
+    now < envelope.issuedAt ||
+    envelope.payload.managedScripts?.some((entry) => now >= entry.expiresAt)
+  )
+    fail();
+  return { envelope, identity };
+}
+
+/**
+ * The verified v12 terms that outlast script expiry. The payload never contains a script, and its
+ * missing script list is not a withdrawal.
+ */
+export type StandingPolicyV12 = Readonly<{
+  instanceId: string;
+  deviceId: string;
+  issuedAt: number;
+  identity: PolicyIdentityV1;
+  payload: Omit<EffectivePolicyPayloadV12, "managedScripts">;
+}>;
+
+/**
+ * Verify a policy that was already issued or accepted, without a clock. Never use this to accept
+ * a policy from the network. Use authenticateEffectivePolicyV12 for that and for every script.
+ */
+export function authenticateStandingPolicyV12(
+  raw: Uint8Array,
+  context: EffectivePolicyTierVerificationContext,
+): StandingPolicyV12 {
+  const envelope = parse(raw) as unknown as EffectivePolicyBundleV12;
+  const identity = verifyIdentity(envelope, effectivePolicyProtocolVersionV12, context);
+  const { managedScripts: _managedScripts, ...payload } = envelope.payload;
+  const { instanceId, deviceId, issuedAt } = envelope;
+  return { instanceId, deviceId, issuedAt, identity, payload };
+}
+
+/** Apply the v2 report rules to the standing terms of a verified v12 policy. */
+export function verifyTapTrustApplicationReportBindingV12(
+  report: TapTrustApplicationReportV2,
+  issued: StandingPolicyV12,
+  receivedAt: number,
+): void {
+  verifyTapTrustApplicationReportBindingV2(report, {
+    instanceId: issued.instanceId,
+    deviceId: issued.deviceId,
+    issuedPolicyIdentity: issued.identity,
+    issuedAt: issued.issuedAt,
+    tapTrust: issued.payload.tapTrust,
+    receivedAt,
+  });
 }
