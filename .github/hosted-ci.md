@@ -18,6 +18,12 @@ check runs. Keep public contributions closed until you verify these settings:
 - Use [CODEOWNERS](CODEOWNERS) to request review for changes under `.github/`. Do not require
   code-owner approval while the sole maintainer is the only person with write access.
 
+The workflow policy accepts a shared workflow by its contents. A pull request that only moves the pins
+passes while each audited file is unchanged and the pinned commit is on the hub's `main`. When the
+policy says a file needs a new audit, read its diff at the new commit. Check that `runs-on` still
+comes only from the caller's input and that the token stays read-only. Then add the file's Git blob
+id to `AUDITED_WORKFLOWS` in a reviewed pull request, and remove an old id once nothing pins it.
+
 Verify on a workflow-changing pull request. Check both native Linux facts jobs, both Swift jobs,
 archive reproduction, source and binding checks, metadata and the enforced workflow on the same
 head. Confirm the runner environments in the job logs. Repeat with an approved fork and confirm that
