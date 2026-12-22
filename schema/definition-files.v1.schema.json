@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:definition-files:v1",
+  "title": "BrewMDM definition file readings v1",
+  "$comment": "The definition file readings batch defines strict raw decoding, order and scope admission. Numeric bounds are normative in the named limits files, not this structural schema.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/definitionFileReceipt"
+    },
+    {
+      "$ref": "#/$defs/definitionFileScopePage"
+    }
+  ],
+  "$defs": {
+    "protocolVersion": {
+      "type": "integer",
+      "$comment": "Canonical unsigned integer equal to definition-files-limits.v1.json formatVersion."
+    },
+    "identifier": {
+      "$ref": "urn:brewmdm:protocol:catalogue-request:v1#/$defs/uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "cursor": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/identifier"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "unixSeconds": {
+      "type": "integer",
+      "$comment": "Canonical unsigned Unix seconds, bounded by device-authentication-limits.v2.json maximumUnixSeconds."
+    },
+    "root": {
+      "type": "string",
+      "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))/(?:[A-Za-z0-9._ +-]+/)+$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^(?!(?:.*/)?\\.{1,2}(?:/|$))[A-Za-z0-9._ +-]+(?:/[A-Za-z0-9._ +-]+)*$"
+    },
+    "fileSize": {
+      "type": "integer",
+      "$comment": "Canonical unsigned byte count, bounded by fileSizeBytes."
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "definitionFile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "size", "sha256"],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "size": {
+          "$ref": "#/$defs/fileSize"
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "definitionFileReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaId", "protocolVersion", "scopeId", "attemptId", "observedAt", "files"],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:definition-file-receipt:v1"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "scopeId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "attemptId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "observedAt": {
+          "$ref": "#/$defs/unixSeconds"
+        },
+        "files": {
+          "type": "array",
+          "$comment": "Strictly ascending by path. Bounded by filesPerScope.",
+          "items": {
+            "$ref": "#/$defs/definitionFile"
+          }
+        }
+      }
+    },
+    "definitionFileScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scopeId", "itemId", "attemptId", "kind", "root", "paths", "issuedAt"],
+      "properties": {
+        "scopeId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "itemId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "attemptId": {
+          "$ref": "#/$defs/identifier"
+        },
+        "kind": {
+          "const": "definition-files"
+        },
+        "root": {
+          "$ref": "#/$defs/root"
+        },
+        "paths": {
+          "type": "array",
+          "$comment": "Strictly ascending. Bounded by filesPerScope.",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/path"
+          }
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/unixSeconds"
+        }
+      }
+    },
+    "definitionFileScopePage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaId", "protocolVersion", "scopes", "nextAfter"],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:definition-file-scope-page:v1"
+        },
+        "protocolVersion": {
+          "$ref": "#/$defs/protocolVersion"
+        },
+        "scopes": {
+          "type": "array",
+          "$comment": "Strictly ascending by itemId. Bounded by scopesPerPage.",
+          "items": {
+            "$ref": "#/$defs/definitionFileScope"
+          }
+        },
+        "nextAfter": {
+          "$ref": "#/$defs/cursor"
+        }
+      }
+    }
+  }
+}

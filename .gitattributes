@@ -7,6 +7,7 @@
 /go/browserauth/generated.go linguist-generated=true
 /go/catalogue/generated.go linguist-generated=true
 /go/companionnotices/generated.go linguist-generated=true
+/go/definitionfiles/generated.go linguist-generated=true
 /go/deviceadmission/generated.go linguist-generated=true
 /go/deviceauthv2/generated.go linguist-generated=true
 /go/deviceauthv2/generated_enrollment_v3.go linguist-generated=true
@@ -64,6 +65,7 @@
 /swift/Sources/BrewMDMProtocol/Generated/CompanionAppRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/CompanionNoticesV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DaemonRuntimeLimitsV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/DefinitionFilesV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceAuthenticationV2Constants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV2.swift linguist-generated=true
@@ -113,6 +115,7 @@
 /typescript/src/companion-app-runtime-limits-v1-generated.ts linguist-generated=true
 /typescript/src/companion-notices-generated.ts linguist-generated=true
 /typescript/src/daemon-runtime-limits-v1-generated.ts linguist-generated=true
+/typescript/src/definition-files-generated.ts linguist-generated=true
 /typescript/src/device-authentication-v2-generated.ts linguist-generated=true
 /typescript/src/device-enrollment-commitment-generated.ts linguist-generated=true
 /typescript/src/device-enrollment-commitment-v2-generated.ts linguist-generated=true

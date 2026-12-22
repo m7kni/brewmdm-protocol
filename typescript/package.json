@@ -109,6 +109,7 @@
     "./vectors/duplicate-content-key.raw": "./vectors/duplicate-content-key.raw",
     "./vectors/unpaired-surrogate.raw": "./vectors/unpaired-surrogate.raw",
     "./vectors/app-observation-receipts-v1.json": "./vectors/app-observation-receipts-v1.json",
+    "./vectors/definition-files-v1.json": "./vectors/definition-files-v1.json",
     "./vectors/companion-notices-v1.json": "./vectors/companion-notices-v1.json",
     "./vectors/managed-catalogue-v1.json": "./vectors/managed-catalogue-v1.json",
     "./vectors/managed-catalogue-v2.json": "./vectors/managed-catalogue-v2.json",
