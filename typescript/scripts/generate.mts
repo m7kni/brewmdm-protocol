@@ -3383,6 +3383,14 @@ if (invokedAsScript) {
     ],
     { stdio: "inherit" },
   );
+  execFileSync(
+    process.execPath,
+    [
+      resolve(typescriptRoot, "scripts/generate-combined-policy.mjs"),
+      ...(process.argv.includes("--check") ? ["--check"] : []),
+    ],
+    { stdio: "inherit" },
+  );
 }
 if (invokedAsScript && process.argv.includes("--check")) {
   if (readFileSync(outputPath, "utf8") !== generated) {

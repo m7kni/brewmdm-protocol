@@ -63,21 +63,64 @@ public enum TapTrustReportCodecV2 {
     }
   }
 
+  /// Derive the complete ordered row list from the standing terms of a verified v12 policy and a
+  /// still-current binding. The caller owns lifecycle serialisation; this is not observed state.
+  public static func repairRows(
+    for issued: StandingPolicyV12, independentlyVerifiedCurrent: D8EnrolmentBinding?
+  ) throws -> [TapTrustReportRowV2] {
+    try issued.binding.requireCurrent(independentlyVerifiedCurrent)
+    let envelopeDigest = try digestBytes(issued.identity.authenticatedEnvelopeDigest)
+    return try deriveRows(entries: issued.payload.tapTrust, envelopeDigest: envelopeDigest) {
+      Data(BrewMDMCryptoSHA256.hash(data: $0))
+    }
+  }
+
   /// Verify content against the selected, delivered snapshot and its observation window.
   /// The caller checks actual delivery, current selection and retry admission transactionally.
   public static func verifyBinding(
     _ report: TapTrustApplicationReportV2, issued: D8VerifiedPolicy,
     independentlyVerifiedCurrent: D8EnrolmentBinding?, receivedAt: UInt64
   ) throws {
+    try verifySubject(
+      report, instanceId: issued.envelope.instanceId, deviceId: issued.envelope.deviceId,
+      identity: issued.identity, issuedAt: issued.envelope.issuedAt, receivedAt: receivedAt)
+    try verifyRows(
+      report,
+      expected: repairRows(
+        for: issued, independentlyVerifiedCurrent: independentlyVerifiedCurrent))
+  }
+
+  /// The v12 equivalent, with the same rules. Script expiry does not affect it.
+  public static func verifyBinding(
+    _ report: TapTrustApplicationReportV2, issued: StandingPolicyV12,
+    independentlyVerifiedCurrent: D8EnrolmentBinding?, receivedAt: UInt64
+  ) throws {
+    try verifySubject(
+      report, instanceId: issued.instanceId, deviceId: issued.deviceId,
+      identity: issued.identity, issuedAt: issued.issuedAt, receivedAt: receivedAt)
+    try verifyRows(
+      report,
+      expected: repairRows(
+        for: issued, independentlyVerifiedCurrent: independentlyVerifiedCurrent))
+  }
+
+  private static func verifySubject(
+    _ report: TapTrustApplicationReportV2, instanceId: String, deviceId: String,
+    identity: PolicyIdentityV1, issuedAt: UInt64, receivedAt: UInt64
+  ) throws {
     try validate(report)
-    guard report.instanceId.utf8.elementsEqual(issued.envelope.instanceId.utf8),
-      report.deviceId.utf8.elementsEqual(issued.envelope.deviceId.utf8),
-      report.policyIdentity == issued.identity,
+    guard report.instanceId.utf8.elementsEqual(instanceId.utf8),
+      report.deviceId.utf8.elementsEqual(deviceId.utf8),
+      report.policyIdentity == identity,
       receivedAt <= EffectivePolicyV2Generated.maximumSafeInteger,
-      report.observedAt >= issued.envelope.issuedAt, report.observedAt <= receivedAt
+      report.observedAt >= issuedAt, report.observedAt <= receivedAt
     else { throw invalid() }
-    let expected = try repairRows(
-      for: issued, independentlyVerifiedCurrent: independentlyVerifiedCurrent)
+  }
+
+  // Advance only in signed order. The signed remote must match too.
+  private static func verifyRows(
+    _ report: TapTrustApplicationReportV2, expected: [TapTrustReportRowV2]
+  ) throws {
     var next = expected.startIndex
     for row in report.appliedTaps ?? [] {
       guard

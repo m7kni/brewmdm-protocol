@@ -59,7 +59,7 @@ func readerPolicySignedBytes[P any](value effectivePolicyReaderBundle[P]) ([]byt
 }
 
 func encodeReaderPolicyTransport[P any](value effectivePolicyReaderBundle[P], payload []byte) ([]byte, error) {
-	// The private tap, projection and expiring script readers use one active signature.
+	// The private tap, projection, expiring script and combined readers use one active signature.
 	if len(value.Signatures) != 1 || !validSignatures(value.Signatures, value.SigningKeyEpoch) {
 		return nil, ErrInvalidProtocol
 	}

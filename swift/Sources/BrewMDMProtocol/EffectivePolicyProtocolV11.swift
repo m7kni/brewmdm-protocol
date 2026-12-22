@@ -60,7 +60,7 @@ public enum ReaderCandidateCodecV9 {
   }
 }
 
-private let zeroScriptUUID = "00000000-0000-0000-0000-000000000000"
+let zeroScriptUUID = "00000000-0000-0000-0000-000000000000"
 
 /// Compare immutable source content by bytes, not Swift's normalising String equality.
 public func validateManagedScriptsV3(_ entries: [ManagedScriptV3]) throws {
@@ -109,7 +109,7 @@ public func validateManagedScriptsV3(_ entries: [ManagedScriptV3]) throws {
 public enum EffectivePolicyProtocolV11 {
   private static let invalid = EffectivePolicyProtocolError.invalidEnvelope
 
-  private static func payloadShape() throws -> V4JSON.Shape {
+  static func payloadShape() throws -> V4JSON.Shape {
     guard case .object(var fields, var optional) = EffectivePolicyProtocolV6.payloadShape,
       case .object(var script, let scriptOptional) = EffectivePolicyProtocolV6.scriptShape
     else { throw invalid }
@@ -120,7 +120,7 @@ public enum EffectivePolicyProtocolV11 {
     return .object(fields, optional: optional)
   }
 
-  private static func preflight(_ data: Data) throws {
+  static func preflight(_ data: Data) throws {
     try EffectivePolicyProtocolV6.preflight(data, extraUnsigned: ["expiresAt"])
   }
 
@@ -247,15 +247,22 @@ public enum EffectivePolicyProtocolV11 {
       try EffectivePolicyProtocolV2.keyFingerprint(pinned.policyRootPublicKey).utf8.elementsEqual(
         pinned.policyRootFingerprint.utf8), let active = value.signatures.first
     else { throw EffectivePolicyProtocolError.invalidTrust }
-    let preimage = try signingInput(value, capabilities: capabilities)
+    let identity = try verifiedIdentity(active, effectiveRevision: value.effectiveRevision,
+      preimage: signingInput(value, capabilities: capabilities), publicKey: pinned.policyRootPublicKey)
+    return (value, identity)
+  }
+
+  /// Verify the sole active signature over the frame, and only then derive the policy identity.
+  static func verifiedIdentity(_ active: EffectivePolicySignatureV2, effectiveRevision: UInt64,
+    preimage: Data, publicKey: String) throws -> PolicyIdentityV1 {
     let key = try P256.Signing.PublicKey(x963Representation:
-      DeviceAuthenticationProtocolV2.validateP256PublicKey(pinned.policyRootPublicKey))
+      DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey))
     let signature = try P256.Signing.ECDSASignature(rawRepresentation:
       DeviceAuthenticationProtocolV2.validateP1363Signature(active.signature))
     guard key.isValidSignature(signature, for: preimage) else { throw EffectivePolicyProtocolError.invalidSignature }
-    let signatures = try V4JSON.canonical(value.signatures.map { try V4JSON.object($0) })
-    return (value, PolicyIdentityV1(effectiveRevision: value.effectiveRevision,
+    let signatures = try V4JSON.canonical([V4JSON.object(active)])
+    return PolicyIdentityV1(effectiveRevision: effectiveRevision,
       authenticatedEnvelopeDigest: DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(
-        Data(BrewMDMCryptoSHA256.hash(data: preimage + signatures)))))
+        Data(BrewMDMCryptoSHA256.hash(data: preimage + signatures))))
   }
 }
