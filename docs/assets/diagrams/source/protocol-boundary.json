@@ -1,0 +1,143 @@
+{
+  "title": "Protocol source, bindings and consumers",
+  "description": "The authoritative source is the schema folder, with JSON Schema 2020-12 files and numeric limits, and the vectors folder, with valid, invalid and literal low-S ES256 signature fixtures. The schemas define the Go module, the SwiftPM package BrewMDMProtocol and the TypeScript package @brewmdm/protocol, and the vectors test all three. Consumers pin one protocol commit. The AGPL control plane uses the Go module. The shared agent core and the Apache-2.0 endpoint agents use the Swift package, and the endpoint agents also use the shared agent core. None of these consumers uses the TypeScript package.",
+  "size": [500, 540],
+  "frames": [
+    {
+      "label": "Authoritative source",
+      "box": [14, 14, 472, 108]
+    },
+    {
+      "label": "Bindings",
+      "box": [14, 214, 472, 112],
+      "at": [141, 234]
+    },
+    {
+      "label": "Consumers, pinned by commit",
+      "box": [14, 392, 472, 134],
+      "at": [28, 512]
+    }
+  ],
+  "boxes": [
+    {
+      "id": "schema",
+      "kind": "trust",
+      "label": "schema/",
+      "detail": "JSON Schema and limits",
+      "box": [28, 46, 214, 62]
+    },
+    {
+      "id": "vectors",
+      "kind": "trust",
+      "label": "vectors/",
+      "detail": "conformance fixtures",
+      "box": [258, 46, 214, 62]
+    },
+    {
+      "id": "go",
+      "kind": "core",
+      "label": "Go module",
+      "box": [28, 248, 140, 62]
+    },
+    {
+      "id": "swift",
+      "kind": "core",
+      "label": "SwiftPM package",
+      "box": [180, 248, 140, 62]
+    },
+    {
+      "id": "ts",
+      "kind": "core",
+      "label": "TypeScript package",
+      "box": [332, 248, 140, 62]
+    },
+    {
+      "id": "cp",
+      "kind": "accent",
+      "label": "Control plane",
+      "detail": "AGPL",
+      "box": [28, 426, 140, 58]
+    },
+    {
+      "id": "ac",
+      "kind": "accent",
+      "label": "Shared agent core",
+      "box": [180, 426, 140, 58]
+    },
+    {
+      "id": "ea",
+      "kind": "accent",
+      "label": "Endpoint agents",
+      "detail": "Apache-2.0",
+      "box": [332, 426, 140, 58]
+    }
+  ],
+  "arrows": [
+    {
+      "from": "schema.bottom",
+      "to": "go.top@0.3",
+      "label": "Defines",
+      "at": [135, 142],
+      "via": 164,
+      "kind": "main"
+    },
+    {
+      "from": "schema.bottom",
+      "to": "swift.top@0.3",
+      "via": 164,
+      "kind": "main"
+    },
+    {
+      "from": "schema.bottom",
+      "to": "ts.top@0.3",
+      "via": 164,
+      "kind": "main"
+    },
+    {
+      "from": "vectors.bottom@0.6",
+      "to": "go.top@0.7",
+      "label": "Test",
+      "at": [386, 142],
+      "via": 188,
+      "kind": "dashed"
+    },
+    {
+      "from": "vectors.bottom@0.6",
+      "to": "swift.top@0.7",
+      "via": 188,
+      "kind": "dashed"
+    },
+    {
+      "from": "vectors.bottom@0.6",
+      "to": "ts.top@0.7",
+      "via": 188,
+      "kind": "dashed"
+    },
+    {
+      "from": "cp.top",
+      "to": "go.bottom",
+      "label": "Uses",
+      "at": [98, 358]
+    },
+    {
+      "from": "ac.top",
+      "to": "swift.bottom",
+      "label": "Uses",
+      "at": [250, 358]
+    },
+    {
+      "from": "ea.top",
+      "to": "swift.bottom@0.85",
+      "label": "Uses",
+      "at": [402, 358],
+      "via": 358
+    },
+    {
+      "from": "ea.bottom",
+      "to": "ac.bottom",
+      "label": "Uses",
+      "at": [326, 506],
+      "via": 506
+    }
+  ]
+}

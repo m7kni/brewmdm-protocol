@@ -18,38 +18,7 @@ This repository is the Apache-2.0 compatibility boundary shared by the AGPL cont
 
 The authoritative wire definition lives in [`schema/`](schema/) and [`vectors/`](vectors/). Generated code and handwritten strict decoders are consumer surfaces checked against the same fixed vectors - no implementation defines the wire format, and dependency direction is strictly one way:
 
-```mermaid
-flowchart LR
-    subgraph Source["Authoritative source"]
-        S["schema/ - JSON Schema 2020-12 and *-limits.v1.json"]
-        V["vectors/ - valid, invalid, and literal low-S ES256 fixtures"]
-    end
-
-    subgraph Bindings["Deterministic bindings and strict decoders"]
-        GO["Go module (github.com/m7kni/brewmdm-protocol/go)"]
-        SW["SwiftPM package (BrewMDMProtocol)"]
-        TS["TypeScript package (@brewmdm/protocol)"]
-    end
-
-    subgraph Consumers["Pinned by full 40-char Git commit SHA"]
-        CP["Control plane (AGPL)"]
-        AC["Shared agent core"]
-        EA["Endpoint agents (Apache-2.0)"]
-    end
-
-    S --> GO
-    S --> SW
-    S --> TS
-    V -. conformance .-> GO
-    V -. conformance .-> SW
-    V -. conformance .-> TS
-
-    CP --> GO
-    CP --> TS
-    AC --> GO
-    EA --> SW
-    EA --> AC
-```
+![Protocol source, bindings and consumers. The authoritative source is the schema folder, with JSON Schema 2020-12 files and numeric limits, and the vectors folder, with valid, invalid and literal low-S ES256 signature fixtures. The schemas define the Go module, the SwiftPM package BrewMDMProtocol and the TypeScript package @brewmdm/protocol, and the vectors test all three. Consumers pin one protocol commit. The AGPL control plane uses the Go module. The shared agent core and the Apache-2.0 endpoint agents use the Swift package, and the endpoint agents also use the shared agent core. None of these consumers uses the TypeScript package.](docs/assets/diagrams/protocol-boundary.svg)
 
 See [Repository boundary](docs/architecture.md) and [Compatibility policy](docs/compatibility.md) for revision and consumer rules.
 

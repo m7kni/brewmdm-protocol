@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="540" viewBox="0 0 500 540" role="img" aria-labelledby="title description">
+<!-- Generated from source/ by brewmdm-docs scripts/render_diagram.py; do not edit.
+     Embedded font: subset of Space Grotesk, (c) 2020 The Space Grotesk Project
+     Authors, SIL Open Font License 1.1, https://openfontlicense.org -->
+<title id="title">Protocol source, bindings and consumers</title>
+<desc id="description">The authoritative source is the schema folder, with JSON Schema 2020-12 files and numeric limits, and the vectors folder, with valid, invalid and literal low-S ES256 signature fixtures. The schemas define the Go module, the SwiftPM package BrewMDMProtocol and the TypeScript package @brewmdm/protocol, and the vectors test all three. Consumers pin one protocol commit. The AGPL control plane uses the Go module. The shared agent core and the Apache-2.0 endpoint agents use the Swift package, and the endpoint agents also use the shared agent core. None of these consumers uses the TypeScript package.</desc>
+<style>@font-face{font-family:"Space Grotesk";font-weight:400 600;src:url(data:font/woff2;base64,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) format("woff2")}
+svg{--ground:#f2f7f7;--rule:#d0e2e2;--card:#fff;--ink:#102e2e;--soft:#405d5d;--line:#667f79;
+--main:#00645c;--teal:#003f40;--on:#fff;--onsoft:#d6efeb;--mint:#d3f3ec;--amber:#fff0d6;--amberline:#b4792b}
+@media (prefers-color-scheme:dark){svg{--ground:#07191c;--rule:#25484b;--card:#1b3439;--ink:#f6fcf3;
+--soft:#b4cdc8;--line:#7b9993;--main:#65e6cb;--teal:#8cebd2;--on:#003532;--onsoft:#003532;
+--mint:#143d3d;--amber:#462f16;--amberline:#ffbf47}}
+text{font-family:"Space Grotesk",system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t{font-size:15px;font-weight:600}.s{font-size:13px;font-weight:600}.d{font-size:13px;fill:var(--soft)}.l{font-size:13px}
+.f{font-size:13px;font-weight:600;text-anchor:start;fill:var(--soft)}
+.ground{fill:var(--ground);stroke:var(--rule)}
+.frame{fill:none;stroke:var(--line);stroke-width:1.5}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.25}
+.accent .box{fill:var(--mint);stroke:var(--main)}.core .box{fill:var(--teal);stroke:var(--teal)}
+.core .t,.core .s{fill:var(--on)}.core .d{fill:var(--onsoft)}
+.trust .box{fill:var(--amber);stroke:var(--amberline)}
+.store .box{stroke:var(--main);stroke-width:2.5}
+.start{fill:var(--ink)}.life{stroke:var(--line);stroke-dasharray:3 5}
+.e{fill:none;stroke:var(--line);stroke-width:1.75}.e.main{stroke:var(--main);stroke-width:2.5}
+.e.trust{stroke:var(--amberline)}.e.dashed{stroke-dasharray:6 5}
+.h{fill:none;stroke:var(--ground);stroke-width:7}
+.m{fill:var(--line)}.m.main{fill:var(--main)}.m.trust{fill:var(--amberline)}
+.mask{fill:var(--ground)}
+</style>
+<defs>
+<marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m plain" d="M0 0 10 5 0 10z"/></marker>
+<marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m main" d="M0 0 10 5 0 10z"/></marker>
+<marker id="trust" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m trust" d="M0 0 10 5 0 10z"/></marker>
+<marker id="dashed" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m dashed" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="ground" x=".5" y=".5" width="499" height="539" rx="16"/>
+<rect class="frame" x="14" y="14" width="472" height="108" rx="16"/>
+<text class="f" x="28" y="34">Authoritative source</text>
+<rect class="frame" x="14" y="214" width="472" height="112" rx="16"/>
+<text class="f" x="141" y="234">Bindings</text>
+<rect class="frame" x="14" y="392" width="472" height="134" rx="16"/>
+<text class="f" x="28" y="512">Consumers, pinned by commit</text>
+<path class="h" d="M135 108L135 156Q135 164 127 164L78 164Q70 164 70 172L70 248"/>
+<path class="h" d="M135 108L135 156Q135 164 143 164L214 164Q222 164 222 172L222 248"/>
+<path class="h" d="M135 108L135 156Q135 164 143 164L366 164Q374 164 374 172L374 248"/>
+<path class="e main" d="M135 108L135 156Q135 164 127 164L78 164Q70 164 70 172L70 248" marker-end="url(#main)"/>
+<path class="e main" d="M135 108L135 156Q135 164 143 164L214 164Q222 164 222 172L222 248" marker-end="url(#main)"/>
+<path class="e main" d="M135 108L135 156Q135 164 143 164L366 164Q374 164 374 172L374 248" marker-end="url(#main)"/>
+<path class="h" d="M386.4 108L386.4 180Q386.4 188 378.4 188L134 188Q126 188 126 196L126 248"/>
+<path class="h" d="M386.4 108L386.4 180Q386.4 188 378.4 188L286 188Q278 188 278 196L278 248"/>
+<path class="h" d="M386.4 108L386.4 180Q386.4 188 394.4 188L422 188Q430 188 430 196L430 248"/>
+<path class="e dashed" d="M386.4 108L386.4 180Q386.4 188 378.4 188L134 188Q126 188 126 196L126 248" marker-end="url(#dashed)"/>
+<path class="e dashed" d="M386.4 108L386.4 180Q386.4 188 378.4 188L286 188Q278 188 278 196L278 248" marker-end="url(#dashed)"/>
+<path class="e dashed" d="M386.4 108L386.4 180Q386.4 188 394.4 188L422 188Q430 188 430 196L430 248" marker-end="url(#dashed)"/>
+<path class="h" d="M98 426L98 310"/>
+<path class="e plain" d="M98 426L98 310" marker-end="url(#plain)"/>
+<path class="h" d="M250 426L250 310"/>
+<path class="e plain" d="M250 426L250 310" marker-end="url(#plain)"/>
+<path class="h" d="M402 426L402 366Q402 358 394 358L307 358Q299 358 299 350L299 310"/>
+<path class="e plain" d="M402 426L402 366Q402 358 394 358L307 358Q299 358 299 350L299 310" marker-end="url(#plain)"/>
+<path class="h" d="M402 484L402 498Q402 506 394 506L258 506Q250 506 250 498L250 484"/>
+<path class="e plain" d="M402 484L402 498Q402 506 394 506L258 506Q250 506 250 498L250 484" marker-end="url(#plain)"/>
+<g class="trust">
+<rect class="box" x="28" y="46" width="214" height="62" rx="12"/>
+<text class="t" x="135" y="74">schema/</text>
+<text class="d" x="135" y="90">JSON Schema and limits</text>
+</g>
+<g class="trust">
+<rect class="box" x="258" y="46" width="214" height="62" rx="12"/>
+<text class="t" x="365" y="74">vectors/</text>
+<text class="d" x="365" y="90">conformance fixtures</text>
+</g>
+<g class="core">
+<rect class="box" x="28" y="248" width="140" height="62" rx="12"/>
+<text class="t" x="98" y="284">Go module</text>
+</g>
+<g class="core">
+<rect class="box" x="180" y="248" width="140" height="62" rx="12"/>
+<text class="t" x="250" y="275">SwiftPM</text>
+<text class="t" x="250" y="293">package</text>
+</g>
+<g class="core">
+<rect class="box" x="332" y="248" width="140" height="62" rx="12"/>
+<text class="t" x="402" y="275">TypeScript</text>
+<text class="t" x="402" y="293">package</text>
+</g>
+<g class="accent">
+<rect class="box" x="28" y="426" width="140" height="58" rx="12"/>
+<text class="t" x="98" y="452">Control plane</text>
+<text class="d" x="98" y="468">AGPL</text>
+</g>
+<g class="accent">
+<rect class="box" x="180" y="426" width="140" height="58" rx="12"/>
+<text class="t" x="250" y="451">Shared agent</text>
+<text class="t" x="250" y="469">core</text>
+</g>
+<g class="accent">
+<rect class="box" x="332" y="426" width="140" height="58" rx="12"/>
+<text class="t" x="402" y="452">Endpoint agents</text>
+<text class="d" x="402" y="468">Apache-2.0</text>
+</g>
+<rect class="mask" x="107.2" y="132" width="55.6" height="20" rx="4"/>
+<text class="l" x="135" y="146">Defines</text>
+<rect class="mask" x="368.0" y="132" width="36.0" height="20" rx="4"/>
+<text class="l" x="386" y="146">Test</text>
+<rect class="mask" x="79.0" y="348" width="37.9" height="20" rx="4"/>
+<text class="l" x="98" y="362">Uses</text>
+<rect class="mask" x="231.0" y="348" width="37.9" height="20" rx="4"/>
+<text class="l" x="250" y="362">Uses</text>
+<rect class="mask" x="383.0" y="348" width="37.9" height="20" rx="4"/>
+<text class="l" x="402" y="362">Uses</text>
+<rect class="mask" x="307.0" y="496" width="37.9" height="20" rx="4"/>
+<text class="l" x="326" y="510">Uses</text>
+</svg>
