@@ -63,18 +63,15 @@ before staging.
 
 ### Project release root
 
-The release private key lives in **OpenBao**, not in a repository secret. As of 2026-08-08 there is
-no `BREWMDM_ENDPOINT_UPDATE_RELEASE_PRIVATE_KEY_BASE64` repository secret and one must not be
-recreated: an earlier revision of this document instructed exactly that, and following it would
-reintroduce a durable credential in the place this design removed it from.
+The release private key lives in an external **secret manager**, not in a repository secret. Do not
+create a repository secret for it: that would put a durable credential back in the place this design
+removed it from.
 
-The protected package workflow reads the key at run time from the KV v2 path
-`secret/brewmdm/macos-agent`, key `brewmdm_endpoint_update_release_private_key_base64`. Access is a
-GitHub OIDC exchange against a JWT role whose bound claims pin the repository, the numeric owner, the
-`refs/heads/main` ref, and a self-hosted runner environment; a job anywhere else is rejected at login
-rather than merely scoped down afterwards. The issued token is valid for minutes, not for the
-lifetime of a secret. The workflow's only write permission is `id-token`, which confers no repository
-write.
+The protected package workflow reads the key at run time. Access is a GitHub OIDC exchange against a
+role whose bound claims pin the repository, the numeric owner, the `refs/heads/main` ref, and a
+self-hosted runner environment; a job anywhere else is rejected at login rather than merely scoped
+down afterwards. The issued token is valid for minutes, not for the lifetime of a secret. The
+workflow's only write permission is `id-token`, which confers no repository write.
 
 The workflow remains manually dispatched, restricted to `main` and the known release actor. It
 decodes the key into the same mode-restricted temporary signing directory used by the Apple signing
@@ -85,14 +82,14 @@ the build is explicitly declared a test build. Key content does not appear in so
 logs, artifacts, or release evidence.
 
 The Apple signing certificates, their passphrase, the provisioning profile, and the three notary
-credentials moved to the same OpenBao path in the same change. The repository holds one secret for
+credentials are held in the same secret manager. The repository holds one secret for
 this workflow: the protocol deploy key, which `actions/checkout` needs before any step could fetch
 anything.
 
 Pull-request and ordinary CI workflows have no release-root credential.
 
-The vault is reachable only over the tailnet, so the release path now depends on that host being up
-and unsealed. A failure reading the secret is infrastructure, not a bad commit.
+The secret manager is reachable only over a private network, so the release path depends on it being
+available. A failure reading the secret is infrastructure, not a bad commit.
 
 ### Declared test and production builds
 
@@ -125,7 +122,7 @@ Promotion is one reviewed change, not a partial rollout:
 2. Put only the two public keys and new unique root IDs in the trust-root artifact. Mark them
    `production`. Test roots may remain present only with `test-only` eligibility; production
    verification will reject them.
-3. Write only the release private key to `secret/brewmdm/macos-agent` in OpenBao, replacing the
+3. Write only the release private key to the secret manager, replacing the
    staging value under the same key name so the workflow needs no edit. Keep the rollback private key
    offline; it must never enter the vault, a repository secret, a workflow environment, a CI file, or
    a release artifact.

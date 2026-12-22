@@ -1,6 +1,6 @@
 # Policy application acknowledgement v1
 
-Status: frozen for the Wave 24 protocol cut on 2026-08-12.
+Status: frozen on 2026-08-12.
 
 This document is normative. It fixes the meaning of the policy application acknowledgement before
 either consumer implements it. The acknowledgement is general policy protocol; it is not tied to a

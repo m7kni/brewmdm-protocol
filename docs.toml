@@ -1,7 +1,6 @@
 [site]
 name = "BrewMDM Protocol"
 description = "Immutable, language-neutral wire contracts, canonicalization rules, proofs, and generated bindings for BrewMDM consumers."
-author = "Rob Knight"
 keywords = [
     "protocol",
     "JSON Schema",
