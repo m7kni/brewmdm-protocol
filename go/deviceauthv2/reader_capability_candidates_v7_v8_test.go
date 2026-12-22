@@ -19,7 +19,12 @@ func TestReaderCapabilityCandidatesV7V8(t *testing.T) {
 	})
 }
 
-func checkReaderCandidateFixtures[T ReaderCapabilityCandidateV7 | ReaderCapabilityCandidateV8](t *testing.T, version string,
+func TestReaderCapabilityCandidateV10(t *testing.T) {
+	checkReaderCandidateFixtures(t, "v10", DecodeReaderCapabilityCandidateV10, EncodeReaderCapabilityCandidateV10,
+		ReaderCapabilityCandidateBodyDigestV10, ReaderCapabilitySetDigestV10, ValidCombinedReaderSetV10)
+}
+
+func checkReaderCandidateFixtures[T ReaderCapabilityCandidateV7 | ReaderCapabilityCandidateV8 | ReaderCapabilityCandidateV10](t *testing.T, version string,
 	decode func([]byte) (T, error), encode func(T) ([]byte, error), bodyDigest func([]byte) (string, error),
 	setDigest func([]string) (string, error), admitSet func([]string) bool,
 ) {
@@ -87,9 +92,9 @@ func checkReaderCandidateFixtures[T ReaderCapabilityCandidateV7 | ReaderCapabili
 				if got, err := wrongTierDigest(capabilities); err == nil || got != "" {
 					t.Fatal("digest accepted the other reader tier's set")
 				}
-				if version == "v8" {
+				if version != "v7" {
 					if got, err := setDigest(capabilities[1:]); err == nil || got != "" {
-						t.Fatal("v8 digest accepted an incomplete projection reader set")
+						t.Fatal("digest accepted an incomplete reader set")
 					}
 				}
 				for name, invalid := range map[string][]byte{

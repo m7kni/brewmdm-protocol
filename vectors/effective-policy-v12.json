@@ -1,0 +1,494 @@
+{
+  "readerCapabilities": [
+    "local-homebrew-writes-reader/v1",
+    "managed-scripts-reader/v3",
+    "managed-tap-trust-reader/v3",
+    "upgrade-safety-reader/v1",
+    "version-ceilings-enforcement/v1",
+    "version-locking-projection-reader/v1",
+    "version-locking-visibility/v1"
+  ],
+  "cases": [
+    {
+      "id": "all-assigned",
+      "unsigned": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v12",
+        "protocolVersion": 12,
+        "instanceId": "30000000-0000-4000-8000-000000000001",
+        "deviceId": "30000000-0000-4000-8000-000000000002",
+        "baselineRevision": 10,
+        "effectiveRevision": 20,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1800000000,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v12",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "allowedTaps": ["example/extras", "example/tools"],
+          "localHomebrewWrites": "deny",
+          "managedScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "sourceId": "10000000-0000-4000-8000-000000000003",
+              "scriptRevision": 7,
+              "trigger": "run-now",
+              "purpose": "admin",
+              "interpreter": "zsh",
+              "executionContext": "daemon-non-root",
+              "body": "# inert: café\r\n",
+              "schedule": {
+                "kind": "once"
+              },
+              "runLimits": {
+                "timeoutMilliseconds": 1000,
+                "outputBytesPerStream": 128
+              },
+              "expiresAt": 1800003600
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000002",
+              "sourceId": "10000000-0000-4000-8000-000000000002",
+              "scriptRevision": 2,
+              "trigger": "assignment",
+              "purpose": "attribute",
+              "interpreter": "bash",
+              "executionContext": "daemon-non-root",
+              "body": "# inert: attribute",
+              "schedule": {
+                "kind": "recurring",
+                "intervalSeconds": 3600
+              },
+              "runLimits": {
+                "timeoutMilliseconds": 1000,
+                "outputBytesPerStream": 128
+              },
+              "attribute": {
+                "definitionId": "20000000-0000-4000-8000-000000000001",
+                "valueType": "boolean"
+              },
+              "expiresAt": 1800007200
+            }
+          ],
+          "tapTrust": [
+            {
+              "identity": "example/extras",
+              "remote": "https://git.example/example/extras.git",
+              "sources": ["delivered-brewfile"]
+            },
+            {
+              "identity": "example/tools",
+              "remote": "https://git.example/example/tools.git",
+              "sources": ["allowed-policy", "delivered-brewfile"]
+            }
+          ],
+          "versionLockProjection": "assigned",
+          "versionLockAssignment": {
+            "effectiveRevision": 20,
+            "issuedAt": "2027-01-15T08:00:00Z",
+            "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+            "requiredConsumerCapability": "version-locking-visibility/v1",
+            "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+            "schemaVersion": 1,
+            "semantic": "advisory-desired-state",
+            "snapshotId": "homebrew-core-2026-08-29"
+          }
+        },
+        "canonicalPayloadSha256": "nO7bV-sIFMuu0HFv1HZXB5Sym7Yt4qLqVTVwMyQ0AmM",
+        "canonicalPayloadLength": 1815,
+        "signatures": []
+      },
+      "canonicalPayload": "{\"allowedTaps\":[\"example/extras\",\"example/tools\"],\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"localHomebrewWrites\":\"deny\",\"managedScripts\":[{\"body\":\"# inert: café\\r\\n\",\"executionContext\":\"daemon-non-root\",\"expiresAt\":1800003600,\"interpreter\":\"zsh\",\"purpose\":\"admin\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"kind\":\"once\"},\"scriptId\":\"10000000-0000-4000-8000-000000000001\",\"scriptRevision\":7,\"sourceId\":\"10000000-0000-4000-8000-000000000003\",\"trigger\":\"run-now\"},{\"attribute\":{\"definitionId\":\"20000000-0000-4000-8000-000000000001\",\"valueType\":\"boolean\"},\"body\":\"# inert: attribute\",\"executionContext\":\"daemon-non-root\",\"expiresAt\":1800007200,\"interpreter\":\"bash\",\"purpose\":\"attribute\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"intervalSeconds\":3600,\"kind\":\"recurring\"},\"scriptId\":\"10000000-0000-4000-8000-000000000002\",\"scriptRevision\":2,\"sourceId\":\"10000000-0000-4000-8000-000000000002\",\"trigger\":\"assignment\"}],\"schemaRevision\":\"brewmdm.effective-policy/v12\",\"tapTrust\":[{\"identity\":\"example/extras\",\"remote\":\"https://git.example/example/extras.git\",\"sources\":[\"delivered-brewfile\"]},{\"identity\":\"example/tools\",\"remote\":\"https://git.example/example/tools.git\",\"sources\":[\"allowed-policy\",\"delivered-brewfile\"]}],\"versionLockAssignment\":{\"effectiveRevision\":20,\"issuedAt\":\"2027-01-15T08:00:00Z\",\"manifestDigest\":\"370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223\",\"requiredConsumerCapability\":\"version-locking-visibility/v1\",\"schemaId\":\"urn:brewmdm:protocol:version-lock-assignment:v1\",\"schemaVersion\":1,\"semantic\":\"advisory-desired-state\",\"snapshotId\":\"homebrew-core-2026-08-29\"},\"versionLockProjection\":\"assigned\"}",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c69637900010c0010300000000000400080000000000000010010300000000000400080000000000000020008000000000000000a00080000000000000014000800000000000000030008000000006b49d20000209ceedb57eb0814cbaed0716fd476570794b29bb62de2a2ea553570332434026300080000000000000717"
+    },
+    {
+      "id": "withdrawn",
+      "unsigned": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v12",
+        "protocolVersion": 12,
+        "instanceId": "30000000-0000-4000-8000-000000000001",
+        "deviceId": "30000000-0000-4000-8000-000000000002",
+        "baselineRevision": 10,
+        "effectiveRevision": 21,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1800000000,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v12",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "tapTrust": [],
+          "versionLockProjection": "none"
+        },
+        "canonicalPayloadSha256": "QIImCz26ufV1S3kUiw6VK_JbwZaKIPDxgrhtuyBAXds",
+        "canonicalPayloadLength": 241,
+        "signatures": []
+      },
+      "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"schemaRevision\":\"brewmdm.effective-policy/v12\",\"tapTrust\":[],\"versionLockProjection\":\"none\"}",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c69637900010c0010300000000000400080000000000000010010300000000000400080000000000000020008000000000000000a00080000000000000015000800000000000000030008000000006b49d20000204082260b3dbab9f5754b79148b0e952bf25bc1968a20f0f182b86dbb20405ddb000800000000000000f1"
+    },
+    {
+      "id": "trust-conflict",
+      "unsigned": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v12",
+        "protocolVersion": 12,
+        "instanceId": "30000000-0000-4000-8000-000000000001",
+        "deviceId": "30000000-0000-4000-8000-000000000002",
+        "baselineRevision": 10,
+        "effectiveRevision": 22,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1800000000,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v12",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "managedScripts": [
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000001",
+              "sourceId": "10000000-0000-4000-8000-000000000003",
+              "scriptRevision": 7,
+              "trigger": "run-now",
+              "purpose": "admin",
+              "interpreter": "zsh",
+              "executionContext": "daemon-non-root",
+              "body": "# inert: café\r\n",
+              "schedule": {
+                "kind": "once"
+              },
+              "runLimits": {
+                "timeoutMilliseconds": 1000,
+                "outputBytesPerStream": 128
+              },
+              "expiresAt": 1800003600
+            },
+            {
+              "scriptId": "10000000-0000-4000-8000-000000000002",
+              "sourceId": "10000000-0000-4000-8000-000000000002",
+              "scriptRevision": 2,
+              "trigger": "assignment",
+              "purpose": "attribute",
+              "interpreter": "bash",
+              "executionContext": "daemon-non-root",
+              "body": "# inert: attribute",
+              "schedule": {
+                "kind": "recurring",
+                "intervalSeconds": 3600
+              },
+              "runLimits": {
+                "timeoutMilliseconds": 1000,
+                "outputBytesPerStream": 128
+              },
+              "attribute": {
+                "definitionId": "20000000-0000-4000-8000-000000000001",
+                "valueType": "boolean"
+              },
+              "expiresAt": 1800007200
+            }
+          ],
+          "tapTrust": [
+            {
+              "identity": "example/extras",
+              "remote": "https://git.example/example/extras.git",
+              "sources": ["delivered-brewfile"]
+            },
+            {
+              "identity": "example/tools",
+              "remote": "https://git.example/example/tools.git",
+              "sources": ["allowed-policy", "delivered-brewfile"]
+            }
+          ],
+          "versionLockProjection": "conflict"
+        },
+        "canonicalPayloadSha256": "KkbVtDrseSlNkn2DnQ9yqh5GxD2r6CsESEL07yhrEHo",
+        "canonicalPayloadLength": 1354,
+        "signatures": []
+      },
+      "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"managedScripts\":[{\"body\":\"# inert: café\\r\\n\",\"executionContext\":\"daemon-non-root\",\"expiresAt\":1800003600,\"interpreter\":\"zsh\",\"purpose\":\"admin\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"kind\":\"once\"},\"scriptId\":\"10000000-0000-4000-8000-000000000001\",\"scriptRevision\":7,\"sourceId\":\"10000000-0000-4000-8000-000000000003\",\"trigger\":\"run-now\"},{\"attribute\":{\"definitionId\":\"20000000-0000-4000-8000-000000000001\",\"valueType\":\"boolean\"},\"body\":\"# inert: attribute\",\"executionContext\":\"daemon-non-root\",\"expiresAt\":1800007200,\"interpreter\":\"bash\",\"purpose\":\"attribute\",\"runLimits\":{\"outputBytesPerStream\":128,\"timeoutMilliseconds\":1000},\"schedule\":{\"intervalSeconds\":3600,\"kind\":\"recurring\"},\"scriptId\":\"10000000-0000-4000-8000-000000000002\",\"scriptRevision\":2,\"sourceId\":\"10000000-0000-4000-8000-000000000002\",\"trigger\":\"assignment\"}],\"schemaRevision\":\"brewmdm.effective-policy/v12\",\"tapTrust\":[{\"identity\":\"example/extras\",\"remote\":\"https://git.example/example/extras.git\",\"sources\":[\"delivered-brewfile\"]},{\"identity\":\"example/tools\",\"remote\":\"https://git.example/example/tools.git\",\"sources\":[\"allowed-policy\",\"delivered-brewfile\"]}],\"versionLockProjection\":\"conflict\"}",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c69637900010c0010300000000000400080000000000000010010300000000000400080000000000000020008000000000000000a00080000000000000016000800000000000000030008000000006b49d20000202a46d5b43aec79294d927d839d0f72aa1e46c43dabe82b044842f4ef286b107a0008000000000000054a"
+    },
+    {
+      "id": "empty-trust-assigned",
+      "unsigned": {
+        "schemaId": "urn:brewmdm:protocol:effective-policy:v12",
+        "protocolVersion": 12,
+        "instanceId": "30000000-0000-4000-8000-000000000001",
+        "deviceId": "30000000-0000-4000-8000-000000000002",
+        "baselineRevision": 10,
+        "effectiveRevision": 23,
+        "signingKeyEpoch": 3,
+        "issuedAt": 1800000000,
+        "payload": {
+          "schemaRevision": "brewmdm.effective-policy/v12",
+          "formulae": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "casks": {
+            "admission": "open",
+            "allowed": [],
+            "required": [],
+            "prohibited": []
+          },
+          "tapTrust": [],
+          "versionLockProjection": "assigned",
+          "versionLockAssignment": {
+            "effectiveRevision": 23,
+            "issuedAt": "2027-01-15T08:00:00Z",
+            "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+            "requiredConsumerCapability": "version-locking-visibility/v1",
+            "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+            "schemaVersion": 1,
+            "semantic": "advisory-desired-state",
+            "snapshotId": "homebrew-core-2026-08-29"
+          }
+        },
+        "canonicalPayloadSha256": "FI0ZHVotfN9CcI-FshsQj5oY0pj2_FV-DwDForRkvKI",
+        "canonicalPayloadLength": 628,
+        "signatures": []
+      },
+      "canonicalPayload": "{\"casks\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"formulae\":{\"admission\":\"open\",\"allowed\":[],\"prohibited\":[],\"required\":[]},\"schemaRevision\":\"brewmdm.effective-policy/v12\",\"tapTrust\":[],\"versionLockAssignment\":{\"effectiveRevision\":23,\"issuedAt\":\"2027-01-15T08:00:00Z\",\"manifestDigest\":\"370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223\",\"requiredConsumerCapability\":\"version-locking-visibility/v1\",\"schemaId\":\"urn:brewmdm:protocol:version-lock-assignment:v1\",\"schemaVersion\":1,\"semantic\":\"advisory-desired-state\",\"snapshotId\":\"homebrew-core-2026-08-29\"},\"versionLockProjection\":\"assigned\"}",
+      "signedBytesHex": "0018627265776d646d2e6566666563746976652d706f6c69637900010c0010300000000000400080000000000000010010300000000000400080000000000000020008000000000000000a00080000000000000017000800000000000000030008000000006b49d2000020148d191d5a2d7cdf42708f85b21b108f9a18d298f6fc557e0f00c5a2b464bca200080000000000000274"
+    }
+  ],
+  "invalid": [
+    {
+      "id": "tap-trust-missing",
+      "schemaRefuses": true,
+      "set": {},
+      "remove": ["tapTrust"]
+    },
+    {
+      "id": "tap-trust-null",
+      "schemaRefuses": true,
+      "set": {
+        "tapTrust": null
+      },
+      "remove": []
+    },
+    {
+      "id": "tap-trust-unordered",
+      "schemaRefuses": false,
+      "set": {
+        "tapTrust": [
+          {
+            "identity": "example/tools",
+            "remote": "https://git.example/example/tools.git",
+            "sources": ["allowed-policy", "delivered-brewfile"]
+          },
+          {
+            "identity": "example/extras",
+            "remote": "https://git.example/example/extras.git",
+            "sources": ["delivered-brewfile"]
+          }
+        ]
+      },
+      "remove": []
+    },
+    {
+      "id": "tap-trust-repeated-identity",
+      "schemaRefuses": false,
+      "set": {
+        "tapTrust": [
+          {
+            "identity": "example/extras",
+            "remote": "https://git.example/example/extras.git",
+            "sources": ["delivered-brewfile"]
+          },
+          {
+            "identity": "example/extras",
+            "remote": "https://git.example/example/extras.git",
+            "sources": ["allowed-policy", "delivered-brewfile"]
+          }
+        ]
+      },
+      "remove": []
+    },
+    {
+      "id": "tap-trust-credential-remote",
+      "schemaRefuses": true,
+      "set": {
+        "tapTrust": [
+          {
+            "identity": "example/tools",
+            "remote": "https://user@git.example/example/tools.git",
+            "sources": ["allowed-policy", "delivered-brewfile"]
+          }
+        ]
+      },
+      "remove": []
+    },
+    {
+      "id": "tap-trust-unknown-source",
+      "schemaRefuses": true,
+      "set": {
+        "tapTrust": [
+          {
+            "identity": "example/tools",
+            "remote": "https://git.example/example/tools.git",
+            "sources": ["device"]
+          }
+        ]
+      },
+      "remove": []
+    },
+    {
+      "id": "projection-missing",
+      "schemaRefuses": true,
+      "set": {},
+      "remove": ["versionLockProjection"]
+    },
+    {
+      "id": "projection-unknown",
+      "schemaRefuses": true,
+      "set": {
+        "versionLockProjection": "pending"
+      },
+      "remove": []
+    },
+    {
+      "id": "assigned-without-assignment",
+      "schemaRefuses": true,
+      "set": {},
+      "remove": ["versionLockAssignment"]
+    },
+    {
+      "id": "none-with-assignment",
+      "schemaRefuses": true,
+      "set": {
+        "versionLockProjection": "none"
+      },
+      "remove": []
+    },
+    {
+      "id": "conflict-with-assignment",
+      "schemaRefuses": true,
+      "set": {
+        "versionLockProjection": "conflict"
+      },
+      "remove": []
+    },
+    {
+      "id": "assignment-other-revision",
+      "schemaRefuses": false,
+      "set": {
+        "versionLockAssignment": {
+          "effectiveRevision": 21,
+          "issuedAt": "2027-01-15T08:00:00Z",
+          "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+          "requiredConsumerCapability": "version-locking-visibility/v1",
+          "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+          "schemaVersion": 1,
+          "semantic": "advisory-desired-state",
+          "snapshotId": "homebrew-core-2026-08-29"
+        }
+      },
+      "remove": []
+    },
+    {
+      "id": "assignment-other-second",
+      "schemaRefuses": false,
+      "set": {
+        "versionLockAssignment": {
+          "effectiveRevision": 20,
+          "issuedAt": "2027-01-15T08:00:01Z",
+          "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+          "requiredConsumerCapability": "version-locking-visibility/v1",
+          "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+          "schemaVersion": 1,
+          "semantic": "advisory-desired-state",
+          "snapshotId": "homebrew-core-2026-08-29"
+        }
+      },
+      "remove": []
+    },
+    {
+      "id": "assignment-not-utc",
+      "schemaRefuses": false,
+      "set": {
+        "versionLockAssignment": {
+          "effectiveRevision": 20,
+          "issuedAt": "2027-01-15T08:00:00+00:00",
+          "manifestDigest": "370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb1223",
+          "requiredConsumerCapability": "version-locking-visibility/v1",
+          "schemaId": "urn:brewmdm:protocol:version-lock-assignment:v1",
+          "schemaVersion": 1,
+          "semantic": "advisory-desired-state",
+          "snapshotId": "homebrew-core-2026-08-29"
+        }
+      },
+      "remove": []
+    },
+    {
+      "id": "scripts-empty",
+      "schemaRefuses": true,
+      "set": {
+        "managedScripts": []
+      },
+      "remove": []
+    },
+    {
+      "id": "scripts-without-source",
+      "schemaRefuses": true,
+      "set": {
+        "managedScripts": [
+          {
+            "scriptId": "10000000-0000-4000-8000-000000000001",
+            "scriptRevision": 7,
+            "trigger": "run-now",
+            "purpose": "admin",
+            "interpreter": "zsh",
+            "executionContext": "daemon-non-root",
+            "body": "# inert: café\r\n",
+            "schedule": {
+              "kind": "once"
+            },
+            "runLimits": {
+              "timeoutMilliseconds": 1000,
+              "outputBytesPerStream": 128
+            },
+            "expiresAt": 1800003600
+          }
+        ]
+      },
+      "remove": []
+    },
+    {
+      "id": "previous-revision",
+      "schemaRefuses": true,
+      "set": {
+        "schemaRevision": "brewmdm.effective-policy/v11"
+      },
+      "remove": []
+    }
+  ]
+}

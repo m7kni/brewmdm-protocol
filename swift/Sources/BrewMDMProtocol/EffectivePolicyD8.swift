@@ -316,7 +316,7 @@ public enum D8EffectivePolicyCodec {
 
   // Inherited validation checked the RFC 3339 shape; P additionally requires UTC and
   // the same whole second as the envelope. Drop fractional digits rather than round them.
-  private static func issuanceMatches(_ timestamp: String, _ seconds: UInt64) -> Bool {
+  static func issuanceMatches(_ timestamp: String, _ seconds: UInt64) -> Bool {
     guard timestamp.hasSuffix("Z") else { return false }
     let whole = timestamp.firstIndex(of: ".").map { String(timestamp[..<$0]) + "Z" } ?? timestamp
     let formatter = ISO8601DateFormatter()
