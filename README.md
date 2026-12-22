@@ -1,4 +1,4 @@
-# BrewMDM Protocol - language-neutral wire contracts and conformance bindings
+# BrewMDM Protocol - JSON Schema contracts for open-source device management
 
 [![CI](https://github.com/m7kni/brewmdm-protocol/actions/workflows/ci.yml/badge.svg)](https://github.com/m7kni/brewmdm-protocol/actions/workflows/ci.yml)
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-003f40)](LICENSE)
@@ -6,7 +6,7 @@
 [![Bindings: Go | Swift | TypeScript](https://img.shields.io/badge/bindings-Go%20%7C%20Swift%20%7C%20TypeScript-003f40)](docs/architecture.md)
 [![Site: brewmdm.app](https://img.shields.io/badge/site-brewmdm.app-003f40)](https://brewmdm.app/)
 
-Language-neutral **JSON Schema 2020-12** wire contracts, normative resource limits, fixed conformance vectors, and deterministically generated **Go, Swift, and TypeScript** bindings for [BrewMDM](https://brewmdm.app/) - the open-source control plane and endpoint agents for fleet-scale Homebrew management.
+Language-neutral **JSON Schema 2020-12** wire contracts, normative resource limits, fixed conformance vectors, and deterministically generated **Go, Swift, and TypeScript** bindings for [BrewMDM](https://brewmdm.app/) - the open-source, self-hosted MDM for Mac, iPhone and iPad. They define what the BrewMDM server and its device agents exchange.
 
 This repository is the Apache-2.0 compatibility boundary shared by the AGPL control plane, shared agent core, and Apache-2.0 endpoint agents. **Application authority does not live here** - the protocol specifies wire shapes, byte-first ingress validation, canonical hashing, and proof construction, never tenant policy, authorisation, key custody, replay storage, or execution scheduling.
 
@@ -110,6 +110,10 @@ just check
 ```
 
 Do not edit generated files directly. Change the language-neutral source under `schema/`, update fixed vectors under `vectors/`, regenerate every binding (`just gen`), update handwritten strict decoders and conformance tests, and refresh the active release checksum manifest (`just release-prepare`, or `node scripts/prepare-release.mjs` for documentation-only edits).
+
+## About BrewMDM
+
+[BrewMDM](https://brewmdm.app/) is an open-source, self-hosted MDM for Mac, iPhone and iPad with Homebrew management built in. It is pre-release. See [what is built and what is planned](https://brewmdm.app/features/) and the [other BrewMDM repositories](https://github.com/brewmdm).
 
 ## Security and licence
 
