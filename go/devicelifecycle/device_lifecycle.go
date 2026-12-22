@@ -370,13 +370,11 @@ func decodeP256PublicKey(value string) (*ecdsa.PublicKey, error) {
 	if err != nil || decoded[0] != 4 {
 		return nil, ErrInvalidProtocol
 	}
-	coordinateLength := (len(decoded) - 1) / 2
-	x := new(big.Int).SetBytes(decoded[1 : 1+coordinateLength])
-	y := new(big.Int).SetBytes(decoded[1+coordinateLength:])
-	if !elliptic.P256().IsOnCurve(x, y) {
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), decoded)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
-	return &ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, nil
+	return key, nil
 }
 
 func decodeP1363Signature(value string) (*big.Int, *big.Int, error) {

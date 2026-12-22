@@ -516,8 +516,8 @@ func verify(publicKey, signature string, signed []byte) (bool, error) {
 		return false, ErrInvalidProtocol
 	}
 	curve := elliptic.P256()
-	x, y := elliptic.Unmarshal(curve, key)
-	if x == nil || y == nil {
+	parsedKey, err := ecdsa.ParseUncompressedPublicKey(curve, key)
+	if err != nil {
 		return false, ErrInvalidProtocol
 	}
 	r := new(big.Int).SetBytes(raw[:32])
@@ -527,5 +527,5 @@ func verify(publicKey, signature string, signed []byte) (bool, error) {
 		return false, nil
 	}
 	digest := sha256.Sum256(signed)
-	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], r, s), nil
+	return ecdsa.Verify(parsedKey, digest[:], r, s), nil
 }

@@ -161,8 +161,8 @@ func verifyFramedSignature(publicKey, signature string, message []byte) (bool, e
 	if err != nil || len(keyBytes) == 0 || keyBytes[0] != 4 {
 		return false, ErrInvalidProtocol
 	}
-	x, y := elliptic.Unmarshal(elliptic.P256(), keyBytes)
-	if x == nil {
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), keyBytes)
+	if err != nil {
 		return false, ErrInvalidProtocol
 	}
 	r, s, err := decodeSignature(signature)
@@ -170,7 +170,7 @@ func verifyFramedSignature(publicKey, signature string, message []byte) (bool, e
 		return false, ErrInvalidProtocol
 	}
 	digest := sha256.Sum256(message)
-	return ecdsa.Verify(&ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, digest[:], r, s), nil
+	return ecdsa.Verify(key, digest[:], r, s), nil
 }
 
 func DecodeChallengeTransport(raw []byte) (Challenge, error) {

@@ -717,9 +717,7 @@ func decodeP256PublicKey(value string) ([]byte, error) {
 	if err != nil || len(raw) != int(effectivePolicyPublicKeyBytes) || raw[0] != 4 {
 		return nil, ErrInvalidProtocol
 	}
-	curve := elliptic.P256()
-	x, y := elliptic.Unmarshal(curve, raw)
-	if x == nil || y == nil || !curve.IsOnCurve(x, y) {
+	if _, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw); err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return raw, nil
@@ -749,10 +747,12 @@ func verifySignature(publicKey, signature string, signed []byte) (bool, error) {
 	if err != nil {
 		return false, ErrInvalidProtocol
 	}
-	curve := elliptic.P256()
-	x, y := elliptic.Unmarshal(curve, point)
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), point)
+	if err != nil {
+		return false, ErrInvalidProtocol
+	}
 	digest := sha256.Sum256(signed)
-	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], new(big.Int).SetBytes(raw[:len(raw)/2]), new(big.Int).SetBytes(raw[len(raw)/2:])), nil
+	return ecdsa.Verify(key, digest[:], new(big.Int).SetBytes(raw[:len(raw)/2]), new(big.Int).SetBytes(raw[len(raw)/2:])), nil
 }
 
 // jsonPreflight applies strictjson.Preflight with this package's error. A zero

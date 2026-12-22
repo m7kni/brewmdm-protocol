@@ -181,8 +181,8 @@ func VerifyApplicationReceiptV1(value ApplicationReceiptV1, publicKey []byte) er
 	if err != nil {
 		return ErrInvalidProtocol
 	}
-	x, y := elliptic.Unmarshal(elliptic.P256(), publicKey)
-	if x == nil {
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), publicKey)
+	if err != nil {
 		return ErrInvalidProtocol
 	}
 	half := int(SignatureBytesV1 / 2)
@@ -193,7 +193,7 @@ func VerifyApplicationReceiptV1(value ApplicationReceiptV1, publicKey []byte) er
 		return ErrInvalidProtocol
 	}
 	sum := sha256.Sum256(raw)
-	if !ecdsa.Verify(&ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, sum[:], r, s) {
+	if !ecdsa.Verify(key, sum[:], r, s) {
 		return ErrInvalidProtocol
 	}
 	return nil

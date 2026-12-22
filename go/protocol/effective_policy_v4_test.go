@@ -113,10 +113,13 @@ func TestEffectivePolicyV4SharedSignedVectors(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			x, y := elliptic.Unmarshal(elliptic.P256(), key)
+			parsedKey, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), key)
+			if err != nil {
+				t.Fatal(err)
+			}
 			r, s := new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])
 			digest := sha256.Sum256(signed)
-			if !ecdsa.Verify(&ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, digest[:], r, s) {
+			if !ecdsa.Verify(parsedKey, digest[:], r, s) {
 				t.Fatal("independent ECDSA verify")
 			}
 			if _, err = DecodeEffectivePolicyTransportV4(raw, nil); err == nil {

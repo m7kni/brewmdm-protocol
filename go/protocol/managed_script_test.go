@@ -207,9 +207,12 @@ func TestEffectivePolicyV6SharedSignedVector(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	x, y := elliptic.Unmarshal(elliptic.P256(), key)
+	parsedKey, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), key)
+	if err != nil {
+		t.Fatal(err)
+	}
 	digest := sha256.Sum256(signed)
-	if !ecdsa.Verify(&ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, digest[:], new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])) {
+	if !ecdsa.Verify(parsedKey, digest[:], new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])) {
 		t.Fatal("independent ECDSA verify")
 	}
 	encoded, err := EncodeEffectivePolicyTransportV6(bundle, managedScriptsReaderV6)
