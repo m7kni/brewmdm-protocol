@@ -323,8 +323,8 @@ func validHomebrewMirrorArtefactGrantRawV1(raw []byte) bool {
 	}
 	preflight := jsonPreflight{
 		raw:              raw,
-		maximumNodes:     int(HomebrewMirrorArtefactAdmissionGrantV1GrantAggregateJSONNodes),
-		maximumDepth:     int(HomebrewMirrorArtefactAdmissionGrantV1NestingDepth),
+		maximumNodes:     HomebrewMirrorArtefactAdmissionGrantV1GrantAggregateJSONNodes,
+		maximumDepth:     HomebrewMirrorArtefactAdmissionGrantV1NestingDepth,
 		plainMemberNames: true,
 	}
 	if preflight.run() != nil {

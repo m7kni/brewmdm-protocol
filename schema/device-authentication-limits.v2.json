@@ -37,5 +37,6 @@
   "maximumPreauthorizationUses": 1,
   "preauthorizationReservationLifetimeSeconds": 300,
   "maximumReusableEnrollmentTokenUses": 10000,
-  "reusableEnrollmentTokenLifetimeSeconds": 31536000
+  "reusableEnrollmentTokenLifetimeSeconds": 31536000,
+  "enrollmentPresenterSerialNumberUtf8Bytes": 64
 }

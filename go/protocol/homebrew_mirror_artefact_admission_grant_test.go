@@ -186,9 +186,12 @@ func TestHomebrewMirrorArtefactAdmissionGrantV1SharedValidVectors(t *testing.T) 
 		if err != nil {
 			t.Fatal(err)
 		}
-		x, y := elliptic.Unmarshal(elliptic.P256(), rawKey)
+		parsedKey, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), rawKey)
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !ecdsa.Verify(
-			&ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y},
+			parsedKey,
 			digest[:],
 			new(big.Int).SetBytes(rawSig[:32]),
 			new(big.Int).SetBytes(rawSig[32:]),

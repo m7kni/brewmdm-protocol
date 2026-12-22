@@ -14,9 +14,10 @@ import (
 	"math/big"
 	"regexp"
 	"sort"
-	"strconv"
 	"time"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid version-lock visibility protocol")
@@ -180,8 +181,8 @@ func VerifyApplicationReceiptV1(value ApplicationReceiptV1, publicKey []byte) er
 	if err != nil {
 		return ErrInvalidProtocol
 	}
-	x, y := elliptic.Unmarshal(elliptic.P256(), publicKey)
-	if x == nil {
+	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), publicKey)
+	if err != nil {
 		return ErrInvalidProtocol
 	}
 	half := int(SignatureBytesV1 / 2)
@@ -192,7 +193,7 @@ func VerifyApplicationReceiptV1(value ApplicationReceiptV1, publicKey []byte) er
 		return ErrInvalidProtocol
 	}
 	sum := sha256.Sum256(raw)
-	if !ecdsa.Verify(&ecdsa.PublicKey{Curve: elliptic.P256(), X: x, Y: y}, sum[:], r, s) {
+	if !ecdsa.Verify(key, sum[:], r, s) {
 		return ErrInvalidProtocol
 	}
 	return nil
@@ -279,61 +280,15 @@ func strictJSON(raw []byte, maximumDepth, maximumNodes uint64) bool {
 	if !utf8.Valid(raw) {
 		return false
 	}
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.UseNumber()
-	nodes := uint64(0)
-	if walk(d, 0, &nodes, maximumDepth, maximumNodes) != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth: maximumDepth,
+		MaximumNodes: maximumNodes,
+		Number: func(number json.Number) bool {
+			_, ok := strictjson.CanonicalUint64(number)
+			return ok
+		},
 	}
-	_, e := d.Token()
-	return errors.Is(e, io.EOF)
-}
-func walk(d *json.Decoder, depth uint64, nodes *uint64, maximumDepth, maximumNodes uint64) error {
-	*nodes = *nodes + 1
-	if *nodes > maximumNodes {
-		return ErrInvalidProtocol
-	}
-	t, e := d.Token()
-	if e != nil {
-		return e
-	}
-	q, ok := t.(json.Delim)
-	if !ok {
-		if number, isNumber := t.(json.Number); isNumber && !canonicalUnsigned(number.String()) {
-			return ErrInvalidProtocol
-		}
-		return nil
-	}
-	if depth+1 > maximumDepth {
-		return ErrInvalidProtocol
-	}
-	if q == '{' {
-		seen := map[string]bool{}
-		for d.More() {
-			k, e := d.Token()
-			if e != nil {
-				return e
-			}
-			s, ok := k.(string)
-			if !ok || seen[s] {
-				return ErrInvalidProtocol
-			}
-			seen[s] = true
-			if e = walk(d, depth+1, nodes, maximumDepth, maximumNodes); e != nil {
-				return e
-			}
-		}
-	} else if q == '[' {
-		for d.More() {
-			if e = walk(d, depth+1, nodes, maximumDepth, maximumNodes); e != nil {
-				return e
-			}
-		}
-	} else {
-		return ErrInvalidProtocol
-	}
-	_, e = d.Token()
-	return e
+	return rules.Valid(raw)
 }
 func frame(parts [][]byte) ([]byte, error) {
 	var out bytes.Buffer
@@ -397,21 +352,6 @@ func identity(s string) bool {
 }
 func validUUID(s string) bool {
 	return len(s) == 36 && s[8] == '-' && s[13] == '-' && s[18] == '-' && s[23] == '-' && uint64(len(s[0:8]+s[9:13]+s[14:18]+s[19:23]+s[24:36])) == UUIDBytesV1*2 && hexLower(s[0:8]+s[9:13]+s[14:18]+s[19:23]+s[24:36])
-}
-func canonicalUnsigned(s string) bool {
-	if s == "0" {
-		return true
-	}
-	if s == "" || s[0] < '1' || s[0] > '9' {
-		return false
-	}
-	for i := 1; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return false
-		}
-	}
-	_, err := strconv.ParseUint(s, 10, 64)
-	return err == nil
 }
 func validP1363(raw []byte) bool {
 	if uint64(len(raw)) != SignatureBytesV1 {

@@ -16,6 +16,14 @@ public enum EffectivePolicyProtocolError: String, Error, Equatable, Sendable {
   case invalidSignature = "invalid-signature"
   case rollback
   case equivocation
+
+  init(preflight error: HomebrewInventoryProtocolError) {
+    switch error.code {
+    case .limitExceeded: self = .limitExceeded
+    case .duplicateKey: self = .duplicateKey
+    default: self = .invalidJSON
+    }
+  }
 }
 
 public struct PolicyTrustBootstrapContextV2: Equatable, Sendable {
@@ -894,174 +902,16 @@ public enum EffectivePolicyProtocolV2 {
   private static func invalidPolicy() -> EffectivePolicyProtocolError { .invalidPolicy }
 
   private static func preflight(_ data: Data) throws {
-    guard data.count <= EffectivePolicyV2Generated.outerIngressBytes else {
-      throw EffectivePolicyProtocolError.limitExceeded
-    }
-    guard !data.starts(with: [0xEF, 0xBB, 0xBF]), String(data: data, encoding: .utf8) != nil else {
-      throw EffectivePolicyProtocolError.invalidJSON
-    }
-    var parser = PolicyJSONPreflight(bytes: Array(data))
-    try parser.document()
-  }
-}
-
-private struct PolicyJSONPreflight {
-  let bytes: [UInt8]
-  var position = 0
-  var nodes = 0
-  mutating func document() throws {
-    whitespace()
-    try value(depth: 0)
-    whitespace()
-    guard position == bytes.count else { throw EffectivePolicyProtocolError.invalidJSON }
-  }
-  mutating func value(depth: Int) throws {
-    nodes += 1
-    guard nodes <= EffectivePolicyV2Generated.aggregateJsonNodes, let byte = current else {
-      throw nodes > EffectivePolicyV2Generated.aggregateJsonNodes
-        ? EffectivePolicyProtocolError.limitExceeded : .invalidJSON
-    }
-    switch byte {
-    case 0x7B: try object(depth: depth + 1)
-    case 0x5B: try array(depth: depth + 1)
-    case 0x22: _ = try string()
-    case 0x74: try literal([0x74, 0x72, 0x75, 0x65])
-    case 0x66: try literal([0x66, 0x61, 0x6C, 0x73, 0x65])
-    case 0x6E: try literal([0x6E, 0x75, 0x6C, 0x6C])
-    case 0x30...0x39: try number()
-    default: throw EffectivePolicyProtocolError.invalidJSON
+    do {
+      try StrictJSONPreflight.validate(
+        data, maximumBytes: EffectivePolicyV2Generated.outerIngressBytes,
+        maximumNestingDepth: EffectivePolicyV2Generated.nestingDepth,
+        maximumNodes: EffectivePolicyV2Generated.aggregateJsonNodes,
+        canonicalUnsignedIntegersEverywhere: true,
+        stringRules: [.pairedSurrogates, .noNoncharacterEscapes, .plainMemberNames]
+      )
+    } catch let error as HomebrewInventoryProtocolError {
+      throw EffectivePolicyProtocolError(preflight: error)
     }
   }
-  mutating func object(depth: Int) throws {
-    guard depth <= EffectivePolicyV2Generated.nestingDepth else {
-      throw EffectivePolicyProtocolError.limitExceeded
-    }
-    position += 1
-    whitespace()
-    if take(0x7D) { return }
-    var keys = Set<Data>()
-    while true {
-      let start = position
-      let key = try string()
-      if bytes[start..<position].contains(0x5C) { throw EffectivePolicyProtocolError.invalidJSON }
-      guard keys.insert(key).inserted else { throw EffectivePolicyProtocolError.duplicateKey }
-      whitespace()
-      guard take(0x3A) else { throw EffectivePolicyProtocolError.invalidJSON }
-      whitespace()
-      try value(depth: depth)
-      whitespace()
-      if take(0x7D) { return }
-      guard take(0x2C) else { throw EffectivePolicyProtocolError.invalidJSON }
-      whitespace()
-    }
-  }
-  mutating func array(depth: Int) throws {
-    guard depth <= EffectivePolicyV2Generated.nestingDepth else {
-      throw EffectivePolicyProtocolError.limitExceeded
-    }
-    position += 1
-    whitespace()
-    if take(0x5D) { return }
-    while true {
-      try value(depth: depth)
-      whitespace()
-      if take(0x5D) { return }
-      guard take(0x2C) else { throw EffectivePolicyProtocolError.invalidJSON }
-      whitespace()
-    }
-  }
-  mutating func string() throws -> Data {
-    guard take(0x22) else { throw EffectivePolicyProtocolError.invalidJSON }
-    var result = Data()
-    while let byte = current {
-      position += 1
-      switch byte {
-      case 0x22: return result
-      case 0x00...0x1F: throw EffectivePolicyProtocolError.invalidJSON
-      case 0x5C:
-        guard let escaped = current else { throw EffectivePolicyProtocolError.invalidJSON }
-        position += 1
-        switch escaped {
-        case 0x22, 0x2F, 0x5C: result.append(escaped)
-        case 0x62: result.append(0x08)
-        case 0x66: result.append(0x0C)
-        case 0x6E: result.append(0x0A)
-        case 0x72: result.append(0x0D)
-        case 0x74: result.append(0x09)
-        case 0x75: try unicode(into: &result)
-        default: throw EffectivePolicyProtocolError.invalidJSON
-        }
-      default: result.append(byte)
-      }
-    }
-    throw EffectivePolicyProtocolError.invalidJSON
-  }
-  mutating func unicode(into result: inout Data) throws {
-    let first = try hex()
-    let scalar: UInt32
-    if (0xD800...0xDBFF).contains(first) {
-      guard take(0x5C), take(0x75) else { throw EffectivePolicyProtocolError.invalidJSON }
-      let second = try hex()
-      guard (0xDC00...0xDFFF).contains(second) else {
-        throw EffectivePolicyProtocolError.invalidJSON
-      }
-      scalar = 0x10000 + ((first - 0xD800) << 10) + second - 0xDC00
-    } else {
-      guard !(0xDC00...0xDFFF).contains(first), let scalarValue = UnicodeScalar(first) else {
-        throw EffectivePolicyProtocolError.invalidJSON
-      }
-      scalar = scalarValue.value
-    }
-    guard let unicode = UnicodeScalar(scalar), !(0xFDD0...0xFDEF).contains(scalar),
-      scalar & 0xFFFF != 0xFFFE, scalar & 0xFFFF != 0xFFFF
-    else { throw EffectivePolicyProtocolError.invalidJSON }
-    result.append(contentsOf: String(unicode).utf8)
-  }
-  mutating func hex() throws -> UInt32 {
-    var result: UInt32 = 0
-    for _ in 0..<4 {
-      guard let byte = current else { throw EffectivePolicyProtocolError.invalidJSON }
-      let digit: UInt32
-      switch byte {
-      case 0x30...0x39: digit = UInt32(byte - 0x30)
-      case 0x41...0x46: digit = UInt32(byte - 0x41 + 10)
-      case 0x61...0x66: digit = UInt32(byte - 0x61 + 10)
-      default: throw EffectivePolicyProtocolError.invalidJSON
-      }
-      position += 1
-      result = result << 4 | digit
-    }
-    return result
-  }
-  mutating func number() throws {
-    if take(0x30) {
-      if let current, (0x30...0x39).contains(current) {
-        throw EffectivePolicyProtocolError.invalidJSON
-      }
-    } else {
-      guard let digit = current, (0x31...0x39).contains(digit) else {
-        throw EffectivePolicyProtocolError.invalidJSON
-      }
-      position += 1
-      while let digit = current, (0x30...0x39).contains(digit) { position += 1 }
-    }
-    if current == 0x2E || current == 0x65 || current == 0x45 {
-      throw EffectivePolicyProtocolError.invalidJSON
-    }
-  }
-  mutating func literal(_ expected: [UInt8]) throws {
-    guard position + expected.count <= bytes.count,
-      Array(bytes[position..<(position + expected.count)]) == expected
-    else { throw EffectivePolicyProtocolError.invalidJSON }
-    position += expected.count
-  }
-  mutating func whitespace() {
-    while let byte = current, [0x20, 0x09, 0x0A, 0x0D].contains(byte) { position += 1 }
-  }
-  mutating func take(_ byte: UInt8) -> Bool {
-    guard current == byte else { return false }
-    position += 1
-    return true
-  }
-  var current: UInt8? { position < bytes.count ? bytes[position] : nil }
 }

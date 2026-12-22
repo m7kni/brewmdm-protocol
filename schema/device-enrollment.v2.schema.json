@@ -74,6 +74,12 @@
       "maxLength": 128,
       "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
     },
+    "presenterSerialNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
     "placement": {
       "type": ["string", "null"],
       "minLength": 1,
@@ -406,7 +412,17 @@
         },
         "preAuthorization": {
           "$ref": "#/$defs/canonicalBase64url32"
+        },
+        "serialNumber": {
+          "$ref": "#/$defs/presenterSerialNumber"
+        },
+        "hardwareUuid": {
+          "$ref": "#/$defs/uuid"
         }
+      },
+      "dependentRequired": {
+        "serialNumber": ["hardwareUuid"],
+        "hardwareUuid": ["serialNumber"]
       }
     },
     "preauthorizedClaimCreated": {

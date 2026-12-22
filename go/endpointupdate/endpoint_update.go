@@ -10,12 +10,13 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"io"
 	"math/big"
 	"regexp"
 	"slices"
 	"time"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 const (
@@ -220,70 +221,12 @@ func ValidFailureCauseV1(value FailureCauseV1) bool {
 	return slices.Contains(failureCausesV1, value)
 }
 
-// validEndpointUpdateJSONStructure walks the encoded tree before typed decoding:
+// validEndpointUpdateJSONStructure checks the encoded tree before typed decoding:
 // encoding/json otherwise keeps only the last duplicate object member, and its
 // ordinary decoder does not impose the endpoint-update depth or node ceilings.
 func validEndpointUpdateJSONStructure(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	if err := walkEndpointUpdateJSONValue(decoder, 0, &nodes); err != nil {
-		return false
-	}
-	_, err := decoder.Token()
-	return err == io.EOF
-}
-
-func walkEndpointUpdateJSONValue(decoder *json.Decoder, parentDepth uint64, nodes *uint64) error {
-	(*nodes)++
-	if *nodes > EndpointUpdateV1AggregateJsonNodes {
-		return ErrInvalidProtocol
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return err
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	depth := parentDepth + 1
-	if depth > EndpointUpdateV1NestingDepth {
-		return ErrInvalidProtocol
-	}
-	switch delimiter {
-	case '{':
-		keys := map[string]struct{}{}
-		for decoder.More() {
-			key, err := decoder.Token()
-			if err != nil {
-				return err
-			}
-			name, ok := key.(string)
-			if !ok {
-				return ErrInvalidProtocol
-			}
-			if _, exists := keys[name]; exists {
-				return ErrInvalidProtocol
-			}
-			keys[name] = struct{}{}
-			if err := walkEndpointUpdateJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-		_, err := decoder.Token()
-		return err
-	case '[':
-		for decoder.More() {
-			if err := walkEndpointUpdateJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-		_, err := decoder.Token()
-		return err
-	default:
-		return ErrInvalidProtocol
-	}
+	rules := strictjson.Tokens{MaximumDepth: EndpointUpdateV1NestingDepth, MaximumNodes: EndpointUpdateV1AggregateJsonNodes}
+	return rules.Valid(raw)
 }
 
 func validRolloutTransport(raw []byte) bool {
@@ -573,8 +516,8 @@ func verify(publicKey, signature string, signed []byte) (bool, error) {
 		return false, ErrInvalidProtocol
 	}
 	curve := elliptic.P256()
-	x, y := elliptic.Unmarshal(curve, key)
-	if x == nil || y == nil {
+	parsedKey, err := ecdsa.ParseUncompressedPublicKey(curve, key)
+	if err != nil {
 		return false, ErrInvalidProtocol
 	}
 	r := new(big.Int).SetBytes(raw[:32])
@@ -584,5 +527,5 @@ func verify(publicKey, signature string, signed []byte) (bool, error) {
 		return false, nil
 	}
 	digest := sha256.Sum256(signed)
-	return ecdsa.Verify(&ecdsa.PublicKey{Curve: curve, X: x, Y: y}, digest[:], r, s), nil
+	return ecdsa.Verify(parsedKey, digest[:], r, s), nil
 }

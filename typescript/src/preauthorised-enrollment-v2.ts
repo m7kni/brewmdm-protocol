@@ -201,8 +201,11 @@ function control(s: string): boolean {
 }
 /** `proposedDeviceName` is bounded by the shared `deviceName` limit; empty is refused too. */
 function deviceName(x: unknown): string {
+  return boundedText(x, deviceAuthenticationLimitsV2.deviceNameUtf8Bytes);
+}
+function boundedText(x: unknown, maximumUtf8Bytes: number): string {
   const s = text(x);
-  if (control(s) || e.encode(s).length > deviceAuthenticationLimitsV2.deviceNameUtf8Bytes) bad();
+  if (control(s) || e.encode(s).length > maximumUtf8Bytes) bad();
   return s;
 }
 /** A validated uncompressed P-256 point, not merely 65 canonical bytes. */
@@ -669,14 +672,25 @@ export function verifyPreauthorisedResponseV2(
 export function validatePreauthorisedEnrollmentTransportV2(value: Record<string, unknown>): void {
   const type = text(value.messageType);
   if (type === "preauthorized-claim-initiation") {
-    exact(value, [
+    const keys = [
       "messageType",
       "protocolVersion",
       "endpointUpdateVariant",
       "proposedDeviceName",
       "publicKey",
       "preAuthorization",
-    ]);
+    ];
+    // The presenter pair is optional as a whole: one member without the other is refused.
+    if (Object.hasOwn(value, "serialNumber") || Object.hasOwn(value, "hardwareUuid")) {
+      exact(value, [...keys, "serialNumber", "hardwareUuid"]);
+      boundedText(
+        value.serialNumber,
+        deviceAuthenticationLimitsV2.enrollmentPresenterSerialNumberUtf8Bytes,
+      );
+      id(value.hardwareUuid);
+    } else {
+      exact(value, keys);
+    }
     if (value.protocolVersion !== deviceAuthenticationLimitsV2.protocolVersion) bad();
     variant(value.endpointUpdateVariant);
     deviceName(value.proposedDeviceName);

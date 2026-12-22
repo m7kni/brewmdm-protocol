@@ -1,13 +1,13 @@
 package licenceevidence
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"regexp"
 	"time"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid install candidate licence evidence")
@@ -105,63 +105,10 @@ func validTransport(raw []byte) bool {
 	if uint64(len(raw)) > InstallCandidateLicenceV1OuterIngressBytes || !utf8.Valid(raw) {
 		return false
 	}
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	if walkJSON(decoder, 0, &nodes) != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth:     InstallCandidateLicenceV1NestingDepth,
+		MaximumNodes:     InstallCandidateLicenceV1AggregateJsonNodes,
+		ScalarsHaveDepth: true,
 	}
-	_, err := decoder.Token()
-	return err == io.EOF
-}
-func walkJSON(decoder *json.Decoder, parentDepth uint64, nodes *uint64) error {
-	depth := parentDepth + 1
-	if depth > InstallCandidateLicenceV1NestingDepth {
-		return ErrInvalidProtocol
-	}
-	*nodes++
-	if *nodes > InstallCandidateLicenceV1AggregateJsonNodes {
-		return ErrInvalidProtocol
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return ErrInvalidProtocol
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		seen := map[string]struct{}{}
-		for decoder.More() {
-			keyToken, err := decoder.Token()
-			if err != nil {
-				return ErrInvalidProtocol
-			}
-			key, ok := keyToken.(string)
-			if !ok {
-				return ErrInvalidProtocol
-			}
-			if _, exists := seen[key]; exists {
-				return ErrInvalidProtocol
-			}
-			seen[key] = struct{}{}
-			if walkJSON(decoder, depth, nodes) != nil {
-				return ErrInvalidProtocol
-			}
-		}
-	case '[':
-		for decoder.More() {
-			if walkJSON(decoder, depth, nodes) != nil {
-				return ErrInvalidProtocol
-			}
-		}
-	default:
-		return ErrInvalidProtocol
-	}
-	if _, err := decoder.Token(); err != nil {
-		return ErrInvalidProtocol
-	}
-	return nil
+	return rules.Valid(raw)
 }

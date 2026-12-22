@@ -1,12 +1,12 @@
 package agentdiagnostics
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"slices"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid agent diagnostics protocol")
@@ -103,94 +103,16 @@ func validTransport(raw []byte) bool {
 		validJSONStructure(raw)
 }
 
-// validJSONStructure walks the encoded tree before typed decoding: encoding/json
-// otherwise keeps only the last duplicate object member, and its ordinary
-// decoder imposes neither the depth nor the node ceiling.
+// validJSONStructure checks the encoded tree before typed decoding. A canonical
+// integer longer than 16 digits is above every bound in this protocol.
 func validJSONStructure(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	nodes := uint64(0)
-	if err := walkJSONValue(decoder, 0, &nodes); err != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth:     AgentDiagnosticsV1NestingDepth,
+		MaximumNodes:     AgentDiagnosticsV1AggregateJsonNodes,
+		ScalarsHaveDepth: true,
+		Number: func(number json.Number) bool {
+			return len(number) <= 16 && strictjson.CanonicalUnsigned(number)
+		},
 	}
-	_, err := decoder.Token()
-	return err == io.EOF
-}
-
-func walkJSONValue(decoder *json.Decoder, parentDepth uint64, nodes *uint64) error {
-	depth := parentDepth + 1
-	if depth > AgentDiagnosticsV1NestingDepth {
-		return ErrInvalidProtocol
-	}
-	*nodes++
-	if *nodes > AgentDiagnosticsV1AggregateJsonNodes {
-		return ErrInvalidProtocol
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return ErrInvalidProtocol
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		if number, isNumber := token.(json.Number); isNumber {
-			if !validCanonicalUnsignedInteger(number.String()) {
-				return ErrInvalidProtocol
-			}
-		}
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		seen := map[string]struct{}{}
-		for decoder.More() {
-			keyToken, keyErr := decoder.Token()
-			if keyErr != nil {
-				return ErrInvalidProtocol
-			}
-			key, isString := keyToken.(string)
-			if !isString {
-				return ErrInvalidProtocol
-			}
-			if _, duplicate := seen[key]; duplicate {
-				return ErrInvalidProtocol
-			}
-			seen[key] = struct{}{}
-			if err := walkJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-	case '[':
-		for decoder.More() {
-			if err := walkJSONValue(decoder, depth, nodes); err != nil {
-				return err
-			}
-		}
-	default:
-		return ErrInvalidProtocol
-	}
-	if _, err := decoder.Token(); err != nil {
-		return ErrInvalidProtocol
-	}
-	return nil
-}
-
-// validCanonicalUnsignedInteger rejects the fractional, exponent, signed and
-// negative-zero spellings of a whole number, which JSON permits and this
-// protocol does not.
-func validCanonicalUnsignedInteger(text string) bool {
-	if text == "" || len(text) > 16 {
-		return false
-	}
-	if text == "0" {
-		return true
-	}
-	if text[0] < '1' || text[0] > '9' {
-		return false
-	}
-	for index := 1; index < len(text); index++ {
-		if text[index] < '0' || text[index] > '9' {
-			return false
-		}
-	}
-	return true
+	return rules.Valid(raw)
 }

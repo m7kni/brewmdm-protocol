@@ -17,10 +17,8 @@ var ErrInvalidPendingNativeUpdates = errors.New("invalid pending native updates 
 // read success. The returned observations are display data, not authority.
 func DecodePendingNativeUpdatesResponseV1(raw []byte) (PendingNativeUpdatesResponseV1, error) {
 	var packet PendingNativeUpdatesResponseV1
-	fields, ok := readPacketObject(raw, CompanionNoticesV1ResponseBytes, &packetBudget{
-		maximumDepth:   deviceauthv2.DeviceAuthenticationV2NestingDepth,
-		remainingNodes: deviceauthv2.DeviceAuthenticationV2AggregateJsonNodes,
-	})
+	fields, ok := readPacketObject(raw, CompanionNoticesV1ResponseBytes,
+		deviceauthv2.DeviceAuthenticationV2NestingDepth, deviceauthv2.DeviceAuthenticationV2AggregateJsonNodes)
 	if !ok || !validNativeUpdates(fields) {
 		return packet, ErrInvalidPendingNativeUpdates
 	}

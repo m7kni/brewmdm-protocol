@@ -84,7 +84,7 @@ func preauthorisedEnrolmentV2AcceptsEveryUnsignedValidCase() throws {
       try JSONSerialization.data(withJSONObject: message))
     accepted += 1
   }
-  #expect(accepted == 5)
+  #expect(accepted == 7)
 }
 
 @Test("pre-authorised enrolment v2 epochs use the safe-integer range, never the Unix-seconds range")
@@ -131,8 +131,8 @@ func preauthorisedEnrolmentV2RejectionClassesAreClosed() throws {
   let declared = Set(invalid["rejectionClasses"] as! [String])
   let used = Set((invalid["cases"] as! [[String: Any]]).map { $0["class"] as! String })
   #expect(used == declared)
-  #expect(declared.count == 24)
-  #expect((invalid["cases"] as! [[String: Any]]).count == 519)
+  #expect(declared.count == 25)
+  #expect((invalid["cases"] as! [[String: Any]]).count == 530)
 }
 
 @Test("Swift refuses every shared pre-authorised enrolment v2 invalid case")
@@ -227,10 +227,11 @@ func preauthorisedEnrolmentV2RefusesEveryInvalidCase() throws {
 
   #expect(refused.values.reduce(0, +) == (invalid["cases"] as! [[String: Any]]).count)
   #expect(refused == [
-    "duplicate-epochs": 4, "duplicate-member": 17, "epoch-out-of-range": 22, "extra-member": 17,
+    "duplicate-epochs": 4, "duplicate-member": 17, "epoch-out-of-range": 22, "extra-member": 18,
     "fingerprint-mismatch": 4, "frame-substitution": 38, "high-s-signature": 4, "invalid-point": 5,
-    "invalid-signature": 6, "missing-member": 150, "name-over-limit": 8, "noncanonical-encoding": 13,
-    "noncanonical-epoch-bytes": 5, "noncanonical-json": 7, "null-member": 151, "unsorted-epochs": 4,
+    "invalid-signature": 6, "missing-member": 152, "name-over-limit": 8, "noncanonical-encoding": 15,
+    "noncanonical-epoch-bytes": 5, "noncanonical-json": 7, "null-member": 153, "serial-number-over-limit": 4,
+    "unsorted-epochs": 4,
     "unvalidated-continuation": 11, "unvalidated-repair": 6, "wrong-branch": 16, "wrong-domain": 4,
     "wrong-frame-count": 5, "wrong-frame-width": 10, "wrong-length": 4, "wrong-route-mode": 8,
   ])

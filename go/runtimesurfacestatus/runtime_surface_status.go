@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
-	"strconv"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 )
 
 var ErrInvalidProtocol = errors.New("invalid runtime surface status protocol")
@@ -54,74 +54,13 @@ func exactKeys(value map[string]json.RawMessage, expected ...string) bool {
 }
 
 func validJSONDocument(raw []byte) bool {
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	if err := walkJSONValue(decoder); err != nil {
-		return false
+	rules := strictjson.Tokens{
+		MaximumDepth: strictjson.Unlimited,
+		MaximumNodes: strictjson.Unlimited,
+		Number: func(number json.Number) bool {
+			_, ok := strictjson.CanonicalUint64(number)
+			return ok
+		},
 	}
-	_, err := decoder.Token()
-	return errors.Is(err, io.EOF)
-}
-
-func walkJSONValue(decoder *json.Decoder) error {
-	token, err := decoder.Token()
-	if err != nil {
-		return ErrInvalidProtocol
-	}
-	delimiter, ok := token.(json.Delim)
-	if !ok {
-		if number, ok := token.(json.Number); ok && !validCanonicalUnsignedInteger(number.String()) {
-			return ErrInvalidProtocol
-		}
-		return nil
-	}
-	switch delimiter {
-	case '{':
-		seen := map[string]struct{}{}
-		for decoder.More() {
-			keyToken, err := decoder.Token()
-			if err != nil {
-				return ErrInvalidProtocol
-			}
-			key, ok := keyToken.(string)
-			if !ok {
-				return ErrInvalidProtocol
-			}
-			if _, duplicate := seen[key]; duplicate {
-				return ErrInvalidProtocol
-			}
-			seen[key] = struct{}{}
-			if err := walkJSONValue(decoder); err != nil {
-				return err
-			}
-		}
-	case '[':
-		for decoder.More() {
-			if err := walkJSONValue(decoder); err != nil {
-				return err
-			}
-		}
-	default:
-		return ErrInvalidProtocol
-	}
-	if _, err := decoder.Token(); err != nil {
-		return ErrInvalidProtocol
-	}
-	return nil
-}
-
-func validCanonicalUnsignedInteger(value string) bool {
-	if value == "0" {
-		return true
-	}
-	if value == "" || value[0] < '1' || value[0] > '9' {
-		return false
-	}
-	for index := 1; index < len(value); index++ {
-		if value[index] < '0' || value[index] > '9' {
-			return false
-		}
-	}
-	_, err := strconv.ParseUint(value, 10, 64)
-	return err == nil
+	return rules.Valid(raw)
 }

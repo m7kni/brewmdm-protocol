@@ -1,6 +1,18 @@
 import Foundation
 
 enum StrictJSONPreflight {
+    /// Refusals beyond the JSON grammar. A caller opts in to each one it needs.
+    struct StringRules: OptionSet {
+        let rawValue: Int
+
+        /// Refuses an escaped UTF-16 surrogate that is not half of a high-then-low pair.
+        static let pairedSurrogates = StringRules(rawValue: 1 << 0)
+        /// Refuses an escape that spells a Unicode noncharacter.
+        static let noNoncharacterEscapes = StringRules(rawValue: 1 << 1)
+        /// Refuses a member name written with any escape.
+        static let plainMemberNames = StringRules(rawValue: 1 << 2)
+    }
+
     static func validate(
         _ data: Data,
         maximumBytes: Int,
@@ -11,7 +23,8 @@ enum StrictJSONPreflight {
         canonicalUnsignedIntegerOrStringMemberNames: Set<Data> = [],
         jsonNumberMemberNames: Set<Data> = [],
         canonicalUnsignedIntegersEverywhere: Bool = false,
-        exactRootObjectMemberNames: Set<Data>? = nil
+        exactRootObjectMemberNames: Set<Data>? = nil,
+        stringRules: StringRules = []
     ) throws {
         guard data.count <= maximumBytes else {
             throw HomebrewInventoryProtocolError(.limitExceeded)
@@ -28,7 +41,8 @@ enum StrictJSONPreflight {
             canonicalUnsignedIntegerOrStringMemberNames: canonicalUnsignedIntegerOrStringMemberNames,
             jsonNumberMemberNames: jsonNumberMemberNames,
             canonicalUnsignedIntegersEverywhere: canonicalUnsignedIntegersEverywhere,
-            exactRootObjectMemberNames: exactRootObjectMemberNames
+            exactRootObjectMemberNames: exactRootObjectMemberNames,
+            stringRules: stringRules
         )
         try parser.parseDocument()
     }
@@ -46,6 +60,7 @@ private struct JSONPreflightParser {
     private let jsonNumberMemberNames: Set<Data>
     private let canonicalUnsignedIntegersEverywhere: Bool
     private let exactRootObjectMemberNames: Set<Data>?
+    private let stringRules: StrictJSONPreflight.StringRules
 
     init(
         bytes: [UInt8], maximumNestingDepth: Int, maximumNodes: Int,
@@ -53,7 +68,8 @@ private struct JSONPreflightParser {
         canonicalNullableUnsignedIntegerMemberNames: Set<Data>,
         canonicalUnsignedIntegerOrStringMemberNames: Set<Data>,
         jsonNumberMemberNames: Set<Data>,
-        canonicalUnsignedIntegersEverywhere: Bool, exactRootObjectMemberNames: Set<Data>?
+        canonicalUnsignedIntegersEverywhere: Bool, exactRootObjectMemberNames: Set<Data>?,
+        stringRules: StrictJSONPreflight.StringRules
     ) {
         self.bytes = bytes
         self.maximumNestingDepth = maximumNestingDepth
@@ -64,6 +80,7 @@ private struct JSONPreflightParser {
         self.jsonNumberMemberNames = jsonNumberMemberNames
         self.canonicalUnsignedIntegersEverywhere = canonicalUnsignedIntegersEverywhere
         self.exactRootObjectMemberNames = exactRootObjectMemberNames
+        self.stringRules = stringRules
     }
 
     mutating func parseDocument() throws {
@@ -153,7 +170,11 @@ private struct JSONPreflightParser {
         var memberNames = Set<Data>()
         while true {
             guard currentByte == 0x22 else { throw invalidJSON() }
+            let nameStart = position
             let memberName = try parseString(collect: true)
+            if stringRules.contains(.plainMemberNames), bytes[nameStart..<position].contains(0x5C) {
+                throw invalidJSON()
+            }
             guard memberNames.insert(memberName).inserted else {
                 throw HomebrewInventoryProtocolError(.duplicateKey)
             }
@@ -256,6 +277,10 @@ private struct JSONPreflightParser {
         } else {
             scalarValue = first
         }
+        if scalarValue == nil, stringRules.contains(.pairedSurrogates) { throw invalidJSON() }
+        if let scalarValue, stringRules.contains(.noNoncharacterEscapes), isNoncharacter(scalarValue) {
+            throw invalidJSON()
+        }
         guard collect else { return }
         if let scalarValue, let scalar = UnicodeScalar(scalarValue) {
             result.append(contentsOf: String(scalar).utf8)
@@ -266,6 +291,10 @@ private struct JSONPreflightParser {
             result.append(UInt8((first >> 8) & 0xFF))
             result.append(UInt8(first & 0xFF))
         }
+    }
+
+    private func isNoncharacter(_ scalar: UInt32) -> Bool {
+        (0xFDD0 ... 0xFDEF).contains(scalar) || scalar & 0xFFFE == 0xFFFE
     }
 
     private mutating func parseHexQuad() throws -> UInt32 {

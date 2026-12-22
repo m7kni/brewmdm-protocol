@@ -152,7 +152,10 @@ function addPreauthorisedEnrolmentBranches(expected) {
         proposedDeviceName: ref("deviceName"),
         publicKey: ref("canonicalBase64url65"),
         preAuthorization: ref("canonicalBase64url32"),
+        serialNumber: ref("presenterSerialNumber"),
+        hardwareUuid: ref("uuid"),
       },
+      { dependentRequired: { serialNumber: ["hardwareUuid"], hardwareUuid: ["serialNumber"] } },
     ),
     preauthorizedClaimCreated: closed(
       [
@@ -347,7 +350,12 @@ function addPreauthorisedEnrolmentBranches(expected) {
       },
     ),
   };
-  Object.assign(expected.$defs, branches);
+  Object.assign(expected.$defs, branches, {
+    presenterSerialNumber: {
+      ...expected.$defs.deviceName,
+      maxLength: limits.enrollmentPresenterSerialNumberUtf8Bytes,
+    },
+  });
   expected.oneOf.push(
     ...[
       "preauthorizedClaimInitiation",
@@ -400,6 +408,15 @@ test("every numeric v2 schema constraint is tied back to the v2 limit source", (
     canonicalBase64urlPattern(limits.publicKeyBytes),
   );
   assert.equal(enrollmentV2.$defs.deviceName.maxLength, limits.deviceNameUtf8Bytes);
+  assert.equal(
+    enrollmentV2.$defs.presenterSerialNumber.maxLength,
+    limits.enrollmentPresenterSerialNumberUtf8Bytes,
+  );
+  assert.equal(
+    limits.enrollmentPresenterSerialNumberUtf8Bytes,
+    read("schema/device-facts-limits.v1.json").serialNumberUtf8Bytes,
+    "every serial number device facts can report fits a claim initiation",
+  );
   assert.equal(enrollmentV2.$defs.placement.maxLength, limits.placementUtf8Bytes);
   for (const projection of [
     enrollmentV2.$defs.interactiveClaimCreated,

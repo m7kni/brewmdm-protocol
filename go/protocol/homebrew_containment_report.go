@@ -120,7 +120,7 @@ func DecodeHomebrewContainmentReportV1(raw []byte) (HomebrewContainmentReportV1,
 	if uint64(len(raw)) > HomebrewContainmentReportV1IngressBytes || bytes.HasPrefix(raw, []byte{0xef, 0xbb, 0xbf}) || !utf8.Valid(raw) {
 		return HomebrewContainmentReportV1{}, ErrInvalidProtocol
 	}
-	preflight := jsonPreflight{raw: raw, maximumNodes: int(HomebrewContainmentReportV1AggregateJSONNodes), maximumDepth: int(HomebrewContainmentReportV1NestingDepth)}
+	preflight := jsonPreflight{raw: raw, maximumNodes: HomebrewContainmentReportV1AggregateJSONNodes, maximumDepth: HomebrewContainmentReportV1NestingDepth}
 	if preflight.run() != nil {
 		return HomebrewContainmentReportV1{}, ErrInvalidProtocol
 	}

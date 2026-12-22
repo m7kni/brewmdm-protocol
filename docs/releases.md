@@ -6,8 +6,8 @@ Every consumer pins a full Git commit object ID. A release tag or GitHub
 release helps humans discover that commit but never overrides it. Lockfiles
 must resolve the same object and retain the dependency integrity digest.
 
-The v1.3.0 TypeScript dependency is the committed
-`artifacts/brewmdm-protocol-1.3.0.tgz`, fetched through a raw GitHub URL whose
+The v1.4.0 TypeScript dependency is the committed
+`artifacts/brewmdm-protocol-1.4.0.tgz`, fetched through a raw GitHub URL whose
 path contains the full 40-hex release commit. pnpm must retain its independent
 SHA-512 integrity. The package has no install/prepare authority. The
 `just package-check` gate verifies the package contents and installed API.
@@ -32,18 +32,18 @@ archive** CI job runs `just release-check` to reproduce the archive and compare
 the committed manifest. A matching manifest does not publish a release or
 change a consumer pin.
 
-## Preparing the v1.3.0 release
+## Preparing the v1.4.0 release
 
 1. On the hosted runner, run `just release-prepare` from the exact source
    candidate. It checks the bindings, prepares the package and builds the bundle
    and checksum manifest.
-2. Commit `artifacts/brewmdm-protocol-1.3.0.tgz` and
-   `release/v1.3.0/SHA256SUMS`. Keep
-   `dist/release/brewmdm-protocol-v1.3.0.tar.gz` as a release asset only.
+2. Commit `artifacts/brewmdm-protocol-1.4.0.tgz` and
+   `release/v1.4.0/SHA256SUMS`. Keep
+   `dist/release/brewmdm-protocol-v1.4.0.tar.gz` as a release asset only.
 3. Require the full hosted gate on the exact release revision. Verify that
    regeneration yields the same three files byte for byte.
 4. Confirm the released-tag ruleset prevents updating or deleting `v*` tags.
-5. Create a draft GitHub release in the private repository at that exact commit.
+5. Create a draft GitHub release in this repository at that exact commit.
    Attach the `.tgz`, `.tar.gz` and `SHA256SUMS` before publication. Do not publish
    to a package registry.
 6. Read back the published release, tag object, asset sizes and checksums.
@@ -58,8 +58,9 @@ and deterministic asset names; it does not claim a digital signature.
 
 ## Historical release lines
 
-For v1.2.0, retrieve the package and manifest from its exact release commit,
-not from a later branch. The v1.3.0 preparation commands do not refresh those paths.
+For v1.2.0 and v1.3.0, retrieve the package and manifest from the exact release
+commit, not from a later branch. The v1.4.0 preparation commands do not refresh
+those paths.
 
 Use the exact v1.0.0 release commit to retrieve its archived package and manifest.
 The v1.1.0 preparation commands do not refresh those paths.

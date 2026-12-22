@@ -1,7 +1,6 @@
 package companionnotices
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/m7kni/brewmdm-protocol/go/catalogue"
 	"github.com/m7kni/brewmdm-protocol/go/deviceauthv2"
+	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
 	"github.com/m7kni/brewmdm-protocol/go/protocol"
 )
 
@@ -44,7 +44,7 @@ type object = map[string]any
 
 func decodePacket[T any](raw []byte, maximumBytes uint64, valid func(object) bool) (T, error) {
 	var zero T
-	fields, ok := readPacketObject(raw, maximumBytes, nil)
+	fields, ok := readPacketObject(raw, maximumBytes, strictjson.Unlimited, strictjson.Unlimited)
 	if !ok || !validVersion(fields["schemaVersion"]) || !valid(fields) {
 		return zero, ErrInvalidProtocol
 	}
@@ -55,109 +55,15 @@ func decodePacket[T any](raw []byte, maximumBytes uint64, valid func(object) boo
 	return packet, nil
 }
 
-func readPacketObject(raw []byte, maximumBytes uint64, budget *packetBudget) (object, bool) {
-	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) || !json.Valid(raw) || hasUnpairedSurrogateEscape(raw) {
+func readPacketObject(raw []byte, maximumBytes, maximumDepth, maximumNodes uint64) (object, bool) {
+	// json.Valid caps the nesting that the token reader then follows.
+	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) || !json.Valid(raw) || strictjson.HasUnpairedSurrogateEscape(raw) {
 		return nil, false
 	}
-	// json.Valid requires one complete JSON document (with no BOM). Use the
-	// token spelling and decoded key names before unmarshalling the typed model.
-	decoder := json.NewDecoder(bytes.NewReader(raw))
-	decoder.UseNumber()
-	value, err := readValue(decoder, 0, budget)
+	rules := strictjson.Tokens{MaximumDepth: maximumDepth, MaximumNodes: maximumNodes}
+	value, _ := rules.Decode(raw)
 	fields, ok := value.(object)
-	return fields, err == nil && ok
-}
-
-type packetBudget struct {
-	maximumDepth, remainingNodes uint64
-}
-
-func readValue(decoder *json.Decoder, depth uint64, budget *packetBudget) (any, error) {
-	if budget != nil {
-		if budget.remainingNodes == 0 {
-			return nil, ErrInvalidProtocol
-		}
-		budget.remainingNodes--
-	}
-	token, err := decoder.Token()
-	if err != nil {
-		return nil, err
-	}
-	if delim, ok := token.(json.Delim); ok && (delim == '{' || delim == '[') {
-		depth++
-		if budget != nil && depth > budget.maximumDepth {
-			return nil, ErrInvalidProtocol
-		}
-	}
-	switch token {
-	case json.Delim('{'):
-		fields := object{}
-		for decoder.More() {
-			keyToken, err := decoder.Token()
-			if err != nil {
-				return nil, err
-			}
-			key, ok := keyToken.(string)
-			if !ok {
-				return nil, ErrInvalidProtocol
-			}
-			if _, duplicate := fields[key]; duplicate {
-				return nil, ErrInvalidProtocol
-			}
-			value, err := readValue(decoder, depth, budget)
-			if err != nil {
-				return nil, err
-			}
-			fields[key] = value
-		}
-		_, err := decoder.Token()
-		return fields, err
-	case json.Delim('['):
-		items := []any{}
-		for decoder.More() {
-			value, err := readValue(decoder, depth, budget)
-			if err != nil {
-				return nil, err
-			}
-			items = append(items, value)
-		}
-		_, err := decoder.Token()
-		return items, err
-	default:
-		return token, nil
-	}
-}
-
-// hasUnpairedSurrogateEscape runs on syntactically valid JSON. The only
-// backslashes are escapes in strings, and every \u has four hex digits.
-// Like the endpoint secret preflight, skip escaped backslashes and require
-// each high surrogate to be followed immediately by a low surrogate.
-func hasUnpairedSurrogateEscape(raw []byte) bool {
-	for i := 0; i < len(raw); i++ {
-		if raw[i] != '\\' {
-			continue
-		}
-		i++
-		if raw[i] != 'u' {
-			continue
-		}
-		unit, _ := strconv.ParseUint(string(raw[i+1:i+5]), 16, 16)
-		i += 4
-		switch {
-		case unit >= 0xd800 && unit <= 0xdbff:
-			if i+6 >= len(raw) || raw[i+1] != '\\' || raw[i+2] != 'u' {
-				return true
-			}
-			low, _ := strconv.ParseUint(string(raw[i+3:i+7]), 16, 16)
-			if low < 0xdc00 || low > 0xdfff {
-				return true
-			}
-			i += 6
-		case unit >= 0xdc00 && unit <= 0xdfff:
-			return true
-		}
-	}
-	return false
+	return fields, ok
 }
 
 func exactObject(value any, keys ...string) (object, bool) {
