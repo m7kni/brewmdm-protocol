@@ -1256,6 +1256,16 @@ function decodeAscii(value: Uint8Array): string {
   return decoded;
 }
 
+/** Applies the bootstrap schema's origin grammar and limits without normalising the value. */
+export function isCanonicalHttpsOriginV2(value: string): boolean {
+  try {
+    validateCanonicalOrigin(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function validateCanonicalOrigin(
   value: string,
   error: EffectivePolicyProtocolError["code"] = "invalid-transport",

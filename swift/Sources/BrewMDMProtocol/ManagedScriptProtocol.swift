@@ -683,7 +683,7 @@ private func validManagedScriptOutcomeV1(_ outcome: ManagedScriptOutcomeV1) -> B
   }
 }
 
-private func validManagedScriptResultAttributeV1(_ attribute: ManagedScriptResultAttributeV1)
+func validManagedScriptResultAttributeV1(_ attribute: ManagedScriptResultAttributeV1)
   -> Bool
 {
   typealias C = ManagedScriptV1Constants
@@ -757,7 +757,7 @@ private func validateManagedScriptResultMembersV1(_ any: Any) throws {
 
 /// A parsed number cannot tell 1.0, 1e3 or -0 from 1, so check the original spelling of the
 /// attribute value: a plain decimal integer with no fraction, exponent, leading zero or minus zero.
-private func managedScriptIntegerIsPlainlySpelled(_ data: Data) -> Bool {
+func managedScriptIntegerIsPlainlySpelled(_ data: Data) -> Bool {
   let bytes = Array(data)
   let key = Array("\"value\"".utf8)
   func isSpace(_ byte: UInt8) -> Bool {

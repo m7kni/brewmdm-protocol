@@ -35,6 +35,9 @@ func validPolicyShapeV4(raw json.RawMessage, typ reflect.Type, nullable bool) bo
 	if bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		return nullable
 	}
+	if typ == reflect.TypeFor[json.RawMessage]() {
+		return true // The caller checks a value it keeps as original JSON.
+	}
 	switch typ.Kind() {
 	case reflect.Pointer:
 		return validPolicyShapeV4(raw, typ.Elem(), false)

@@ -45,6 +45,7 @@
 /go/protocol/operation_campaign_limits_v1_generated.go linguist-generated=true
 /go/protocol/operation_generated.go linguist-generated=true
 /go/protocol/outbox_runtime_limits_v1_generated.go linguist-generated=true
+/go/protocol/script_work_generated.go linguist-generated=true
 /go/protocol/tap_operation_generated.go linguist-generated=true
 /go/report/generated.go linguist-generated=true
 /go/runtimesurfacestatus/generated.go linguist-generated=true
@@ -101,6 +102,7 @@
 /swift/Sources/BrewMDMProtocol/Generated/ReportLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/RetentionMaintenanceLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/RuntimeSurfaceStatusV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/ScriptWorkV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/TapOperationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/UpgradeSafetyV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/VersionLockV1.swift linguist-generated=true
@@ -150,6 +152,7 @@
 /typescript/src/report-limits-v1-generated.ts linguist-generated=true
 /typescript/src/retention-maintenance-limits-v1-generated.ts linguist-generated=true
 /typescript/src/runtime-surface-status-generated.ts linguist-generated=true
+/typescript/src/script-work-generated.ts linguist-generated=true
 /typescript/src/tap-operation-generated.ts linguist-generated=true
 /typescript/src/upgrade-safety-generated.ts linguist-generated=true
 /typescript/src/version-lock-generated.ts linguist-generated=true

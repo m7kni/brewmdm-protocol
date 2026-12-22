@@ -1,0 +1,244 @@
+package protocol
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+type scriptWorkText struct {
+	Limit, Unit, Prefix string
+	Plus                int
+}
+
+type scriptWorkCount struct {
+	Limit string
+	Index int
+	Plus  int
+}
+
+type scriptWorkVectors struct {
+	Trust   ScriptWorkTrustV1
+	Valid   map[string]json.RawMessage
+	Members []struct {
+		ID         string
+		Seed       string
+		Path       []any
+		Value      json.RawMessage
+		Text       *scriptWorkText
+		Number     *scriptWorkCount
+		Copies     *scriptWorkCount
+		Parameters *scriptWorkCount
+		Waiting    *scriptWorkCount
+		Accept     bool
+	}
+	Raw []struct{ ID, Seed, Raw string }
+	// Envelopes carry the payload as text so that a reader can see what was signed.
+	Envelopes []struct {
+		ID        string
+		Refusal   *string
+		Now       uint64
+		Payload   string
+		Signature string
+		Fill      *struct {
+			Marker, Unit string
+			Count        int
+		}
+		Edit *struct{ Find, Replace string }
+	}
+}
+
+func readScriptWorkVectors(t *testing.T) (scriptWorkVectors, map[string]int) {
+	t.Helper()
+	var vectors scriptWorkVectors
+	limits := map[string]int{}
+	for path, target := range map[string]any{"../../vectors/script-work-v1.json": &vectors, "../../schema/script-work-limits.v1.json": &limits} {
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Unmarshal(raw, target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return vectors, limits
+}
+
+func decodeScriptWorkSeed(seed string, raw []byte) (any, error) {
+	switch seed {
+	case "scriptWorkPayload":
+		return DecodeScriptWorkPayloadV1(raw)
+	case "scriptWorkStatus":
+		return DecodeScriptWorkStatusV1(raw)
+	case "policyRoot":
+		return DecodePolicyRootV1(raw)
+	}
+	return DecodeScriptWorkRunV1(raw)
+}
+
+func scriptWorkVectorID(index int) string {
+	return fmt.Sprintf("90000000-0000-4000-8000-%012d", index+1)
+}
+
+func setScriptWorkMember(t *testing.T, node any, path []any, value json.RawMessage) any {
+	t.Helper()
+	if len(path) == 0 {
+		return value
+	}
+	switch key := path[0].(type) {
+	case string:
+		object := node.(map[string]any)
+		if len(path) == 1 && value == nil {
+			delete(object, key)
+		} else {
+			object[key] = setScriptWorkMember(t, object[key], path[1:], value)
+		}
+		return object
+	case float64:
+		array := node.([]any)
+		array[int(key)] = setScriptWorkMember(t, array[int(key)], path[1:], value)
+		return array
+	}
+	t.Fatal("unknown path member")
+	return nil
+}
+
+func TestScriptWorkVectors(t *testing.T) {
+	vectors, limits := readScriptWorkVectors(t)
+	parse := func(raw []byte) (node any) {
+		decoder := json.NewDecoder(strings.NewReader(string(raw)))
+		decoder.UseNumber()
+		if err := decoder.Decode(&node); err != nil {
+			t.Fatal(err)
+		}
+		return node
+	}
+	encode := func(value any) json.RawMessage {
+		raw, err := json.Marshal(value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return raw
+	}
+	for seed, raw := range vectors.Valid {
+		if _, err := decodeScriptWorkSeed(seed, raw); err != nil {
+			t.Fatalf("valid %s: %v", seed, err)
+		}
+	}
+	for _, test := range vectors.Members {
+		t.Run(test.ID, func(t *testing.T) {
+			value := test.Value
+			switch {
+			case test.Text != nil:
+				value = encode(test.Text.Prefix + strings.Repeat(test.Text.Unit, limits[test.Text.Limit]+test.Text.Plus-len(test.Text.Prefix)))
+			case test.Number != nil:
+				value = encode(limits[test.Number.Limit] + test.Number.Plus)
+			case test.Copies != nil:
+				var rows []any
+				for i := range limits[test.Copies.Limit] + test.Copies.Plus {
+					row := parse(vectors.Valid[test.Seed]).(map[string]any)["entries"].([]any)[test.Copies.Index].(map[string]any)
+					if row["entryId"] == row["scriptId"] {
+						row["scriptId"] = scriptWorkVectorID(i)
+					}
+					row["entryId"] = scriptWorkVectorID(i)
+					rows = append(rows, row)
+				}
+				value = encode(rows)
+			case test.Parameters != nil:
+				var rows []any
+				for i := range limits[test.Parameters.Limit] + test.Parameters.Plus {
+					rows = append(rows, map[string]any{"name": fmt.Sprintf("PARAM_%d", i), "value": ""})
+				}
+				value = encode(rows)
+			case test.Waiting != nil:
+				var rows []any
+				for i := range limits[test.Waiting.Limit] + test.Waiting.Plus {
+					rows = append(rows, map[string]any{"entryId": scriptWorkVectorID(i), "reason": "clock-behind"})
+				}
+				value = encode(rows)
+			}
+			raw := encode(setScriptWorkMember(t, parse(vectors.Valid[test.Seed]), test.Path, value))
+			if _, err := decodeScriptWorkSeed(test.Seed, raw); (err == nil) != test.Accept {
+				t.Fatalf("accepted = %t, want %t", err == nil, test.Accept)
+			}
+		})
+	}
+	for _, test := range vectors.Raw {
+		t.Run(test.ID, func(t *testing.T) {
+			if _, err := decodeScriptWorkSeed(test.Seed, []byte(test.Raw)); err == nil {
+				t.Fatal("accepted")
+			}
+		})
+	}
+	for _, test := range vectors.Envelopes {
+		t.Run(test.ID, func(t *testing.T) {
+			payload := test.Payload
+			if test.Fill != nil {
+				payload = strings.ReplaceAll(payload, test.Fill.Marker, strings.Repeat(test.Fill.Unit, test.Fill.Count))
+			}
+			raw := string(encode(ScriptWorkEnvelopeV1{SchemaVersion: 1, Payload: encodeBase64URL([]byte(payload)), Signature: test.Signature}))
+			if test.Edit != nil {
+				raw = strings.Replace(raw, test.Edit.Find, test.Edit.Replace, 1)
+			}
+			value, err := AuthenticateScriptWorkV1([]byte(raw), vectors.Trust, test.Now)
+			var refusal *ScriptWorkRefusalV1
+			switch {
+			case test.Refusal == nil:
+				if err != nil || value.InstanceID != vectors.Trust.InstanceID {
+					t.Fatalf("refused: %v", err)
+				}
+			case !errors.As(err, &refusal) || refusal.Code != *test.Refusal || !errors.Is(err, ErrInvalidProtocol):
+				t.Fatalf("got %v, want %s", err, *test.Refusal)
+			}
+		})
+	}
+}
+
+// The writer must produce bytes that its own reader accepts unchanged, and must
+// refuse what the reader would refuse.
+func TestScriptWorkEncoding(t *testing.T) {
+	vectors, _ := readScriptWorkVectors(t)
+	payload, err := DecodeScriptWorkPayloadV1(vectors.Valid["scriptWorkPayload"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	payload.Entries[0].Body = "echo '<&>'"
+	raw, err := EncodeScriptWorkPayloadV1(payload)
+	if err != nil || !strings.Contains(string(raw), "echo '<&>'") {
+		t.Fatalf("payload was not written plainly: %v", err)
+	}
+	again, err := DecodeScriptWorkPayloadV1(raw)
+	if err != nil || !reflect.DeepEqual(again, payload) {
+		t.Fatalf("payload did not round trip: %v", err)
+	}
+	payload.Entries = nil
+	if _, err := EncodeScriptWorkPayloadV1(payload); err == nil {
+		t.Fatal("wrote null entries")
+	}
+	payload.Entries = append(again.Entries, again.Entries[0])
+	if _, err := EncodeScriptWorkPayloadV1(payload); err == nil {
+		t.Fatal("wrote a repeated entry")
+	}
+	for size, accept := range map[uint64]bool{0: false, 65536: true, ScriptWorkV1PayloadBytes: true, ScriptWorkV1PayloadBytes + 1: false} {
+		_, signErr := BuildScriptWorkSignedBytesV1(make([]byte, size))
+		_, wrapErr := EncodeScriptWorkEnvelopeV1(make([]byte, size), vectors.Envelopes[0].Signature)
+		if (signErr == nil) != accept || (wrapErr == nil) != accept {
+			t.Fatalf("%d bytes: sign %v, wrap %v", size, signErr, wrapErr)
+		}
+	}
+	root, err := DecodePolicyRootV1(vectors.Valid["policyRoot"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if raw, err := EncodePolicyRootV1(root); err != nil || string(raw) == "" {
+		t.Fatal("policy root was not written")
+	}
+	root.Origin += "/"
+	if _, err := EncodePolicyRootV1(root); err == nil {
+		t.Fatal("wrote a policy root with a path")
+	}
+}

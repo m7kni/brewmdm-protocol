@@ -1,0 +1,369 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:script-work:v1",
+  "title": "BrewMDM signed script work v1",
+  "$comment": "The root value is the signed envelope. scriptWorkPayload describes its decoded payload. The signature covers the received payload bytes and is checked before they are parsed. Numeric bounds are normative in script-work-limits.v1.json, not this structural schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "payload", "signature"],
+  "properties": {
+    "schemaVersion": {
+      "$ref": "#/$defs/schemaVersion"
+    },
+    "payload": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "$comment": "Unpadded base64url of the payload bytes, bounded by payloadBytes after decoding."
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{86}$",
+      "$comment": "Unpadded base64url of a 64-byte low-S P-256 signature."
+    }
+  },
+  "$defs": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "signatureDomain": {
+      "const": "brewmdm-script-work-v1"
+    },
+    "uuid": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "milliseconds": {
+      "type": "integer",
+      "$comment": "Canonical unsigned Unix milliseconds, bounded by maximumInteger."
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "$comment": "Bounded by maximumInteger."
+    },
+    "purpose": {
+      "enum": ["library", "attribute", "package"]
+    },
+    "trigger": {
+      "enum": ["assignment", "run-now", "retry", "package"]
+    },
+    "runAs": {
+      "enum": ["root", "signed-in-user"]
+    },
+    "interpreter": {
+      "enum": ["zsh", "bash", "python3"]
+    },
+    "valueType": {
+      "enum": ["string", "integer", "boolean", "date-time"]
+    },
+    "packageStage": {
+      "enum": ["pre-install", "post-install", "uninstall"]
+    },
+    "packageParameter": {
+      "enum": [
+        "BREWMDM_PACKAGE_NAME",
+        "BREWMDM_PACKAGE_VERSION",
+        "BREWMDM_PACKAGE_IDENTIFIER",
+        "BREWMDM_PACKAGE_STAGE"
+      ]
+    },
+    "plainText": {
+      "type": "string",
+      "pattern": "^[^\\u0000]*$"
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "anyOf": [
+            {
+              "pattern": "^PARAM_[A-Za-z0-9_]+$"
+            },
+            {
+              "$ref": "#/$defs/packageParameter"
+            }
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/plainText"
+        }
+      }
+    },
+    "schedule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": {
+              "const": "once"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "intervalSeconds"],
+          "properties": {
+            "kind": {
+              "const": "recurring"
+            },
+            "intervalSeconds": {
+              "type": "integer",
+              "$comment": "Bounded for the purpose by the limits file."
+            }
+          }
+        }
+      ]
+    },
+    "once": {
+      "properties": {
+        "schedule": {
+          "properties": {
+            "kind": {
+              "const": "once"
+            }
+          },
+          "required": ["kind"]
+        }
+      },
+      "required": ["schedule"]
+    },
+    "attribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["definitionId", "valueType"],
+      "properties": {
+        "definitionId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "valueType": {
+          "$ref": "#/$defs/valueType"
+        }
+      }
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage"],
+      "properties": {
+        "stage": {
+          "$ref": "#/$defs/packageStage"
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entryId",
+        "scriptId",
+        "revision",
+        "purpose",
+        "trigger",
+        "runAs",
+        "interpreter",
+        "body",
+        "parameters",
+        "schedule",
+        "notAfter",
+        "timeoutMilliseconds",
+        "outputBytesPerStream"
+      ],
+      "properties": {
+        "entryId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "scriptId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "purpose": {
+          "$ref": "#/$defs/purpose"
+        },
+        "trigger": {
+          "$ref": "#/$defs/trigger"
+        },
+        "runAs": {
+          "$ref": "#/$defs/runAs"
+        },
+        "interpreter": {
+          "$ref": "#/$defs/interpreter"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^\\u0000]*$"
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/parameter"
+          }
+        },
+        "schedule": {
+          "$ref": "#/$defs/schedule"
+        },
+        "notAfter": {
+          "$ref": "#/$defs/milliseconds"
+        },
+        "timeoutMilliseconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outputBytesPerStream": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attribute": {
+          "$ref": "#/$defs/attribute"
+        },
+        "package": {
+          "$ref": "#/$defs/package"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "purpose": {
+              "const": "library"
+            },
+            "trigger": {
+              "const": "assignment"
+            }
+          },
+          "required": ["purpose", "trigger"],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["attribute"]
+              },
+              {
+                "required": ["package"]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "purpose": {
+              "const": "library"
+            },
+            "trigger": {
+              "enum": ["run-now", "retry"]
+            }
+          },
+          "required": ["purpose", "trigger"],
+          "allOf": [
+            {
+              "$ref": "#/$defs/once"
+            }
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": ["attribute"]
+              },
+              {
+                "required": ["package"]
+              }
+            ]
+          }
+        },
+        {
+          "properties": {
+            "purpose": {
+              "const": "attribute"
+            },
+            "trigger": {
+              "const": "assignment"
+            },
+            "attribute": true,
+            "schedule": {
+              "properties": {
+                "kind": {
+                  "const": "recurring"
+                }
+              },
+              "required": ["kind"]
+            }
+          },
+          "required": ["purpose", "trigger", "attribute", "schedule"],
+          "not": {
+            "required": ["package"]
+          }
+        },
+        {
+          "properties": {
+            "purpose": {
+              "const": "package"
+            },
+            "trigger": {
+              "const": "package"
+            },
+            "package": true
+          },
+          "required": ["purpose", "trigger", "package"],
+          "allOf": [
+            {
+              "$ref": "#/$defs/once"
+            }
+          ],
+          "not": {
+            "required": ["attribute"]
+          }
+        }
+      ]
+    },
+    "scriptWorkPayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instanceId",
+        "signingKeyEpoch",
+        "deviceKeySha256",
+        "issuedAt",
+        "expiresAt",
+        "entries"
+      ],
+      "properties": {
+        "instanceId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "signingKeyEpoch": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deviceKeySha256": {
+          "$ref": "#/$defs/digest"
+        },
+        "issuedAt": {
+          "$ref": "#/$defs/milliseconds"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/milliseconds"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      }
+    }
+  }
+}
