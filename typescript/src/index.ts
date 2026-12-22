@@ -4,6 +4,11 @@ export {
   decodePatcherProgressReceiptV1,
   decodePendingAppReceiptV1,
 } from "./app-observation-receipts.js";
+export * from "./definition-files-generated.js";
+export {
+  decodeDefinitionFileReceiptV1,
+  decodeDefinitionFileScopePageV1,
+} from "./definition-files.js";
 export * from "./brew-command-telemetry.js";
 export * from "./brew-configuration.js";
 export { browserAuthLimitsV1 } from "./browser-auth-generated.js";

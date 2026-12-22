@@ -1,0 +1,658 @@
+{
+  "valid": {
+    "definitionFileReceipt": {
+      "schemaId": "urn:brewmdm:protocol:definition-file-receipt:v1",
+      "protocolVersion": 1,
+      "scopeId": "10000000-0000-4000-8000-000000000001",
+      "attemptId": "30000000-0000-4000-8000-000000000001",
+      "observedAt": 1700000005,
+      "files": [
+        {
+          "path": "fragments/functions.sh",
+          "size": 42,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "path": "fragments/labels/example_app.sh",
+          "size": 7,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    "definitionFileScopePage": {
+      "schemaId": "urn:brewmdm:protocol:definition-file-scope-page:v1",
+      "protocolVersion": 1,
+      "scopes": [
+        {
+          "scopeId": "10000000-0000-4000-8000-000000000001",
+          "itemId": "20000000-0000-4000-8000-000000000001",
+          "attemptId": "30000000-0000-4000-8000-000000000001",
+          "kind": "definition-files",
+          "root": "/Library/Application Support/Example Patcher/Definitions/",
+          "paths": [
+            "fragments/functions.sh",
+            "fragments/labels/example_app.sh",
+            "helper.zsh",
+            "updater.sh"
+          ],
+          "issuedAt": 1700000001
+        },
+        {
+          "scopeId": "10000000-0000-4000-8000-000000000002",
+          "itemId": "20000000-0000-4000-8000-000000000002",
+          "attemptId": "30000000-0000-4000-8000-000000000002",
+          "kind": "definition-files",
+          "root": "/Library/Application Support/Example Patcher/Definitions/",
+          "paths": ["updater.sh"],
+          "issuedAt": 1700000002
+        }
+      ],
+      "nextAfter": null
+    }
+  },
+  "validMembers": [
+    {
+      "id": "no-files-found",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": []
+    },
+    {
+      "id": "every-named-file",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": [
+        {
+          "path": "fragments/functions.sh",
+          "size": 0,
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "path": "fragments/labels/example_app.sh",
+          "size": 1,
+          "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        {
+          "path": "helper.zsh",
+          "size": 2,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+        },
+        {
+          "path": "updater.sh",
+          "size": 3,
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ]
+    },
+    {
+      "id": "empty-file",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "size"],
+      "value": 0
+    },
+    {
+      "id": "hidden-and-spaced-segments",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": ".hidden/a b+c-d..sh"
+    },
+    {
+      "id": "no-scopes",
+      "record": "definitionFileScopePage",
+      "path": ["scopes"],
+      "value": []
+    },
+    {
+      "id": "cursor-at-last-item",
+      "record": "definitionFileScopePage",
+      "path": ["nextAfter"],
+      "value": "20000000-0000-4000-8000-000000000002"
+    },
+    {
+      "id": "cursor-after-last-item",
+      "record": "definitionFileScopePage",
+      "path": ["nextAfter"],
+      "value": "20000000-0000-4000-8000-000000000003"
+    },
+    {
+      "id": "single-segment-root",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "root"],
+      "value": "/Definitions/"
+    }
+  ],
+  "invalidMembers": [
+    {
+      "id": "receipt-as-page",
+      "record": "definitionFileScopePage",
+      "path": ["schemaId"],
+      "value": "urn:brewmdm:protocol:definition-file-receipt:v1"
+    },
+    {
+      "id": "page-as-receipt",
+      "record": "definitionFileReceipt",
+      "path": ["schemaId"],
+      "value": "urn:brewmdm:protocol:definition-file-scope-page:v1"
+    },
+    {
+      "id": "missing-attempt",
+      "record": "definitionFileReceipt",
+      "path": ["attemptId"]
+    },
+    {
+      "id": "nil-attempt",
+      "record": "definitionFileReceipt",
+      "path": ["attemptId"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "nil-scope",
+      "record": "definitionFileReceipt",
+      "path": ["scopeId"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "noncanonical-scope",
+      "record": "definitionFileReceipt",
+      "path": ["scopeId"],
+      "value": "A0000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "missing-files",
+      "record": "definitionFileReceipt",
+      "path": ["files"]
+    },
+    {
+      "id": "null-files",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": null
+    },
+    {
+      "id": "files-as-object",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": {}
+    },
+    {
+      "id": "null-file",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0],
+      "value": null
+    },
+    {
+      "id": "root-in-receipt",
+      "record": "definitionFileReceipt",
+      "path": ["root"],
+      "value": "/Library/Application Support/Example Patcher/Definitions/"
+    },
+    {
+      "id": "installed-version",
+      "record": "definitionFileReceipt",
+      "path": ["installedVersion"],
+      "value": "1.2.3"
+    },
+    {
+      "id": "file-owner",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "uid"],
+      "value": 0
+    },
+    {
+      "id": "file-mode",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "mode"],
+      "value": 493
+    },
+    {
+      "id": "file-content",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "content"],
+      "value": "example"
+    },
+    {
+      "id": "missing-size",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "size"]
+    },
+    {
+      "id": "null-digest",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "sha256"],
+      "value": null
+    },
+    {
+      "id": "short-digest",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "sha256"],
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "uppercase-digest",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "sha256"],
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "digest-final-newline",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "sha256"],
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n"
+    },
+    {
+      "id": "empty-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": ""
+    },
+    {
+      "id": "absolute-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "/fragments/functions.sh"
+    },
+    {
+      "id": "parent-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "fragments/../functions.sh"
+    },
+    {
+      "id": "current-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "./functions.sh"
+    },
+    {
+      "id": "final-parent-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "a/.."
+    },
+    {
+      "id": "empty-segment",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "a//b.sh"
+    },
+    {
+      "id": "directory-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "a/"
+    },
+    {
+      "id": "backslash-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "a\\b.sh"
+    },
+    {
+      "id": "path-final-newline",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "a.sh\n"
+    },
+    {
+      "id": "unicode-path",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "path"],
+      "value": "aé.sh"
+    },
+    {
+      "id": "missing-cursor",
+      "record": "definitionFileScopePage",
+      "path": ["nextAfter"]
+    },
+    {
+      "id": "empty-cursor",
+      "record": "definitionFileScopePage",
+      "path": ["nextAfter"],
+      "value": ""
+    },
+    {
+      "id": "nil-cursor",
+      "record": "definitionFileScopePage",
+      "path": ["nextAfter"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "null-scopes",
+      "record": "definitionFileScopePage",
+      "path": ["scopes"],
+      "value": null
+    },
+    {
+      "id": "other-kind",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "kind"],
+      "value": "patcher-progress"
+    },
+    {
+      "id": "missing-kind",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "kind"]
+    },
+    {
+      "id": "missing-scope-attempt",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "attemptId"]
+    },
+    {
+      "id": "nil-item",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "itemId"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "expected-digest-in-scope",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "sha256"],
+      "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "id": "relative-root",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "root"],
+      "value": "Library/Definitions/"
+    },
+    {
+      "id": "root-without-final-slash",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "root"],
+      "value": "/Library/Definitions"
+    },
+    {
+      "id": "filesystem-root",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "root"],
+      "value": "/"
+    },
+    {
+      "id": "parent-root",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "root"],
+      "value": "/Library/../Definitions/"
+    },
+    {
+      "id": "root-final-newline",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "root"],
+      "value": "/Library/Definitions/\n"
+    },
+    {
+      "id": "no-paths",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "paths"],
+      "value": []
+    },
+    {
+      "id": "repeated-path",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "paths"],
+      "value": ["a.sh", "a.sh"]
+    },
+    {
+      "id": "null-path",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "paths", 0],
+      "value": null
+    },
+    {
+      "id": "parent-scope-path",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "paths", 0],
+      "value": "../functions.sh"
+    }
+  ],
+  "invalidSemantics": [
+    {
+      "id": "receipt-version",
+      "record": "definitionFileReceipt",
+      "path": ["protocolVersion"],
+      "value": 2
+    },
+    {
+      "id": "page-version",
+      "record": "definitionFileScopePage",
+      "path": ["protocolVersion"],
+      "value": 2
+    },
+    {
+      "id": "negative-observation",
+      "record": "definitionFileReceipt",
+      "path": ["observedAt"],
+      "value": -1
+    },
+    {
+      "id": "negative-size",
+      "record": "definitionFileReceipt",
+      "path": ["files", 0, "size"],
+      "value": -1
+    },
+    {
+      "id": "files-out-of-order",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": [
+        {
+          "path": "fragments/labels/example_app.sh",
+          "size": 7,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "path": "fragments/functions.sh",
+          "size": 42,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    {
+      "id": "repeated-file",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": [
+        {
+          "path": "fragments/functions.sh",
+          "size": 42,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "path": "fragments/functions.sh",
+          "size": 7,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "order-is-bytewise",
+      "record": "definitionFileReceipt",
+      "path": ["files"],
+      "value": [
+        {
+          "path": "a.sh",
+          "size": 42,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "path": "B.sh",
+          "size": 7,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      ]
+    },
+    {
+      "id": "paths-out-of-order",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 0, "paths"],
+      "value": ["updater.sh", "helper.zsh"]
+    },
+    {
+      "id": "scopes-out-of-order",
+      "record": "definitionFileScopePage",
+      "path": ["scopes"],
+      "value": [
+        {
+          "scopeId": "10000000-0000-4000-8000-000000000002",
+          "itemId": "20000000-0000-4000-8000-000000000002",
+          "attemptId": "30000000-0000-4000-8000-000000000002",
+          "kind": "definition-files",
+          "root": "/Library/Application Support/Example Patcher/Definitions/",
+          "paths": ["updater.sh"],
+          "issuedAt": 1700000002
+        },
+        {
+          "scopeId": "10000000-0000-4000-8000-000000000001",
+          "itemId": "20000000-0000-4000-8000-000000000001",
+          "attemptId": "30000000-0000-4000-8000-000000000001",
+          "kind": "definition-files",
+          "root": "/Library/Application Support/Example Patcher/Definitions/",
+          "paths": [
+            "fragments/functions.sh",
+            "fragments/labels/example_app.sh",
+            "helper.zsh",
+            "updater.sh"
+          ],
+          "issuedAt": 1700000001
+        }
+      ]
+    },
+    {
+      "id": "repeated-item",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 1, "itemId"],
+      "value": "20000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "repeated-scope",
+      "record": "definitionFileScopePage",
+      "path": ["scopes", 1, "scopeId"],
+      "value": "10000000-0000-4000-8000-000000000001"
+    },
+    {
+      "id": "cursor-before-last-item",
+      "record": "definitionFileScopePage",
+      "path": ["nextAfter"],
+      "value": "20000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "raw": [
+    {
+      "id": "escaped-key",
+      "record": "definitionFileReceipt",
+      "find": "\"observedAt\"",
+      "replace": "\"\\u006fbservedAt\"",
+      "accept": true
+    },
+    {
+      "id": "escaped-path-slash",
+      "record": "definitionFileReceipt",
+      "find": "fragments/functions.sh",
+      "replace": "fragments\\/functions.sh",
+      "accept": true
+    },
+    {
+      "id": "duplicate-decoded-key",
+      "record": "definitionFileReceipt",
+      "find": "\"observedAt\":1700000005",
+      "replace": "\"observedAt\":1700000005,\"\\u006fbservedAt\":1700000005",
+      "accept": false
+    },
+    {
+      "id": "duplicate-file-key",
+      "record": "definitionFileReceipt",
+      "find": "\"size\":42",
+      "replace": "\"size\":42,\"size\":42",
+      "accept": false
+    },
+    {
+      "id": "duplicate-scope-key",
+      "record": "definitionFileScopePage",
+      "find": "\"issuedAt\":1700000001",
+      "replace": "\"issuedAt\":1700000001,\"issuedAt\":1700000001",
+      "accept": false
+    },
+    {
+      "id": "trailing-document",
+      "record": "definitionFileReceipt",
+      "appendHex": "7b7d",
+      "accept": false
+    },
+    {
+      "id": "bom",
+      "record": "definitionFileScopePage",
+      "prependHex": "efbbbf",
+      "accept": false
+    },
+    {
+      "id": "invalid-utf8",
+      "record": "definitionFileReceipt",
+      "find": "functions.sh",
+      "replaceHex": "66ff2e7368",
+      "accept": false
+    },
+    {
+      "id": "unpaired-surrogate",
+      "record": "definitionFileReceipt",
+      "find": "functions.sh",
+      "replace": "\\ud800.sh",
+      "accept": false
+    },
+    {
+      "id": "size-fraction",
+      "record": "definitionFileReceipt",
+      "find": "\"size\":42",
+      "replace": "\"size\":42.0",
+      "accept": false
+    },
+    {
+      "id": "size-exponent",
+      "record": "definitionFileReceipt",
+      "find": "\"size\":42",
+      "replace": "\"size\":42e0",
+      "accept": false
+    },
+    {
+      "id": "size-leading-zero",
+      "record": "definitionFileReceipt",
+      "find": "\"size\":42",
+      "replace": "\"size\":042",
+      "accept": false
+    },
+    {
+      "id": "size-quoted",
+      "record": "definitionFileReceipt",
+      "find": "\"size\":42",
+      "replace": "\"size\":\"42\"",
+      "accept": false
+    },
+    {
+      "id": "size-boolean",
+      "record": "definitionFileReceipt",
+      "find": "\"size\":42",
+      "replace": "\"size\":true",
+      "accept": false
+    },
+    {
+      "id": "observed-negative-zero",
+      "record": "definitionFileReceipt",
+      "find": "\"observedAt\":1700000005",
+      "replace": "\"observedAt\":-0",
+      "accept": false
+    },
+    {
+      "id": "issued-fraction",
+      "record": "definitionFileScopePage",
+      "find": "\"issuedAt\":1700000001",
+      "replace": "\"issuedAt\":1700000001.0",
+      "accept": false
+    },
+    {
+      "id": "version-boolean",
+      "record": "definitionFileScopePage",
+      "find": "\"protocolVersion\":1",
+      "replace": "\"protocolVersion\":true",
+      "accept": false
+    }
+  ]
+}

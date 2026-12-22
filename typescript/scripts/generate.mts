@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { renderAppObservationReceiptsBindings } from "./generate-app-observation-receipts.mjs";
 import { renderCompanionNoticesBindings } from "./generate-companion-notices.mjs";
+import { renderDefinitionFilesBindings } from "./generate-definition-files.mjs";
 import { renderManagedCatalogueBindings } from "./generate-managed-catalogue.mjs";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
@@ -124,6 +125,9 @@ const sourcePaths = {
   appObservationLimits: resolve(repositoryRoot, "schema/app-observation-receipts-limits.v1.json"),
   appObservationSchema: resolve(repositoryRoot, "schema/app-observation-receipts.v1.schema.json"),
   appObservationVector: resolve(repositoryRoot, "vectors/app-observation-receipts-v1.json"),
+  definitionFilesLimits: resolve(repositoryRoot, "schema/definition-files-limits.v1.json"),
+  definitionFilesSchema: resolve(repositoryRoot, "schema/definition-files.v1.schema.json"),
+  definitionFilesVector: resolve(repositoryRoot, "vectors/definition-files-v1.json"),
   companionNoticesLimits: resolve(repositoryRoot, "schema/companion-notices-limits.v1.json"),
   companionNoticesSchema: resolve(repositoryRoot, "schema/companion-notices.v1.schema.json"),
   companionNoticesVector: resolve(repositoryRoot, "vectors/companion-notices-v1.json"),
@@ -695,6 +699,11 @@ const appObservationOutputs = {
   ),
   go: resolve(repositoryRoot, "go/appobservation/generated.go"),
 } as const;
+const definitionFilesOutputs = {
+  typescript: resolve(typescriptRoot, "src/definition-files-generated.ts"),
+  swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/DefinitionFilesV1.swift"),
+  go: resolve(repositoryRoot, "go/definitionfiles/generated.go"),
+} as const;
 const companionNoticesOutputs = {
   typescript: resolve(typescriptRoot, "src/companion-notices-generated.ts"),
   swift: resolve(
@@ -767,6 +776,7 @@ const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
   appObservation: resolve(typescriptRoot, "vectors/app-observation-receipts-v1.json"),
+  definitionFiles: resolve(typescriptRoot, "vectors/definition-files-v1.json"),
   companionNotices: resolve(typescriptRoot, "vectors/companion-notices-v1.json"),
   managedCatalogue: resolve(typescriptRoot, "vectors/managed-catalogue-v1.json"),
   managedCatalogueV2: resolve(typescriptRoot, "vectors/managed-catalogue-v2.json"),
@@ -3208,6 +3218,10 @@ const generatedAppObservation = renderAppObservationReceiptsBindings(
   readSource(sourcePaths.appObservationLimits).json,
   readSource(sourcePaths.appObservationSchema).json,
 );
+const generatedDefinitionFiles = renderDefinitionFilesBindings(
+  readSource(sourcePaths.definitionFilesLimits).json,
+  readSource(sourcePaths.definitionFilesSchema).json,
+);
 const generatedCompanionNotices = renderCompanionNoticesBindings(
   readSource(sourcePaths.companionNoticesLimits).json,
   readSource(sourcePaths.companionNoticesSchema).json,
@@ -3222,6 +3236,7 @@ const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
   [vectorOutputs.appObservation]: readFileSync(sourcePaths.appObservationVector),
+  [vectorOutputs.definitionFiles]: readFileSync(sourcePaths.definitionFilesVector),
   [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),
   [vectorOutputs.managedCatalogue]: readFileSync(sourcePaths.managedCatalogueVector),
   [vectorOutputs.managedCatalogueV2]: readFileSync(sourcePaths.managedCatalogueV2Vector),
@@ -3681,6 +3696,15 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated app observation source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(definitionFilesOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedDefinitionFiles.go }).toString("utf8")
+        : generatedDefinitionFiles[language as keyof typeof generatedDefinitionFiles];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(`Generated definition files source is stale at ${path}; run pnpm generate`);
+    }
+  }
   for (const [language, path] of Object.entries(companionNoticesOutputs)) {
     const expected =
       language === "go"
@@ -3907,6 +3931,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [language, path] of Object.entries(appObservationOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedAppObservation[language as keyof typeof generatedAppObservation]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(definitionFilesOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedDefinitionFiles[language as keyof typeof generatedDefinitionFiles],
+    );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(companionNoticesOutputs)) {

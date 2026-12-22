@@ -1547,6 +1547,7 @@ describe("deterministic TypeScript generation", () => {
       ["vectors/invalid/duplicate-content-key.raw", "vectors/duplicate-content-key.raw"],
       ["vectors/invalid/unpaired-surrogate.raw", "vectors/unpaired-surrogate.raw"],
       ["vectors/app-observation-receipts-v1.json", "vectors/app-observation-receipts-v1.json"],
+      ["vectors/definition-files-v1.json", "vectors/definition-files-v1.json"],
       ["vectors/companion-notices-v1.json", "vectors/companion-notices-v1.json"],
       ["vectors/valid/runtime-surface-status-v1.json", "vectors/runtime-surface-status-v1.json"],
       [
@@ -1707,6 +1708,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/duplicate-content-key.raw",
       "./vectors/unpaired-surrogate.raw",
       "./vectors/app-observation-receipts-v1.json",
+      "./vectors/definition-files-v1.json",
       "./vectors/companion-notices-v1.json",
       "./vectors/managed-catalogue-v1.json",
       "./vectors/managed-catalogue-v2.json",
