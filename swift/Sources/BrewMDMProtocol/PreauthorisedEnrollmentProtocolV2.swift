@@ -80,10 +80,19 @@ public enum PreauthorisedEnrollmentProtocolV2 {
     }
     switch type {
     case "preauthorized-claim-initiation":
-      try exactKeys(value, [
+      let keys = [
         "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName", "publicKey",
         "preAuthorization",
-      ])
+      ]
+      // The presenter pair is optional as a whole: one member without the other is refused.
+      if value.keys.contains("serialNumber") || value.keys.contains("hardwareUuid") {
+        try exactKeys(value, keys + ["serialNumber", "hardwareUuid"])
+        _ = try boundedText(
+          value["serialNumber"], DeviceAuthenticationV2Limits.enrollmentPresenterSerialNumberUtf8Bytes)
+        _ = try uuid(value["hardwareUuid"])
+      } else {
+        try exactKeys(value, keys)
+      }
       _ = try variant(value["endpointUpdateVariant"])
       _ = try deviceName(value["proposedDeviceName"])
       _ = try publicKey(value["publicKey"])
@@ -646,11 +655,15 @@ public enum PreauthorisedEnrollmentProtocolV2 {
   }
 
   private static func deviceName(_ value: Any?) throws -> String {
-    let name = try text(value)
-    guard name.utf8.count <= DeviceAuthenticationV2Limits.deviceNameUtf8Bytes,
-      name.unicodeScalars.allSatisfy({ !($0.value <= 0x1F || (0x7F...0x9F).contains($0.value)) })
+    try boundedText(value, DeviceAuthenticationV2Limits.deviceNameUtf8Bytes)
+  }
+
+  private static func boundedText(_ value: Any?, _ maximumUtf8Bytes: Int) throws -> String {
+    let text = try text(value)
+    guard text.utf8.count <= maximumUtf8Bytes,
+      text.unicodeScalars.allSatisfy({ !($0.value <= 0x1F || (0x7F...0x9F).contains($0.value)) })
     else { throw invalid }
-    return name
+    return text
   }
 
   private static func uuid(_ value: Any?) throws -> Data {

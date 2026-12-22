@@ -69,6 +69,7 @@
     "./vectors/device-enrollment-unpaired-surrogate.raw": "./vectors/device-enrollment-unpaired-surrogate.raw",
     "./vectors/preauthorised-enrolment-v2.json": "./vectors/preauthorised-enrolment-v2.json",
     "./vectors/preauthorised-enrolment-invalid-v2.json": "./vectors/preauthorised-enrolment-invalid-v2.json",
+    "./vectors/preauthorised-claim-proof-projection-v1.json": "./vectors/preauthorised-claim-proof-projection-v1.json",
     "./vectors/device-lifecycle-v1.json": "./vectors/device-lifecycle-v1.json",
     "./vectors/device-lifecycle-invalid-v1.json": "./vectors/device-lifecycle-invalid-v1.json",
     "./vectors/device-lifecycle-duplicate-key.raw": "./vectors/device-lifecycle-duplicate-key.raw",

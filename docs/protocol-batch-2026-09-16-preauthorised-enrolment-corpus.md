@@ -32,7 +32,7 @@ reuse a `unixSeconds` validator for `trustedResponseSigningEpochs` or `signingKe
 
 ## Corpus files
 
-- `vectors/valid/preauthorised-enrolment-v2.json` - 23 accepted cases.
+- `vectors/valid/preauthorised-enrolment-v2.json` - 25 accepted cases.
 - `vectors/invalid/preauthorised-enrolment-v2.json` - the rejected cases, each naming its class and
   the layer that must refuse it.
 - `schema/preauthorised-enrolment-v2.conformance.test.mjs` - the schema-level proof.

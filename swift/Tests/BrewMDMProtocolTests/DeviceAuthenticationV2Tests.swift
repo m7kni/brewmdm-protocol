@@ -10,6 +10,7 @@ func deviceAuthenticationV2IssuanceBounds() throws {
     .appendingPathComponent("schema/device-authentication-limits.v2.json")
   let source = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: sourceURL))
   let bindings = [
+    "enrollmentPresenterSerialNumberUtf8Bytes": DeviceAuthenticationV2Limits.enrollmentPresenterSerialNumberUtf8Bytes,
     "maximumReusableEnrollmentTokenUses": DeviceAuthenticationV2Limits.maximumReusableEnrollmentTokenUses,
     "reusableEnrollmentTokenLifetimeSeconds": DeviceAuthenticationV2Limits.reusableEnrollmentTokenLifetimeSeconds,
     "maximumPreauthorizationUses": DeviceAuthenticationV2Limits.maximumPreauthorizationUses,

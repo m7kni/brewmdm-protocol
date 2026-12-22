@@ -107,7 +107,7 @@ function verifySigned(entry: ValidCase, message: Record<string, unknown>): boole
 
 describe("pre-authorised enrolment v2 accepted corpus", () => {
   it("frames, parses and verifies every accepted case byte for byte", () => {
-    expect(valid.cases).toHaveLength(23);
+    expect(valid.cases).toHaveLength(25);
     for (const entry of valid.cases) {
       expect(
         decodePreauthorisedEnrollmentTransportV2(

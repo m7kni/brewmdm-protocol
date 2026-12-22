@@ -17,6 +17,7 @@ const enrollment = read("schema/device-enrollment.v2.schema.json");
 const approval = read("schema/device-enrollment-approval.v1.schema.json");
 const valid = read("vectors/valid/preauthorised-enrolment-v2.json");
 const invalid = read("vectors/invalid/preauthorised-enrolment-v2.json");
+const projection = read("vectors/valid/preauthorised-claim-proof-projection-v1.json");
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 const validateEnrollment = ajv.compile(enrollment);
@@ -196,7 +197,7 @@ test("approval provenance is two closed branches and neither carries a secret-de
 });
 
 test("every accepted pre-authorised case satisfies its declared schema", () => {
-  assert.equal(valid.cases.length, 23);
+  assert.equal(valid.cases.length, 25);
   const branches = new Set(valid.cases.map((entry) => entry.branch));
   for (const branch of [
     "preauthorizedClaimInitiation",
@@ -214,6 +215,38 @@ test("every accepted pre-authorised case satisfies its declared schema", () => {
     assert.ok(validate, entry.schema);
     assert.equal(validate(entry.message), true, `${entry.id}: ${JSON.stringify(validate.errors)}`);
   }
+});
+
+test("the claim proof projection binds the presenter pair only when it was sent", () => {
+  const always = [
+    "authorizationUseId",
+    "challengeId",
+    "claimId",
+    "deviceId",
+    "endpointUpdateVariant",
+    "keyId",
+    "proposedDeviceName",
+    "publicKey",
+  ];
+  const presenter = ["hardwareUuid", "serialNumber"];
+  assert.equal(projection.domain, "brewmdm.pre-authorisation-proof-projection.v1");
+  assert.deepEqual(
+    projection.cases.map((entry) => entry.id),
+    ["without-presenter", "with-presenter", "with-presenter-escaping"],
+  );
+  for (const entry of projection.cases) {
+    const expected = entry.id === "without-presenter" ? always : [...always, ...presenter].sort();
+    assert.deepEqual(Object.keys(entry.members).sort(), expected, entry.id);
+    assert.equal(canonical(entry.members), entry.canonicalJson, entry.id);
+    const preimage = Buffer.concat([
+      Buffer.from(projection.domain, "ascii"),
+      Buffer.from([0]),
+      Buffer.from(entry.canonicalJson, "utf8"),
+    ]);
+    assert.equal(sha256(preimage).toString("base64url"), entry.bodyDigest, entry.id);
+  }
+  const digests = projection.cases.map((entry) => entry.bodyDigest);
+  assert.equal(new Set(digests).size, digests.length);
 });
 
 test("every continuation phase and the repair link are exercised once", () => {

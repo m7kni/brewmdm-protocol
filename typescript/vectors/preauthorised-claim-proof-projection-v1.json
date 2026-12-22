@@ -1,0 +1,56 @@
+{
+  "formatVersion": 1,
+  "description": "The bodyDigest of preauthorized-claim-created: unpadded base64url SHA-256 over the ASCII domain, one zero byte and the UTF-8 bytes of canonicalJson. hardwareUuid and serialNumber are present only when the claim initiation carried them.",
+  "domain": "brewmdm.pre-authorisation-proof-projection.v1",
+  "cases": [
+    {
+      "id": "without-presenter",
+      "members": {
+        "authorizationUseId": "11111111-1111-4111-8111-111111111111",
+        "challengeId": "22222222-2222-4222-8222-222222222222",
+        "claimId": "33333333-3333-4333-8333-333333333333",
+        "deviceId": "44444444-4444-4444-8444-444444444444",
+        "endpointUpdateVariant": "test",
+        "keyId": "55555555-5555-4555-8555-555555555555",
+        "proposedDeviceName": "Lab Mac mini SERIAL0001",
+        "publicKey": "BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A"
+      },
+      "canonicalJson": "{\"authorizationUseId\":\"11111111-1111-4111-8111-111111111111\",\"challengeId\":\"22222222-2222-4222-8222-222222222222\",\"claimId\":\"33333333-3333-4333-8333-333333333333\",\"deviceId\":\"44444444-4444-4444-8444-444444444444\",\"endpointUpdateVariant\":\"test\",\"keyId\":\"55555555-5555-4555-8555-555555555555\",\"proposedDeviceName\":\"Lab Mac mini SERIAL0001\",\"publicKey\":\"BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A\"}",
+      "bodyDigest": "BJmpX91VbI0HJOyexkIduOp5lxEzomFzXbCyrsT_xdM"
+    },
+    {
+      "id": "with-presenter",
+      "members": {
+        "authorizationUseId": "11111111-1111-4111-8111-111111111111",
+        "challengeId": "22222222-2222-4222-8222-222222222222",
+        "claimId": "33333333-3333-4333-8333-333333333333",
+        "deviceId": "44444444-4444-4444-8444-444444444444",
+        "endpointUpdateVariant": "test",
+        "keyId": "55555555-5555-4555-8555-555555555555",
+        "proposedDeviceName": "Lab Mac mini SERIAL0001",
+        "publicKey": "BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A",
+        "hardwareUuid": "66666666-6666-4666-8666-666666666666",
+        "serialNumber": "SERIAL0001"
+      },
+      "canonicalJson": "{\"authorizationUseId\":\"11111111-1111-4111-8111-111111111111\",\"challengeId\":\"22222222-2222-4222-8222-222222222222\",\"claimId\":\"33333333-3333-4333-8333-333333333333\",\"deviceId\":\"44444444-4444-4444-8444-444444444444\",\"endpointUpdateVariant\":\"test\",\"hardwareUuid\":\"66666666-6666-4666-8666-666666666666\",\"keyId\":\"55555555-5555-4555-8555-555555555555\",\"proposedDeviceName\":\"Lab Mac mini SERIAL0001\",\"publicKey\":\"BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A\",\"serialNumber\":\"SERIAL0001\"}",
+      "bodyDigest": "911PUfALKNEN6EAuQc0gVyxxC2Em0lU68ogGbOaIei4"
+    },
+    {
+      "id": "with-presenter-escaping",
+      "members": {
+        "authorizationUseId": "11111111-1111-4111-8111-111111111111",
+        "challengeId": "22222222-2222-4222-8222-222222222222",
+        "claimId": "33333333-3333-4333-8333-333333333333",
+        "deviceId": "44444444-4444-4444-8444-444444444444",
+        "endpointUpdateVariant": "test",
+        "keyId": "55555555-5555-4555-8555-555555555555",
+        "proposedDeviceName": "Lab \"Mac\" \\ café 🖥 a/b",
+        "publicKey": "BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A",
+        "hardwareUuid": "66666666-6666-4666-8666-666666666666",
+        "serialNumber": "S/N \"1\\2\" <é&>"
+      },
+      "canonicalJson": "{\"authorizationUseId\":\"11111111-1111-4111-8111-111111111111\",\"challengeId\":\"22222222-2222-4222-8222-222222222222\",\"claimId\":\"33333333-3333-4333-8333-333333333333\",\"deviceId\":\"44444444-4444-4444-8444-444444444444\",\"endpointUpdateVariant\":\"test\",\"hardwareUuid\":\"66666666-6666-4666-8666-666666666666\",\"keyId\":\"55555555-5555-4555-8555-555555555555\",\"proposedDeviceName\":\"Lab \\\"Mac\\\" \\\\ café 🖥 a/b\",\"publicKey\":\"BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A\",\"serialNumber\":\"S/N \\\"1\\\\2\\\" <é&>\"}",
+      "bodyDigest": "4UOPWDRHaAfSzZTVAuV8CrpW9X9QUFwrN1VUYUlpgA0"
+    }
+  ]
+}

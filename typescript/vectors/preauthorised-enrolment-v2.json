@@ -38,6 +38,38 @@
       }
     },
     {
+      "id": "claim-initiation-presenter",
+      "schema": "urn:brewmdm:protocol:device-enrollment:v2",
+      "branch": "preauthorizedClaimInitiation",
+      "signed": "none",
+      "message": {
+        "messageType": "preauthorized-claim-initiation",
+        "protocolVersion": 2,
+        "endpointUpdateVariant": "test",
+        "proposedDeviceName": "Lab Mac mini",
+        "publicKey": "BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A",
+        "preAuthorization": "t4hZXnP2RO1_QTpeqvOWtfSiQMQ_7uRzgb4tCXw74H4",
+        "serialNumber": "SERIAL0001",
+        "hardwareUuid": "66666666-6666-4666-8666-666666666666"
+      }
+    },
+    {
+      "id": "claim-initiation-presenter-serial-at-limit",
+      "schema": "urn:brewmdm:protocol:device-enrollment:v2",
+      "branch": "preauthorizedClaimInitiation",
+      "signed": "none",
+      "message": {
+        "messageType": "preauthorized-claim-initiation",
+        "protocolVersion": 2,
+        "endpointUpdateVariant": "test",
+        "proposedDeviceName": "Lab Mac mini",
+        "publicKey": "BNNqjGXr32CUsZAXrcV6xxwqUIRbY8Jjic-GUrsKcK3ZFDmlUdymBmx35XEzkENG5LrvI17nHgkcnfewSIFII-A",
+        "preAuthorization": "t4hZXnP2RO1_QTpeqvOWtfSiQMQ_7uRzgb4tCXw74H4",
+        "serialNumber": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+        "hardwareUuid": "66666666-6666-4666-8666-666666666666"
+      }
+    },
+    {
       "id": "claim-created",
       "schema": "urn:brewmdm:protocol:device-enrollment:v2",
       "branch": "preauthorizedClaimCreated",

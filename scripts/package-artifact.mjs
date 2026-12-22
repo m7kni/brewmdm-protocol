@@ -303,6 +303,7 @@ export const expectedPackageEntries = Object.freeze(
     "package/vectors/device-enrollment-unpaired-surrogate.raw",
     "package/vectors/preauthorised-enrolment-v2.json",
     "package/vectors/preauthorised-enrolment-invalid-v2.json",
+    "package/vectors/preauthorised-claim-proof-projection-v1.json",
     "package/vectors/device-enrollment-commitment-v1.json",
     "package/vectors/device-enrollment-record-v1.json",
     "package/vectors/device-enrollment-commitment-v2.json",
@@ -480,6 +481,8 @@ export const expectedExports = {
   "./vectors/preauthorised-enrolment-v2.json": "./vectors/preauthorised-enrolment-v2.json",
   "./vectors/preauthorised-enrolment-invalid-v2.json":
     "./vectors/preauthorised-enrolment-invalid-v2.json",
+  "./vectors/preauthorised-claim-proof-projection-v1.json":
+    "./vectors/preauthorised-claim-proof-projection-v1.json",
   "./vectors/device-lifecycle-v1.json": "./vectors/device-lifecycle-v1.json",
   "./vectors/device-lifecycle-invalid-v1.json": "./vectors/device-lifecycle-invalid-v1.json",
   "./vectors/device-lifecycle-duplicate-key.raw": "./vectors/device-lifecycle-duplicate-key.raw",

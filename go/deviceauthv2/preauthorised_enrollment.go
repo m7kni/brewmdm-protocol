@@ -579,6 +579,21 @@ func BuildPreauthorisedResponseSignedBytesV2(v PreauthorisedResponseV2) ([]byte,
 	return concatenateFrames(frames)
 }
 
+// validPreauthorisedClaimInitiationKeysV2 closes the member set. The presenter
+// pair is optional as a whole: one member without the other is refused.
+func validPreauthorisedClaimInitiationKeysV2(v map[string]any) bool {
+	keys := []string{"messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName",
+		"publicKey", "preAuthorization"}
+	_, hasSerialNumber := v["serialNumber"]
+	_, hasHardwareUUID := v["hardwareUuid"]
+	if !hasSerialNumber && !hasHardwareUUID {
+		return exactKeysV2(v, keys...)
+	}
+	return exactKeysV2(v, append(keys, "serialNumber", "hardwareUuid")...) &&
+		validTextKeyV2(v, "serialNumber", DeviceAuthenticationV2EnrollmentPresenterSerialNumberUTF8Bytes) &&
+		validUUIDFieldV2(v, "hardwareUuid")
+}
+
 func validPreauthorisedEnrollmentTransportV2(v map[string]any) bool {
 	messageType, ok := preauthText(v["messageType"])
 	if !ok {
@@ -586,8 +601,7 @@ func validPreauthorisedEnrollmentTransportV2(v map[string]any) bool {
 	}
 	switch messageType {
 	case "preauthorized-claim-initiation":
-		return exactKeysV2(v, "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName",
-			"publicKey", "preAuthorization") &&
+		return validPreauthorisedClaimInitiationKeysV2(v) &&
 			protocolVersionV2(v) && validEndpointUpdateVariantV2(v["endpointUpdateVariant"]) &&
 			validTextKeyV2(v, "proposedDeviceName", DeviceAuthenticationV2DeviceNameUTF8Bytes) &&
 			validPublicKeyFieldV2(v, "publicKey") &&

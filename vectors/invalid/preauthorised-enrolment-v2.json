@@ -17,6 +17,7 @@
     "noncanonical-epoch-bytes",
     "noncanonical-json",
     "null-member",
+    "serial-number-over-limit",
     "unsorted-epochs",
     "unvalidated-continuation",
     "unvalidated-repair",
@@ -6383,6 +6384,160 @@
       "rawHex": "5b7b226d65737361676554797065223a22707265617574686f72697a65642d707265706172652d696e6974696174696f6e222c2270726f746f636f6c56657273696f6e223a322c2273657269616c697a657256657273696f6e223a312c22707265706172654d6f6465223a226669727374222c22696e7374616e63654964223a2230303131323233332d343435352d363637372d383839392d616162626363646465656666222c22617574686f72697a6174696f6e4964223a2231313232333334342d353536362d373738382d393961612d626263636464656566663030222c226b657946696e6765727072696e74223a226265526c6a76616552746f5437773976634c5f4a6e59304e75494d4654517479764b71665a2d4c54624a59222c2270726570617265417474656d70744e6f6e6365223a226a544131645568796b612d555553523143706f434c45456c4d557867757744335275796b72416871367849222c22726571756573744e6f6e6365223a2239454b56414264755241734a5943444e2d65346a3478674e335757367858575a44533966504e74505a436b222c22656e64706f696e7455706461746556617269616e74223a2274657374222c2270726f706f7365644465766963654e616d65223a224c6162204d6163206d696e69222c227075626c69634b6579223a22424e4e716a47587233324355735a415872635636787877715549526259384a6a69632d475572734b634b335a46446d6c5564796d426d78333558457a6b454e47354c72764931376e48676b636e66657753494649492d41222c2274727573746564526573706f6e73655369676e696e6745706f636873223a5b332c322c315d2c22707265417574686f72697a6174696f6e223a227434685a586e5032524f315f5154706571764f5774665369514d515f3775527a6762347443587737344834222c227369676e6174757265223a223547375677696d594e365645484770386f4b384773434d68464a4863486f47312d4f5a79706761324e4d427953684152675335514a4e46624f6a614d4532497069414d7762386c41375a2d444f474a6e533639694451227d5d",
       "detail": "the transport root is always an object",
       "layer": "predecode"
+    },
+    {
+      "id": "claim-initiation-presenter-serial-without-uuid",
+      "class": "missing-member",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["hardwareUuid"],
+          "remove": true
+        }
+      ],
+      "detail": "serialNumber and hardwareUuid are sent together or not at all",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-uuid-without-serial",
+      "class": "missing-member",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["serialNumber"],
+          "remove": true
+        }
+      ],
+      "detail": "serialNumber and hardwareUuid are sent together or not at all",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-null-serialNumber",
+      "class": "null-member",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["serialNumber"],
+          "value": null
+        }
+      ],
+      "detail": "an absent member is omitted, never null",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-null-hardwareUuid",
+      "class": "null-member",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["hardwareUuid"],
+          "value": null
+        }
+      ],
+      "detail": "an absent member is omitted, never null",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-serial-empty",
+      "class": "serial-number-over-limit",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["serialNumber"],
+          "value": ""
+        }
+      ],
+      "detail": "serialNumber is bounded by enrollmentPresenterSerialNumberUtf8Bytes and carries no control character",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-serial-over-limit",
+      "class": "serial-number-over-limit",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["serialNumber"],
+          "value": "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+        }
+      ],
+      "detail": "serialNumber is bounded by enrollmentPresenterSerialNumberUtf8Bytes and carries no control character",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-serial-control",
+      "class": "serial-number-over-limit",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["serialNumber"],
+          "value": "SERIAL\n0001"
+        }
+      ],
+      "detail": "serialNumber is bounded by enrollmentPresenterSerialNumberUtf8Bytes and carries no control character",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-serial-over-limit-bytes",
+      "class": "serial-number-over-limit",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["serialNumber"],
+          "value": "ééééééééééééééééééééééééééééééééé"
+        }
+      ],
+      "detail": "33 code points are 66 UTF-8 bytes; the schema counts code points",
+      "layer": "decoder"
+    },
+    {
+      "id": "claim-initiation-presenter-uuid-uppercase",
+      "class": "noncanonical-encoding",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["hardwareUuid"],
+          "value": "ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF"
+        }
+      ],
+      "detail": "hardwareUuid is a lower-case hyphenated UUID",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-uuid-malformed",
+      "class": "noncanonical-encoding",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["hardwareUuid"],
+          "value": "66666666"
+        }
+      ],
+      "detail": "hardwareUuid is a lower-case hyphenated UUID",
+      "layer": "schema"
+    },
+    {
+      "id": "claim-initiation-presenter-extra-member",
+      "class": "extra-member",
+      "operation": "reject-message",
+      "base": "claim-initiation-presenter",
+      "patch": [
+        {
+          "path": ["brewmdmUnknownMember"],
+          "value": "x"
+        }
+      ],
+      "detail": "the message stays closed when the presenter pair is present",
+      "layer": "schema"
     }
   ]
 }
