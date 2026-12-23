@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/m7kni/brewmdm-protocol/compare/v3.0.0...v4.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **protocol:** remove the limits and contracts of local human sign-in ([#403](https://github.com/m7kni/brewmdm-protocol/issues/403))
+
+### Features
+
+* **protocol:** remove the limits and contracts of local human sign-in ([#403](https://github.com/m7kni/brewmdm-protocol/issues/403)) ([a12750e](https://github.com/m7kni/brewmdm-protocol/commit/a12750e5fa56bb69de430ec598f7b2fa2740b661))
+
 ## [3.0.0](https://github.com/m7kni/brewmdm-protocol/compare/v2.0.0...v3.0.0) (2026-12-23)
 
 
