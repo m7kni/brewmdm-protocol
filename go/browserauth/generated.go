@@ -5,33 +5,14 @@ package browserauth
 const (
 	BrowserAuthFormatVersion                          uint64 = 1
 	BrowserAuthOuterIngressBytes                      uint64 = 65536
-	BrowserAuthCredentialIDBytes                      uint64 = 1024
-	BrowserAuthCredentialIDBase64urlCharacters        uint64 = 1366
-	BrowserAuthClientDataJsonBytes                    uint64 = 8192
-	BrowserAuthClientDataJsonBase64urlCharacters      uint64 = 10923
-	BrowserAuthAttestationObjectBytes                 uint64 = 32768
-	BrowserAuthAttestationObjectBase64urlCharacters   uint64 = 43691
-	BrowserAuthAuthenticatorDataBytes                 uint64 = 4096
-	BrowserAuthAuthenticatorDataBase64urlCharacters   uint64 = 5462
-	BrowserAuthSignatureBytes                         uint64 = 4096
-	BrowserAuthSignatureBase64urlCharacters           uint64 = 5462
-	BrowserAuthUserHandleBytes                        uint64 = 16
-	BrowserAuthUserHandleBase64urlCharacters          uint64 = 22
-	BrowserAuthChallengeBytes                         uint64 = 32
-	BrowserAuthPasskeyTransportEntries                uint64 = 7
-	BrowserAuthClientDataNestingDepth                 uint64 = 64
 	BrowserAuthWebauthnChallengeLifetimeSeconds       uint64 = 300
 	BrowserAuthGeneralSessionIdleLifetimeSeconds      uint64 = 1800
 	BrowserAuthGeneralSessionAbsoluteLifetimeSeconds  uint64 = 43200
 	BrowserAuthRecoverySessionIdleLifetimeSeconds     uint64 = 300
 	BrowserAuthRecoverySessionAbsoluteLifetimeSeconds uint64 = 600
 	BrowserAuthFreshAuthenticationLifetimeSeconds     uint64 = 300
-	BrowserAuthBootstrapTokenBytes                    uint64 = 32
 	BrowserAuthGeneralSessionTokenBytes               uint64 = 32
 	BrowserAuthGeneralSessionCsrfTokenBytes           uint64 = 32
 	BrowserAuthRecoverySessionTokenBytes              uint64 = 32
 	BrowserAuthRecoverySessionCsrfTokenBytes          uint64 = 32
-	BrowserAuthRecoveryCodeBytes                      uint64 = 16
-	BrowserAuthRecoveryCodeCount                      uint64 = 10
-	BrowserAuthRecoveryCodeMaximumDraws               uint64 = 64
 )

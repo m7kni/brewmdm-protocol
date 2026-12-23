@@ -18,15 +18,6 @@ const (
 	EmailV1DeliveryOutputRetentionSeconds               uint64 = 2592000
 	EmailV1OperationRetentionSeconds                    uint64 = 31536000
 	EmailV1AuditRetentionSeconds                        uint64 = 31536000
-	EmailV1RecoveryTokenBytes                           uint64 = 32
-	EmailV1RecoveryTokenLifetimeSeconds                 uint64 = 600
-	EmailV1RecoveryRequestGlobalBurst                   uint64 = 30
-	EmailV1RecoveryRequestGlobalRefillSeconds           uint64 = 2
-	EmailV1RecoveryRequestIdentityBurst                 uint64 = 3
-	EmailV1RecoveryRequestIdentityRefillSeconds         uint64 = 1200
-	EmailV1RecoveryRequestIdentityCooldownSeconds       uint64 = 60
-	EmailV1RecoveryConsumeGlobalBurst                   uint64 = 60
-	EmailV1RecoveryConsumeGlobalRefillSeconds           uint64 = 1
 	EmailV1CloudflareApiRetryDelaysSecondsAfterAttempt1 uint64 = 5
 	EmailV1CloudflareApiRetryDelaysSecondsAfterAttempt2 uint64 = 10
 	EmailV1CloudflareApiRetryDelaysSecondsAfterAttempt3 uint64 = 20

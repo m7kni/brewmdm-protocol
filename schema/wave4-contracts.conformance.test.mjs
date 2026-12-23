@@ -30,15 +30,11 @@ test("OIDC adapter contract closes discovery provenance and secret custody", () 
   });
 });
 
-test("magic-link, invitation, and maintenance contracts close their authority seams", () => {
-  assert.equal(read("schema/email-magic-link-v2-contract.v1.json").executableAuthority, "none");
-  const invitation = read("schema/invitation-admission-contract.v1.json");
-  assert.equal(invitation.cooldownSemantics, "set-and-enforce-on-exhaustion");
-  assert.equal(invitation.pruningOwner, "maintenance.invitation");
+test("maintenance contract closes its authority seams", () => {
   const maintenance = read("schema/retention-maintenance-contract.v1.json");
   assert.equal(maintenance.compactedHistoryRetention, "configurable-default-indefinite");
   assert.equal(maintenance.compaction, "lossless-for-trend-reporting");
-  assert.deepEqual(maintenance.domains, ["retention", "invitation", "quota", "transient"]);
+  assert.deepEqual(maintenance.domains, ["retention", "quota", "transient"]);
   const limits = read("schema/retention-maintenance-limits.v1.json");
   assert.equal(typeof limits.transientStateRetentionSeconds, "number");
   assert.ok(Number.isSafeInteger(limits.transientStateRetentionSeconds));
@@ -46,14 +42,12 @@ test("magic-link, invitation, and maintenance contracts close their authority se
   const cadences = [
     limits.retentionCompactionCadenceSeconds,
     limits.retentionDeletionCadenceSeconds,
-    limits.invitationMaintenanceCadenceSeconds,
     limits.quotaMaintenanceCadenceSeconds,
     limits.transientMaintenanceCadenceSeconds,
   ];
   const batchSizes = [
     limits.retentionCompactionBatchSize,
     limits.retentionDeletionBatchSize,
-    limits.invitationMaintenanceBatchSize,
     limits.quotaMaintenanceBatchSize,
     limits.transientMaintenanceBatchSize,
   ];

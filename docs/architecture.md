@@ -41,10 +41,10 @@ admission, persistence, key custody, policy activation, command results, update
 manifests and public OpenAPI fragments remain outside this repository until
 separately versioned.
 
-The protocol publishes the email magic-link, invitation, and OIDC limit documents
-through generated Go, Swift, and TypeScript bindings. Invitation idempotency
-uses the existing Owner-mutation header contract: one visible ASCII key, with
-the source-owned minimum and maximum bounds in `invitation-limits.v1.json`.
+The protocol publishes the OIDC and canonical email address limit documents
+through generated Go, Swift, and TypeScript bindings. People sign in with an
+identity provider, so there are no emailed-link, invitation or recovery limits.
+`email-magic-link-limits.v1.json` keeps its name and holds the address bounds.
 
 Endpoint-update delivery carries a closed failure vocabulary. A terminal outcome
 names the stage and cause that produced a `failed`, and a separate refusal

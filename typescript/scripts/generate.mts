@@ -86,8 +86,6 @@ const sourcePaths = {
   browserAuthLimits: resolve(repositoryRoot, "schema/browser-auth-limits.v1.json"),
   emailLimits: resolve(repositoryRoot, "schema/email-limits.v1.json"),
   emailMagicLinkLimits: resolve(repositoryRoot, "schema/email-magic-link-limits.v1.json"),
-  emailMagicLinkV2Limits: resolve(repositoryRoot, "schema/email-magic-link-v2-limits.v1.json"),
-  invitationLimits: resolve(repositoryRoot, "schema/invitation-limits.v1.json"),
   oidcLimits: resolve(repositoryRoot, "schema/oidc-limits.v1.json"),
   accountDrivenLimits: resolve(repositoryRoot, "schema/account-driven-limits.v1.json"),
   accessControlLimits: resolve(repositoryRoot, "schema/access-control-limits.v1.json"),
@@ -473,22 +471,6 @@ const wave4AuthOutputs = {
       "swift/Sources/BrewMDMProtocol/Generated/EmailMagicLinkLimitsV1.swift",
     ),
     go: resolve(repositoryRoot, "go/wave4auth/email_magic_link_limits_v1_generated.go"),
-  },
-  emailMagicLinkV2: {
-    typescript: resolve(typescriptRoot, "src/email-magic-link-v2-limits-v1-generated.ts"),
-    swift: resolve(
-      repositoryRoot,
-      "swift/Sources/BrewMDMProtocol/Generated/EmailMagicLinkV2LimitsV1.swift",
-    ),
-    go: resolve(repositoryRoot, "go/wave4auth/email_magic_link_v2_limits_v1_generated.go"),
-  },
-  invitation: {
-    typescript: resolve(typescriptRoot, "src/invitation-limits-v1-generated.ts"),
-    swift: resolve(
-      repositoryRoot,
-      "swift/Sources/BrewMDMProtocol/Generated/InvitationLimitsV1.swift",
-    ),
-    go: resolve(repositoryRoot, "go/wave4auth/invitation_limits_v1_generated.go"),
   },
   oidc: {
     typescript: resolve(typescriptRoot, "src/oidc-limits-v1-generated.ts"),
@@ -3055,19 +3037,6 @@ const generatedWave4Auth = {
     typescript: "emailMagicLinkLimitsV1",
     swift: "EmailMagicLinkLimitsV1",
     go: "EmailMagicLinkV1",
-  }),
-  emailMagicLinkV2: renderWave4AuthLimitBindings(
-    readSource(sourcePaths.emailMagicLinkV2Limits).json,
-    {
-      typescript: "emailMagicLinkV2LimitsV1",
-      swift: "EmailMagicLinkV2LimitsV1",
-      go: "EmailMagicLinkV2V1",
-    },
-  ),
-  invitation: renderWave4AuthLimitBindings(readSource(sourcePaths.invitationLimits).json, {
-    typescript: "invitationLimitsV1",
-    swift: "InvitationLimitsV1",
-    go: "InvitationV1",
   }),
   accountDriven: renderWave4AuthLimitBindings(readSource(sourcePaths.accountDrivenLimits).json, {
     typescript: "accountDrivenLimitsV1",

@@ -30,8 +30,6 @@ func TestGeneratedLimitsMatchAuthoritativeSource(t *testing.T) {
 		"retentionCompactionBatchSize":         RetentionMaintenanceV1RetentionCompactionBatchSize,
 		"retentionDeletionCadenceSeconds":      RetentionMaintenanceV1RetentionDeletionCadenceSeconds,
 		"retentionDeletionBatchSize":           RetentionMaintenanceV1RetentionDeletionBatchSize,
-		"invitationMaintenanceCadenceSeconds":  RetentionMaintenanceV1InvitationMaintenanceCadenceSeconds,
-		"invitationMaintenanceBatchSize":       RetentionMaintenanceV1InvitationMaintenanceBatchSize,
 		"quotaMaintenanceCadenceSeconds":       RetentionMaintenanceV1QuotaMaintenanceCadenceSeconds,
 		"quotaMaintenanceBatchSize":            RetentionMaintenanceV1QuotaMaintenanceBatchSize,
 		"transientMaintenanceCadenceSeconds":   RetentionMaintenanceV1TransientMaintenanceCadenceSeconds,

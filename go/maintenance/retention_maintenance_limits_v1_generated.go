@@ -16,8 +16,6 @@ const (
 	RetentionMaintenanceV1RetentionCompactionBatchSize         uint64 = 1000
 	RetentionMaintenanceV1RetentionDeletionCadenceSeconds      uint64 = 3600
 	RetentionMaintenanceV1RetentionDeletionBatchSize           uint64 = 1000
-	RetentionMaintenanceV1InvitationMaintenanceCadenceSeconds  uint64 = 300
-	RetentionMaintenanceV1InvitationMaintenanceBatchSize       uint64 = 1000
 	RetentionMaintenanceV1QuotaMaintenanceCadenceSeconds       uint64 = 300
 	RetentionMaintenanceV1QuotaMaintenanceBatchSize            uint64 = 1000
 	RetentionMaintenanceV1TransientMaintenanceCadenceSeconds   uint64 = 300

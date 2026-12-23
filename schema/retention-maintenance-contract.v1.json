@@ -7,5 +7,5 @@
   "scheduler": "maintenance-v1",
   "idempotency": "per-domain-window-cursor",
   "cursorOwnership": "transactional-per-domain-lease",
-  "domains": ["retention", "invitation", "quota", "transient"]
+  "domains": ["retention", "quota", "transient"]
 }
