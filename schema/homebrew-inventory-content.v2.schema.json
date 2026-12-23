@@ -147,7 +147,7 @@
             "status": { "enum": ["bottle", "no-bottle", "hard-refused"] },
             "bottleTag": {
               "type": ["string", "null"],
-              "enum": ["arm64_tahoe", "x86_64_tahoe", "arm64_linux", "x86_64_linux", null]
+              "pattern": "^(?:all|arm64_[a-z0-9]+(?:_[a-z0-9]+)*|x86_64_linux)$"
             }
           },
           "allOf": [
@@ -171,49 +171,57 @@
               }
             },
             {
-              "if": { "type": "object", "properties": { "bottleTag": { "const": "arm64_tahoe" } } },
-              "then": {
+              "if": {
                 "type": "object",
                 "properties": {
                   "platform": { "const": "macos" },
                   "architecture": { "const": "arm64" }
+                }
+              },
+              "then": {
+                "type": "object",
+                "properties": {
+                  "bottleTag": { "not": { "enum": ["arm64_linux", "x86_64_linux"] } }
                 }
               }
             },
             {
               "if": {
                 "type": "object",
-                "properties": { "bottleTag": { "const": "x86_64_tahoe" } }
-              },
-              "then": {
-                "type": "object",
                 "properties": {
                   "platform": { "const": "macos" },
                   "architecture": { "const": "x86_64" }
                 }
-              }
-            },
-            {
-              "if": { "type": "object", "properties": { "bottleTag": { "const": "arm64_linux" } } },
+              },
               "then": {
                 "type": "object",
-                "properties": {
-                  "platform": { "const": "linux" },
-                  "architecture": { "const": "arm64" }
-                }
+                "properties": { "bottleTag": { "enum": ["all", null] } }
               }
             },
             {
               "if": {
                 "type": "object",
-                "properties": { "bottleTag": { "const": "x86_64_linux" } }
+                "properties": {
+                  "platform": { "const": "linux" },
+                  "architecture": { "const": "arm64" }
+                }
               },
               "then": {
+                "type": "object",
+                "properties": { "bottleTag": { "enum": ["arm64_linux", "all", null] } }
+              }
+            },
+            {
+              "if": {
                 "type": "object",
                 "properties": {
                   "platform": { "const": "linux" },
                   "architecture": { "const": "x86_64" }
                 }
+              },
+              "then": {
+                "type": "object",
+                "properties": { "bottleTag": { "enum": ["x86_64_linux", "all", null] } }
               }
             }
           ],

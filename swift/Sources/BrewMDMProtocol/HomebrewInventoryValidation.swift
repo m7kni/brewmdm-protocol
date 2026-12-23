@@ -259,14 +259,12 @@ enum HomebrewInventoryValidator {
         }
     }
 
+    /// Whether a well-formed tag names a bottle that the platform and architecture can pour. A macOS
+    /// release name is not checked against a list, so a new release needs no protocol change.
     private static func availabilityTagMatches(_ availability: HomebrewInventoryCatalogueAvailabilityV2) -> Bool {
-        guard let tag = availability.bottleTag else { return true }
-        return [
-            "arm64_tahoe": ("macos", "arm64"),
-            "x86_64_tahoe": ("macos", "x86_64"),
-            "arm64_linux": ("linux", "arm64"),
-            "x86_64_linux": ("linux", "x86_64"),
-        ][tag].map { $0.0 == availability.platform && $0.1 == availability.architecture } ?? false
+        guard let tag = availability.bottleTag, tag != "all" else { return true }
+        if availability.platform == "linux" { return tag == availability.architecture + "_linux" }
+        return availability.architecture == "arm64" && tag.hasPrefix("arm64_") && tag != "arm64_linux"
     }
 
     private static func sameIdentity(

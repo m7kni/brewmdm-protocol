@@ -8,6 +8,7 @@ import {
 } from "../src/app-observation-receipts-generated.js";
 import {
   decodePatcherProgressReceiptV1,
+  decodePatcherProgressReceiptV2,
   decodePendingAppReceiptV1,
 } from "../src/app-observation-receipts.js";
 import { deviceAuthenticationLimitsV2 as auth } from "../src/device-authentication-v2-generated.js";
@@ -211,5 +212,35 @@ describe("app observation receipt v1 bounds", () => {
       );
     expect(preflight(json(at))).toEqual(at);
     expect(() => preflight(over)).toThrow();
+  });
+});
+
+describe("patcher progress receipt v2", () => {
+  type Member = { id?: string; path: string[]; value?: unknown };
+  const v2 = JSON.parse(
+    readFileSync(new URL("../vectors/app-observation-receipts-v2.json", import.meta.url), "utf8"),
+  ) as { valid: Record<string, unknown>; validMembers: Member[]; invalidMembers: Member[] };
+  const changed = ({ path, value }: Member): unknown => {
+    const receipt = structuredClone(v2.valid);
+    let parent = receipt;
+    for (const key of path.slice(0, -1)) parent = parent[key] as Record<string, unknown>;
+    const key = path.at(-1) as string;
+    if (value === undefined) delete parent[key];
+    else parent[key] = value;
+    return receipt;
+  };
+
+  it("carries the installed signature and shares no form with v1", () => {
+    for (const receipt of [v2.valid, ...v2.validMembers.map(changed)]) {
+      expect(decodePatcherProgressReceiptV2(json(receipt))).toEqual(receipt);
+      expect(() => decodePatcherProgressReceiptV1(json(receipt))).toThrow(TypeError);
+    }
+    expect(() =>
+      decodePatcherProgressReceiptV2(json(vectors.valid.patcherProgressReceipt)),
+    ).toThrow(TypeError);
+  });
+
+  it.each(v2.invalidMembers)("refuses $id", (entry) => {
+    expect(() => decodePatcherProgressReceiptV2(json(changed(entry)))).toThrow(TypeError);
   });
 });

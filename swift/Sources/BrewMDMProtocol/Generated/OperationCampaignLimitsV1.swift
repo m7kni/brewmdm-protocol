@@ -3,9 +3,7 @@ import Foundation
 
 public enum OperationCampaignLimitsV1 {
   public static let formatVersion = 1
-  public static let maximumCampaignTargets = 1_024
   public static let maximumStages = 8
-  public static let globalActiveTargetSlots = 32
   public static let stagedRatioBasisPointsDenominator = 10_000
   public static let automaticHaltFailureRatioBasisPoints = 1_000
 }

@@ -17,6 +17,7 @@ const paths = {
   limits: resolve(root, "schema/protocol-limits.v1.json"),
   golden: resolve(root, "vectors/valid/homebrew-inventory-v1.json"),
   goldenV2: resolve(root, "vectors/valid/homebrew-inventory-v2.json"),
+  availability: resolve(root, "vectors/valid/homebrew-catalogue-availability-v2.json"),
   invalid: resolve(root, "vectors/invalid/manifest.json"),
   deviceEnrollmentSchema: resolve(root, "schema/device-enrollment.v1.schema.json"),
   deviceAuthenticationSchema: resolve(root, "schema/device-authentication.v1.schema.json"),
@@ -247,6 +248,28 @@ test("inventory v2 freezes the additive content, outdated, and generated limit s
     canonicalJson({ ...golden.snapshot, endpointUpdateVariant: "production" }.content),
     golden.canonicalContent,
   );
+});
+
+test("the content v2 schema accepts a bottle tag only where the platform can pour it", () => {
+  const { content } = readJson(paths.goldenV2);
+  const vector = readJson(paths.availability);
+  const { bottleTagAsciiBytes } = readJson(paths.limits);
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  ajv.addSchema(readJson(paths.contentSchema));
+  const validate = ajv.compile(readJson(paths.contentV2Schema));
+
+  assert.ok(vector.bottleTagCases.length > 0);
+  for (const { id, valid, refusedBy, availability } of vector.bottleTagCases) {
+    const entry = { ...vector.captures[0].entries[0], availability };
+    assert.equal(
+      validate({ ...content, catalogueMetadata: [entry] }),
+      refusedBy !== "schema",
+      `${id}: ${JSON.stringify(validate.errors)}`,
+    );
+    const fitsLimit = Buffer.byteLength(availability.bottleTag ?? "") <= bottleTagAsciiBytes;
+    assert.equal(fitsLimit, refusedBy !== "limits", id);
+    assert.equal(valid, refusedBy === undefined, id);
+  }
 });
 
 test("the v1 device enrollment and authentication schemas freeze bounded closed messages", () => {

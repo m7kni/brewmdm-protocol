@@ -1,0 +1,215 @@
+{
+  "valid": {
+    "schemaId": "urn:brewmdm:protocol:patcher-progress-receipt:v2",
+    "protocolVersion": 2,
+    "scopeId": "10000000-0000-4000-8000-000000000001",
+    "bundleIdentifier": "example.invalid.SampleApp",
+    "expectedPatcherRelease": "1.2.3-rc+sample",
+    "sampledAt": 105,
+    "evidence": {
+      "result": "unknown"
+    },
+    "installedSignature": {
+      "result": "signed",
+      "teamIdentifier": "ABCDE12345"
+    }
+  },
+  "validMembers": [
+    {
+      "path": ["installedSignature"],
+      "value": {
+        "result": "unsigned"
+      }
+    },
+    {
+      "path": ["installedSignature"],
+      "value": {
+        "result": "unreadable"
+      }
+    },
+    {
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": "0123456789"
+    },
+    {
+      "path": ["evidence"],
+      "value": {
+        "result": "observed",
+        "observedAt": 103,
+        "stage": "failed"
+      }
+    },
+    {
+      "path": ["evidence"],
+      "value": {
+        "result": "stale",
+        "observedAt": 100
+      }
+    }
+  ],
+  "invalidMembers": [
+    {
+      "id": "v1-schema-id",
+      "refusedBy": "schema",
+      "path": ["schemaId"],
+      "value": "urn:brewmdm:protocol:patcher-progress-receipt:v1"
+    },
+    {
+      "id": "v1-protocol-version",
+      "refusedBy": "schema",
+      "path": ["protocolVersion"],
+      "value": 1
+    },
+    {
+      "id": "signature-missing",
+      "refusedBy": "schema",
+      "path": ["installedSignature"]
+    },
+    {
+      "id": "signature-null",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": null
+    },
+    {
+      "id": "signature-unknown-result",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": {
+        "result": "unknown"
+      }
+    },
+    {
+      "id": "signed-without-team",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": {
+        "result": "signed"
+      }
+    },
+    {
+      "id": "signed-with-null-team",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": {
+        "result": "signed",
+        "teamIdentifier": null
+      }
+    },
+    {
+      "id": "unsigned-with-team",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": {
+        "result": "unsigned",
+        "teamIdentifier": "ABCDE12345"
+      }
+    },
+    {
+      "id": "unreadable-with-team",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": {
+        "result": "unreadable",
+        "teamIdentifier": "ABCDE12345"
+      }
+    },
+    {
+      "id": "signature-extra-member",
+      "refusedBy": "schema",
+      "path": ["installedSignature"],
+      "value": {
+        "result": "unsigned",
+        "path": "/Applications/Sample.app"
+      }
+    },
+    {
+      "id": "team-lowercase",
+      "refusedBy": "schema",
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": "abcde12345"
+    },
+    {
+      "id": "team-with-space",
+      "refusedBy": "schema",
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": "ABCDE 2345"
+    },
+    {
+      "id": "team-final-newline",
+      "refusedBy": "schema",
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": "ABCDE1234\n"
+    },
+    {
+      "id": "team-empty",
+      "refusedBy": "schema",
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": ""
+    },
+    {
+      "id": "team-one-byte-short",
+      "refusedBy": "decoder",
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": "ABCDE1234"
+    },
+    {
+      "id": "team-one-byte-long",
+      "refusedBy": "decoder",
+      "path": ["installedSignature", "teamIdentifier"],
+      "value": "ABCDE123456"
+    },
+    {
+      "id": "evidence-missing",
+      "refusedBy": "schema",
+      "path": ["evidence"]
+    },
+    {
+      "id": "signature-inside-evidence",
+      "refusedBy": "schema",
+      "path": ["evidence"],
+      "value": {
+        "result": "unknown",
+        "installedSignature": {
+          "result": "unsigned"
+        }
+      }
+    },
+    {
+      "id": "evidence-not-a-stage",
+      "refusedBy": "schema",
+      "path": ["evidence"],
+      "value": {
+        "result": "observed",
+        "observedAt": 103,
+        "stage": "installed"
+      }
+    },
+    {
+      "id": "release-missing",
+      "refusedBy": "schema",
+      "path": ["expectedPatcherRelease"]
+    },
+    {
+      "id": "installed-version",
+      "refusedBy": "schema",
+      "path": ["installedVersion"],
+      "value": "1.2.3"
+    },
+    {
+      "id": "nil-scope",
+      "refusedBy": "schema",
+      "path": ["scopeId"],
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "observation-after-sample",
+      "refusedBy": "decoder",
+      "path": ["evidence"],
+      "value": {
+        "result": "stale",
+        "observedAt": 106
+      }
+    }
+  ]
+}

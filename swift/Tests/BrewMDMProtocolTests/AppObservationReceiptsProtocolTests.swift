@@ -22,11 +22,11 @@ final class AppObservationReceiptsProtocolTests: XCTestCase {
         }
     }
 
-    private func corpus() throws -> Object {
+    private func corpus(_ version: String = "v1") throws -> Object {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let data = try Data(contentsOf: root.appendingPathComponent("vectors/app-observation-receipts-v1.json"))
+        let data = try Data(contentsOf: root.appendingPathComponent("vectors/app-observation-receipts-\(version).json"))
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? Object)
     }
 
@@ -79,6 +79,34 @@ final class AppObservationReceiptsProtocolTests: XCTestCase {
                 XCTAssertThrowsError(try receipt.other.decode(bytes), receipt.rawValue)
             }
         }
+    }
+
+    func testPatcherReceiptV2CarriesTheInstalledSignatureAndSharesNoFormWithV1() throws {
+        let corpus = try corpus("v2")
+        let seed = try XCTUnwrap(corpus["valid"] as? Object)
+        var valid = [seed]
+        for entry in try XCTUnwrap(corpus["validMembers"] as? [Object]) {
+            let path = try XCTUnwrap(entry["path"] as? [String])
+            try valid.append(changed(seed, at: path[...], to: entry["value"]))
+        }
+        for candidate in valid {
+            let bytes = try encode(candidate)
+            let decoded = try AppObservationReceiptsProtocolV1.decodePatcherProgressReceiptV2(bytes)
+            let actual = try JSONSerialization.jsonObject(with: JSONEncoder().encode(decoded))
+            XCTAssertEqual(try encode(XCTUnwrap(actual as? Object)), bytes)
+            XCTAssertThrowsError(try Receipt.patcherProgressReceipt.decode(bytes))
+        }
+        let invalid = try XCTUnwrap(corpus["invalidMembers"] as? [Object])
+        XCTAssertFalse(invalid.isEmpty)
+        for entry in invalid {
+            let path = try XCTUnwrap(entry["path"] as? [String])
+            let bytes = try encode(changed(seed, at: path[...], to: entry["value"]))
+            XCTAssertThrowsError(
+                try AppObservationReceiptsProtocolV1.decodePatcherProgressReceiptV2(bytes), "\(entry["id"] ?? "")"
+            )
+        }
+        let old = try encode(self.seed(.patcherProgressReceipt, in: self.corpus()))
+        XCTAssertThrowsError(try AppObservationReceiptsProtocolV1.decodePatcherProgressReceiptV2(old))
     }
 
     func testSharedMemberAndSemanticMutationsAreRefused() throws {

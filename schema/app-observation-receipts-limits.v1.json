@@ -1,5 +1,6 @@
 {
   "formatVersion": 1,
   "bundleIdentifierUtf8Bytes": 255,
-  "patcherReleaseAsciiBytes": 64
+  "patcherReleaseAsciiBytes": 64,
+  "teamIdentifierAsciiBytes": 10
 }

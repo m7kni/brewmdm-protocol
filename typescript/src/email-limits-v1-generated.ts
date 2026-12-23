@@ -14,8 +14,6 @@ export const emailLimitsV1 = Object.freeze({
   smtpDataTimeoutSeconds: 300,
   smtpMaximumMessageBytes: 5242880,
   smtpMaximumRecipientsPerSession: 50,
-  accountEndpointMaximum: 256,
-  accountInFlightOperationMaximum: 32,
   sendAddressMaximum: 10,
   sendAddressWindowSeconds: 3600,
   sendAddressDigestBytes: 32,

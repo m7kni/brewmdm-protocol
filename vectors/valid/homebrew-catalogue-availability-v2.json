@@ -87,6 +87,305 @@
       ]
     }
   ],
+  "bottleTagCases": [
+    {
+      "id": "macos-arm64-tahoe",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_tahoe"
+      }
+    },
+    {
+      "id": "macos-arm64-sequoia",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_sequoia"
+      }
+    },
+    {
+      "id": "macos-arm64-release-of-two-words",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_golden_gate"
+      }
+    },
+    {
+      "id": "macos-arm64-unknown-later-release",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_later_release"
+      }
+    },
+    {
+      "id": "linux-arm64",
+      "valid": true,
+      "availability": {
+        "platform": "linux",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_linux"
+      }
+    },
+    {
+      "id": "linux-x86-64",
+      "valid": true,
+      "availability": {
+        "platform": "linux",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "x86_64_linux"
+      }
+    },
+    {
+      "id": "macos-arm64-all",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "all"
+      }
+    },
+    {
+      "id": "macos-x86-64-all",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "all"
+      }
+    },
+    {
+      "id": "linux-arm64-all",
+      "valid": true,
+      "availability": {
+        "platform": "linux",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "all"
+      }
+    },
+    {
+      "id": "linux-x86-64-all",
+      "valid": true,
+      "availability": {
+        "platform": "linux",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "all"
+      }
+    },
+    {
+      "id": "longest-tag",
+      "valid": true,
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "tag-over-the-limit",
+      "valid": false,
+      "refusedBy": "limits",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    },
+    {
+      "id": "retired-intel-tag",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "x86_64_tahoe"
+      }
+    },
+    {
+      "id": "retired-intel-tag-on-arm64",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "x86_64_tahoe"
+      }
+    },
+    {
+      "id": "bare-release-on-intel",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "tahoe"
+      }
+    },
+    {
+      "id": "bare-release-on-arm64",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "tahoe"
+      }
+    },
+    {
+      "id": "arm64-release-on-intel",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "arm64_tahoe"
+      }
+    },
+    {
+      "id": "macos-release-on-linux",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "linux",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_tahoe"
+      }
+    },
+    {
+      "id": "linux-tag-on-macos",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_linux"
+      }
+    },
+    {
+      "id": "linux-x86-64-tag-on-intel-mac",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "x86_64",
+        "status": "bottle",
+        "bottleTag": "x86_64_linux"
+      }
+    },
+    {
+      "id": "other-linux-architecture",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "linux",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "x86_64_linux"
+      }
+    },
+    {
+      "id": "release-name-missing",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_"
+      }
+    },
+    {
+      "id": "doubled-separator",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64__tahoe"
+      }
+    },
+    {
+      "id": "uppercase",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_Tahoe"
+      }
+    },
+    {
+      "id": "trailing-newline",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": "arm64_tahoe\n"
+      }
+    },
+    {
+      "id": "empty",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": ""
+      }
+    },
+    {
+      "id": "bottle-without-tag",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "bottle",
+        "bottleTag": null
+      }
+    },
+    {
+      "id": "tag-without-bottle",
+      "valid": false,
+      "refusedBy": "schema",
+      "availability": {
+        "platform": "macos",
+        "architecture": "arm64",
+        "status": "no-bottle",
+        "bottleTag": "all"
+      }
+    }
+  ],
   "invalidEntries": [
     {
       "id": "missing-bottle-tag",

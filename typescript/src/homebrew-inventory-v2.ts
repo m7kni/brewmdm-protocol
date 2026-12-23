@@ -141,6 +141,16 @@ function parseRecords(
   return records;
 }
 
+/**
+ * Whether a well-formed tag names a bottle that the platform and architecture can pour. A macOS
+ * release name is not checked against a list, so a new release needs no protocol change.
+ */
+function catalogueBottleTagFits(tag: string, platform: string, architecture: string): boolean {
+  if (tag === "all") return true;
+  if (platform === "linux") return tag === `${architecture}_linux`;
+  return architecture === "arm64" && tag.startsWith("arm64_") && tag !== "arm64_linux";
+}
+
 function parseCatalogueMetadata(
   input: unknown,
 ): readonly HomebrewInventoryCatalogueMetadataEntryV2[] {
@@ -193,21 +203,15 @@ function parseCatalogueMetadata(
           homebrewInventoryProtocolLimits.bottleTagAsciiBytes)
     )
       fail(["catalogueMetadata", index, "availability", "bottleTag"]);
-    if (value.availability.bottleTag !== null) {
-      const expected = (
-        {
-          arm64_tahoe: ["macos", "arm64"],
-          x86_64_tahoe: ["macos", "x86_64"],
-          arm64_linux: ["linux", "arm64"],
-          x86_64_linux: ["linux", "x86_64"],
-        } as Record<string, string[]>
-      )[value.availability.bottleTag];
-      if (
-        expected?.[0] !== value.availability.platform ||
-        expected?.[1] !== value.availability.architecture
+    if (
+      value.availability.bottleTag !== null &&
+      !catalogueBottleTagFits(
+        value.availability.bottleTag,
+        value.availability.platform,
+        value.availability.architecture,
       )
-        fail(["catalogueMetadata", index, "availability", "bottleTag"]);
-    }
+    )
+      fail(["catalogueMetadata", index, "availability", "bottleTag"]);
     if ((value.availability.status === "bottle") !== (value.availability.bottleTag !== null))
       fail(["catalogueMetadata", index, "availability"]);
     if (

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:app-observation-receipts:v2",
+  "title": "BrewMDM app observation receipts v2",
+  "$comment": "Adds the signing team of the installed app to the patcher progress receipt. Numeric bounds are normative in app-observation-receipts-limits.v1.json, not this structural schema.",
+  "$ref": "#/$defs/patcherProgressReceipt",
+  "$defs": {
+    "patcherProgressReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaId",
+        "protocolVersion",
+        "scopeId",
+        "bundleIdentifier",
+        "expectedPatcherRelease",
+        "sampledAt",
+        "evidence",
+        "installedSignature"
+      ],
+      "properties": {
+        "schemaId": {
+          "const": "urn:brewmdm:protocol:patcher-progress-receipt:v2"
+        },
+        "protocolVersion": {
+          "const": 2
+        },
+        "scopeId": {
+          "$ref": "urn:brewmdm:protocol:app-observation-receipts:v1#/$defs/scopeId"
+        },
+        "bundleIdentifier": {
+          "$ref": "urn:brewmdm:protocol:app-observation-receipts:v1#/$defs/bundleIdentifier"
+        },
+        "expectedPatcherRelease": {
+          "$ref": "urn:brewmdm:protocol:app-observation-receipts:v1#/$defs/expectedPatcherRelease"
+        },
+        "sampledAt": {
+          "$ref": "urn:brewmdm:protocol:app-observation-receipts:v1#/$defs/unixSeconds"
+        },
+        "evidence": {
+          "$ref": "urn:brewmdm:protocol:app-observation-receipts:v1#/$defs/patcherProgressEvidence"
+        },
+        "installedSignature": {
+          "$ref": "#/$defs/installedSignature"
+        }
+      }
+    },
+    "installedSignature": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/signedByTeam"
+        },
+        {
+          "$ref": "#/$defs/unsigned"
+        },
+        {
+          "$ref": "#/$defs/unreadable"
+        }
+      ]
+    },
+    "signedByTeam": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result", "teamIdentifier"],
+      "properties": {
+        "result": {
+          "const": "signed"
+        },
+        "teamIdentifier": {
+          "type": "string",
+          "pattern": "^[A-Z0-9]+$",
+          "$comment": "Exactly teamIdentifierAsciiBytes long."
+        }
+      }
+    },
+    "unsigned": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result"],
+      "properties": {
+        "result": {
+          "const": "unsigned"
+        }
+      }
+    },
+    "unreadable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["result"],
+      "properties": {
+        "result": {
+          "const": "unreadable"
+        }
+      }
+    }
+  }
+}

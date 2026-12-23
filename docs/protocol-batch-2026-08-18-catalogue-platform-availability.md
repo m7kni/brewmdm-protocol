@@ -1,5 +1,7 @@
 # Protocol batch — catalogue platform availability, 2026-08-18
 
+> Version `2.0.0` replaces the closed `bottleTag` mapping below. See [bottle tags](protocol-batch-2026-12-23-bottle-tags.md).
+
 ## Status and batched revision boundary
 
 This document freezes the BMP-0011 part of the Wave 46 protocol batch before any schema edit. It is

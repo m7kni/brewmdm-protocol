@@ -128,6 +128,8 @@ const sourcePaths = {
   appObservationLimits: resolve(repositoryRoot, "schema/app-observation-receipts-limits.v1.json"),
   appObservationSchema: resolve(repositoryRoot, "schema/app-observation-receipts.v1.schema.json"),
   appObservationVector: resolve(repositoryRoot, "vectors/app-observation-receipts-v1.json"),
+  appObservationSchemaV2: resolve(repositoryRoot, "schema/app-observation-receipts.v2.schema.json"),
+  appObservationVectorV2: resolve(repositoryRoot, "vectors/app-observation-receipts-v2.json"),
   definitionFilesLimits: resolve(repositoryRoot, "schema/definition-files-limits.v1.json"),
   definitionFilesSchema: resolve(repositoryRoot, "schema/definition-files.v1.schema.json"),
   definitionFilesVector: resolve(repositoryRoot, "vectors/definition-files-v1.json"),
@@ -797,6 +799,7 @@ const vectorOutputs = {
   golden: resolve(typescriptRoot, "vectors/homebrew-inventory-v1.json"),
   goldenV2: resolve(typescriptRoot, "vectors/homebrew-inventory-v2.json"),
   appObservation: resolve(typescriptRoot, "vectors/app-observation-receipts-v1.json"),
+  appObservationV2: resolve(typescriptRoot, "vectors/app-observation-receipts-v2.json"),
   definitionFiles: resolve(typescriptRoot, "vectors/definition-files-v1.json"),
   scriptWork: resolve(typescriptRoot, "vectors/script-work-v1.json"),
   companionNotices: resolve(typescriptRoot, "vectors/companion-notices-v1.json"),
@@ -3245,6 +3248,7 @@ const generatedManagedCatalogueV3 = renderManagedCatalogueBindings(
 const generatedAppObservation = renderAppObservationReceiptsBindings(
   readSource(sourcePaths.appObservationLimits).json,
   readSource(sourcePaths.appObservationSchema).json,
+  readSource(sourcePaths.appObservationSchemaV2).json,
 );
 const generatedDefinitionFiles = renderDefinitionFilesBindings(
   readSource(sourcePaths.definitionFilesLimits).json,
@@ -3270,6 +3274,7 @@ const vectorCopies = {
   [vectorOutputs.golden]: readFileSync(sourcePaths.golden),
   [vectorOutputs.goldenV2]: readFileSync(sourcePaths.goldenV2),
   [vectorOutputs.appObservation]: readFileSync(sourcePaths.appObservationVector),
+  [vectorOutputs.appObservationV2]: readFileSync(sourcePaths.appObservationVectorV2),
   [vectorOutputs.definitionFiles]: readFileSync(sourcePaths.definitionFilesVector),
   [vectorOutputs.scriptWork]: readFileSync(sourcePaths.scriptWorkVector),
   [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),

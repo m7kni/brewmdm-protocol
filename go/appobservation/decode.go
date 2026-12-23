@@ -22,7 +22,21 @@ func DecodePatcherProgressReceiptV1(raw []byte) (PatcherProgressReceiptV1, error
 			!boundedText(fields["expectedPatcherRelease"], AppObservationReceiptsV1PatcherReleaseAsciiBytes, patcherReleasePattern) {
 			return false
 		}
-		sampledAt, ok := receiptSampleTime(fields, PatcherProgressReceiptSchemaIDV1)
+		sampledAt, ok := receiptSampleTime(fields, PatcherProgressReceiptSchemaIDV1, AppObservationReceiptsV1FormatVersion)
+		return ok && validEvidence(fields["evidence"], sampledAt, "stage", validStage, false)
+	})
+}
+
+// DecodePatcherProgressReceiptV2 validates an entire patcher progress receipt that also carries the
+// signing team of the installed app. The team is an observation, not proof that it is the right one.
+func DecodePatcherProgressReceiptV2(raw []byte) (PatcherProgressReceiptV2, error) {
+	return decodeReceipt[PatcherProgressReceiptV2](raw, func(fields object) bool {
+		if !exactKeys(fields, "schemaId", "protocolVersion", "scopeId", "bundleIdentifier", "sampledAt", "expectedPatcherRelease", "evidence", "installedSignature") ||
+			!boundedText(fields["expectedPatcherRelease"], AppObservationReceiptsV1PatcherReleaseAsciiBytes, patcherReleasePattern) ||
+			!validInstalledSignature(fields["installedSignature"]) {
+			return false
+		}
+		sampledAt, ok := receiptSampleTime(fields, PatcherProgressReceiptSchemaIDV2, PatcherProgressReceiptV2ProtocolVersion)
 		return ok && validEvidence(fields["evidence"], sampledAt, "stage", validStage, false)
 	})
 }
@@ -34,7 +48,7 @@ func DecodePendingAppReceiptV1(raw []byte) (PendingAppReceiptV1, error) {
 		if !exactKeys(fields, "schemaId", "protocolVersion", "scopeId", "bundleIdentifier", "sampledAt", "evidence") {
 			return false
 		}
-		sampledAt, ok := receiptSampleTime(fields, PendingAppReceiptSchemaIDV1)
+		sampledAt, ok := receiptSampleTime(fields, PendingAppReceiptSchemaIDV1, AppObservationReceiptsV1FormatVersion)
 		return ok && validEvidence(fields["evidence"], sampledAt, "runningState", validRunningState, true)
 	})
 }
@@ -57,10 +71,10 @@ func decodeReceipt[T any](raw []byte, valid func(object) bool) (T, error) {
 	return receipt, nil
 }
 
-func receiptSampleTime(fields object, schemaID string) (uint64, bool) {
+func receiptSampleTime(fields object, schemaID string, protocolVersion uint64) (uint64, bool) {
 	version, versionOK := unsignedInteger(fields["protocolVersion"])
 	scopeID, scopeOK := fields["scopeId"].(string)
-	if fields["schemaId"] != schemaID || !versionOK || version != AppObservationReceiptsV1FormatVersion ||
+	if fields["schemaId"] != schemaID || !versionOK || version != protocolVersion ||
 		!scopeOK || scopeID == "00000000-0000-0000-0000-000000000000" || !scopeIDPattern.MatchString(scopeID) ||
 		!boundedText(fields["bundleIdentifier"], AppObservationReceiptsV1BundleIdentifierUtf8Bytes, bundleIdentifierPattern) {
 		return 0, false
@@ -84,6 +98,24 @@ func validEvidence(value any, sampledAt uint64, factKey string, validFact func(a
 		observedAt, ok := unixSeconds(fields["observedAt"])
 		return exactKeys(fields, "result", "observedAt", factKey) && ok && observedAt <= sampledAt &&
 			(!sameSample || observedAt == sampledAt) && validFact(fields[factKey])
+	default:
+		return false
+	}
+}
+
+func validInstalledSignature(value any) bool {
+	fields, ok := value.(object)
+	if !ok {
+		return false
+	}
+	result, _ := fields["result"].(string)
+	switch InstalledSignatureResultV2(result) {
+	case InstalledSignatureResultV2Signed:
+		team, _ := fields["teamIdentifier"].(string)
+		return exactKeys(fields, "result", "teamIdentifier") &&
+			len(team) == AppObservationReceiptsV1TeamIdentifierAsciiBytes && teamIdentifierPattern.MatchString(team)
+	case InstalledSignatureResultV2Unsigned, InstalledSignatureResultV2Unreadable:
+		return exactKeys(fields, "result")
 	default:
 		return false
 	}
@@ -121,6 +153,7 @@ func exactKeys(fields object, keys ...string) bool {
 var (
 	scopeIDPattern          = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z`)
 	bundleIdentifierPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]*\z`)
+	teamIdentifierPattern   = regexp.MustCompile(`^[A-Z0-9]+\z`)
 	patcherReleasePattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.+-]*\z`)
 )
 

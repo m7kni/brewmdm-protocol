@@ -21,6 +21,11 @@ type AvailabilityVector = {
     readonly file: string;
     readonly entries: readonly unknown[];
   }>;
+  readonly bottleTagCases: ReadonlyArray<{
+    readonly id: string;
+    readonly valid: boolean;
+    readonly availability: unknown;
+  }>;
   readonly invalidEntries: ReadonlyArray<{
     readonly id: string;
     readonly entry: unknown;
@@ -70,6 +75,22 @@ describe("Homebrew inventory v2", () => {
         expect.objectContaining({ code: "invalid-content" }),
       );
     }
+  });
+
+  it("accepts a bottle tag only where the platform and architecture can pour it", async () => {
+    const vector = await availabilityVector();
+    const formula = vector.captures[0]?.entries[0] as Record<string, unknown>;
+    const accepted = (availability: unknown): boolean => {
+      try {
+        parseHomebrewInventoryContentV2(contentWith([{ ...formula, availability }]));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    expect(
+      vector.bottleTagCases.map(({ id, availability }) => [id, accepted(availability)]),
+    ).toEqual(vector.bottleTagCases.map(({ id, valid }) => [id, valid]));
   });
 
   it("matches the repository canonical bytes, digest, creation, and strict ingress vector", async () => {

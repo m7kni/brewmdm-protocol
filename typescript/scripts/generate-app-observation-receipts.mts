@@ -22,7 +22,12 @@ const families = [
     fact: "runningState",
   },
 ] as const;
-const limitNames = ["formatVersion", "bundleIdentifierUtf8Bytes", "patcherReleaseAsciiBytes"];
+const limitNames = [
+  "formatVersion",
+  "bundleIdentifierUtf8Bytes",
+  "patcherReleaseAsciiBytes",
+  "teamIdentifierAsciiBytes",
+];
 const ref = (key: string) => `#/$defs/${key}`;
 const quote = (value: string) => JSON.stringify(value);
 const upper = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
@@ -88,8 +93,94 @@ function model(name: string, fields: Field[]): Binding {
   };
 }
 
+/** Render the v2 patcher receipt, which adds the installed app's signature to the v1 members. */
+function renderPatcherReceiptV2(schema: Json): Binding[] {
+  if (
+    schema.$id !== "urn:brewmdm:protocol:app-observation-receipts:v2" ||
+    schema.$ref !== ref("patcherProgressReceipt")
+  ) {
+    throw new Error("unsupported app observation v2 schema");
+  }
+  const defs = object(schema.$defs, "v2 definitions");
+  const v1 = (key: string) => `urn:brewmdm:protocol:app-observation-receipts:v1${ref(key)}`;
+  const refs = {
+    scopeId: v1("scopeId"),
+    bundleIdentifier: v1("bundleIdentifier"),
+    expectedPatcherRelease: v1("expectedPatcherRelease"),
+    sampledAt: v1("unixSeconds"),
+    evidence: v1("patcherProgressEvidence"),
+    installedSignature: ref("installedSignature"),
+  };
+  const props = shape(defs, "patcherProgressReceipt", [
+    "schemaId",
+    "protocolVersion",
+    ...Object.keys(refs),
+  ]);
+  for (const [field, target] of Object.entries(refs)) {
+    if (object(props[field], field).$ref !== target) {
+      throw new Error(`unsupported app observation v2 field: ${field}`);
+    }
+  }
+  const id = object(props.schemaId, "schemaId").const;
+  const version = object(props.protocolVersion, "protocolVersion").const;
+  if (id !== "urn:brewmdm:protocol:patcher-progress-receipt:v2" || version !== 2) {
+    throw new Error("unsupported app observation v2 identity");
+  }
+  const branches = [
+    ["signedByTeam", ["result", "teamIdentifier"]],
+    ["unsigned", ["result"]],
+    ["unreadable", ["result"]],
+  ] as const;
+  union(
+    object(defs.installedSignature, "installedSignature"),
+    branches.map(([key]) => key),
+    "installedSignature",
+  );
+  const results = branches.map(
+    ([key, members]) => object(shape(defs, key, [...members]).result, key).const,
+  );
+  if (JSON.stringify(results) !== JSON.stringify(["signed", "unsigned", "unreadable"])) {
+    throw new Error("unsupported app observation signature results");
+  }
+  return [
+    {
+      typescript: `export const patcherProgressReceiptSchemaIdV2 = ${quote(id)};\nexport const patcherProgressReceiptV2ProtocolVersion = ${version};`,
+      swift: `public let patcherProgressReceiptSchemaIdV2 = ${quote(id)}\npublic let patcherProgressReceiptV2ProtocolVersion: UInt64 = ${version}`,
+      go: `const (\n\tPatcherProgressReceiptSchemaIDV2 = ${quote(id)}\n\tPatcherProgressReceiptV2ProtocolVersion = ${version}\n)`,
+    },
+    stringEnum("InstalledSignatureResultV2", results),
+    {
+      ...model("InstalledSignatureV2", [
+        { key: "result", type: named("InstalledSignatureResultV2") },
+        { key: "teamIdentifier", type: text, optional: true },
+      ]),
+      typescript: `export type InstalledSignatureV2 =\n  | { readonly result: "signed"; readonly teamIdentifier: string }\n  | { readonly result: "unsigned" }\n  | { readonly result: "unreadable" };`,
+    },
+    model("PatcherProgressReceiptV2", [
+      {
+        key: "schemaId",
+        type: { ...text, typescript: "typeof patcherProgressReceiptSchemaIdV2" },
+      },
+      {
+        key: "protocolVersion",
+        type: { ...seconds, typescript: "typeof patcherProgressReceiptV2ProtocolVersion" },
+      },
+      { key: "scopeId", type: text },
+      { key: "bundleIdentifier", type: text },
+      { key: "expectedPatcherRelease", type: text },
+      { key: "sampledAt", type: seconds },
+      { key: "evidence", type: named("PatcherProgressEvidenceV1") },
+      { key: "installedSignature", type: named("InstalledSignatureV2") },
+    ]),
+  ];
+}
+
 /** Render transport models, not ingress validators. */
-export function renderAppObservationReceiptsBindings(limits: Json, schema: Json): Binding {
+export function renderAppObservationReceiptsBindings(
+  limits: Json,
+  schema: Json,
+  schemaV2: Json,
+): Binding {
   if (
     Object.keys(limits).length !== limitNames.length ||
     limitNames.some((key) => {
@@ -190,7 +281,11 @@ export function renderAppObservationReceiptsBindings(limits: Json, schema: Json)
     );
   }
 
-  const fingerprint = createHash("sha256").update(JSON.stringify({ limits, schema })).digest("hex");
+  declarations.push(...renderPatcherReceiptV2(schemaV2));
+
+  const fingerprint = createHash("sha256")
+    .update(JSON.stringify({ limits, schema, schemaV2 }))
+    .digest("hex");
   const source = "typescript/scripts/generate-app-observation-receipts.mts";
   return {
     typescript: `// biome-ignore-all format: generated source\n// Generated by ${source}. Do not edit.\n// source-fingerprint: ${fingerprint}\n\nexport const appObservationReceiptsLimitsV1 = Object.freeze(${JSON.stringify(limits, null, 2)} as const);\n\n${declarations.map(({ typescript }) => typescript).join("\n\n")}\n`,

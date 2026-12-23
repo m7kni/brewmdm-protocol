@@ -185,6 +185,46 @@ func TestAppObservationReceiptBounds(t *testing.T) {
 	}
 }
 
+func TestPatcherProgressReceiptV2SharedVectors(t *testing.T) {
+	raw, err := os.ReadFile("../../vectors/app-observation-receipts-v2.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var vectors struct {
+		Valid                        json.RawMessage
+		ValidMembers, InvalidMembers []receiptMutation
+	}
+	if err := json.Unmarshal(raw, &vectors); err != nil {
+		t.Fatal(err)
+	}
+	if len(vectors.ValidMembers) == 0 || len(vectors.InvalidMembers) == 0 {
+		t.Fatal("incomplete receipt corpus")
+	}
+	accepted := [][]byte{vectors.Valid}
+	for _, entry := range vectors.ValidMembers {
+		accepted = append(accepted, mutateReceipt(t, vectors.Valid, entry.Path, entry.Value))
+	}
+	for _, receipt := range accepted {
+		got, err := DecodePatcherProgressReceiptV2(receipt)
+		if err != nil {
+			t.Fatalf("refused %s: %v", receipt, err)
+		}
+		if !reflect.DeepEqual(receiptValue(t, marshalReceipt(t, got)), receiptValue(t, receipt)) {
+			t.Fatalf("decoded %+v from %s", got, receipt)
+		}
+		expectReceipt(t, patcherReceipt, receipt, nil)
+	}
+	for _, entry := range vectors.InvalidMembers {
+		receipt := mutateReceipt(t, vectors.Valid, entry.Path, entry.Value)
+		if _, err := DecodePatcherProgressReceiptV2(receipt); err == nil {
+			t.Errorf("%s was accepted", entry.ID)
+		}
+	}
+	if _, err := DecodePatcherProgressReceiptV2(readReceiptVectors(t).Valid[patcherReceipt]); err == nil {
+		t.Error("a v1 receipt was accepted as v2")
+	}
+}
+
 func TestAppObservationPreflightUnicode(t *testing.T) {
 	// ASCII receipt fields would reject a replacement rune anyway. Check
 	// malformed escapes at preflight, where the raw distinction still exists.
