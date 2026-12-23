@@ -21,6 +21,7 @@
 /go/endpointupdate/generated.go linguist-generated=true
 /go/enrollmentcommitment/generated.go linguist-generated=true
 /go/enrollmentcommitment/generated_proposal_v2.go linguist-generated=true
+/go/enrollmentcommitment/generated_receipt_v2.go linguist-generated=true
 /go/enrollmentcommitment/generated_v2.go linguist-generated=true
 /go/enrollmentrecord/generated.go linguist-generated=true
 /go/enrollmentrecord/generated_v2.go linguist-generated=true
@@ -72,6 +73,7 @@
 /swift/Sources/BrewMDMProtocol/Generated/DeviceAuthenticationV2Constants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV2.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentReceiptV2.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRecordV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentSuccessorBindings.swift linguist-generated=true
