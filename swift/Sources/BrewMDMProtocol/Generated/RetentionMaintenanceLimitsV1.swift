@@ -15,8 +15,6 @@ public enum RetentionMaintenanceLimitsV1 {
   public static let retentionCompactionBatchSize = 1_000
   public static let retentionDeletionCadenceSeconds = 3_600
   public static let retentionDeletionBatchSize = 1_000
-  public static let invitationMaintenanceCadenceSeconds = 300
-  public static let invitationMaintenanceBatchSize = 1_000
   public static let quotaMaintenanceCadenceSeconds = 300
   public static let quotaMaintenanceBatchSize = 1_000
   public static let transientMaintenanceCadenceSeconds = 300

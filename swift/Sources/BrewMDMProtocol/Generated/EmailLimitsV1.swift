@@ -17,14 +17,5 @@ public enum EmailLimitsV1 {
   public static let deliveryOutputRetentionSeconds = 2_592_000
   public static let operationRetentionSeconds = 31_536_000
   public static let auditRetentionSeconds = 31_536_000
-  public static let recoveryTokenBytes = 32
-  public static let recoveryTokenLifetimeSeconds = 600
-  public static let recoveryRequestGlobalBurst = 30
-  public static let recoveryRequestGlobalRefillSeconds = 2
-  public static let recoveryRequestIdentityBurst = 3
-  public static let recoveryRequestIdentityRefillSeconds = 1_200
-  public static let recoveryRequestIdentityCooldownSeconds = 60
-  public static let recoveryConsumeGlobalBurst = 60
-  public static let recoveryConsumeGlobalRefillSeconds = 1
   public static let cloudflareApiRetryDelaysSeconds: [UInt64] = [5, 10, 20, 40, 80]
 }

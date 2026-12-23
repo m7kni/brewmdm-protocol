@@ -14,8 +14,6 @@ export const retentionMaintenanceLimitsV1 = Object.freeze({
   retentionCompactionBatchSize: 1000,
   retentionDeletionCadenceSeconds: 3600,
   retentionDeletionBatchSize: 1000,
-  invitationMaintenanceCadenceSeconds: 300,
-  invitationMaintenanceBatchSize: 1000,
   quotaMaintenanceCadenceSeconds: 300,
   quotaMaintenanceBatchSize: 1000,
   transientMaintenanceCadenceSeconds: 300,

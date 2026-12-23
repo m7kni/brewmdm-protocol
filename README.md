@@ -29,6 +29,8 @@ This repository is the Apache-2.0 compatibility boundary shared by the AGPL cont
 > Version `2.0.0` accepts [any macOS release in a bottle tag](docs/protocol-batch-2026-12-23-bottle-tags.md), and the tag `all`, in the Homebrew inventory. It removes the tag `x86_64_tahoe` and four limits that no consumer reads. It also adds [patcher progress receipt v2](docs/protocol-batch-2026-12-23-patcher-receipt-v2.md), which names the team that signed the installed app. A v1 receipt stays valid.
 >
 > Version `3.0.0` gives [sign-in starts a larger budget](docs/protocol-batch-2026-12-23-sign-in-start-budget.md), with its refill in milliseconds.
+>
+> Version `4.0.0` [removes the limits and contracts of local human sign-in](docs/protocol-batch-2026-12-23-local-sign-in-retirement.md), which no product feature uses.
 
 ## Architecture and dependency boundary
 
@@ -75,9 +77,9 @@ BrewMDM consumers pin a released protocol by its **full 40-character Git commit 
 
 - **Go** - require module `github.com/m7kni/brewmdm-protocol/go` pinned to the exact release revision in `go.mod`.
 - **SwiftPM** - depend on this repository URL with `.revision("<full-40-char-commit>")` and the `BrewMDMProtocol` library product (never a floating branch or tag).
-- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-3.0.0.tgz`](artifacts/brewmdm-protocol-3.0.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-3.0.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
+- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-4.0.0.tgz`](artifacts/brewmdm-protocol-4.0.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-4.0.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
 
-The `v0.1.0` through `v2.0.0` release lines remain immutable historical compatibility evidence at their exact release commits.
+The `v0.1.0` through `v3.0.0` release lines remain immutable historical compatibility evidence at their exact release commits.
 
 ## Development
 

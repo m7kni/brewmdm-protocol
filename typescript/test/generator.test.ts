@@ -781,18 +781,6 @@ describe("deterministic TypeScript generation", () => {
           go: "EmailMagicLinkV1",
         },
       ],
-      [
-        "email-magic-link-v2-limits.v1.json",
-        {
-          typescript: "emailMagicLinkV2LimitsV1",
-          swift: "EmailMagicLinkV2LimitsV1",
-          go: "EmailMagicLinkV2V1",
-        },
-      ],
-      [
-        "invitation-limits.v1.json",
-        { typescript: "invitationLimitsV1", swift: "InvitationLimitsV1", go: "InvitationV1" },
-      ],
       ["oidc-limits.v1.json", { typescript: "oidcLimitsV1", swift: "OIDCLimitsV1", go: "OIDCV1" }],
       [
         "report-limits.v1.json",

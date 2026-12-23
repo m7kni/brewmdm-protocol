@@ -7,18 +7,4 @@ public enum EmailMagicLinkLimitsV1 {
   public static let canonicalEmailLocalPartUtf8Bytes = 64
   public static let canonicalEmailDomainUtf8Bytes = 253
   public static let canonicalEmailDomainLabelUtf8Bytes = 63
-  public static let bearerTokenBytes = 32
-  public static let bearerTokenLifetimeSeconds = 600
-  public static let correlationLifetimeSeconds = 300
-  public static let requestGlobalBurst = 30
-  public static let requestGlobalRefillSeconds = 2
-  public static let requestIdentityBurst = 3
-  public static let requestIdentityRefillSeconds = 1_200
-  public static let requestIdentityCooldownSeconds = 60
-  public static let confirmationBurst = 60
-  public static let confirmationRefillSeconds = 1
-  public static let deliveryLeaseSeconds = 30
-  public static let deliveryMaximumAttempts = 6
-  public static let terminalPayloadPurgeSeconds = 86_400
-  public static let deliveryRetryDelaysSeconds: [UInt64] = [5, 10, 20, 40, 80]
 }

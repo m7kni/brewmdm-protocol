@@ -192,7 +192,6 @@ export {
 } from "./package-version-order.js";
 export { emailLimitsV1 } from "./email-limits-v1-generated.js";
 export { emailMagicLinkLimitsV1 } from "./email-magic-link-limits-v1-generated.js";
-export { emailMagicLinkV2LimitsV1 } from "./email-magic-link-v2-limits-v1-generated.js";
 export * from "./endpoint-log-stream-generated.js";
 export * from "./endpoint-secret.js";
 export * from "./endpoint-update.js";
@@ -279,7 +278,6 @@ export {
   decodeHomebrewInventorySnapshotV2,
 } from "./ingress.js";
 export * from "./install-candidate-licence.js";
-export { invitationLimitsV1 } from "./invitation-limits-v1-generated.js";
 export { oidcLimitsV1 } from "./oidc-limits-v1-generated.js";
 export { accountDrivenLimitsV1 } from "./account-driven-limits-v1-generated.js";
 export { validateAccountDrivenBoundV1, type AccountDrivenBoundV1 } from "./account-driven.js";

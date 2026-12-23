@@ -23,13 +23,4 @@ export const emailLimitsV1 = Object.freeze({
   deliveryOutputRetentionSeconds: 2592000,
   operationRetentionSeconds: 31536000,
   auditRetentionSeconds: 31536000,
-  recoveryTokenBytes: 32,
-  recoveryTokenLifetimeSeconds: 600,
-  recoveryRequestGlobalBurst: 30,
-  recoveryRequestGlobalRefillSeconds: 2,
-  recoveryRequestIdentityBurst: 3,
-  recoveryRequestIdentityRefillSeconds: 1200,
-  recoveryRequestIdentityCooldownSeconds: 60,
-  recoveryConsumeGlobalBurst: 60,
-  recoveryConsumeGlobalRefillSeconds: 1,
 } as const);

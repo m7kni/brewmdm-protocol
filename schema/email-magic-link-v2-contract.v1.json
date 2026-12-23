@@ -1,9 +1,0 @@
-{
-  "contract": "urn:brewmdm:protocol:email-magic-link-v2-contract:v1",
-  "executableAuthority": "none",
-  "correlationCustody": "opaque-server-custody",
-  "correlationPresentation": "canonical-base64url",
-  "confirmationCeremony": "csrf-bound-correlation",
-  "confirmationCsrfCustody": "opaque-server-custody",
-  "antiEnumeration": "uniform-public-outcomes"
-}
