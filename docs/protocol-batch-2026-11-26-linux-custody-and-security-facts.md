@@ -362,6 +362,9 @@ Anything else is refused.
 | `endpoint-log-batch-v1` | `schema/endpoint-log-stream-limits.v1.json`, `signedEnvelopeFrames` |
 | `version-lock-application-receipt-v1` | `schema/version-lock-visibility-limits.v1.json`, `signedFrames` |
 
+**December 23 batch.** The [published purpose table](protocol-batch-2026-12-23-linux-token-enrolment.md#linux-signer-purposes)
+replaces this one and adds `device-enrollment-binding-v5`.
+
 `device-lifecycle-v1` is **not** admitted on Linux. Its proof kinds are key rotation and
 re-enrolment, which need a second key, and this design has one key and no staging operation. Linux
 v1 has no key rotation and no re-enrolment: the Linux signer refuses the purpose, and the control

@@ -12,6 +12,7 @@
 /go/deviceadmission/generated.go linguist-generated=true
 /go/deviceauthv2/generated.go linguist-generated=true
 /go/deviceauthv2/generated_enrollment_v3.go linguist-generated=true
+/go/deviceauthv2/generated_preauthorised_initiation_v3.go linguist-generated=true
 /go/deviceauthv2/reader_candidate_v2_generated.go linguist-generated=true
 /go/devicelifecycle/generated.go linguist-generated=true
 /go/diagnosticspersistence/generated.go linguist-generated=true
@@ -51,6 +52,7 @@
 /go/protocol/tap_operation_generated.go linguist-generated=true
 /go/report/generated.go linguist-generated=true
 /go/runtimesurfacestatus/generated.go linguist-generated=true
+/go/signerpurpose/generated.go linguist-generated=true
 /go/upgradesafety/generated.go linguist-generated=true
 /go/versionlock/generated.go linguist-generated=true
 /go/wave4auth/email_magic_link_limits_v1_generated.go linguist-generated=true
@@ -96,12 +98,14 @@
 /swift/Sources/BrewMDMProtocol/Generated/HomebrewMirrorConfigurationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/InstallCandidateLicenceEvidenceV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/InvitationLimitsV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/LinuxSignerPurposeV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OIDCLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OperationCampaignLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OperationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OutboxRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/PackageVersionOrderV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/PolicyApplicationAckV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/PreauthorisedClaimInitiationV3.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/ProtocolConstants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/ReportLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/RetentionMaintenanceLimitsV1.swift linguist-generated=true

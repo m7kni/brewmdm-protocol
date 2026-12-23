@@ -61,7 +61,7 @@ The binding protects against a changed file and a key that has been swapped. Som
 
 ## Signer purpose
 
-The [closed purpose set](protocol-batch-2026-11-26-linux-custody-and-security-facts.md) of the Linux signer has no entry for this record, so it must gain `device-enrollment-binding-v5` before a Linux agent can write one. The signer parses the bytes with `ParseBindingSignedBytesV5` or `parseSignedBytes`, checks that the fingerprint is its own key's, and only then signs. The macOS root helper needs the same purpose if the macOS agent adopts v5. This adds no capability to either signer.
+The Linux signer admits this record under the purpose `device-enrollment-binding-v5`. It parses the bytes, checks that the fingerprint is its own key's, and only then signs. The [purpose table](protocol-batch-2026-12-23-linux-token-enrolment.md#linux-signer-purposes) has the full set. The macOS root helper needs the same purpose if the macOS agent adopts v5. This adds no capability to either signer.
 
 ## Consumer disposition
 
@@ -76,4 +76,4 @@ The [closed purpose set](protocol-batch-2026-11-26-linux-custody-and-security-fa
 
 ## Out of scope
 
-A pre-authorised claim that carries a platform and custody, key rotation, re-enrolment, any hardware class, and any change that lets a Linux device enrol.
+Key rotation, re-enrolment, any hardware class, and any change that lets a Linux device enrol.

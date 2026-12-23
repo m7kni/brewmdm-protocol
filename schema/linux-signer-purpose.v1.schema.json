@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:linux-signer-purpose:v1",
+  "title": "BrewMDM Linux signer purpose v1",
+  "description": "One row of the closed set of purposes the Linux signer admits. firstFrame is the exact text of the first signed frame. The frame count is the named member of the named limits file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["purpose", "firstFrame", "limitsFile", "frameCountMember"],
+  "properties": {
+    "purpose": {
+      "type": "string"
+    },
+    "firstFrame": {
+      "type": "string"
+    },
+    "limitsFile": {
+      "type": "string"
+    },
+    "frameCountMember": {
+      "type": "string"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "purpose": {
+          "const": "device-authentication-v2"
+        },
+        "firstFrame": {
+          "const": "brewmdm.device-authentication"
+        },
+        "limitsFile": {
+          "const": "device-authentication-limits.v2.json"
+        },
+        "frameCountMember": {
+          "const": "signedFrames"
+        }
+      }
+    },
+    {
+      "properties": {
+        "purpose": {
+          "const": "device-enrollment-commitment-v2"
+        },
+        "firstFrame": {
+          "const": "brewmdm.device-enrollment-commitment"
+        },
+        "limitsFile": {
+          "const": "device-enrollment-commitment-v2-limits.v1.json"
+        },
+        "frameCountMember": {
+          "const": "signedFrames"
+        }
+      }
+    },
+    {
+      "properties": {
+        "purpose": {
+          "const": "device-enrollment-binding-v5"
+        },
+        "firstFrame": {
+          "const": "brewmdm.enrollment-binding"
+        },
+        "limitsFile": {
+          "const": "device-enrollment-binding-limits.v1.json"
+        },
+        "frameCountMember": {
+          "const": "signedFrames"
+        }
+      }
+    },
+    {
+      "properties": {
+        "purpose": {
+          "const": "endpoint-log-batch-v1"
+        },
+        "firstFrame": {
+          "const": "urn:brewmdm:protocol:endpoint-log-batch:v1"
+        },
+        "limitsFile": {
+          "const": "endpoint-log-stream-limits.v1.json"
+        },
+        "frameCountMember": {
+          "const": "signedEnvelopeFrames"
+        }
+      }
+    },
+    {
+      "properties": {
+        "purpose": {
+          "const": "version-lock-application-receipt-v1"
+        },
+        "firstFrame": {
+          "const": "brewmdm version-lock-application-receipt v1"
+        },
+        "limitsFile": {
+          "const": "version-lock-visibility-limits.v1.json"
+        },
+        "frameCountMember": {
+          "const": "signedFrames"
+        }
+      }
+    }
+  ]
+}

@@ -80,23 +80,7 @@ public enum PreauthorisedEnrollmentProtocolV2 {
     }
     switch type {
     case "preauthorized-claim-initiation":
-      let keys = [
-        "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName", "publicKey",
-        "preAuthorization",
-      ]
-      // The presenter pair is optional as a whole: one member without the other is refused.
-      if value.keys.contains("serialNumber") || value.keys.contains("hardwareUuid") {
-        try exactKeys(value, keys + ["serialNumber", "hardwareUuid"])
-        _ = try boundedText(
-          value["serialNumber"], DeviceAuthenticationV2Limits.enrollmentPresenterSerialNumberUtf8Bytes)
-        _ = try uuid(value["hardwareUuid"])
-      } else {
-        try exactKeys(value, keys)
-      }
-      _ = try variant(value["endpointUpdateVariant"])
-      _ = try deviceName(value["proposedDeviceName"])
-      _ = try publicKey(value["publicKey"])
-      _ = try fixed(value["preAuthorization"], DeviceAuthenticationV2Limits.credentialBytes)
+      try validateClaimInitiation(value)
     case "preauthorized-claim-created":
       try validateClaimCreated(value)
     case "preauthorized-claim-refused":
@@ -109,6 +93,26 @@ public enum PreauthorisedEnrollmentProtocolV2 {
     default:
       throw invalid
     }
+  }
+
+  /// Closes the member set and checks the members that v2 and v3 share.
+  private static func validateClaimInitiation(_ value: [String: Any], extraKeys: [String] = []) throws {
+    var keys = [
+      "messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName", "publicKey",
+      "preAuthorization",
+    ] + extraKeys
+    // The presenter pair is optional as a whole: one member without the other is refused.
+    if value.keys.contains("serialNumber") || value.keys.contains("hardwareUuid") {
+      keys += ["serialNumber", "hardwareUuid"]
+      _ = try boundedText(
+        value["serialNumber"], DeviceAuthenticationV2Limits.enrollmentPresenterSerialNumberUtf8Bytes)
+      _ = try uuid(value["hardwareUuid"])
+    }
+    try exactKeys(value, keys)
+    _ = try variant(value["endpointUpdateVariant"])
+    _ = try deviceName(value["proposedDeviceName"])
+    _ = try publicKey(value["publicKey"])
+    _ = try fixed(value["preAuthorization"], DeviceAuthenticationV2Limits.credentialBytes)
   }
 
   private static func validateRequest(_ value: [String: Any]) throws {
@@ -728,5 +732,78 @@ public enum PreauthorisedEnrollmentProtocolV2 {
       number.doubleValue <= Double(UInt64.max)
     else { return nil }
     return number.uint64Value
+  }
+}
+
+/// The identifiers the server reserves for a claim and returns in `preauthorized-claim-created`.
+public struct PreauthorisedClaimCoordinatesV3: Equatable, Sendable {
+  public let authorizationUseId: String
+  public let claimId: String
+  public let challengeId: String
+  public let deviceId: String
+  public let keyId: String
+
+  public init(
+    authorizationUseId: String, claimId: String, challengeId: String, deviceId: String, keyId: String
+  ) {
+    self.authorizationUseId = authorizationUseId
+    self.claimId = claimId
+    self.challengeId = challengeId
+    self.deviceId = deviceId
+    self.keyId = keyId
+  }
+}
+
+extension PreauthorisedEnrollmentProtocolV2 {
+  /// The domain of the proof projection, for a v2 and a v3 claim alike.
+  public static let claimProofProjectionDomain = "brewmdm.pre-authorisation-proof-projection.v1"
+
+  /// Validates only initiation v3. Select it from `protocolVersion`, never after v2 refused the bytes.
+  /// It neither checks the token nor attests to the declared custody.
+  public static func decodeClaimInitiationV3(_ data: Data) throws -> PreauthorisedClaimInitiationV3 {
+    do {
+      try V4JSON.preflight(
+        data, bytes: DeviceAuthenticationV2Limits.enrollmentIngressBytes,
+        depth: DeviceAuthenticationV2Limits.nestingDepth,
+        nodes: DeviceAuthenticationV2Limits.aggregateJsonNodes, unsigned: ["protocolVersion"])
+      guard let value = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+        value["messageType"] as? String == PreauthorisedClaimInitiationV3.messageType,
+        integer(value["protocolVersion"]) == PreauthorisedClaimInitiationV3.protocolVersion
+      else { throw invalid }
+      try validateClaimInitiation(value, extraKeys: ["platform", "deviceIdentityCustody"])
+      let platform = try text(value["platform"])
+      let custody = try text(value["deviceIdentityCustody"])
+      guard matchesDeviceIdentityCustodyV2(platform, custody) else { throw invalid }
+      return PreauthorisedClaimInitiationV3(
+        endpointUpdateVariant: try text(value["endpointUpdateVariant"]),
+        proposedDeviceName: try text(value["proposedDeviceName"]),
+        publicKey: try text(value["publicKey"]),
+        preAuthorization: try text(value["preAuthorization"]), platform: platform,
+        deviceIdentityCustody: custody, serialNumber: value["serialNumber"] as? String,
+        hardwareUuid: value["hardwareUuid"] as? String)
+    } catch { throw invalid }
+  }
+
+  /// Returns the `bodyDigest` of the created message for a v3 claim. It covers the platform and
+  /// custody. A device refuses a created message whose digest differs from this one.
+  public static func claimProofDigestV3(
+    _ initiation: PreauthorisedClaimInitiationV3, coordinates: PreauthorisedClaimCoordinatesV3
+  ) throws -> String {
+    var projection: [String: Any] = [
+      "authorizationUseId": coordinates.authorizationUseId, "claimId": coordinates.claimId,
+      "challengeId": coordinates.challengeId, "deviceId": coordinates.deviceId,
+      "keyId": coordinates.keyId,
+    ]
+    for value in projection.values { _ = try uuid(value) }
+    projection["endpointUpdateVariant"] = initiation.endpointUpdateVariant
+    projection["proposedDeviceName"] = initiation.proposedDeviceName
+    projection["publicKey"] = initiation.publicKey
+    projection["platform"] = initiation.platform
+    projection["deviceIdentityCustody"] = initiation.deviceIdentityCustody
+    if let serialNumber = initiation.serialNumber { projection["serialNumber"] = serialNumber }
+    if let hardwareUuid = initiation.hardwareUuid { projection["hardwareUuid"] = hardwareUuid }
+    let bytes = Data(claimProofProjectionDomain.utf8) + Data([0]) + (try canonicalJSON(projection))
+    return DeviceAuthenticationProtocolV2.encodeCanonicalBase64URL(
+      Data(BrewMDMCryptoSHA256.hash(data: bytes)))
   }
 }
