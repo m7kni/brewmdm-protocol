@@ -36,7 +36,8 @@ type CompletionV2 struct {
 // Placement has one exception. For a pre-authorised claim the token fixes the
 // placement and no earlier message tells the client, so take it from the decoded
 // receipt. That comparison then always passes and proves nothing: the placement
-// is only what the server reports. All other checks still hold.
+// is only what the server reports, so a client decides nothing from it. The
+// server takes it from the token's own record. All other checks still hold.
 type HeldClaimV2 struct {
 	ClaimID    string
 	DeviceName string

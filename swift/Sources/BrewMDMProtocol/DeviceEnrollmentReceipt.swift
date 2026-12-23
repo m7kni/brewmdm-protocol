@@ -5,7 +5,8 @@ import Foundation
 ///
 /// `placement` has one exception. For a pre-authorised claim the token fixes the placement and no
 /// earlier message tells the client, so take it from the decoded receipt. That comparison then always
-/// passes and proves nothing: the placement is only what the server reports. All other checks still hold.
+/// passes and proves nothing: the placement is only what the server reports, so a client decides nothing
+/// from it. The server takes it from the token's own record. All other checks still hold.
 public struct DeviceEnrollmentHeldClaimV2: Equatable, Sendable {
     public let claimId: String
     public let deviceName: String

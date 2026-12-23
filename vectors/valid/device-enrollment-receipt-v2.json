@@ -227,6 +227,10 @@
     {
       "from": "\"messageType\":\"device-session\",",
       "to": "\"messageType\":\"device-session\",\"claimSecret\":\"x\","
+    },
+    {
+      "from": "\"messageType\":\"device-session\",\"protocolVersion\":2",
+      "to": "\"messageType\":\"device-session\",\"protocolVersion\":1"
     }
   ],
   "receiptMismatches": [
@@ -261,6 +265,10 @@
     {
       "from": "\"placement\":null",
       "to": "\"placement\":\"Studio\""
+    },
+    {
+      "from": "\"platform\":\"linux\",\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\"",
+      "to": "\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\""
     }
   ]
 }
