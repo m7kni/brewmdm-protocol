@@ -1,5 +1,16 @@
 # Changelog
 
+## [3.0.0](https://github.com/m7kni/brewmdm-protocol/compare/v2.0.0...v3.0.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **protocol:** allow a larger budget for sign-in starts ([#401](https://github.com/m7kni/brewmdm-protocol/issues/401))
+
+### Features
+
+* **protocol:** allow a larger budget for sign-in starts ([#401](https://github.com/m7kni/brewmdm-protocol/issues/401)) ([f826455](https://github.com/m7kni/brewmdm-protocol/commit/f826455890fbd51cbd3f235083c8c8177abbf3d5))
+
 ## [2.0.0](https://github.com/m7kni/brewmdm-protocol/compare/v1.7.0...v2.0.0) (2026-12-23)
 
 
