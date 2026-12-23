@@ -616,6 +616,14 @@
       "schema": true
     },
     {
+      "id": "package-parameter-kelvin-sign",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "parameters", 0, "name"],
+      "value": "BREWMDM_PAC\u212aAGE_NAME",
+      "accept": false,
+      "schema": false
+    },
+    {
       "id": "parameter-repeated",
       "seed": "scriptWorkPayload",
       "path": ["entries", 0, "parameters"],
