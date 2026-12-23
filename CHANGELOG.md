@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.0.0...v4.1.0) (2026-12-23)
+
+
+### Features
+
+* **protocol:** add a failure category for a missing bottle ([#405](https://github.com/m7kni/brewmdm-protocol/issues/405)) ([c71835d](https://github.com/m7kni/brewmdm-protocol/commit/c71835d229328ad11190fb59c6d3357ab421eaae))
+
 ## [4.0.0](https://github.com/m7kni/brewmdm-protocol/compare/v3.0.0...v4.0.0) (2026-12-23)
 
 
