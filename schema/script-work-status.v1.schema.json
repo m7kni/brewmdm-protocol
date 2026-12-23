@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:script-work-status:v1",
+  "title": "BrewMDM script runner status v1",
+  "$comment": "What the root script runner last recorded about itself. The Mac sends it unsigned on its own session, so it is evidence, not authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runnerVersion",
+    "trustState",
+    "issuedAtFloor",
+    "waiting",
+    "droppedResults"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "$ref": "urn:brewmdm:protocol:script-work:v1#/$defs/schemaVersion"
+    },
+    "runnerVersion": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$"
+    },
+    "trustState": {
+      "$ref": "#/$defs/trustState"
+    },
+    "keyEpoch": {
+      "type": "integer",
+      "minimum": 0,
+      "$comment": "The epoch of the policy key this runner trusts. Bounded by maximumInteger."
+    },
+    "keyFingerprint": {
+      "$ref": "urn:brewmdm:protocol:script-work:v1#/$defs/digest",
+      "$comment": "The SHA-256 of that key's 65-byte X9.63 form. The fingerprint identifies the key: two keys can share an epoch."
+    },
+    "pinned": {
+      "type": "boolean",
+      "$comment": "Whether an administrator's pin set the key, not an answer from the server."
+    },
+    "issuedAtFloor": {
+      "$ref": "urn:brewmdm:protocol:script-work:v1#/$defs/milliseconds"
+    },
+    "waiting": {
+      "type": "array",
+      "$comment": "One row for each entry that is due but cannot start. Bounded by waitingEntries.",
+      "items": {
+        "$ref": "#/$defs/waitingEntry"
+      }
+    },
+    "droppedResults": {
+      "type": "integer",
+      "minimum": 0,
+      "$comment": "Bounded by maximumInteger."
+    },
+    "lastRefusal": {
+      "$ref": "#/$defs/refusal"
+    }
+  },
+  "if": {
+    "properties": {
+      "trustState": {
+        "const": "ready"
+      }
+    }
+  },
+  "then": {
+    "required": ["keyEpoch", "keyFingerprint", "pinned"]
+  },
+  "dependentRequired": {
+    "keyEpoch": ["keyFingerprint", "pinned"],
+    "keyFingerprint": ["keyEpoch", "pinned"],
+    "pinned": ["keyEpoch", "keyFingerprint"]
+  },
+  "$defs": {
+    "trustState": {
+      "enum": ["ready", "server-address-missing", "server-not-trusted", "identity-unavailable"]
+    },
+    "waitingReason": {
+      "enum": ["no-signed-in-user", "clock-behind"]
+    },
+    "refusal": {
+      "enum": [
+        "malformed",
+        "signature-invalid",
+        "wrong-server",
+        "wrong-device",
+        "issued-in-future",
+        "expired",
+        "older-than-accepted",
+        "file-unsafe",
+        "state-version-unknown"
+      ],
+      "$comment": "The first six are what a reader of the signed document reports. The runner adds the rest from its own state."
+    },
+    "waitingEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entryId", "reason"],
+      "properties": {
+        "entryId": {
+          "$ref": "urn:brewmdm:protocol:script-work:v1#/$defs/uuid"
+        },
+        "reason": {
+          "$ref": "#/$defs/waitingReason"
+        }
+      }
+    }
+  }
+}

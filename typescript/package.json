@@ -1,6 +1,6 @@
 {
   "name": "@brewmdm/protocol",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "license": "Apache-2.0",
   "sideEffects": false,
@@ -111,6 +111,7 @@
     "./vectors/app-observation-receipts-v1.json": "./vectors/app-observation-receipts-v1.json",
     "./vectors/definition-files-v1.json": "./vectors/definition-files-v1.json",
     "./vectors/companion-notices-v1.json": "./vectors/companion-notices-v1.json",
+    "./vectors/script-work-v1.json": "./vectors/script-work-v1.json",
     "./vectors/managed-catalogue-v1.json": "./vectors/managed-catalogue-v1.json",
     "./vectors/managed-catalogue-v2.json": "./vectors/managed-catalogue-v2.json",
     "./vectors/runtime-surface-status-v1.json": "./vectors/runtime-surface-status-v1.json",
