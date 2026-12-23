@@ -22,7 +22,11 @@ The workflow policy accepts a shared workflow by its contents. A pull request th
 passes while each audited file is unchanged and the pinned commit is on the hub's `main`. When the
 policy says a file needs a new audit, read its diff at the new commit. Check that `runs-on` still
 comes only from the caller's input and that the token stays read-only. Then add the file's Git blob
-id to `AUDITED_WORKFLOWS` in a reviewed pull request, and remove an old id once nothing pins it.
+id to `audited_workflows` in [the policy file](workflow-policy/policy.json), and remove an old id
+once nothing pins it. A job on a hosted image other than `ubuntu-24.04` is named under `runners` in
+the same file. The check reads that file from the base branch, so merge its change before the pin
+bump or job that needs it. The engine beside the file is synced from `rknightion/.github`; change it
+there.
 
 Verify on a workflow-changing pull request. Check both native Linux facts jobs, both Swift jobs,
 archive reproduction, source and binding checks, metadata and the enforced workflow on the same
