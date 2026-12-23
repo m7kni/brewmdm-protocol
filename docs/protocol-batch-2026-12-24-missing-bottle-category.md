@@ -17,12 +17,12 @@ A managed install or upgrade of a formula needs a bottle for the endpoint. When 
 
 ## Telling an endpoint that the server accepts it
 
-The category list is closed, so a server that does not know a value refuses the whole summary. A server that accepts this category therefore says so on its response to `POST /agent/v1/operations/poll`:
+The category list is closed, so a server that does not know a value refuses the whole summary. A server that accepts this category therefore says so on its response to `POST /agent/v1/operations/poll` and on the upgrade response of `GET /agent/v1/operations/stream`:
 
 ```
 BrewMDM-Output-Categories: failure-missing-bottle
 ```
 
-The value is a comma-separated list, so later categories can join it. An endpoint sends `failure-missing-bottle` only after a poll response that named it, and otherwise reports `failure-generic`. An endpoint that does not read the header is unaffected, and so is a server that never sends it.
+The value is a comma-separated list, so later categories can join it. An endpoint sends `failure-missing-bottle` only after one of those responses named it, and otherwise reports `failure-generic`. An endpoint that does not read the header is unaffected, and so is a server that never sends it.
 
 A consumer adopts this revision before it sends the header.
