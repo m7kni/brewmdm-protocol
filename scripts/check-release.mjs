@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,3 +21,14 @@ verifyChecksumManifest(manifest, [
   { digest: sha256(packageArchive), name: PACKAGE_ARCHIVE_NAME },
   { digest: sha256(archive), name: RELEASE_ARCHIVE_NAME },
 ]);
+
+// release-please moves only its manifest and CHANGELOG.md, so its release pull request must not
+// name a version that has not been cut.
+const released = JSON.parse(
+  await readFile(path.join(root, ".release-please-manifest.json"), "utf8"),
+)["."];
+await access(path.join(root, `release/v${released}/SHA256SUMS`)).catch(() => {
+  throw new Error(
+    `.release-please-manifest.json names ${released}, which has no release/v${released}/SHA256SUMS: cut that version first`,
+  );
+});
