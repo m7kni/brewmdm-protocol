@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Managed Mac catalogue v3: licensed App Store items
 
 This cut lets the native Software > Catalogue show App Store apps that an administrator has made optional for this Mac under an organisation licence, and lets a local user ask for one. It adds the schema `schema/managed-catalogue.v3.schema.json` with ID `urn:brewmdm:protocol:managed-catalogue:v3`. The [v1](protocol-batch-2026-12-06-managed-catalogue.md) and [v2](protocol-batch-2026-12-12-managed-catalogue-presentation.md) contracts still describe everything this page does not change.

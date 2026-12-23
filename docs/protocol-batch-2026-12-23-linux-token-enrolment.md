@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Protocol batch: pre-authorised claims that name their platform, and the Linux signer purposes
 
 A device can enrol with a token instead of waiting for approval. Until now that claim could only mean a Mac. This batch adds a revision that names the platform and custody, and publishes the closed list of things the Linux signer may sign.

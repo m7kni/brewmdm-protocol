@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Protocol batch: enrolment completion receipt v2 and local binding v5
 
 [The Linux custody batch](protocol-batch-2026-11-30-linux-root-key-custody.md) cut the records that carry a device's platform and custody up to the commitment. It left out two shapes: the receipt the server returns at completion, and the signed record the device keeps afterwards. This batch cuts both.
