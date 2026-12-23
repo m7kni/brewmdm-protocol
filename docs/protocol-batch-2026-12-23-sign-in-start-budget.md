@@ -9,7 +9,7 @@ This cut raises the budget that every identity-provider sign-in start draws on, 
 
 ## Why
 
-Starting a sign-in needs no credential, and one budget serves everyone. At 30 starts with one more every two seconds, a single client could spend it and stop other people from signing in. Offices and schools often sign in from one address, so the budget for each source that a server keeps in front of it must be generous, and the shared budget far larger again.
+Offices and schools often start many sign-ins at once from one address, so the shared budget is sized for a whole organisation signing in together.
 
 A whole number of seconds cannot state a refill faster than one a second.
 
