@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -255,6 +256,23 @@ func TestScriptWorkAttributeBoundsAreTheCallers(t *testing.T) {
 		if validManagedScriptResultAttributeV1(attribute, small) != test.accept {
 			t.Errorf("%s %s: accepted = %t, want %t", test.kind, test.value, !test.accept, test.accept)
 		}
+	}
+}
+
+// The policy bound holds the same number, so no vector can tell which one is
+// applied. This refuses a call to the policy helpers in the script work codec.
+func TestScriptWorkIntegersUseTheirOwnLimit(t *testing.T) {
+	_, limits := readScriptWorkVectors(t)
+	maximum := uint64(limits["maximumInteger"]) // #nosec G115 -- a positive limit.
+	if !scriptWorkIntegers(0, maximum) || scriptWorkIntegers(0, maximum+1) {
+		t.Fatalf("the bound is not %d", maximum)
+	}
+	source, err := os.ReadFile("script_work.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found := regexp.MustCompile(`\b(safe|allSafe)\(`).Find(source); found != nil {
+		t.Fatalf("script_work.go calls the policy bound %s...)", found)
 	}
 }
 

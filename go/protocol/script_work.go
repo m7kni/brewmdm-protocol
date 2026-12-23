@@ -374,7 +374,7 @@ func validScriptWorkTrigger(purpose, trigger string) bool {
 }
 
 func validScriptWorkPayload(value ScriptWorkPayloadV1) bool {
-	if !validScriptWorkIDs(value.InstanceID) || !validScriptWorkDigest(value.DeviceKeySHA256) || !allSafe(value.SigningKeyEpoch, value.IssuedAt, value.ExpiresAt) ||
+	if !validScriptWorkIDs(value.InstanceID) || !validScriptWorkDigest(value.DeviceKeySHA256) || !scriptWorkIntegers(value.SigningKeyEpoch, value.IssuedAt, value.ExpiresAt) ||
 		value.ExpiresAt < value.IssuedAt || value.ExpiresAt-value.IssuedAt != ScriptWorkV1LifetimeMilliseconds {
 		return false
 	}
@@ -396,7 +396,7 @@ func validScriptWorkPayload(value ScriptWorkPayloadV1) bool {
 
 func validScriptWorkEntry(entry ScriptWorkEntryV1) bool {
 	bounds := scriptWorkBoundsFor(entry.Purpose)
-	if !validScriptWorkIDs(entry.EntryID, entry.ScriptID) || entry.Revision == 0 || !safe(entry.Revision) || !validScriptWorkTrigger(entry.Purpose, entry.Trigger) ||
+	if !validScriptWorkIDs(entry.EntryID, entry.ScriptID) || entry.Revision == 0 || !scriptWorkIntegers(entry.Revision) || !validScriptWorkTrigger(entry.Purpose, entry.Trigger) ||
 		(entry.Trigger == ScriptWorkV1TriggerAssignment && entry.EntryID != entry.ScriptID) ||
 		!slices.Contains(scriptWorkV1RunAsValues, entry.RunAs) || !slices.Contains(scriptWorkV1InterpreterValues, entry.Interpreter) ||
 		entry.Body == "" || strings.HasPrefix(entry.Body, "\ufeff") || !validScriptWorkText(entry.Body, bounds.body) ||
@@ -440,7 +440,7 @@ func validScriptWorkSchedule(entry ScriptWorkEntryV1, minimum uint64) bool {
 func validScriptWorkRun(value ScriptWorkRunV1) bool {
 	bounds := scriptWorkBoundsFor(value.Purpose)
 	if value.SchemaVersion != ScriptWorkV1FormatVersion || !validScriptWorkIDs(value.RunID, value.InstanceID, value.EntryID, value.ScriptID) ||
-		!validScriptWorkDigest(value.DeviceKeySHA256) || value.Revision == 0 || !allSafe(value.IssuedAt, value.Revision) ||
+		!validScriptWorkDigest(value.DeviceKeySHA256) || value.Revision == 0 || !scriptWorkIntegers(value.IssuedAt, value.Revision) ||
 		!validScriptWorkTrigger(value.Purpose, value.Trigger) || (value.Trigger == ScriptWorkV1TriggerAssignment && value.EntryID != value.ScriptID) ||
 		!slices.Contains(scriptWorkV1RunAsValues, value.RunAs) || !slices.Contains(scriptWorkV1OutcomeValues, value.Outcome) ||
 		uint64(len(value.Stdout)) > bounds.output || uint64(len(value.Stderr)) > bounds.output {
@@ -448,7 +448,7 @@ func validScriptWorkRun(value ScriptWorkRunV1) bool {
 	}
 	started := value.Outcome != ScriptWorkV1OutcomeNotStarted
 	if (value.StartedAt != nil) != started || (value.FinishedAt != nil) != started ||
-		started && (!allSafe(*value.StartedAt, *value.FinishedAt) || *value.FinishedAt < *value.StartedAt) {
+		started && (!scriptWorkIntegers(*value.StartedAt, *value.FinishedAt) || *value.FinishedAt < *value.StartedAt) {
 		return false
 	}
 	if (value.ExitCode != nil) != (value.Outcome == ScriptWorkV1OutcomeExited) || value.ExitCode != nil && *value.ExitCode > ScriptWorkV1ExitCode ||
@@ -484,14 +484,14 @@ func validScriptWorkRunAttribute(attribute ScriptWorkRunAttributeV1) bool {
 
 func validScriptWorkStatus(value ScriptWorkStatusV1) bool {
 	if value.SchemaVersion != ScriptWorkV1FormatVersion || uint64(len(value.RunnerVersion)) > ScriptWorkV1RunnerVersionBytes || !scriptWorkRunnerVersion.MatchString(value.RunnerVersion) ||
-		!slices.Contains(scriptWorkV1TrustStateValues, value.TrustState) || !allSafe(value.IssuedAtFloor, value.DroppedResults) ||
+		!slices.Contains(scriptWorkV1TrustStateValues, value.TrustState) || !scriptWorkIntegers(value.IssuedAtFloor, value.DroppedResults) ||
 		uint64(len(value.Waiting)) > ScriptWorkV1WaitingEntries || value.LastRefusal != nil && !slices.Contains(scriptWorkV1RefusalValues, *value.LastRefusal) {
 		return false
 	}
 	keyed := value.KeyEpoch != nil
 	if value.TrustState == ScriptWorkV1TrustStateReady && !keyed ||
 		(value.KeyFingerprint != nil) != keyed || (value.Pinned != nil) != keyed ||
-		keyed && (!safe(*value.KeyEpoch) || !validScriptWorkDigest(*value.KeyFingerprint)) {
+		keyed && (!scriptWorkIntegers(*value.KeyEpoch) || !validScriptWorkDigest(*value.KeyFingerprint)) {
 		return false
 	}
 	seen := make(map[string]bool, len(value.Waiting))
@@ -506,5 +506,11 @@ func validScriptWorkStatus(value ScriptWorkStatusV1) bool {
 
 func validPolicyRoot(value PolicyRootV1) bool {
 	_, err := decodeP256PublicKey(value.PublicKey)
-	return err == nil && value.SchemaVersion == ScriptWorkV1FormatVersion && validScriptWorkIDs(value.InstanceID) && safe(value.SigningKeyEpoch) && IsCanonicalHTTPSOriginV2(value.Origin)
+	return err == nil && value.SchemaVersion == ScriptWorkV1FormatVersion && validScriptWorkIDs(value.InstanceID) && scriptWorkIntegers(value.SigningKeyEpoch) && IsCanonicalHTTPSOriginV2(value.Origin)
+}
+
+// scriptWorkIntegers applies this record's own bound, not the policy one that
+// holds the same number today.
+func scriptWorkIntegers(values ...uint64) bool {
+	return !slices.ContainsFunc(values, func(value uint64) bool { return value > ScriptWorkV1MaximumInteger })
 }
