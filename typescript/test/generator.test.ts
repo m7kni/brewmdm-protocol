@@ -1714,6 +1714,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/script-work-v1.json",
       "./vectors/managed-catalogue-v1.json",
       "./vectors/managed-catalogue-v2.json",
+      "./vectors/managed-catalogue-v3.json",
       "./vectors/runtime-surface-status-v1.json",
       "./vectors/runtime-surface-status-invalid-v1.json",
       "./vectors/version-lock-visibility-v1.json",

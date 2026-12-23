@@ -1,0 +1,715 @@
+{
+  "queryRequest": {
+    "schemaVersion": 3,
+    "localUser": {
+      "kind": "local-macos-user",
+      "uid": 501,
+      "auditSessionId": 17
+    },
+    "search": " synthetic ",
+    "category": "Productivity"
+  },
+  "queryResponse": {
+    "schemaVersion": 3,
+    "items": [
+      {
+        "itemId": "11111111-1111-4111-8111-111111111111",
+        "displayName": "Synthetic Package",
+        "offerId": "22222222-2222-4222-8222-222222222222",
+        "revisionId": "33333333-3333-4333-8333-333333333333",
+        "targetVersion": "2.1",
+        "approval": "required",
+        "requestAvailable": false,
+        "request": {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "source": "signed-package",
+          "itemId": "11111111-1111-4111-8111-111111111111",
+          "offerId": "22222222-2222-4222-8222-222222222222",
+          "revisionId": "33333333-3333-4333-8333-333333333333",
+          "targetVersion": "2.1",
+          "requestedAt": "2026-01-01T12:30:00Z",
+          "state": "awaiting-approval",
+          "stateAt": "2026-01-01T12:30:00Z",
+          "reason": null
+        },
+        "description": "Edits synthetic documents.\nIncludes offline templates.",
+        "category": "Productivity",
+        "iconPng": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mPQz1//nxLMMGrAqAGjBgwXAwBR90wf7NbvxAAAAABJRU5ErkJggg=="
+      },
+      {
+        "itemId": "55555555-5555-4555-8555-555555555555",
+        "displayName": "Synthetic Utility",
+        "offerId": "66666666-6666-4666-8666-666666666666",
+        "revisionId": "77777777-7777-4777-8777-777777777777",
+        "targetVersion": "1.0",
+        "approval": "not-required",
+        "requestAvailable": true,
+        "request": null
+      }
+    ],
+    "storeItems": [
+      {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": false,
+        "request": {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "source": "licensed-store",
+          "itemId": "88888888-8888-4888-8888-888888888888",
+          "offerId": "99999999-9999-4999-8999-999999999999",
+          "appStoreId": "1234567890",
+          "requestedAt": "2026-01-01T12:30:00Z",
+          "state": "awaiting-licence",
+          "stateAt": "2026-01-01T12:30:00Z",
+          "reason": null
+        },
+        "description": "Edits synthetic documents.\nIncludes offline templates.",
+        "category": "Productivity",
+        "iconPng": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mPQz1//nxLMMGrAqAGjBgwXAwBR90wf7NbvxAAAAABJRU5ErkJggg=="
+      },
+      {
+        "itemId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "displayName": "Synthetic Store Utility",
+        "offerId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "appStoreId": "987654321",
+        "requestAvailable": true,
+        "request": null
+      }
+    ],
+    "nextCursor": "012345678901234567890123456789012345678901234567890123456789abcdeQ"
+  },
+  "storeSelectionRequest": {
+    "schemaVersion": 3,
+    "source": "licensed-store",
+    "itemId": "88888888-8888-4888-8888-888888888888",
+    "offerId": "99999999-9999-4999-8999-999999999999",
+    "localUser": {
+      "kind": "local-macos-user",
+      "uid": 501,
+      "auditSessionId": 17
+    }
+  },
+  "storeSelectionResult": {
+    "schemaVersion": 3,
+    "request": {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "source": "licensed-store",
+      "itemId": "88888888-8888-4888-8888-888888888888",
+      "offerId": "99999999-9999-4999-8999-999999999999",
+      "appStoreId": "1234567890",
+      "requestedAt": "2026-01-01T12:30:00Z",
+      "state": "awaiting-licence",
+      "stateAt": "2026-01-01T12:30:00Z",
+      "reason": null
+    }
+  },
+  "cases": [
+    {
+      "name": "store item without presentation or request",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "store item with every presentation field and a request",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": false,
+        "request": {
+          "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "source": "licensed-store",
+          "itemId": "88888888-8888-4888-8888-888888888888",
+          "offerId": "99999999-9999-4999-8999-999999999999",
+          "appStoreId": "1234567890",
+          "requestedAt": "2026-01-01T12:30:00Z",
+          "state": "awaiting-licence",
+          "stateAt": "2026-01-01T12:30:00Z",
+          "reason": null
+        },
+        "description": "Edits synthetic documents.\nIncludes offline templates.",
+        "category": "Productivity",
+        "iconPng": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mPQz1//nxLMMGrAqAGjBgwXAwBR90wf7NbvxAAAAABJRU5ErkJggg=="
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "App Store identifier at the byte limit",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "99999999999999999999",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "App Store identifier one byte over the limit",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "999999999999999999999",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "limits"
+    },
+    {
+      "name": "App Store identifier empty",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "App Store identifier zero",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "0",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "App Store identifier with a leading zero",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "0123",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "App Store identifier with a sign",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "+123",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "App Store identifier with a line feed",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "123\n",
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "App Store identifier as a number",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": 123,
+        "requestAvailable": true,
+        "request": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store item with a package revision",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true,
+        "request": null,
+        "revisionId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store item with a target version",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true,
+        "request": null,
+        "targetVersion": "1.0"
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store item with an approval",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true,
+        "request": null,
+        "approval": "required"
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store item without its request member",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store item with a signed-package request",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true,
+        "request": {
+          "id": "44444444-4444-4444-8444-444444444444",
+          "source": "signed-package",
+          "itemId": "11111111-1111-4111-8111-111111111111",
+          "offerId": "22222222-2222-4222-8222-222222222222",
+          "revisionId": "33333333-3333-4333-8333-333333333333",
+          "targetVersion": "2.1",
+          "requestedAt": "2026-01-01T12:30:00Z",
+          "state": "awaiting-approval",
+          "stateAt": "2026-01-01T12:30:00Z",
+          "reason": null
+        }
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store item description null",
+      "record": "storeItem",
+      "value": {
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "displayName": "Synthetic Store App",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestAvailable": true,
+        "request": null,
+        "description": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "request awaiting-licence",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "awaiting-licence",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request on-hold",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "on-hold",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": "patcher-title-held"
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request queued",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "queued",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request awaiting-confirmation",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "awaiting-confirmation",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request confirmed",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "confirmed",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request failed",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "failed",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": "licence-exhausted"
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request on hold without a reason",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "on-hold",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "request failed without a reason",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "failed",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "request reason at the UTF-8 byte limit",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "failed",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "request reason one UTF-8 byte over the limit",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "failed",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééa"
+      },
+      "outcome": "refuse",
+      "refusedBy": "limits"
+    },
+    {
+      "name": "request awaiting approval",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "awaiting-approval",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "request from a signed package",
+      "record": "storeRequestSummary",
+      "value": {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "source": "signed-package",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "appStoreId": "1234567890",
+        "requestedAt": "2026-01-01T12:30:00Z",
+        "state": "awaiting-licence",
+        "stateAt": "2026-01-01T12:30:00Z",
+        "reason": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store selection",
+      "record": "storeSelectionRequest",
+      "value": {
+        "schemaVersion": 3,
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        }
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "store selection as a signed package",
+      "record": "storeSelectionRequest",
+      "value": {
+        "schemaVersion": 3,
+        "source": "signed-package",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        }
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store selection in schema version 1",
+      "record": "storeSelectionRequest",
+      "value": {
+        "schemaVersion": 1,
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        }
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store selection with a revision",
+      "record": "storeSelectionRequest",
+      "value": {
+        "schemaVersion": 3,
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "99999999-9999-4999-8999-999999999999",
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        },
+        "revisionId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "store selection with the nil offer",
+      "record": "storeSelectionRequest",
+      "value": {
+        "schemaVersion": 3,
+        "source": "licensed-store",
+        "itemId": "88888888-8888-4888-8888-888888888888",
+        "offerId": "00000000-0000-0000-0000-000000000000",
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        }
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "query with a category",
+      "record": "queryRequest",
+      "value": {
+        "schemaVersion": 3,
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        },
+        "category": "Productivity"
+      },
+      "outcome": "accept"
+    },
+    {
+      "name": "query with an empty category",
+      "record": "queryRequest",
+      "value": {
+        "schemaVersion": 3,
+        "localUser": {
+          "kind": "local-macos-user",
+          "uid": 501,
+          "auditSessionId": 17
+        },
+        "category": ""
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    },
+    {
+      "name": "page without store items",
+      "record": "queryResponse",
+      "value": {
+        "schemaVersion": 3,
+        "items": [
+          {
+            "itemId": "11111111-1111-4111-8111-111111111111",
+            "displayName": "Synthetic Package",
+            "offerId": "22222222-2222-4222-8222-222222222222",
+            "revisionId": "33333333-3333-4333-8333-333333333333",
+            "targetVersion": "2.1",
+            "approval": "required",
+            "requestAvailable": false,
+            "request": {
+              "id": "44444444-4444-4444-8444-444444444444",
+              "source": "signed-package",
+              "itemId": "11111111-1111-4111-8111-111111111111",
+              "offerId": "22222222-2222-4222-8222-222222222222",
+              "revisionId": "33333333-3333-4333-8333-333333333333",
+              "targetVersion": "2.1",
+              "requestedAt": "2026-01-01T12:30:00Z",
+              "state": "awaiting-approval",
+              "stateAt": "2026-01-01T12:30:00Z",
+              "reason": null
+            },
+            "description": "Edits synthetic documents.\nIncludes offline templates.",
+            "category": "Productivity",
+            "iconPng": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR42mPQz1//nxLMMGrAqAGjBgwXAwBR90wf7NbvxAAAAABJRU5ErkJggg=="
+          },
+          {
+            "itemId": "55555555-5555-4555-8555-555555555555",
+            "displayName": "Synthetic Utility",
+            "offerId": "66666666-6666-4666-8666-666666666666",
+            "revisionId": "77777777-7777-4777-8777-777777777777",
+            "targetVersion": "1.0",
+            "approval": "not-required",
+            "requestAvailable": true,
+            "request": null
+          }
+        ],
+        "nextCursor": null
+      },
+      "outcome": "refuse",
+      "refusedBy": "schema"
+    }
+  ]
+}
