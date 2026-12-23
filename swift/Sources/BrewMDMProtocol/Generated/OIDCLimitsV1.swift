@@ -8,8 +8,8 @@ public enum OIDCLimitsV1 {
   public static let pkceS256VerifierMinimumAsciiBytes = 43
   public static let pkceS256VerifierMaximumAsciiBytes = 128
   public static let authorizationAttemptLifetimeSeconds = 600
-  public static let authorizationStartGlobalBurst = 30
-  public static let authorizationStartGlobalRefillSeconds = 2
+  public static let authorizationStartGlobalBurst = 600
+  public static let authorizationStartGlobalRefillMilliseconds = 100
   public static let authorizationCallbackIngressBytes = 65_536
   public static let issuerUtf8Bytes = 2_048
   public static let clientIdentifierUtf8Bytes = 1_024
