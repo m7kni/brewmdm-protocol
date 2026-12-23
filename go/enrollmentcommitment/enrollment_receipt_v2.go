@@ -32,6 +32,11 @@ type CompletionV2 struct {
 
 // HeldClaimV2 is what a client already holds when a completion arrives. Fill it
 // from the claim and the challenge the client signed, never from the response.
+//
+// Placement has one exception. For a pre-authorised claim the token fixes the
+// placement and no earlier message tells the client, so take it from the decoded
+// receipt. That comparison then always passes and proves nothing: the placement
+// is only what the server reports. All other checks still hold.
 type HeldClaimV2 struct {
 	ClaimID    string
 	DeviceName string

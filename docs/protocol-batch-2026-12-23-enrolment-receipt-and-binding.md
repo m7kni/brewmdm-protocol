@@ -23,6 +23,12 @@ A claim completed with commitment v2 gets receipt v2. A claim completed with com
 
 Decoding proves only that a receipt is well formed. Before it writes a binding or uses the credential, on a first answer and on every replay, a client compares the receipt with the claim it holds and the challenge it signed: claim, instance, device and key identifiers, device name, placement, both policy versions, and the custody row. Text is compared byte for byte, so a differently composed accent is a mismatch. `RequireReceiptMatchesClaimV2` in Go and `requireMatch` in Swift do this.
 
+**Placement of a pre-authorised claim.** An interactive client proposed its placement, so it has a value to compare. A pre-authorised client does not: the token fixes the placement on the server, and neither the claim nor any answer before the receipt carries it. For that claim only, the client passes the receipt's own placement as the held value. No other member may be filled this way.
+
+- The client may show the placement as what the server reports, and may rely on every other comparison as usual.
+- The client may not conclude that the placement is the one the token was made with, or that anything the device signed covers it. It must not decide anything from it.
+- A mismatch cannot be seen on the device. The server must take the placement from the token's own record.
+
 ## Local binding v5
 
 The binding tells a device, after a restart, which server and enrolment it belongs to. Versions 1 to 4 are private macOS agent formats and are not defined here. Version 5 is the first one shared by both platforms and the first to name the claim and the custody.

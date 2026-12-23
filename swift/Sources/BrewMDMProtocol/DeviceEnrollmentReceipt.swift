@@ -2,6 +2,10 @@ import Foundation
 
 /// What a client already holds when a completion arrives. Fill it from the claim and the challenge
 /// the client signed, never from the response.
+///
+/// `placement` has one exception. For a pre-authorised claim the token fixes the placement and no
+/// earlier message tells the client, so take it from the decoded receipt. That comparison then always
+/// passes and proves nothing: the placement is only what the server reports. All other checks still hold.
 public struct DeviceEnrollmentHeldClaimV2: Equatable, Sendable {
     public let claimId: String
     public let deviceName: String
