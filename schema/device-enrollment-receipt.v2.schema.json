@@ -132,7 +132,8 @@
           "properties": {
             "credentialState": {
               "const": "issued"
-            }
+            },
+            "session": true
           },
           "required": ["session"]
         },
