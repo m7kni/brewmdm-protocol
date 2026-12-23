@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Canonicalization and validation
 
 The three JSON Schema 2020-12 documents in `schema/` are the authoritative structural

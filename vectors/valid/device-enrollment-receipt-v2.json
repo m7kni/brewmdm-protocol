@@ -1,0 +1,274 @@
+{
+  "schemaId": "urn:brewmdm:protocol:device-enrollment-receipt:v2",
+  "cases": [
+    {
+      "name": "macos",
+      "challenge": "{\"messageType\":\"enrollment-commitment-challenge\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"enrollment-commitment\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":3,\"platform\":\"macos\",\"homebrewPrefix\":\"/opt/homebrew\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/enrollment/complete\",\"issuedAt\":1785888000,\"expiresAt\":1785888300,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\"}",
+      "claimId": "44556677-8899-aabb-ccdd-eeff00112233",
+      "deviceName": "Café build host",
+      "placement": "Studio",
+      "receipt": "{\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"claimId\":\"44556677-8899-aabb-ccdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",\"deviceName\":\"Café build host\",\"placement\":\"Studio\",\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":3,\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\",\"enrolledAt\":1785888060,\"sessionIdleExpiresAt\":1785888360,\"sessionAbsoluteExpiresAt\":1785888960}",
+      "issued": "{\"credentialState\":\"issued\",\"receipt\":{\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"claimId\":\"44556677-8899-aabb-ccdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",\"deviceName\":\"Café build host\",\"placement\":\"Studio\",\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":3,\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\",\"enrolledAt\":1785888060,\"sessionIdleExpiresAt\":1785888360,\"sessionAbsoluteExpiresAt\":1785888960},\"session\":{\"messageType\":\"device-session\",\"protocolVersion\":2,\"authorizationScheme\":\"Bearer\",\"sessionToken\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"issuedAt\":1785888060,\"idleExpiresAt\":1785888360,\"expiresAt\":1785888960}}",
+      "notReissued": "{\"credentialState\":\"not-reissued\",\"receipt\":{\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"claimId\":\"44556677-8899-aabb-ccdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",\"deviceName\":\"Café build host\",\"placement\":\"Studio\",\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":3,\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\",\"enrolledAt\":1785888060,\"sessionIdleExpiresAt\":1785888360,\"sessionAbsoluteExpiresAt\":1785888960}}"
+    },
+    {
+      "name": "linux",
+      "challenge": "{\"messageType\":\"enrollment-commitment-challenge\",\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"proofKind\":\"enrollment-commitment\",\"challenge\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8\",\"challengeId\":\"11223344-5566-7788-99aa-bbccddeeff00\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":null,\"platform\":\"linux\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\",\"method\":\"POST\",\"registeredRoute\":\"/agent/v1/enrollment/complete\",\"issuedAt\":1785888000,\"expiresAt\":1785888300,\"bodyDigest\":\"ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8\",\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\"}",
+      "claimId": "44556677-8899-aabb-ccdd-eeff00112233",
+      "deviceName": "Café build host",
+      "placement": null,
+      "receipt": "{\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"claimId\":\"44556677-8899-aabb-ccdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",\"deviceName\":\"Café build host\",\"placement\":null,\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":null,\"platform\":\"linux\",\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\",\"enrolledAt\":1785888060,\"sessionIdleExpiresAt\":1785888360,\"sessionAbsoluteExpiresAt\":1785888960}",
+      "issued": "{\"credentialState\":\"issued\",\"receipt\":{\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"claimId\":\"44556677-8899-aabb-ccdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",\"deviceName\":\"Café build host\",\"placement\":null,\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":null,\"platform\":\"linux\",\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\",\"enrolledAt\":1785888060,\"sessionIdleExpiresAt\":1785888360,\"sessionAbsoluteExpiresAt\":1785888960},\"session\":{\"messageType\":\"device-session\",\"protocolVersion\":2,\"authorizationScheme\":\"Bearer\",\"sessionToken\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"issuedAt\":1785888060,\"idleExpiresAt\":1785888360,\"expiresAt\":1785888960}}",
+      "notReissued": "{\"credentialState\":\"not-reissued\",\"receipt\":{\"protocolVersion\":2,\"instanceId\":\"00112233-4455-6677-8899-aabbccddeeff\",\"claimId\":\"44556677-8899-aabb-ccdd-eeff00112233\",\"deviceId\":\"22334455-6677-8899-aabb-ccddeeff0011\",\"keyId\":\"33445566-7788-99aa-bbcc-ddeeff001122\",\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",\"deviceName\":\"Café build host\",\"placement\":null,\"deviceAuthorityVersion\":7,\"expectedPolicyKeyEpoch\":null,\"platform\":\"linux\",\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\",\"enrolledAt\":1785888060,\"sessionIdleExpiresAt\":1785888360,\"sessionAbsoluteExpiresAt\":1785888960}}"
+    }
+  ],
+  "receiptRefusals": [
+    {
+      "from": "\"protocolVersion\":2,",
+      "to": ""
+    },
+    {
+      "from": "\"protocolVersion\":2",
+      "to": "\"protocolVersion\":1"
+    },
+    {
+      "from": "\"protocolVersion\":2",
+      "to": "\"protocolVersion\":3"
+    },
+    {
+      "from": "\"protocolVersion\":2",
+      "to": "\"protocolVersion\":\"2\""
+    },
+    {
+      "from": "\"protocolVersion\":2",
+      "to": "\"protocolVersion\":2.0",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"claimId\"",
+      "to": "\"claimID\""
+    },
+    {
+      "from": "\"claimId\"",
+      "to": "\"claimId\":null,\"claim\\u0049d\"",
+      "decoderOnly": true
+    },
+    {
+      "from": "44556677-8899-aabb-ccdd-eeff00112233",
+      "to": "44556677-8899-AABB-CCDD-EEFF00112233"
+    },
+    {
+      "from": "55667788-99aa-bbcc-ddee-ff0011223344",
+      "to": "5566778899aabbccddeeff0011223344"
+    },
+    {
+      "from": "\"sessionId\":\"55667788-99aa-bbcc-ddee-ff0011223344\",",
+      "to": ""
+    },
+    {
+      "from": "\"Café build host\"",
+      "to": "\"\""
+    },
+    {
+      "from": "\"Café build host\"",
+      "to": "null"
+    },
+    {
+      "from": "\"Café build host\"",
+      "to": "\"build\\u0000host\""
+    },
+    {
+      "from": "\"Café build host\"",
+      "to": "\"\\ud800\"",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"Café build host\"",
+      "to": "\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"placement\":null,",
+      "to": ""
+    },
+    {
+      "from": "\"placement\":null",
+      "to": "\"placement\":\"\""
+    },
+    {
+      "from": "\"placement\":null",
+      "to": "\"placement\":false"
+    },
+    {
+      "from": "\"placement\":null",
+      "to": "\"placement\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé\"",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"deviceAuthorityVersion\":7",
+      "to": "\"deviceAuthorityVersion\":0"
+    },
+    {
+      "from": "\"deviceAuthorityVersion\":7",
+      "to": "\"deviceAuthorityVersion\":9007199254740992"
+    },
+    {
+      "from": "\"deviceAuthorityVersion\":7",
+      "to": "\"deviceAuthorityVersion\":true"
+    },
+    {
+      "from": "\"expectedPolicyKeyEpoch\":null",
+      "to": "\"expectedPolicyKeyEpoch\":0"
+    },
+    {
+      "from": "\"expectedPolicyKeyEpoch\":null,",
+      "to": ""
+    },
+    {
+      "from": "\"expectedPolicyKeyEpoch\":null",
+      "to": "\"expectedPolicyKeyEpoch\":null,\"expectedPolicyKeyEpoch\":null"
+    },
+    {
+      "from": "\"platform\":\"linux\"",
+      "to": "\"platform\":\"macos\""
+    },
+    {
+      "from": "\"platform\":\"linux\"",
+      "to": "\"platform\":\"Linux\""
+    },
+    {
+      "from": "root-key-file-root-signer/v1",
+      "to": "system-keychain-root-helper/v1"
+    },
+    {
+      "from": "root-key-file-root-signer/v1",
+      "to": "state-file-signer-service/v1"
+    },
+    {
+      "from": "\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\",",
+      "to": ""
+    },
+    {
+      "from": "/home/linuxbrew/.linuxbrew",
+      "to": "/home/linuxbrew/alternate"
+    },
+    {
+      "from": "\"enrolledAt\":1785888060",
+      "to": "\"enrolledAt\":null"
+    },
+    {
+      "from": "\"enrolledAt\":1785888060",
+      "to": "\"enrolledAt\":1785888061",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"enrolledAt\":1785888060",
+      "to": "\"enrolledAt\":\"2026-08-05T00:01:00.000Z\""
+    },
+    {
+      "from": "\"sessionIdleExpiresAt\":1785888360",
+      "to": "\"sessionIdleExpiresAt\":1785888361",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"sessionAbsoluteExpiresAt\":1785888960",
+      "to": "\"sessionAbsoluteExpiresAt\":1785888961",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"sessionAbsoluteExpiresAt\":1785888960",
+      "to": "\"sessionAbsoluteExpiresAt\":1785888960,\"deviceIdentityCustodyClass\":\"software-unattested\""
+    }
+  ],
+  "completionRefusals": [
+    {
+      "from": "\"credentialState\":\"issued\"",
+      "to": "\"credentialState\":\"not-reissued\""
+    },
+    {
+      "from": "\"credentialState\":\"issued\"",
+      "to": "\"credentialState\":\"reissued\""
+    },
+    {
+      "from": "\"credentialState\":\"issued\",",
+      "to": ""
+    },
+    {
+      "from": "\"credentialState\":\"issued\"",
+      "to": "\"credentialState\":\"issued\",\"status\":\"ok\""
+    },
+    {
+      "from": "\"messageType\":\"device-session\"",
+      "to": "\"messageType\":\"proof-challenge\""
+    },
+    {
+      "from": "\"Bearer\"",
+      "to": "\"bearer\""
+    },
+    {
+      "from": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+      "to": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBw"
+    },
+    {
+      "from": "\"issuedAt\":1785888060",
+      "to": "\"issuedAt\":1785888059",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"idleExpiresAt\":1785888360",
+      "to": "\"idleExpiresAt\":1785888359",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"expiresAt\":1785888960",
+      "to": "\"expiresAt\":1785888959",
+      "decoderOnly": true
+    },
+    {
+      "from": "\"messageType\":\"device-session\",",
+      "to": "\"messageType\":\"device-session\",\"claimSecret\":\"x\","
+    },
+    {
+      "from": "\"messageType\":\"device-session\",\"protocolVersion\":2",
+      "to": "\"messageType\":\"device-session\",\"protocolVersion\":1"
+    }
+  ],
+  "receiptMismatches": [
+    {
+      "from": "44556677-8899-aabb-ccdd-eeff00112233",
+      "to": "44556677-8899-aabb-ccdd-eeff00112234"
+    },
+    {
+      "from": "00112233-4455-6677-8899-aabbccddeeff",
+      "to": "00112233-4455-6677-8899-aabbccddeefe"
+    },
+    {
+      "from": "22334455-6677-8899-aabb-ccddeeff0011",
+      "to": "22334455-6677-8899-aabb-ccddeeff0012"
+    },
+    {
+      "from": "33445566-7788-99aa-bbcc-ddeeff001122",
+      "to": "33445566-7788-99aa-bbcc-ddeeff001123"
+    },
+    {
+      "from": "\"deviceAuthorityVersion\":7",
+      "to": "\"deviceAuthorityVersion\":8"
+    },
+    {
+      "from": "\"expectedPolicyKeyEpoch\":null",
+      "to": "\"expectedPolicyKeyEpoch\":3"
+    },
+    {
+      "from": "Café build host",
+      "to": "Café build host"
+    },
+    {
+      "from": "\"placement\":null",
+      "to": "\"placement\":\"Studio\""
+    },
+    {
+      "from": "\"platform\":\"linux\",\"deviceIdentityCustody\":\"root-key-file-root-signer/v1\",\"homebrewPrefix\":\"/home/linuxbrew/.linuxbrew\"",
+      "to": "\"platform\":\"macos\",\"deviceIdentityCustody\":\"system-keychain-root-helper/v1\",\"homebrewPrefix\":\"/opt/homebrew\""
+    }
+  ]
+}

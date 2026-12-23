@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-catalogue:v3",
+  "title": "BrewMDM Managed Mac catalogue v3",
+  "$comment": "Select a definition by route and direction. The v3 query records add licensed App Store items beside unchanged v2 signed-package items; signed-package selection records stay in managed-catalogue v1. Numeric bounds are normative in catalogue-limits.v1.json. Enforce UTF-8 byte lengths, icon bytes and pixel dimensions, combined page length, raw frame size, cursor scope and strict decoding separately from this structural schema.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/queryRequest"
+    },
+    {
+      "$ref": "#/$defs/queryResponse"
+    },
+    {
+      "$ref": "#/$defs/storeSelectionRequest"
+    },
+    {
+      "$ref": "#/$defs/storeSelectionResult"
+    }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "const": 3
+    },
+    "localUser": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/localUser"
+    },
+    "uuid": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/uuid"
+    },
+    "utcTimestamp": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/utcTimestamp"
+    },
+    "cursor": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/cursor"
+    },
+    "text": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/text"
+    },
+    "reason": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/reason"
+    },
+    "description": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/description"
+    },
+    "category": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/category"
+    },
+    "iconPng": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/iconPng"
+    },
+    "item": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/item"
+    },
+    "appStoreId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*(?![\\s\\S])"
+    },
+    "storeSource": {
+      "enum": ["licensed-store"]
+    },
+    "storeState": {
+      "enum": [
+        "awaiting-licence",
+        "on-hold",
+        "queued",
+        "awaiting-confirmation",
+        "confirmed",
+        "failed"
+      ]
+    },
+    "queryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "localUser"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "localUser": {
+          "$ref": "#/$defs/localUser"
+        },
+        "search": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "cursor": {
+          "$ref": "#/$defs/cursor"
+        }
+      }
+    },
+    "queryResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "items", "storeItems", "nextCursor"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "storeItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/storeItem"
+          }
+        },
+        "nextCursor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "storeItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["itemId", "displayName", "offerId", "appStoreId", "requestAvailable", "request"],
+      "properties": {
+        "itemId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "displayName": {
+          "$ref": "#/$defs/text"
+        },
+        "offerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "appStoreId": {
+          "$ref": "#/$defs/appStoreId"
+        },
+        "requestAvailable": {
+          "type": "boolean"
+        },
+        "request": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/storeRequestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "iconPng": {
+          "$ref": "#/$defs/iconPng"
+        }
+      }
+    },
+    "storeRequestSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source",
+        "itemId",
+        "offerId",
+        "appStoreId",
+        "requestedAt",
+        "state",
+        "stateAt",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/uuid"
+        },
+        "source": {
+          "$ref": "#/$defs/storeSource"
+        },
+        "itemId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "appStoreId": {
+          "$ref": "#/$defs/appStoreId"
+        },
+        "requestedAt": {
+          "$ref": "#/$defs/utcTimestamp"
+        },
+        "state": {
+          "$ref": "#/$defs/storeState"
+        },
+        "stateAt": {
+          "$ref": "#/$defs/utcTimestamp"
+        },
+        "reason": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/reason"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "state": {
+            "enum": ["on-hold", "failed"]
+          }
+        },
+        "required": ["state"]
+      },
+      "then": {
+        "properties": {
+          "reason": {
+            "$ref": "#/$defs/reason"
+          }
+        }
+      }
+    },
+    "storeSelectionRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "source", "itemId", "offerId", "localUser"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "source": {
+          "$ref": "#/$defs/storeSource"
+        },
+        "itemId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "offerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "localUser": {
+          "$ref": "#/$defs/localUser"
+        }
+      }
+    },
+    "storeSelectionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "request"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "request": {
+          "$ref": "#/$defs/storeRequestSummary"
+        }
+      }
+    }
+  }
+}

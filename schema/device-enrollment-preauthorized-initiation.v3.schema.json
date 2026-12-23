@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-preauthorized-initiation:v3",
+  "title": "BrewMDM pre-authorised claim initiation v3",
+  "description": "The device enrollment v2 claim initiation with a declared platform and custody. A v2 initiation has neither member and always means macOS.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "messageType",
+    "protocolVersion",
+    "endpointUpdateVariant",
+    "proposedDeviceName",
+    "publicKey",
+    "preAuthorization",
+    "platform",
+    "deviceIdentityCustody"
+  ],
+  "properties": {
+    "messageType": {
+      "const": "preauthorized-claim-initiation"
+    },
+    "protocolVersion": {
+      "const": 3
+    },
+    "endpointUpdateVariant": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/endpointUpdateVariant"
+    },
+    "proposedDeviceName": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/deviceName"
+    },
+    "publicKey": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/canonicalBase64url65"
+    },
+    "preAuthorization": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/canonicalBase64url32"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "deviceIdentityCustody": {
+      "type": "string"
+    },
+    "serialNumber": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/presenterSerialNumber"
+    },
+    "hardwareUuid": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment:v2#/$defs/uuid"
+    }
+  },
+  "dependentRequired": {
+    "serialNumber": ["hardwareUuid"],
+    "hardwareUuid": ["serialNumber"]
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "platform": {
+          "const": "macos"
+        },
+        "deviceIdentityCustody": {
+          "const": "system-keychain-root-helper/v1"
+        }
+      }
+    },
+    {
+      "properties": {
+        "platform": {
+          "const": "linux"
+        },
+        "deviceIdentityCustody": {
+          "const": "root-key-file-root-signer/v1"
+        }
+      }
+    }
+  ]
+}

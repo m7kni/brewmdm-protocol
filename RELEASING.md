@@ -2,25 +2,9 @@
 
 ## Release authority
 
-Every consumer pins a full Git commit object ID. A release tag or GitHub
-release helps humans discover that commit but never overrides it. Lockfiles
-must resolve the same object and retain the dependency integrity digest.
-
-The v1.6.0 TypeScript dependency is the committed
-`artifacts/brewmdm-protocol-1.6.0.tgz`, fetched through a raw GitHub URL whose
-path contains the full 40-hex release commit. pnpm must retain its independent
-SHA-512 integrity. The package has no install/prepare authority. The
-`just package-check` gate verifies the package contents and installed API.
-SwiftPM consumers use the repository URL with `.revision("<full-commit>")` and
-the root `BrewMDMProtocol` product. Go consumers use the `go` module directory
-at that same exact revision.
-
-Check the control plane's Go module pin against its CI checkout pin. For an
-endpoint that uses both the protocol and shared agent core, check its direct
-protocol revision against the revision embedded in the selected core release.
-Resolve the pin in the consumer's own manifests and lockfiles. Resolving the
-same revision is necessary, but it does not prove the consumer uses or
-validates a particular field.
+A release is identified by its full Git commit object ID. How consumers pin and
+check one is in [Pinning a consumer](docs/compatibility.md#pinning-a-consumer).
+The `just package-check` gate verifies the package contents and installed API.
 
 ## Refreshing the archive checksum
 
@@ -32,14 +16,14 @@ archive** CI job runs `just release-check` to reproduce the archive and compare
 the committed manifest. A matching manifest does not publish a release or
 change a consumer pin.
 
-## Preparing the v1.6.0 release
+## Preparing the v1.7.0 release
 
 1. On the hosted runner, run `just release-prepare` from the exact source
    candidate. It checks the bindings, prepares the package and builds the bundle
    and checksum manifest.
-2. Commit `artifacts/brewmdm-protocol-1.6.0.tgz` and
-   `release/v1.6.0/SHA256SUMS`. Keep
-   `dist/release/brewmdm-protocol-v1.6.0.tar.gz` as a release asset only.
+2. Commit `artifacts/brewmdm-protocol-1.7.0.tgz` and
+   `release/v1.7.0/SHA256SUMS`. Keep
+   `dist/release/brewmdm-protocol-v1.7.0.tar.gz` as a release asset only.
 3. Require the full hosted gate on the exact release revision. Verify that
    regeneration yields the same three files byte for byte.
 4. Confirm the released-tag ruleset prevents updating or deleting `v*` tags.
@@ -58,8 +42,8 @@ and deterministic asset names; it does not claim a digital signature.
 
 ## Historical release lines
 
-For v1.2.0 to v1.5.0, retrieve the package and manifest from the exact release
-commit, not from a later branch. The v1.6.0 preparation commands do not refresh
+For v1.2.0 to v1.6.0, retrieve the package and manifest from the exact release
+commit, not from a later branch. The v1.7.0 preparation commands do not refresh
 those paths.
 
 Use the exact v1.0.0 release commit to retrieve its archived package and manifest.

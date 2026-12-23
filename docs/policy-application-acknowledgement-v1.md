@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Policy application acknowledgement v1
 
 Status: frozen on 2026-08-12.

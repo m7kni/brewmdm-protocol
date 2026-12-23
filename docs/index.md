@@ -29,7 +29,7 @@ belong to the consuming implementations.
   successor's signed contexts.
 - [Homebrew mirror artefact admission grant v1 (GitHub)][homebrew-mirror-artefact-admission-grant]
   defines the signed, expiring offline mirror admission grant contract.
-- [Release and supply-chain procedure](releases.md) describes how an exact
+- [Release and supply-chain procedure (GitHub)](https://github.com/m7kni/brewmdm-protocol/blob/main/RELEASING.md) describes how an exact
   revision becomes a consumable release.
 
 [managed-script-reference]: https://github.com/m7kni/brewmdm-protocol/blob/1aaa97154fdb048a8f894eaeec463e392fc4ee3d/docs/protocol-batch-2026-12-06-managed-scripts.md
@@ -56,7 +56,7 @@ surface, not a second definition of the wire format.
 The control plane, shared agent core and endpoint agents consume these
 contracts. To find the applicable revision, start at the consumer's own
 manifest and dependency resolution, not the protocol repository's current
-head. See [release authority](releases.md#release-authority) for the pin and
+head. See [pinning a consumer](compatibility.md#pinning-a-consumer) for the pin and
 integrity rules.
 
 The protocol can describe a signed policy, an authenticated proof, or an
@@ -149,7 +149,7 @@ The source-to-consumer order is intentional: freeze the protocol description,
 change schemas and limits, regenerate all bindings, update handwritten strict
 decoders, update vectors and conformance checks, then prepare the release.
 Documentation is part of the release archive. Even when no bindings change,
-follow the [release procedure](releases.md#refreshing-the-archive-checksum)
+follow the [release procedure](https://github.com/m7kni/brewmdm-protocol/blob/main/RELEASING.md#refreshing-the-archive-checksum)
 to refresh and verify the archive checksum before landing.
 
 ## Working reference

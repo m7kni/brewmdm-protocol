@@ -6,11 +6,13 @@
 /go/brewcommandtelemetry/generated.go linguist-generated=true
 /go/browserauth/generated.go linguist-generated=true
 /go/catalogue/generated.go linguist-generated=true
+/go/catalogue/managed_v3_generated.go linguist-generated=true
 /go/companionnotices/generated.go linguist-generated=true
 /go/definitionfiles/generated.go linguist-generated=true
 /go/deviceadmission/generated.go linguist-generated=true
 /go/deviceauthv2/generated.go linguist-generated=true
 /go/deviceauthv2/generated_enrollment_v3.go linguist-generated=true
+/go/deviceauthv2/generated_preauthorised_initiation_v3.go linguist-generated=true
 /go/deviceauthv2/reader_candidate_v2_generated.go linguist-generated=true
 /go/devicelifecycle/generated.go linguist-generated=true
 /go/diagnosticspersistence/generated.go linguist-generated=true
@@ -20,6 +22,7 @@
 /go/endpointupdate/generated.go linguist-generated=true
 /go/enrollmentcommitment/generated.go linguist-generated=true
 /go/enrollmentcommitment/generated_proposal_v2.go linguist-generated=true
+/go/enrollmentcommitment/generated_receipt_v2.go linguist-generated=true
 /go/enrollmentcommitment/generated_v2.go linguist-generated=true
 /go/enrollmentrecord/generated.go linguist-generated=true
 /go/enrollmentrecord/generated_v2.go linguist-generated=true
@@ -49,6 +52,7 @@
 /go/protocol/tap_operation_generated.go linguist-generated=true
 /go/report/generated.go linguist-generated=true
 /go/runtimesurfacestatus/generated.go linguist-generated=true
+/go/signerpurpose/generated.go linguist-generated=true
 /go/upgradesafety/generated.go linguist-generated=true
 /go/versionlock/generated.go linguist-generated=true
 /go/wave4auth/email_magic_link_limits_v1_generated.go linguist-generated=true
@@ -63,6 +67,7 @@
 /swift/Sources/BrewMDMProtocol/Generated/BrewConfigurationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/BrowserAuthV1Constants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/CatalogueV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/ManagedCatalogueV3.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/CompanionAppRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/CompanionNoticesV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DaemonRuntimeLimitsV1.swift linguist-generated=true
@@ -70,6 +75,7 @@
 /swift/Sources/BrewMDMProtocol/Generated/DeviceAuthenticationV2Constants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentCommitmentV2.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentReceiptV2.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRecordV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/DeviceEnrollmentSuccessorBindings.swift linguist-generated=true
@@ -92,12 +98,14 @@
 /swift/Sources/BrewMDMProtocol/Generated/HomebrewMirrorConfigurationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/InstallCandidateLicenceEvidenceV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/InvitationLimitsV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/LinuxSignerPurposeV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OIDCLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OperationCampaignLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OperationV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/OutboxRuntimeLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/PackageVersionOrderV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/PolicyApplicationAckV1.swift linguist-generated=true
+/swift/Sources/BrewMDMProtocol/Generated/PreauthorisedClaimInitiationV3.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/ProtocolConstants.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/ReportLimitsV1.swift linguist-generated=true
 /swift/Sources/BrewMDMProtocol/Generated/RetentionMaintenanceLimitsV1.swift linguist-generated=true
@@ -114,6 +122,7 @@
 /typescript/src/brew-configuration-generated.ts linguist-generated=true
 /typescript/src/browser-auth-generated.ts linguist-generated=true
 /typescript/src/catalogue-generated.ts linguist-generated=true
+/typescript/src/managed-catalogue-v3-generated.ts linguist-generated=true
 /typescript/src/companion-app-runtime-limits-v1-generated.ts linguist-generated=true
 /typescript/src/companion-notices-generated.ts linguist-generated=true
 /typescript/src/daemon-runtime-limits-v1-generated.ts linguist-generated=true

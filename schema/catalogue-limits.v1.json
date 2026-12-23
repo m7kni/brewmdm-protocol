@@ -24,5 +24,7 @@
   "managedCategoryUtf8BytesMaximum": 96,
   "managedIconPngBytesMaximum": 32768,
   "managedIconDimensionPixelsMaximum": 128,
-  "managedPageV2ResponseBytesMaximum": 4194304
+  "managedPageV2ResponseBytesMaximum": 4194304,
+  "managedAppStoreIdUtf8BytesMaximum": 20,
+  "managedPageV3ResponseBytesMaximum": 4194304
 }

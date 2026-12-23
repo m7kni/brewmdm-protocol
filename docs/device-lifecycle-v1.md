@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Device lifecycle v1
 
 Device lifecycle v1 is the protocol added by the immutable v0.3.0 release. It

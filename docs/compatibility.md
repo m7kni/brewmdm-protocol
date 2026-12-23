@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Compatibility policy
 
 Protocol semantic versions describe releases of this repository, not releases
@@ -67,6 +72,29 @@ release is discovery metadata, not dependency authority. Compatibility claims
 cover the checked-in schemas, limits, vectors, canonicalization rules, generated
 TypeScript, Swift, and Go conformance APIs, and package exports at that immutable
 object.
+
+## Pinning a consumer
+
+Every consumer pins a full Git commit object ID. A release tag or GitHub
+release helps humans discover that commit but never overrides it. Lockfiles
+must resolve the same object and retain the dependency integrity digest.
+
+The TypeScript dependency of a release is the committed
+`artifacts/brewmdm-protocol-<version>.tgz`, fetched through a raw GitHub URL
+whose path contains the full 40-hex release commit. pnpm must retain its
+independent SHA-512 integrity. The package has no install/prepare authority.
+SwiftPM consumers use the repository URL with `.revision("<full-commit>")` and
+the root `BrewMDMProtocol` product. Go consumers use the `go` module directory
+at that same exact revision.
+
+Check the control plane's Go module pin against its CI checkout pin. For an
+endpoint that uses both the protocol and shared agent core, check its direct
+protocol revision against the revision embedded in the selected core release.
+Resolve the pin in the consumer's own manifests and lockfiles. Resolving the
+same revision is necessary, but it does not prove the consumer uses or
+validates a particular field.
+
+## Earlier release lines
 
 The v0.1.0 inventory-only line remains compatible for consumers which pin its
 exact historical commit and artifact. It does not gain the v0.2.0 device

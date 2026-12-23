@@ -36,10 +36,24 @@ test("builds byte-identical archives from sorted paths and normalized metadata",
   assert.deepEqual(first, second);
   assert.equal(first[9], 255, "gzip archives must use the format-neutral OS identifier");
   assert.deepEqual(listTarPaths(gunzipSync(first)), [
-    "brewmdm-protocol-v1.6.0/schema/a.json",
-    "brewmdm-protocol-v1.6.0/schema/z.json",
+    "brewmdm-protocol-v1.7.0/schema/a.json",
+    "brewmdm-protocol-v1.7.0/schema/z.json",
   ]);
   assert.match(sha256(first), /^[0-9a-f]{64}$/u);
+});
+
+test("archives a path of exactly 100 bytes", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
+  await mkdir(path.join(root, "schema"));
+  await writeFile(path.join(root, "schema/a.json"), "a\n");
+  const [shortPath] = listTarPaths(gunzipSync(await buildReleaseArchive(root, ["schema/a.json"])));
+  const archiveRoot = shortPath.slice(0, -"schema/a.json".length);
+  const relativePath = `schema/${"a".repeat(100 - archiveRoot.length - "schema/".length)}`;
+  await writeFile(path.join(root, relativePath), "a\n");
+
+  assert.deepEqual(listTarPaths(gunzipSync(await buildReleaseArchive(root, [relativePath]))), [
+    `${archiveRoot}${relativePath}`,
+  ]);
 });
 
 test("rejects paths that escape the repository root", async () => {
@@ -82,7 +96,7 @@ test("rejects a root allow-list symlink before reading its external target", asy
     "NOTICE",
     "Package.swift",
     "SECURITY.md",
-    "artifacts/brewmdm-protocol-1.6.0.tgz",
+    "artifacts/brewmdm-protocol-1.7.0.tgz",
     "typescript/package.json",
   ]) {
     await writeFile(path.join(root, relativePath), `${relativePath}\n`);
@@ -132,8 +146,8 @@ test("collects only the public release surface", async () => {
   await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.2.0.tgz"), "older package\n");
   await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.3.0.tgz"), "older package\n");
   await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.4.0.tgz"), "older package\n");
-  await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.5.0.tgz"), "older package\n");
-  await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.6.0.tgz"), "current package\n");
+  await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.6.0.tgz"), "older package\n");
+  await writeFile(path.join(root, "artifacts/brewmdm-protocol-1.7.0.tgz"), "current package\n");
   await writeFile(path.join(root, "schema/content.json"), "{}\n");
   await writeFile(path.join(root, "schema/conformance.test.mjs"), "test\n");
   await writeFile(path.join(root, "vectors/valid/content.json"), "{}\n");
@@ -155,7 +169,7 @@ test("collects only the public release surface", async () => {
     "Package.swift",
     "README.md",
     "SECURITY.md",
-    "artifacts/brewmdm-protocol-1.6.0.tgz",
+    "artifacts/brewmdm-protocol-1.7.0.tgz",
     "docs/compatibility.md",
     "go/go.mod",
     "go/protocol/effective_policy.go",

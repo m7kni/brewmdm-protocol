@@ -1,3 +1,8 @@
+---
+kind: explanation
+reader: integrator
+---
+
 # Endpoint update trust model
 
 ## Current status

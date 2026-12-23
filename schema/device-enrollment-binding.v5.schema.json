@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-enrollment-binding:v5",
+  "title": "BrewMDM signed local enrollment binding v5",
+  "description": "The values of a signed local binding. A device stores the framed bytes and their signature, never this JSON form.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocolVersion",
+    "origin",
+    "instanceId",
+    "claimId",
+    "deviceId",
+    "keyId",
+    "deviceKeyFingerprint",
+    "deviceAuthorityVersion",
+    "expectedPolicyKeyEpoch",
+    "platform",
+    "deviceIdentityCustody",
+    "homebrewPrefix",
+    "approvalSource"
+  ],
+  "properties": {
+    "protocolVersion": {
+      "const": 5
+    },
+    "origin": {
+      "$ref": "urn:brewmdm:protocol:policy-trust-bootstrap:v2#/$defs/canonicalOrigin"
+    },
+    "instanceId": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/uuid"
+    },
+    "claimId": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/uuid"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/uuid"
+    },
+    "keyId": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/uuid"
+    },
+    "deviceKeyFingerprint": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/base64url32"
+    },
+    "deviceAuthorityVersion": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/safePositiveInteger"
+    },
+    "expectedPolicyKeyEpoch": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/challenge/properties/expectedPolicyKeyEpoch"
+    },
+    "platform": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/platform"
+    },
+    "deviceIdentityCustody": {
+      "type": "string"
+    },
+    "homebrewPrefix": {
+      "$ref": "urn:brewmdm:protocol:device-enrollment-commitment:v1#/$defs/homebrewPrefix"
+    },
+    "approvalSource": {
+      "enum": ["interactive", "preauthorized"]
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "platform": {
+          "const": "macos"
+        },
+        "deviceIdentityCustody": {
+          "const": "system-keychain-root-helper/v1"
+        },
+        "homebrewPrefix": {
+          "const": "/opt/homebrew"
+        }
+      }
+    },
+    {
+      "properties": {
+        "platform": {
+          "const": "linux"
+        },
+        "deviceIdentityCustody": {
+          "const": "root-key-file-root-signer/v1"
+        },
+        "homebrewPrefix": {
+          "const": "/home/linuxbrew/.linuxbrew"
+        }
+      }
+    }
+  ]
+}

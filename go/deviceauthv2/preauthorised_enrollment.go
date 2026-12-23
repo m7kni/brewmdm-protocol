@@ -579,19 +579,25 @@ func BuildPreauthorisedResponseSignedBytesV2(v PreauthorisedResponseV2) ([]byte,
 	return concatenateFrames(frames)
 }
 
-// validPreauthorisedClaimInitiationKeysV2 closes the member set. The presenter
-// pair is optional as a whole: one member without the other is refused.
-func validPreauthorisedClaimInitiationKeysV2(v map[string]any) bool {
-	keys := []string{"messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName",
-		"publicKey", "preAuthorization"}
+// validPreauthorisedClaimInitiationMembersV2 closes the member set and checks the
+// members that v2 and v3 share. The presenter pair is optional as a whole: one
+// member without the other is refused.
+func validPreauthorisedClaimInitiationMembersV2(v map[string]any, extraKeys ...string) bool {
+	keys := append([]string{"messageType", "protocolVersion", "endpointUpdateVariant", "proposedDeviceName",
+		"publicKey", "preAuthorization"}, extraKeys...)
 	_, hasSerialNumber := v["serialNumber"]
 	_, hasHardwareUUID := v["hardwareUuid"]
-	if !hasSerialNumber && !hasHardwareUUID {
-		return exactKeysV2(v, keys...)
+	if hasSerialNumber || hasHardwareUUID {
+		keys = append(keys, "serialNumber", "hardwareUuid")
+		if !validTextKeyV2(v, "serialNumber", DeviceAuthenticationV2EnrollmentPresenterSerialNumberUTF8Bytes) ||
+			!validUUIDFieldV2(v, "hardwareUuid") {
+			return false
+		}
 	}
-	return exactKeysV2(v, append(keys, "serialNumber", "hardwareUuid")...) &&
-		validTextKeyV2(v, "serialNumber", DeviceAuthenticationV2EnrollmentPresenterSerialNumberUTF8Bytes) &&
-		validUUIDFieldV2(v, "hardwareUuid")
+	return exactKeysV2(v, keys...) && validEndpointUpdateVariantV2(v["endpointUpdateVariant"]) &&
+		validTextKeyV2(v, "proposedDeviceName", DeviceAuthenticationV2DeviceNameUTF8Bytes) &&
+		validPublicKeyFieldV2(v, "publicKey") &&
+		validFixedFieldV2(v, "preAuthorization", DeviceAuthenticationV2CredentialBytes)
 }
 
 func validPreauthorisedEnrollmentTransportV2(v map[string]any) bool {
@@ -601,11 +607,7 @@ func validPreauthorisedEnrollmentTransportV2(v map[string]any) bool {
 	}
 	switch messageType {
 	case "preauthorized-claim-initiation":
-		return validPreauthorisedClaimInitiationKeysV2(v) &&
-			protocolVersionV2(v) && validEndpointUpdateVariantV2(v["endpointUpdateVariant"]) &&
-			validTextKeyV2(v, "proposedDeviceName", DeviceAuthenticationV2DeviceNameUTF8Bytes) &&
-			validPublicKeyFieldV2(v, "publicKey") &&
-			validFixedFieldV2(v, "preAuthorization", DeviceAuthenticationV2CredentialBytes)
+		return protocolVersionV2(v) && validPreauthorisedClaimInitiationMembersV2(v)
 	case "preauthorized-claim-created":
 		return validPreauthorisedClaimCreatedV2(v)
 	case "preauthorized-claim-refused":
