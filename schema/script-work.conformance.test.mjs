@@ -70,6 +70,15 @@ test("script work structure accepts and refuses the shared members", () => {
   }
 });
 
+// The shared vector for this is raw text, which the structure test does not read.
+test("a body may not start with a byte order mark", () => {
+  const seed = structuredClone(vectors.valid.scriptWorkPayload);
+  seed.entries[0].body = "\ufeffecho ok";
+  assert.equal(validators.scriptWorkPayload(seed), false);
+  seed.entries[0].body = "echo \ufeff";
+  assert.equal(validators.scriptWorkPayload(seed), true);
+});
+
 test("the envelope structure is closed", () => {
   const validate = ajv.getSchema(work.$id);
   const envelope = { schemaVersion: 1, payload: "e30", signature: vectors.envelopes[0].signature };

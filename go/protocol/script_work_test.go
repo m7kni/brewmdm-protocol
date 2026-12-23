@@ -50,10 +50,12 @@ type scriptWorkVectors struct {
 		Refusal *string
 		// PayloadSHA256 is given for each accepted document.
 		PayloadSHA256 string
-		Now           uint64
-		Payload       string
-		Signature     string
-		Fill          *struct {
+		// PublicKey replaces the trusted key for this case.
+		PublicKey string
+		Now       uint64
+		Payload   string
+		Signature string
+		Fill      *struct {
 			Marker, Unit, Limit string
 			Count, Plus         int
 		}
@@ -209,7 +211,11 @@ func TestScriptWorkVectors(t *testing.T) {
 			if test.Pad != nil {
 				raw += strings.Repeat(" ", limits[test.Pad.Limit]+test.Pad.Plus-len(raw))
 			}
-			value, err := AuthenticateScriptWorkV1([]byte(raw), vectors.Trust, test.Now)
+			trust := vectors.Trust
+			if test.PublicKey != "" {
+				trust.PublicKey = test.PublicKey
+			}
+			value, err := AuthenticateScriptWorkV1([]byte(raw), trust, test.Now)
 			var refusal *ScriptWorkRefusalV1
 			switch {
 			case test.Refusal == nil:

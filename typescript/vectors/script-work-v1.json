@@ -1728,6 +1728,233 @@
       "schema": false
     },
     {
+      "id": "library-once-package-trigger",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "trigger"],
+      "value": "package",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-run-now",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "trigger"],
+      "value": "run-now",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-assignment-own-id",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2],
+      "value": {
+        "entryId": "50000000-0000-4000-8000-000000000002",
+        "scriptId": "50000000-0000-4000-8000-000000000002",
+        "revision": 2,
+        "purpose": "package",
+        "trigger": "assignment",
+        "runAs": "root",
+        "interpreter": "zsh",
+        "body": "exit 0",
+        "parameters": [{ "name": "BREWMDM_PACKAGE_VERSION", "value": "4.2" }],
+        "schedule": { "kind": "once" },
+        "notAfter": 1798080000000,
+        "timeoutMilliseconds": 300000,
+        "outputBytesPerStream": 16384,
+        "package": { "stage": "pre-install" }
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "revision-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "revision"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "payload-epoch-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["signingKeyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "payload-instance-nil",
+      "seed": "scriptWorkPayload",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-run-now",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["trigger"],
+      "value": "run-now",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-run-assignment",
+      "seed": "scriptWorkRun",
+      "path": ["purpose"],
+      "value": "package",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-definition-nil",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute", "definitionId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-definition-nil",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "definitionId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-integer-over-limit",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": 9007199254740992
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-integer-under-minimum",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": -9007199254740992
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-date-time-long-year",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "date-time",
+        "value": "+010000-01-01T00:00:00Z"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-version",
+      "seed": "scriptWorkRun",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-id-nil",
+      "seed": "scriptWorkRun",
+      "path": ["runId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-instance-nil",
+      "seed": "scriptWorkRun",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-device-key-spare-bits",
+      "seed": "scriptWorkRun",
+      "path": ["deviceKeySha256"],
+      "value": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzV",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "run-issued-at-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["issuedAt"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-version",
+      "seed": "scriptWorkStatus",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-issued-at-floor-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["issuedAtFloor"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-dropped-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["droppedResults"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-ready-without-key",
+      "seed": "scriptWorkStatusWithoutKey",
+      "path": ["trustState"],
+      "value": "ready",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-version",
+      "seed": "policyRoot",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-instance-nil",
+      "seed": "policyRoot",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-epoch-over-limit",
+      "seed": "policyRoot",
+      "path": ["signingKeyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
       "id": "root-with-port",
       "seed": "policyRoot",
       "path": ["origin"],
@@ -1769,6 +1996,21 @@
     }
   ],
   "raw": [
+    {
+      "id": "payload-lifetime-short-without-entries",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086399999,\"entries\":[]}"
+    },
+    {
+      "id": "body-byte-order-mark-escaped",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"\\ufeffecho ok\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "body-byte-order-mark",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"\ufeffecho ok\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
     {
       "id": "payload-duplicate-member",
       "seed": "scriptWorkPayload",
@@ -2105,9 +2347,11 @@
       "id": "signed-wrong-trigger",
       "refusal": "malformed",
       "now": 1798003600000,
-      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
-      "signature": "ORt4hsBb5r8vxk1tKOitJsEvyYutdBU75I4jRnfD1TI7G0_XCPH9V8EpQJvsdjYL1fu6ZHo1-t7ubxojobINEg"
+      "publicKey": "BJLeJrjr6JE4T_O3gx4pCocRHPeUWQm9TtpIWKYziWJe8rmnZqzR6VH8JR36att4IVwhMmOxhvkyRKyqHmeO-r4",
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"package\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "2iiIngpo1IJrvMeUwepf3sjJDyNmm3PxPGFWpZPJgr8fFf2s87LDk5gJ5fKkealrVSoPt_p-UOP5Epo8Lvg4gQ"
     },
+
     {
       "id": "signed-not-json",
       "refusal": "malformed",

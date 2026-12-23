@@ -138,7 +138,7 @@ final class ScriptWorkProtocolTests: XCTestCase {
     let vectors = try read("vectors/script-work-v1.json")
     let limits = try read("schema/script-work-limits.v1.json")
     let held = try XCTUnwrap(vectors["trust"] as? Object)
-    let trust = try ScriptWorkTrustV1(
+    let shared = try ScriptWorkTrustV1(
       instanceId: XCTUnwrap(held["instanceId"] as? String), signingKeyEpoch: 0,
       publicKey: XCTUnwrap(held["publicKey"] as? String),
       deviceKeySha256: XCTUnwrap(held["deviceKeySha256"] as? String))
@@ -158,6 +158,8 @@ final class ScriptWorkProtocolTests: XCTestCase {
         raw = try raw.replacingOccurrences(
           of: XCTUnwrap(edit["find"] as? String), with: XCTUnwrap(edit["replace"] as? String))
       }
+      var trust = shared
+      if let key = test["publicKey"] as? String { trust.publicKey = key }
       var data = Data(raw.utf8)
       if let pad = test["pad"] as? Object { data = try padded(data, to: bound(pad, limits)) }
       let now = try XCTUnwrap(test["now"] as? Int)

@@ -31,6 +31,7 @@ type Envelope = {
   id: string;
   refusal: string | null;
   payloadSha256?: string;
+  publicKey?: string;
   now: number;
   payload: string;
   signature: string;
@@ -130,7 +131,8 @@ describe("script work v1", () => {
     let raw = `{"schemaVersion":1,"payload":"${Buffer.from(payload).toString("base64url")}","signature":"${test.signature}"}`;
     if (test.edit) raw = raw.replace(test.edit.find, test.edit.replace);
     if (pad) raw = raw.padEnd(limits[pad.limit] + pad.plus);
-    const run = () => authenticateScriptWorkV1(Buffer.from(raw), vectors.trust, now);
+    const trust = { ...vectors.trust, publicKey: test.publicKey ?? vectors.trust.publicKey };
+    const run = () => authenticateScriptWorkV1(Buffer.from(raw), trust, now);
     if (refusal === null)
       expect(run()).toEqual({ payload: JSON.parse(payload), payloadSha256: test.payloadSha256 });
     else expect(run).toThrowError(expect.objectContaining({ code: refusal }));
