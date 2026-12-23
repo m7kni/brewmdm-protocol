@@ -73,3 +73,13 @@ test("OperationOutputSummaryV1 is closed, categorised, and canonically chunked",
     "termination must remain closed",
   );
 });
+
+test("a missing bottle has its own failure category", () => {
+  const validate = new Ajv2020({ allErrors: true, strict: true }).compile(schema);
+
+  assert.equal(
+    validateSummary(validate, { ...vector.summary, stderrCategories: ["failure-missing-bottle"] }),
+    true,
+    JSON.stringify(validate.errors),
+  );
+});

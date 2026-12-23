@@ -180,6 +180,12 @@ final class OperationProtocolTests: XCTestCase {
         XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks.reversed(), expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222", expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
     }
 
+    func testOutputSummaryAcceptsTheMissingBottleCategory() throws {
+        let summary = OperationOutputSummaryV1(
+            stdoutCategories: [], stderrCategories: ["failure-missing-bottle"], termination: "exited-nonzero")
+        XCTAssertEqual(try decodeOperationOutputSummaryV1(try buildOperationOutputSummaryBytesV1(summary)), summary)
+    }
+
     func testOutputSummaryIsCanonicalAndBindsTheOnlyCapturedChunk() throws {
         let summary = OperationOutputSummaryV1(
             stdoutCategories: ["progress-install", "warning"],

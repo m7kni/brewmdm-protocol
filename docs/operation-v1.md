@@ -50,9 +50,15 @@ Categories are `progress-download`, `progress-install`, `progress-upgrade`,
 `failure-package-unavailable`, `failure-not-installed`,
 `failure-already-installed`, `failure-dependency`, `failure-download`,
 `failure-checksum`, `failure-permission`, `failure-network`,
-`failure-generic`, `warning`, and `unrecognised`. Termination is exactly one
+`failure-generic`, `failure-missing-bottle`, `warning`, and `unrecognised`.
+Termination is exactly one
 of `succeeded`, `exited-nonzero`, `terminated`, `timed-out`, `cancelled`, or
 `io-failed`.
+
+An endpoint sends `failure-missing-bottle` only to a server that named it in the
+`BrewMDM-Output-Categories` header of an operation poll response or of the
+operation stream's upgrade response. See
+`protocol-batch-2026-12-24-missing-bottle-category.md`.
 
 `OperationJournalRecordV1` is local replay evidence only. Its phase-presence
 rules and closed terminal disposition/failure-reason matrix prevent a record

@@ -200,3 +200,10 @@ func TestOperationOutputChunkReceiptV1RequiresSummaryOrdinal(t *testing.T) {
 		t.Fatalf("rejected zero output summary receipt ordinal: %v", err)
 	}
 }
+
+func TestOutputSummaryAcceptsTheMissingBottleCategory(t *testing.T) {
+	raw := []byte(`{"protocolVersion":1,"schemaId":"urn:brewmdm:protocol:operation-output-summary:v1","stderrCategories":["failure-missing-bottle"],"stdoutCategories":[],"termination":"exited-nonzero"}`)
+	if _, err := DecodeOperationOutputSummaryV1(raw); err != nil {
+		t.Fatal(err)
+	}
+}

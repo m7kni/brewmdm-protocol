@@ -50,6 +50,7 @@
           "failure-permission",
           "failure-network",
           "failure-generic",
+          "failure-missing-bottle",
           "warning",
           "unrecognised"
         ]
