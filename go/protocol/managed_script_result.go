@@ -150,7 +150,7 @@ func ValidateManagedScriptResultV1(value ManagedScriptResultV1) error {
 		return nil
 	}
 	complete := value.Purpose == ManagedScriptV1PurposeAttribute && value.Outcome.Kind == ManagedScriptResultV1OutcomeExited && *value.Outcome.ExitCode == 0 && !value.Stdout.Truncated && !value.Stderr.Truncated
-	if !complete || !validManagedScriptResultAttributeV1(*value.Attribute) {
+	if !complete || !validManagedScriptResultAttributeV1(*value.Attribute, managedScriptResultAttributeBoundsV1) {
 		return ErrInvalidProtocol
 	}
 	return nil
@@ -253,7 +253,20 @@ func validManagedScriptOutcomeV1(outcome ManagedScriptOutcomeV1) bool {
 	return slices.Contains(managedScriptResultV1OutcomeValues, outcome.Kind) && outcome.ExitCode == nil && outcome.Signal == nil && outcome.Reason == ""
 }
 
-func validManagedScriptResultAttributeV1(attribute ManagedScriptResultAttributeV1) bool {
+// managedScriptAttributeBounds are the limits of the contract that carries the
+// value. Script work has its own limits file, so its caller passes its own.
+type managedScriptAttributeBounds struct {
+	stringBytes                    uint64
+	integerMinimum, integerMaximum int64
+}
+
+var managedScriptResultAttributeBoundsV1 = managedScriptAttributeBounds{
+	stringBytes:    ManagedScriptV1AttributeStringUTF8Bytes,
+	integerMinimum: ManagedScriptV1AttributeIntegerMinimum,
+	integerMaximum: ManagedScriptV1AttributeIntegerMaximum,
+}
+
+func validManagedScriptResultAttributeV1(attribute ManagedScriptResultAttributeV1, bounds managedScriptAttributeBounds) bool {
 	if attribute.UnavailableReason != "" {
 		return attribute.DefinitionID == "" && attribute.ValueType == "" && attribute.Value == nil && slices.Contains(managedScriptResultV1AttributeUnavailableValues, attribute.UnavailableReason)
 	}
@@ -271,7 +284,7 @@ func validManagedScriptResultAttributeV1(attribute ManagedScriptResultAttributeV
 			return false
 		}
 		number, err := strconv.ParseInt(raw, 10, 64)
-		return err == nil && number >= ManagedScriptV1AttributeIntegerMinimum && number <= ManagedScriptV1AttributeIntegerMaximum
+		return err == nil && number >= bounds.integerMinimum && number <= bounds.integerMaximum
 	case ManagedScriptV1AttributeValueTypeString, ManagedScriptV1AttributeValueTypeDateTime:
 		var text string
 		if !strings.HasPrefix(raw, "\"") || (&jsonPreflight{raw: attribute.Value}).run() != nil || json.Unmarshal(attribute.Value, &text) != nil {
@@ -282,7 +295,7 @@ func validManagedScriptResultAttributeV1(attribute ManagedScriptResultAttributeV
 			_, valid := timestamp(text)
 			return managedScriptResultV1DateTimeValuePattern.MatchString(text) && valid
 		}
-		return uint64(len(text)) <= ManagedScriptV1AttributeStringUTF8Bytes && managedScriptResultV1StringValuePattern.MatchString(text)
+		return uint64(len(text)) <= bounds.stringBytes && managedScriptResultV1StringValuePattern.MatchString(text)
 	}
 	return false
 }

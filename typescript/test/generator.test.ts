@@ -1549,6 +1549,7 @@ describe("deterministic TypeScript generation", () => {
       ["vectors/app-observation-receipts-v1.json", "vectors/app-observation-receipts-v1.json"],
       ["vectors/definition-files-v1.json", "vectors/definition-files-v1.json"],
       ["vectors/companion-notices-v1.json", "vectors/companion-notices-v1.json"],
+      ["vectors/script-work-v1.json", "vectors/script-work-v1.json"],
       ["vectors/valid/runtime-surface-status-v1.json", "vectors/runtime-surface-status-v1.json"],
       [
         "vectors/invalid/runtime-surface-status-v1.json",
@@ -1710,6 +1711,7 @@ describe("deterministic TypeScript generation", () => {
       "./vectors/app-observation-receipts-v1.json",
       "./vectors/definition-files-v1.json",
       "./vectors/companion-notices-v1.json",
+      "./vectors/script-work-v1.json",
       "./vectors/managed-catalogue-v1.json",
       "./vectors/managed-catalogue-v2.json",
       "./vectors/runtime-surface-status-v1.json",

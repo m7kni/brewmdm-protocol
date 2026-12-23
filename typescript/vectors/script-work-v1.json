@@ -1,0 +1,2784 @@
+{
+  "trust": {
+    "instanceId": "10000000-0000-4000-8000-000000000001",
+    "signingKeyEpoch": 0,
+    "publicKey": "BKiC5p5cb_f0XLj_GhJGjpKJ9vqSwh4BDkGUrMnPw9OcTSRdt47TtO_LJoywqcEtDpquf0fwa5scw4SJLDjQ3wA",
+    "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU"
+  },
+  "valid": {
+    "scriptWorkPayload": {
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "signingKeyEpoch": 0,
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "expiresAt": 1798086400000,
+      "entries": [
+        {
+          "entryId": "20000000-0000-4000-8000-000000000001",
+          "scriptId": "20000000-0000-4000-8000-000000000001",
+          "revision": 3,
+          "purpose": "library",
+          "trigger": "assignment",
+          "runAs": "root",
+          "interpreter": "zsh",
+          "body": "print -r -- \"$PARAM_SITE\"\n",
+          "parameters": [
+            {
+              "name": "PARAM_SITE",
+              "value": "London"
+            }
+          ],
+          "schedule": {
+            "kind": "recurring",
+            "intervalSeconds": 3600
+          },
+          "notAfter": 1798086400000,
+          "timeoutMilliseconds": 300000,
+          "outputBytesPerStream": 16384
+        },
+        {
+          "entryId": "30000000-0000-4000-8000-000000000001",
+          "scriptId": "30000000-0000-4000-8000-000000000001",
+          "revision": 1,
+          "purpose": "attribute",
+          "trigger": "assignment",
+          "runAs": "root",
+          "interpreter": "bash",
+          "body": "echo ready",
+          "parameters": [],
+          "schedule": {
+            "kind": "recurring",
+            "intervalSeconds": 86400
+          },
+          "notAfter": 1798086400000,
+          "timeoutMilliseconds": 30000,
+          "outputBytesPerStream": 4096,
+          "attribute": {
+            "definitionId": "40000000-0000-4000-8000-000000000001",
+            "valueType": "string"
+          }
+        },
+        {
+          "entryId": "50000000-0000-4000-8000-000000000001",
+          "scriptId": "50000000-0000-4000-8000-000000000002",
+          "revision": 2,
+          "purpose": "package",
+          "trigger": "package",
+          "runAs": "root",
+          "interpreter": "zsh",
+          "body": "exit 0",
+          "parameters": [
+            {
+              "name": "BREWMDM_PACKAGE_VERSION",
+              "value": "4.2"
+            }
+          ],
+          "schedule": {
+            "kind": "once"
+          },
+          "notAfter": 1798080000000,
+          "timeoutMilliseconds": 300000,
+          "outputBytesPerStream": 16384,
+          "package": {
+            "stage": "pre-install"
+          }
+        },
+        {
+          "entryId": "60000000-0000-4000-8000-000000000001",
+          "scriptId": "20000000-0000-4000-8000-000000000001",
+          "revision": 3,
+          "purpose": "library",
+          "trigger": "run-now",
+          "runAs": "signed-in-user",
+          "interpreter": "python3",
+          "body": "print('ok')",
+          "parameters": [],
+          "schedule": {
+            "kind": "once"
+          },
+          "notAfter": 1798003600000,
+          "timeoutMilliseconds": 300000,
+          "outputBytesPerStream": 16384
+        }
+      ]
+    },
+    "scriptWorkRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000001",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "exited",
+      "exitCode": 0,
+      "mayStillBeRunning": false,
+      "stdout": "London",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkAttributeRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000002",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "30000000-0000-4000-8000-000000000001",
+      "scriptId": "30000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "purpose": "attribute",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "exited",
+      "exitCode": 0,
+      "mayStillBeRunning": false,
+      "stdout": "ready",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "attribute": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "string",
+        "value": "ready"
+      }
+    },
+    "scriptWorkNotStarted": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000003",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "60000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "run-now",
+      "runAs": "signed-in-user",
+      "outcome": "not-started",
+      "mayStillBeRunning": false,
+      "stdout": "",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkTimedOutRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000005",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "timed-out",
+      "mayStillBeRunning": false,
+      "stdout": "London",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkInterpreterUnavailableRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000006",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "interpreter-unavailable",
+      "mayStillBeRunning": false,
+      "stdout": "",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkStartFailedRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000007",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "start-failed",
+      "mayStillBeRunning": false,
+      "stdout": "",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkStatus": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.2.3",
+      "trustState": "ready",
+      "keyEpoch": 0,
+      "keyFingerprint": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "pinned": false,
+      "issuedAtFloor": 1798000000000,
+      "waiting": [
+        {
+          "entryId": "60000000-0000-4000-8000-000000000001",
+          "reason": "no-signed-in-user"
+        }
+      ],
+      "droppedResults": 0,
+      "lastRefusal": "older-than-accepted"
+    },
+    "scriptWorkStatusWithoutKey": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.2.3",
+      "trustState": "server-not-trusted",
+      "issuedAtFloor": 0,
+      "waiting": [],
+      "droppedResults": 0
+    },
+    "scriptWorkSignalledRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000004",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "signalled",
+      "mayStillBeRunning": false,
+      "stdout": "London",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "signal": 9
+    },
+    "policyRoot": {
+      "schemaVersion": 1,
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "origin": "https://mdm.example.com",
+      "signingKeyEpoch": 0,
+      "publicKey": "BKiC5p5cb_f0XLj_GhJGjpKJ9vqSwh4BDkGUrMnPw9OcTSRdt47TtO_LJoywqcEtDpquf0fwa5scw4SJLDjQ3wA"
+    }
+  },
+  "members": [
+    {
+      "id": "no-entries",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "value": [],
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-body-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "body"],
+      "text": {
+        "limit": "libraryBodyBytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-body-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "body"],
+      "text": {
+        "limit": "libraryBodyBytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "library-body-counts-bytes",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "body"],
+      "text": {
+        "limit": "libraryBodyBytes",
+        "plus": 0,
+        "unit": "é"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-body-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "body"],
+      "text": {
+        "limit": "attributeBodyBytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-body-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "body"],
+      "text": {
+        "limit": "attributeBodyBytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "package-body-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "body"],
+      "text": {
+        "limit": "libraryBodyBytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "package-body-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "body"],
+      "text": {
+        "limit": "libraryBodyBytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "library-timeout-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "timeoutMilliseconds"],
+      "number": {
+        "limit": "libraryTimeoutMilliseconds",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-timeout-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "timeoutMilliseconds"],
+      "number": {
+        "limit": "libraryTimeoutMilliseconds",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-timeout-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "timeoutMilliseconds"],
+      "number": {
+        "limit": "attributeTimeoutMilliseconds",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-timeout-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "timeoutMilliseconds"],
+      "number": {
+        "limit": "attributeTimeoutMilliseconds",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "library-output-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "outputBytesPerStream"],
+      "number": {
+        "limit": "libraryOutputBytesPerStream",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-output-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "outputBytesPerStream"],
+      "number": {
+        "limit": "libraryOutputBytesPerStream",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-output-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "outputBytesPerStream"],
+      "number": {
+        "limit": "attributeOutputBytesPerStream",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-output-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "outputBytesPerStream"],
+      "number": {
+        "limit": "attributeOutputBytesPerStream",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "library-interval-maximum-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule", "intervalSeconds"],
+      "number": {
+        "limit": "maximumIntervalSeconds",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-interval-maximum-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule", "intervalSeconds"],
+      "number": {
+        "limit": "maximumIntervalSeconds",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "library-interval-minimum",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule", "intervalSeconds"],
+      "number": {
+        "limit": "libraryMinimumIntervalSeconds",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-interval-under-minimum",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule", "intervalSeconds"],
+      "number": {
+        "limit": "libraryMinimumIntervalSeconds",
+        "plus": -1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-interval-minimum",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "schedule", "intervalSeconds"],
+      "number": {
+        "limit": "attributeMinimumIntervalSeconds",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-interval-under-minimum",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "schedule", "intervalSeconds"],
+      "number": {
+        "limit": "attributeMinimumIntervalSeconds",
+        "plus": -1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "library-entries-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "copies": {
+        "index": 0,
+        "limit": "libraryEntries",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-entries-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "copies": {
+        "index": 0,
+        "limit": "libraryEntries",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-entries-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "copies": {
+        "index": 1,
+        "limit": "attributeEntries",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-entries-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "copies": {
+        "index": 1,
+        "limit": "attributeEntries",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "package-entries-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "copies": {
+        "index": 2,
+        "limit": "libraryEntries",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "package-entries-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "copies": {
+        "index": 2,
+        "limit": "libraryEntries",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "parameters-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters"],
+      "parameters": {
+        "limit": "parametersPerEntry",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "parameters-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters"],
+      "parameters": {
+        "limit": "parametersPerEntry",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "parameter-value-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "value"],
+      "text": {
+        "limit": "parameterValueBytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "parameter-value-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "value"],
+      "text": {
+        "limit": "parameterValueBytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "parameter-name-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "name"],
+      "text": {
+        "limit": "parameterNameBytes",
+        "plus": 0,
+        "unit": "a",
+        "prefix": "PARAM_"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "parameter-name-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "name"],
+      "text": {
+        "limit": "parameterNameBytes",
+        "plus": 1,
+        "unit": "a",
+        "prefix": "PARAM_"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "parameter-name-unknown",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "name"],
+      "value": "PATH",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "parameter-name-newline",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "name"],
+      "value": "PARAM_A\n",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-parameter-on-library",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "name"],
+      "value": "BREWMDM_PACKAGE_NAME",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "admin-parameter-on-package",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "parameters", 0, "name"],
+      "value": "PARAM_SITE",
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "package-parameter-kelvin-sign",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "parameters", 0, "name"],
+      "value": "BREWMDM_PAC\u212aAGE_NAME",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "parameter-repeated",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters"],
+      "value": [
+        {
+          "name": "PARAM_A",
+          "value": "1"
+        },
+        {
+          "name": "PARAM_A",
+          "value": "2"
+        }
+      ],
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "parameter-value-shell-text",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "value"],
+      "value": "\"; $(id) ’\n",
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "parameter-value-nul",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "value"],
+      "value": "a\u0000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "body-empty",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "body"],
+      "value": "",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "body-nul",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "body"],
+      "value": "a\u0000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "timeout-zero",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "timeoutMilliseconds"],
+      "value": 0,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "output-zero",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "outputBytesPerStream"],
+      "value": 0,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "revision-zero",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "revision"],
+      "value": 0,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "revision-at-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "revision"],
+      "number": {
+        "limit": "maximumInteger",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-once",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule"],
+      "value": {
+        "kind": "once"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "once-with-interval",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule"],
+      "value": {
+        "kind": "once",
+        "intervalSeconds": 3600
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "recurring-without-interval",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule"],
+      "value": {
+        "kind": "recurring"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "schedule-null-interval",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule"],
+      "value": {
+        "kind": "once",
+        "intervalSeconds": null
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-once",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "schedule"],
+      "value": {
+        "kind": "once"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-now-recurring",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "schedule"],
+      "value": {
+        "kind": "recurring",
+        "intervalSeconds": 3600
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "retry",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "trigger"],
+      "value": "retry",
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "library-package-trigger",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "trigger"],
+      "value": "package",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-now",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "trigger"],
+      "value": "run-now",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-assignment",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "trigger"],
+      "value": "assignment",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "library-with-attribute",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "string"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "library-with-package",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "package"],
+      "value": {
+        "stage": "pre-install"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-without-attribute",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-without-package",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "package"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-null",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute"],
+      "value": null,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "unknown-purpose",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "purpose"],
+      "value": "admin",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "unknown-user",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "runAs"],
+      "value": "daemon-non-root",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "unknown-interpreter",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "interpreter"],
+      "value": "sh",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "unknown-stage",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "package", "stage"],
+      "value": "upgrade",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "unknown-value-type",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute", "valueType"],
+      "value": "number",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "uninstall-stage",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "package", "stage"],
+      "value": "uninstall",
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "entry-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "env"],
+      "value": {},
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "entry-without-user",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "runAs"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "payload-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["deviceId"],
+      "value": "10000000-0000-4000-8000-000000000002",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "payload-without-device-key",
+      "seed": "scriptWorkPayload",
+      "path": ["deviceKeySha256"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "entries-null",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "value": null,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "entry-repeated",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "entryId"],
+      "value": "20000000-0000-4000-8000-000000000001",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "assignment-with-its-own-entry-id",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "entryId"],
+      "value": "20000000-0000-4000-8000-000000000009",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "entry-id-upper-case",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "entryId"],
+      "value": "AAAAAAAA-0000-4000-8000-000000000001",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "entry-id-nil",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "entryId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-after-at-expiry",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "notAfter"],
+      "value": 1798086400000,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "not-after-past-expiry",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "notAfter"],
+      "value": 1798086400001,
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "not-after-at-issue",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "notAfter"],
+      "value": 1798000000000,
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "lifetime-short",
+      "seed": "scriptWorkPayload",
+      "path": ["expiresAt"],
+      "value": 1798086399999,
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "lifetime-long",
+      "seed": "scriptWorkPayload",
+      "path": ["expiresAt"],
+      "value": 1798086400001,
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "device-key-length",
+      "seed": "scriptWorkPayload",
+      "path": ["deviceKeySha256"],
+      "value": "AAAA",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "device-key-spare-bits",
+      "seed": "scriptWorkPayload",
+      "path": ["deviceKeySha256"],
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "epoch-string",
+      "seed": "scriptWorkPayload",
+      "path": ["signingKeyEpoch"],
+      "value": "0",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-stdout-at-limit",
+      "seed": "scriptWorkRun",
+      "path": ["stdout"],
+      "text": {
+        "limit": "libraryOutputBytesPerStream",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-stdout-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["stdout"],
+      "text": {
+        "limit": "libraryOutputBytesPerStream",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "run-stderr-at-limit",
+      "seed": "scriptWorkRun",
+      "path": ["stderr"],
+      "text": {
+        "limit": "libraryOutputBytesPerStream",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-stderr-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["stderr"],
+      "text": {
+        "limit": "libraryOutputBytesPerStream",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-run-stderr-at-limit",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["stderr"],
+      "text": {
+        "limit": "attributeOutputBytesPerStream",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-run-stderr-over-limit",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["stderr"],
+      "text": {
+        "limit": "attributeOutputBytesPerStream",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "run-exit-code-at-limit",
+      "seed": "scriptWorkRun",
+      "path": ["exitCode"],
+      "number": {
+        "limit": "exitCode",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-exit-code-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["exitCode"],
+      "number": {
+        "limit": "exitCode",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "run-exit-code-missing",
+      "seed": "scriptWorkRun",
+      "path": ["exitCode"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-timed-out-with-code",
+      "seed": "scriptWorkRun",
+      "path": ["outcome"],
+      "value": "timed-out",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-signal-with-code",
+      "seed": "scriptWorkRun",
+      "path": ["signal"],
+      "value": 9,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-unknown-outcome",
+      "seed": "scriptWorkTimedOutRun",
+      "path": ["outcome"],
+      "value": "refused",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-started-missing",
+      "seed": "scriptWorkRun",
+      "path": ["startedAt"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-finished-before-start",
+      "seed": "scriptWorkRun",
+      "path": ["finishedAt"],
+      "value": 1798000000999,
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "run-finished-at-start",
+      "seed": "scriptWorkRun",
+      "path": ["finishedAt"],
+      "value": 1798000001000,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-attribute-on-library",
+      "seed": "scriptWorkRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "string",
+        "value": "ready"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-purpose-trigger",
+      "seed": "scriptWorkRun",
+      "path": ["trigger"],
+      "value": "package",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-may-still-be-running",
+      "seed": "scriptWorkRun",
+      "path": ["mayStillBeRunning"],
+      "value": true,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-unknown-member",
+      "seed": "scriptWorkRun",
+      "path": ["deviceId"],
+      "value": "10000000-0000-4000-8000-000000000002",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-truncated-null",
+      "seed": "scriptWorkRun",
+      "path": ["stdoutTruncated"],
+      "value": null,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-with-start",
+      "seed": "scriptWorkNotStarted",
+      "path": ["startedAt"],
+      "value": 1798000000000,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-with-output",
+      "seed": "scriptWorkNotStarted",
+      "path": ["stdout"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-still-running",
+      "seed": "scriptWorkNotStarted",
+      "path": ["mayStillBeRunning"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-without-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-run-failed-with-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["exitCode"],
+      "value": 1,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-truncated-with-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["stdoutTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-integer",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": -12
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-integer-minimum",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": -9007199254740991
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-integer-text",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": "12"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-boolean",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "boolean",
+        "value": false
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-boolean-number",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "boolean",
+        "value": 1
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-date-time",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "date-time",
+        "value": "2028-02-29T23:59:59Z"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-date-time-unreal",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "date-time",
+        "value": "2027-02-29T23:59:59Z"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-date-time-offset",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "date-time",
+        "value": "2028-02-29T23:59:59+00:00"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-string-control",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "string",
+        "value": "a\u001b"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-string-at-limit",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "value"],
+      "text": {
+        "limit": "attributeStringBytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-string-over-limit",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "value"],
+      "text": {
+        "limit": "attributeStringBytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-unparseable",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "unavailableReason": "unparseable"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "attribute-reason-unknown",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "unavailableReason": "secret"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-reason-and-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "unavailableReason"],
+      "value": "unparseable",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-empty-reason-and-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "unavailableReason"],
+      "value": "",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-reason-with-empty-type",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "",
+        "unavailableReason": "unparseable"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-without-refusal",
+      "seed": "scriptWorkStatus",
+      "path": ["lastRefusal"],
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-refusal-null",
+      "seed": "scriptWorkStatus",
+      "path": ["lastRefusal"],
+      "value": null,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-refusal-unknown",
+      "seed": "scriptWorkStatus",
+      "path": ["lastRefusal"],
+      "value": "other",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-trust-unknown",
+      "seed": "scriptWorkStatus",
+      "path": ["trustState"],
+      "value": "trusted",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-version-at-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["runnerVersion"],
+      "text": {
+        "limit": "runnerVersionBytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-version-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["runnerVersion"],
+      "text": {
+        "limit": "runnerVersionBytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-version-newline",
+      "seed": "scriptWorkStatus",
+      "path": ["runnerVersion"],
+      "value": "1.2.3\n",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-waiting-at-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting"],
+      "waiting": {
+        "limit": "waitingEntries",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-waiting-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting"],
+      "waiting": {
+        "limit": "waitingEntries",
+        "plus": 1
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-waiting-repeated",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting"],
+      "value": [
+        {
+          "entryId": "60000000-0000-4000-8000-000000000001",
+          "reason": "no-signed-in-user"
+        },
+        {
+          "entryId": "60000000-0000-4000-8000-000000000001",
+          "reason": "no-signed-in-user"
+        }
+      ],
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-waiting-reason-unknown",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting", 0, "reason"],
+      "value": "busy",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-dropped-at-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["droppedResults"],
+      "number": {
+        "limit": "maximumInteger",
+        "plus": 0
+      },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-signal-zero",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "value": 0,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-signal-minimum",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "value": 1,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-signal-at-limit",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "number": { "limit": "signal", "plus": 0 },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-signal-over-limit",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "number": { "limit": "signal", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-key-epoch-missing",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-fingerprint-missing",
+      "seed": "scriptWorkStatus",
+      "path": ["keyFingerprint"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-pinned-missing",
+      "seed": "scriptWorkStatus",
+      "path": ["pinned"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-epoch-null",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "value": null,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-epoch-at-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 0 },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-key-epoch-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-key-fingerprint-length",
+      "seed": "scriptWorkStatus",
+      "path": ["keyFingerprint"],
+      "value": "AAAA",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-fingerprint-spare-bits",
+      "seed": "scriptWorkStatus",
+      "path": ["keyFingerprint"],
+      "value": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEt",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-pinned",
+      "seed": "scriptWorkStatus",
+      "path": ["pinned"],
+      "value": true,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-pinned-number",
+      "seed": "scriptWorkStatus",
+      "path": ["pinned"],
+      "value": 1,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "payload-nested-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "value"],
+      "value": [],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "payload-nodes-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "zeros": { "limit": "aggregateJsonNodes", "plus": 1 },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "library-once-package-trigger",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 3, "trigger"],
+      "value": "package",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-run-now",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "trigger"],
+      "value": "run-now",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-assignment-own-id",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2],
+      "value": {
+        "entryId": "50000000-0000-4000-8000-000000000002",
+        "scriptId": "50000000-0000-4000-8000-000000000002",
+        "revision": 2,
+        "purpose": "package",
+        "trigger": "assignment",
+        "runAs": "root",
+        "interpreter": "zsh",
+        "body": "exit 0",
+        "parameters": [{ "name": "BREWMDM_PACKAGE_VERSION", "value": "4.2" }],
+        "schedule": { "kind": "once" },
+        "notAfter": 1798080000000,
+        "timeoutMilliseconds": 300000,
+        "outputBytesPerStream": 16384,
+        "package": { "stage": "pre-install" }
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "revision-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "revision"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "payload-epoch-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["signingKeyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "payload-instance-nil",
+      "seed": "scriptWorkPayload",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-run-now",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["trigger"],
+      "value": "run-now",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "package-run-assignment",
+      "seed": "scriptWorkRun",
+      "path": ["purpose"],
+      "value": "package",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-definition-nil",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute", "definitionId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-run-definition-nil",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "definitionId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "attribute-integer-over-limit",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": 9007199254740992
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-integer-under-minimum",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "integer",
+        "value": -9007199254740992
+      },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "attribute-date-time-long-year",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute"],
+      "value": {
+        "definitionId": "40000000-0000-4000-8000-000000000001",
+        "valueType": "date-time",
+        "value": "+010000-01-01T00:00:00Z"
+      },
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-version",
+      "seed": "scriptWorkRun",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-id-nil",
+      "seed": "scriptWorkRun",
+      "path": ["runId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-instance-nil",
+      "seed": "scriptWorkRun",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-device-key-spare-bits",
+      "seed": "scriptWorkRun",
+      "path": ["deviceKeySha256"],
+      "value": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzV",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "run-issued-at-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["issuedAt"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-version",
+      "seed": "scriptWorkStatus",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-issued-at-floor-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["issuedAtFloor"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-dropped-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["droppedResults"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-ready-without-key",
+      "seed": "scriptWorkStatusWithoutKey",
+      "path": ["trustState"],
+      "value": "ready",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-version",
+      "seed": "policyRoot",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-instance-nil",
+      "seed": "policyRoot",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-epoch-over-limit",
+      "seed": "policyRoot",
+      "path": ["signingKeyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "parameter-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "schedule-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule", "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "attribute-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute", "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "package-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "package", "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "waiting-unknown-member",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting", 0, "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "status-unknown-member",
+      "seed": "scriptWorkStatus",
+      "path": ["env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "run-revision-zero",
+      "seed": "scriptWorkRun",
+      "path": ["revision"],
+      "accept": false,
+      "schema": false,
+      "value": 0
+    },
+    {
+      "id": "run-revision-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["revision"],
+      "accept": false,
+      "schema": true,
+      "value": 9007199254740992
+    },
+    {
+      "id": "run-unknown-user",
+      "seed": "scriptWorkRun",
+      "path": ["runAs"],
+      "accept": false,
+      "schema": false,
+      "value": "daemon"
+    },
+    {
+      "id": "run-finished-missing",
+      "seed": "scriptWorkRun",
+      "path": ["finishedAt"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-finished-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["finishedAt"],
+      "accept": false,
+      "schema": true,
+      "value": 9007199254740992
+    },
+    {
+      "id": "attribute-run-stderr-truncated-with-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["stderrTruncated"],
+      "accept": false,
+      "schema": false,
+      "value": true
+    },
+    {
+      "id": "status-waiting-id-nil",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting", 0, "entryId"],
+      "accept": false,
+      "schema": false,
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "run-assignment-with-its-own-entry-id",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["entryId"],
+      "accept": false,
+      "schema": true,
+      "value": "20000000-0000-4000-8000-000000000009"
+    },
+    {
+      "id": "interpreter-unavailable-stdout",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stdout"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-stderr",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stderr"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-stdout-truncated",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stdoutTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-stderr-truncated",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stderrTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-still-running",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["mayStillBeRunning"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stdout",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stdout"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stderr",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stderr"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stdout-truncated",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stdoutTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stderr-truncated",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stderrTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-still-running",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["mayStillBeRunning"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-attribute-unknown-member",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "env"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-with-stderr",
+      "seed": "scriptWorkNotStarted",
+      "path": ["stderr"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-with-finish",
+      "seed": "scriptWorkNotStarted",
+      "path": ["finishedAt"],
+      "value": 1798000000000,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-with-port",
+      "seed": "policyRoot",
+      "path": ["origin"],
+      "value": "https://mdm.example.com:8443",
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "root-with-path",
+      "seed": "policyRoot",
+      "path": ["origin"],
+      "value": "https://mdm.example.com/",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-plain-http",
+      "seed": "policyRoot",
+      "path": ["origin"],
+      "value": "http://mdm.example.com",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "root-key-off-curve",
+      "seed": "policyRoot",
+      "path": ["publicKey"],
+      "value": "BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "root-unknown-member",
+      "seed": "policyRoot",
+      "path": ["signature"],
+      "value": "",
+      "accept": false,
+      "schema": false
+    }
+  ],
+  "raw": [
+    {
+      "id": "payload-times-over-limit",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":9007199254740992,\"expiresAt\":9007199341140992,\"entries\":[]}"
+    },
+    {
+      "id": "payload-expiry-over-limit",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":9007199168340992,\"expiresAt\":9007199254740992,\"entries\":[]}"
+    },
+    {
+      "id": "payload-lone-low-surrogate",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"echo \\udc00\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-lifetime-short-without-entries",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086399999,\"entries\":[]}"
+    },
+    {
+      "id": "body-byte-order-mark-escaped",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"\\ufeffecho ok\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "body-byte-order-mark",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"\ufeffecho ok\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-duplicate-member",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"issuedAt\":1,\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "entry-duplicate-member",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-escaped-member",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"\\u0065ntries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-fraction",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3.0,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-exponent",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3e0,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-negative-zero",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":-0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-unsafe-integer",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":9007199254740992,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-lone-surrogate",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"\\ud800\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "payload-trailing",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}{}"
+    },
+    {
+      "id": "payload-byte-order-mark",
+      "seed": "scriptWorkPayload",
+      "raw": "﻿{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
+    {
+      "id": "run-fraction",
+      "seed": "scriptWorkRun",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"70000000-0000-4000-8000-000000000001\",\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"startedAt\":1798000001000,\"finishedAt\":1798000002000,\"outcome\":\"exited\",\"exitCode\":0.0,\"mayStillBeRunning\":false,\"stdout\":\"London\",\"stderr\":\"\",\"stdoutTruncated\":false,\"stderrTruncated\":false}"
+    },
+    {
+      "id": "run-attribute-integer-fraction",
+      "seed": "scriptWorkAttributeRun",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"70000000-0000-4000-8000-000000000002\",\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"startedAt\":1798000001000,\"finishedAt\":1798000002000,\"outcome\":\"exited\",\"exitCode\":0,\"mayStillBeRunning\":false,\"stdout\":\"ready\",\"stderr\":\"\",\"stdoutTruncated\":false,\"stderrTruncated\":false,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"integer\",\"value\":1.0}}"
+    },
+    {
+      "id": "run-attribute-integer-negative-zero",
+      "seed": "scriptWorkAttributeRun",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"70000000-0000-4000-8000-000000000002\",\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"startedAt\":1798000001000,\"finishedAt\":1798000002000,\"outcome\":\"exited\",\"exitCode\":0,\"mayStillBeRunning\":false,\"stdout\":\"ready\",\"stderr\":\"\",\"stdoutTruncated\":false,\"stderrTruncated\":false,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"integer\",\"value\":-0}}"
+    },
+    {
+      "id": "status-duplicate-member",
+      "seed": "scriptWorkStatus",
+      "raw": "{\"schemaVersion\":1,\"runnerVersion\":\"1.2.3\",\"trustState\":\"ready\",\"issuedAtFloor\":1798000000000,\"waiting\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"reason\":\"no-signed-in-user\"}],\"droppedResults\":0,\"droppedResults\":1,\"lastRefusal\":\"older-than-accepted\"}"
+    },
+    {
+      "id": "root-duplicate-member",
+      "seed": "policyRoot",
+      "raw": "{\"schemaVersion\":1,\"schemaVersion\":1,\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"origin\":\"https://mdm.example.com\",\"signingKeyEpoch\":0,\"publicKey\":\"BKiC5p5cb_f0XLj_GhJGjpKJ9vqSwh4BDkGUrMnPw9OcTSRdt47TtO_LJoywqcEtDpquf0fwa5scw4SJLDjQ3wA\"}"
+    }
+  ],
+  "sized": [
+    {
+      "id": "payload-bytes-at-limit",
+      "seed": "scriptWorkPayload",
+      "limit": "payloadBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "payload-bytes-over-limit",
+      "seed": "scriptWorkPayload",
+      "limit": "payloadBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "run-bytes-at-limit",
+      "seed": "scriptWorkRun",
+      "limit": "runBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "run-bytes-over-limit",
+      "seed": "scriptWorkRun",
+      "limit": "runBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "status-bytes-at-limit",
+      "seed": "scriptWorkStatus",
+      "limit": "statusBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "status-bytes-over-limit",
+      "seed": "scriptWorkStatus",
+      "limit": "statusBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "root-bytes-at-limit",
+      "seed": "policyRoot",
+      "limit": "policyRootBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "root-bytes-over-limit",
+      "seed": "policyRoot",
+      "limit": "policyRootBytes",
+      "plus": 1,
+      "accept": false
+    }
+  ],
+  "envelopes": [
+    {
+      "id": "valid-library",
+      "refusal": null,
+      "payloadSha256": "P8kYEmk2kE01ljtpqtJmjjEqUsAljM9WCz9oBphhbT8",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Xewh5by4ymx-B8RZ-S7kwsRLnmZyHqRWNY8uKNVXSlYxZQNfsQcCZTw8RYNrYa-n_FesqusnOgsXwfM39_isyQ"
+    },
+    {
+      "id": "valid-attribute",
+      "refusal": null,
+      "payloadSha256": "bc9UC7QjJPOaEkCMRHiMzCiM1z_9NfyTJCcQsDSp97g",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}}]}",
+      "signature": "laKX_YutMU1FrfIxfEte74Bo-0O6LjK9s120-Txxl7N5If9yRul-kf7MbyTExakHdDVJ1KbTg-XLoGF84OmZow"
+    },
+    {
+      "id": "valid-package",
+      "refusal": null,
+      "payloadSha256": "-fZZ31U2w6jScgP9H2E_mHzn-r-XkVCr84RTcQaYyAM",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}}]}",
+      "signature": "uEUC-UxKbW7wQX3LyBelRVl8VJqHly7C2XEvmD-spHQd1sKdmZcxiAk5AiKpd6px2svE7xcqrn-9gxsEH9ECoQ"
+    },
+    {
+      "id": "valid-run-now",
+      "refusal": null,
+      "payloadSha256": "tKKqwB73D2NVf3LwmsHp7SHbae6Tk6xDZaR7IpJY3ro",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
+    },
+    {
+      "id": "valid-every-purpose",
+      "refusal": null,
+      "payloadSha256": "hpaO_mUUUpWRbgnayLj-rrup1RUlvNCJ3mftl7EIkCM",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "ghTxokCX3uKTo-fMZpA8M7oetndHvlBA-XB_VaNALFsHT_DGY0jis5FV0C3CJqVkBud-ZCnSDNycfpNd_j6vVw"
+    },
+    {
+      "id": "valid-empty",
+      "refusal": null,
+      "payloadSha256": "4Gl4cy8UJjBUAbNZjAq9P_JN2CNqeYK6vaiaxZMHlTI",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[]}",
+      "signature": "j6E8_Tb37JG-cgIg42kf19ZYPzRWgCCuKE1meZaYA6AJXmGysEFQBAJHJEl5SqWWq5-BznX0k25D6Bc5qMM4Yw"
+    },
+    {
+      "id": "valid-spaced-json",
+      "refusal": null,
+      "payloadSha256": "hZcJbO2TAn2PY-060-i3d5nKWB1_BFPKH9LBWKV-iJY",
+      "now": 1798003600000,
+      "payload": "{\n \"instanceId\": \"10000000-0000-4000-8000-000000000001\",\n \"signingKeyEpoch\": 0,\n \"deviceKeySha256\": \"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\n \"issuedAt\": 1798000000000,\n \"expiresAt\": 1798086400000,\n \"entries\": [\n  {\n   \"entryId\": \"20000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"20000000-0000-4000-8000-000000000001\",\n   \"revision\": 3,\n   \"purpose\": \"library\",\n   \"trigger\": \"assignment\",\n   \"runAs\": \"root\",\n   \"interpreter\": \"zsh\",\n   \"body\": \"print -r -- \\\"$PARAM_SITE\\\"\\n\",\n   \"parameters\": [\n    {\n     \"name\": \"PARAM_SITE\",\n     \"value\": \"London\"\n    }\n   ],\n   \"schedule\": {\n    \"kind\": \"recurring\",\n    \"intervalSeconds\": 3600\n   },\n   \"notAfter\": 1798086400000,\n   \"timeoutMilliseconds\": 300000,\n   \"outputBytesPerStream\": 16384\n  },\n  {\n   \"entryId\": \"30000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"30000000-0000-4000-8000-000000000001\",\n   \"revision\": 1,\n   \"purpose\": \"attribute\",\n   \"trigger\": \"assignment\",\n   \"runAs\": \"root\",\n   \"interpreter\": \"bash\",\n   \"body\": \"echo ready\",\n   \"parameters\": [],\n   \"schedule\": {\n    \"kind\": \"recurring\",\n    \"intervalSeconds\": 86400\n   },\n   \"notAfter\": 1798086400000,\n   \"timeoutMilliseconds\": 30000,\n   \"outputBytesPerStream\": 4096,\n   \"attribute\": {\n    \"definitionId\": \"40000000-0000-4000-8000-000000000001\",\n    \"valueType\": \"string\"\n   }\n  },\n  {\n   \"entryId\": \"50000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"50000000-0000-4000-8000-000000000002\",\n   \"revision\": 2,\n   \"purpose\": \"package\",\n   \"trigger\": \"package\",\n   \"runAs\": \"root\",\n   \"interpreter\": \"zsh\",\n   \"body\": \"exit 0\",\n   \"parameters\": [\n    {\n     \"name\": \"BREWMDM_PACKAGE_VERSION\",\n     \"value\": \"4.2\"\n    }\n   ],\n   \"schedule\": {\n    \"kind\": \"once\"\n   },\n   \"notAfter\": 1798080000000,\n   \"timeoutMilliseconds\": 300000,\n   \"outputBytesPerStream\": 16384,\n   \"package\": {\n    \"stage\": \"pre-install\"\n   }\n  },\n  {\n   \"entryId\": \"60000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"20000000-0000-4000-8000-000000000001\",\n   \"revision\": 3,\n   \"purpose\": \"library\",\n   \"trigger\": \"run-now\",\n   \"runAs\": \"signed-in-user\",\n   \"interpreter\": \"python3\",\n   \"body\": \"print('ok')\",\n   \"parameters\": [],\n   \"schedule\": {\n    \"kind\": \"once\"\n   },\n   \"notAfter\": 1798003600000,\n   \"timeoutMilliseconds\": 300000,\n   \"outputBytesPerStream\": 16384\n  }\n ]\n}",
+      "signature": "nHzivEa66LDfTCl4vtyZL7_MoatHH1mfROq4QlMeTD03QBe2UCrtACiRUzf3vyPHmUnDP-u7PQ-HIQPPfjQMtA"
+    },
+    {
+      "id": "payload-above-65535-bytes",
+      "refusal": null,
+      "payloadSha256": "CSh_67UXDFMrHix1SYsOX9ZnP7R4uULYq8bEDR4i0Gc",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"@FILL@\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"@FILL@\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "fill": {
+        "marker": "@FILL@",
+        "unit": "a",
+        "count": 40000
+      },
+      "signature": "pTJnz4fJeiPq6A7TSuVZg_V-078DT3NXIjH_caNCCUIfGcW5hunUJx1EbtsejAfE1BmJsaV7TVyFwCnEIFzvdA"
+    },
+    {
+      "id": "bad-signature",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "XzC0OmGJ9PS0fafYYnPMw1llghDEKB213YXdSv08OSgK2JSqJfT8NY2x1kof3zQ7DWXI7hx1-B16cVKwlk5ytg"
+    },
+    {
+      "id": "another-documents-signature",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "XzC0OmGI9PS0fafYYnPMw1llghDEKB213YXdSv08OSgK2JSqJfT8NY2x1kof3zQ7DWXI7hx1-B16cVKwlk5ytg"
+    },
+    {
+      "id": "another-key",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "LaBVXNGAKy_F8vN9GlLfnudnFMueHoO0by3EznFVrthzRQHzfrQJag9S8PUOtmY3IjnyZHFlGL27J-FJCk9ylg"
+    },
+    {
+      "id": "wrong-domain",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "8fzAEMx7FWf0WWu9fGzGlfPqwo0fpPNHcnWR64RzSTU2QKpWxs3nYYpe5R3XBLBmy-AEuEpJLeTechO7BC83ag"
+    },
+    {
+      "id": "two-byte-lengths",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "CthTn7ob3W1UyINmlttflUDa2_Im9tGtXscUTZJeeWZYo3wz-O0TwiKO1DPtS_J1TFwejU9IWt009pW5VoGY_g"
+    },
+    {
+      "id": "high-s-signature",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "bMQTzFbKwVsPHeR3KCaAblzqeOmMBogh8cf6DD3cJTiCok4xWbrlYZxhzRJigy8wGf0xhz9olxrZb34prqvXAw"
+    },
+    {
+      "id": "unsigned-garbage",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "not json",
+      "signature": "XzC0OmGI9PS0fafYYnPMw1llghDEKB213YXdSv08OSgK2JSqJfT8NY2x1kof3zQ7DWXI7hx1-B16cVKwlk5ytg"
+    },
+    {
+      "id": "wrong-instance",
+      "refusal": "wrong-server",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000002\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "-KZjRgH8jhTT-xenmYKJ8Wc8Zfrhbyedk_aPPr6cmwYGsz6GgTG_lAWYZluqU5_SA8PPaHmnH054E1lBupcNcw"
+    },
+    {
+      "id": "wrong-epoch",
+      "refusal": "wrong-server",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":1,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "FABELSQupjdslG8IqHTM51aMBNQ2GUpoYrRRXJnI3ORZcC0IaJDmp565JfpKNMQQrl0_Es4CeJonYWvDUAbCOg"
+    },
+    {
+      "id": "wrong-device-key",
+      "refusal": "wrong-device",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "ffbT4Cr8NrAxuSZkJ_S-cGwVkZQERO2zzh7KJtbExqRLwrG_o0IwBoJOSHH0eXoS-H0aQuu4Z51wvAAAKuw3gw"
+    },
+    {
+      "id": "last-valid-millisecond",
+      "refusal": null,
+      "payloadSha256": "hpaO_mUUUpWRbgnayLj-rrup1RUlvNCJ3mftl7EIkCM",
+      "now": 1798086399999,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Opvd5u1Hx25IzyzU_q31DIMAgF6vRJMVVXNjvYI4SlBlyKczMsTEnS15YN5mTpXiQ2xLN8mwCub0WrmLJr9LBA"
+    },
+    {
+      "id": "expired",
+      "refusal": "expired",
+      "now": 1798086400000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "U56wCTx5dpN5r35pwPAy9v85pkCYZRKjDHYh3J9ZPdp4QjsUiM94Xsmuz1DXdk3MII3VEJcbcA_fKbXTA6i5gw"
+    },
+    {
+      "id": "clock-five-minutes-behind",
+      "refusal": null,
+      "payloadSha256": "hpaO_mUUUpWRbgnayLj-rrup1RUlvNCJ3mftl7EIkCM",
+      "now": 1797999700000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "ockb0cWI13RbFU9EAAunEKIg_ZyN9asG_P7hFjNlriotjOBFHRxlUVB1TObiqbvbnPA9fdoB2ipybuxtbBlvHg"
+    },
+    {
+      "id": "issued-in-future",
+      "refusal": "issued-in-future",
+      "now": 1797999699999,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "6pTDA53gptlXjxJlMt_zWrMoWSzJGU9il45Sn073qYF6eotJ2OwYJTKMsQzRGO_XmuY_LPe2kPPMnqwFGEa6Hw"
+    },
+    {
+      "id": "lifetime-not-a-day",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400001,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "7FPIzEOWnki0r0VtsTCq5vQok_gwD44AZCqTy2bhyxBgbWJVlr7yWVwrafBayCq5D9yZ33hzXWDNnFHiy8y43Q"
+    },
+    {
+      "id": "signed-unknown-field",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}],\"note\":\"x\"}",
+      "signature": "IDFUhsyWspwBRLCl2Z8owzlTBKRWAllxzoMXzvW3DVVqG0VCGkzNxaGOY-yuWQ3wHnxQwUa5tsFGUnuMPBiFUg"
+    },
+    {
+      "id": "signed-duplicate-name",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Cwtq0iGEZPUew1FIOD7NzUFhK-VdlY4q-rreyVr0oAYJM4DHLtjsxo2zmZflBL3UGOqjI6QY57i3Quzk7W_bKw"
+    },
+    {
+      "id": "signed-duplicate-entry",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "FDuTdsMZZYLfzTdrYydFIQgV8H7M8y2Vhrg-BzEHXVMFFj_ycTZO7KmHYAubPfJ4QjupyndKvt8t-JmGTAUwOQ"
+    },
+    {
+      "id": "signed-wrong-trigger",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "publicKey": "BJLeJrjr6JE4T_O3gx4pCocRHPeUWQm9TtpIWKYziWJe8rmnZqzR6VH8JR36att4IVwhMmOxhvkyRKyqHmeO-r4",
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"package\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "2iiIngpo1IJrvMeUwepf3sjJDyNmm3PxPGFWpZPJgr8fFf2s87LDk5gJ5fKkealrVSoPt_p-UOP5Epo8Lvg4gQ"
+    },
+
+    {
+      "id": "signed-not-json",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "not json",
+      "signature": "P64L_-U6vBV4yEe4AT5-Zv9JbMCpzggNu4d4PxNjiJkrAcormfXmN32gba5x6pg8MawXgQJA4nUEjTx5SAg3CA"
+    },
+    {
+      "id": "envelope-version",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "1dxNZOXUceN62ys82D98fYOQj554LmC9UrxxDlVBct8sB3yyGyRDVcO583bq2EWEtwI_gQHqCE6SgOWkaa6X9Q",
+      "edit": {
+        "find": "\"schemaVersion\":1",
+        "replace": "\"schemaVersion\":2"
+      }
+    },
+    {
+      "id": "envelope-unknown-field",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "rNdxsym9B4mglN7Lq1234TZPFRaxtPRc1YPsREnV94QknYbzTSia1CU8QkDKV0JzX5KOF3NUdlpFqjvbCiQhNw",
+      "edit": {
+        "find": "\"schemaVersion\":1",
+        "replace": "\"schemaVersion\":1,\"keyId\":\"x\""
+      }
+    },
+    {
+      "id": "envelope-duplicate-name",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "_oitr1H_owbeGM7nHRWT_mTcIpC8awDhZ54-h1QQrExAOUA51FE6Tk5sIENXvACCQqkLTneATVdtI93s6ZwvTQ",
+      "edit": {
+        "find": "\"schemaVersion\":1",
+        "replace": "\"schemaVersion\":1,\"schemaVersion\":1"
+      }
+    },
+    {
+      "id": "envelope-padded-signature",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "FGQZrlXeq3NRJ6XEi23TCRRqpNb9KMgve39hN_AmiTFxu5EOo6dfqiFYy0ik28Z6PaqMY5Ww_EI2nh0g1xlsaQ",
+      "edit": {
+        "find": "\"}",
+        "replace": "==\"}"
+      }
+    },
+    {
+      "id": "envelope-payload-alphabet",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "lx-Jt-iPFhOh799HcRwIjZr0GOQjLn0BpgLRSZx0tOUuxudwEfu6Y79c7sMCd4Wv-9aAjAil5tK7TkAtYRe_4Q",
+      "edit": {
+        "find": "\"payload\":\"",
+        "replace": "\"payload\":\"+"
+      }
+    },
+    {
+      "id": "envelope-padded-payload",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "edit": { "find": "\",\"signature\"", "replace": "==\",\"signature\"" }
+    },
+    {
+      "id": "envelope-payload-spare-bits",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "edit": { "find": "Q\",\"signature\"", "replace": "R\",\"signature\"" }
+    },
+    {
+      "id": "envelope-signature-spare-bits",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "edit": { "find": "A\"}", "replace": "B\"}" }
+    },
+    {
+      "id": "envelope-bytes-at-limit",
+      "refusal": null,
+      "payloadSha256": "tKKqwB73D2NVf3LwmsHp7SHbae6Tk6xDZaR7IpJY3ro",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "pad": { "limit": "envelopeBytes", "plus": 0 }
+    },
+    {
+      "id": "envelope-bytes-over-limit",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "pad": { "limit": "envelopeBytes", "plus": 1 }
+    },
+    {
+      "id": "envelope-payload-bytes-at-limit",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "@FILL@",
+      "fill": { "marker": "@FILL@", "unit": "a", "limit": "payloadBytes", "plus": 0 },
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
+    },
+    {
+      "id": "envelope-payload-bytes-over-limit",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "@FILL@",
+      "fill": { "marker": "@FILL@", "unit": "a", "limit": "payloadBytes", "plus": 1 },
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
+    },
+    {
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Xewh5by4ymx-B8RZ-S7kwsRLnmZyHqRWNY8uKNVXSlYxZQNfsQcCZTw8RYNrYa-n_FesqusnOgsXwfM39_isyQ",
+      "id": "envelope-payload-newline",
+      "refusal": "malformed",
+      "edit": { "find": "\"payload\":\"", "replace": "\"payload\":\"\\n" }
+    },
+    {
+      "id": "envelope-signature-newline",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Xewh5by4ymx-B8RZ-S7kwsRLnmZyHqRWNY8uKNVXSlYxZQNfsQcCZTw8RYNrYa-n_FesqusnOgsXwfM39_isyQ",
+      "edit": { "find": "\",\"signature\":\"", "replace": "\",\"signature\":\"\\n" }
+    }
+  ]
+}
