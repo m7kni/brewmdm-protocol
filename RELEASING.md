@@ -27,9 +27,12 @@ change a consumer pin.
 3. Require the full hosted gate on the exact release revision. Verify that
    regeneration yields the same three files byte for byte.
 4. Confirm the released-tag ruleset prevents updating or deleting `v*` tags.
-5. Create a draft GitHub release in this repository at that exact commit.
-   Attach the `.tgz`, `.tar.gz` and `SHA256SUMS` before publication. Do not publish
-   to a package registry.
+5. Merge the release-please pull request for that version. It adds only
+   `CHANGELOG.md` and the manifest, tags `vX.Y.Z` there and leaves a draft GitHub
+   release; that commit is the release commit. The pull request stays red until
+   its version has been cut. Attach the `.tgz`, `.tar.gz` and `SHA256SUMS` to the
+   draft, add the statements this file asks of release notes, then publish. Do not
+   create another release or tag by hand, or publish to a package registry.
 6. Read back the published release, tag object, asset sizes and checksums.
 
 GitHub immutable releases must be enabled before publication. Once published,

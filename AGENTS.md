@@ -65,6 +65,8 @@ until each is repinned: control-plane (pseudo-version in `go.mod` plus full SHAs
 4. Hand-written strict decoders.
 5. Conformance tests and vectors.
 6. `just release-prepare`.
+7. After the cut merges as a `feat` or `fix`, merge the release-please pull request and finish the
+   release as `RELEASING.md` says. Never edit `CHANGELOG.md` or `.release-please-manifest.json`.
 
 Every numeric bound lives in a `*-limits.v1.json` file and nowhere else; window and view dimensions
 are presentation, not protocol bounds. Assert that all three languages apply the limits file's
