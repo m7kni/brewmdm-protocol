@@ -56,6 +56,16 @@
       "$ref": "#/$defs/refusal"
     }
   },
+  "if": {
+    "properties": {
+      "trustState": {
+        "const": "ready"
+      }
+    }
+  },
+  "then": {
+    "required": ["keyEpoch", "keyFingerprint", "pinned"]
+  },
   "dependentRequired": {
     "keyEpoch": ["keyFingerprint", "pinned"],
     "keyFingerprint": ["keyEpoch", "pinned"],

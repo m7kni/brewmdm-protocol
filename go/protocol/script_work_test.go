@@ -232,6 +232,32 @@ func TestScriptWorkVectors(t *testing.T) {
 	}
 }
 
+// The shared validator must use the bounds it is given. The two contracts hold
+// the same numbers today, so the vectors cannot tell which limits it applies.
+func TestScriptWorkAttributeBoundsAreTheCallers(t *testing.T) {
+	_, limits := readScriptWorkVectors(t)
+	if scriptWorkAttributeBounds != (managedScriptAttributeBounds{
+		stringBytes:    uint64(limits["attributeStringBytes"]), // #nosec G115 -- a positive limit.
+		integerMinimum: -int64(limits["attributeIntegerMagnitude"]),
+		integerMaximum: int64(limits["attributeIntegerMagnitude"]),
+	}) {
+		t.Fatalf("bounds = %+v", scriptWorkAttributeBounds)
+	}
+	small := managedScriptAttributeBounds{stringBytes: 2, integerMinimum: -3, integerMaximum: 3}
+	for _, test := range []struct {
+		kind, value string
+		accept      bool
+	}{
+		{"string", `"ab"`, true}, {"string", `"abc"`, false},
+		{"integer", "3", true}, {"integer", "4", false}, {"integer", "-3", true}, {"integer", "-4", false},
+	} {
+		attribute := ManagedScriptResultAttributeV1{DefinitionID: scriptWorkVectorID(0), ValueType: test.kind, Value: json.RawMessage(test.value)}
+		if validManagedScriptResultAttributeV1(attribute, small) != test.accept {
+			t.Errorf("%s %s: accepted = %t, want %t", test.kind, test.value, !test.accept, test.accept)
+		}
+	}
+}
+
 // No valid record reaches either bound, so the vectors cannot tell the bound
 // from the structure. This reads shapes that only the bound refuses.
 func TestScriptWorkDepthAndNodeLimits(t *testing.T) {

@@ -246,7 +246,7 @@ public struct ScriptWorkWaitingV1: Codable, Equatable, Sendable {
 
 /// What the runner last recorded about itself. `keyEpoch`, `keyFingerprint` and `pinned` name the
 /// policy key it trusts and whether a pin set it. They are present together, or all absent when it
-/// trusts none.
+/// trusts none. A ready runner always names its key.
 public struct ScriptWorkStatusV1: Codable, Equatable, Sendable {
   public var schemaVersion: UInt64
   public var runnerVersion: String
@@ -620,6 +620,7 @@ public enum ScriptWorkProtocolV1 {
         entryId: entry.entryId, scriptId: entry.scriptId, revision: entry.revision,
         purpose: entry.purpose, trigger: entry.trigger, runAs: entry.runAs),
       V.interpreterValues.contains(entry.interpreter), !entry.body.isEmpty,
+      entry.body.unicodeScalars.first?.value != 0xfeff,
       plain(entry.body, bounds.body), (1...bounds.timeout).contains(entry.timeoutMilliseconds),
       (1...bounds.output).contains(entry.outputBytesPerStream),
       UInt64(entry.parameters.count) <= L.parametersPerEntry,
@@ -687,17 +688,20 @@ public enum ScriptWorkProtocolV1 {
       return attribute.valueType == nil && attribute.value == nil
         && V.unavailableReasonValues.contains(reason)
     }
-    // The value rules are those of a managed script result.
+    // The value rules are those of a managed script result, within this contract's limits.
     return validManagedScriptResultAttributeV1(
       ManagedScriptResultAttributeV1(
         definitionId: attribute.definitionId, valueType: attribute.valueType,
-        value: attribute.value))
+        value: attribute.value),
+      bounds: ManagedScriptAttributeBounds(
+        stringBytes: L.attributeStringBytes,
+        integers: -Int64(L.attributeIntegerMagnitude)...Int64(L.attributeIntegerMagnitude)))
   }
 
-  /// The three key members are present together or not at all.
+  /// The three key members are present together or not at all. A ready runner has them.
   private static func validKey(_ status: ScriptWorkStatusV1) -> Bool {
     switch (status.keyEpoch, status.keyFingerprint, status.pinned) {
-    case (nil, nil, nil): return true
+    case (nil, nil, nil): return status.trustState != V.trustStateReady
     case (let epoch?, let fingerprint?, .some):
       return epoch <= L.maximumInteger && digest(fingerprint)
     default: return false

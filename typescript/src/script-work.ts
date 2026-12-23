@@ -104,7 +104,8 @@ export type ScriptWorkRunV1 = {
 
 /**
  * What the runner last recorded about itself. The key members name the policy key it trusts and
- * whether a pin set it. They are present together, or all absent when it trusts none.
+ * whether a pin set it. They are present together, or all absent when it trusts none. A ready
+ * runner always names its key.
  */
 export type ScriptWorkStatusV1 = {
   schemaVersion: 1;
@@ -283,7 +284,8 @@ function checkEntry(value: unknown, issuedAt: number, expiresAt: number): Script
   const { purpose, trigger } = identity(entry);
   const bounds = boundsFor(purpose);
   oneOf(scriptWorkInterpreterValuesV1, entry.interpreter);
-  check(plain(entry.body, bounds.body) !== "");
+  const body = plain(entry.body, bounds.body);
+  check(body !== "" && !body.startsWith("\ufeff"));
   integer(entry.timeoutMilliseconds, 1, bounds.timeout);
   integer(entry.outputBytesPerStream, 1, bounds.output);
   integer(entry.notAfter, issuedAt + 1, expiresAt);
@@ -545,8 +547,11 @@ export function decodeScriptWorkStatusV1(raw: Uint8Array): ScriptWorkStatusV1 {
     );
     check(status.schemaVersion === limits.formatVersion);
     check(runnerVersionPattern.test(text(status.runnerVersion, limits.runnerVersionBytes)));
-    oneOf(scriptWorkTrustStateValuesV1, status.trustState);
-    if (["keyEpoch", "keyFingerprint", "pinned"].some((key) => Object.hasOwn(status, key))) {
+    const trustState = oneOf(scriptWorkTrustStateValuesV1, status.trustState);
+    if (
+      trustState === "ready" ||
+      ["keyEpoch", "keyFingerprint", "pinned"].some((key) => Object.hasOwn(status, key))
+    ) {
       integer(status.keyEpoch);
       digest(status.keyFingerprint);
       flag(status.pinned);

@@ -657,7 +657,7 @@ public func validateManagedScriptResultV1(_ value: ManagedScriptResultV1) throws
   guard let attribute = value.attribute else { return }
   guard value.purpose == C.purposeAttribute, value.outcome.kind == C.resultOutcomeExited,
     value.outcome.exitCode == 0, value.stdout?.truncated == false,
-    value.stderr?.truncated == false, validManagedScriptResultAttributeV1(attribute)
+    value.stderr?.truncated == false, validManagedScriptResultAttributeV1(attribute, bounds: .managedScriptResult)
   else { throw invalid }
 }
 
@@ -683,9 +683,21 @@ private func validManagedScriptOutcomeV1(_ outcome: ManagedScriptOutcomeV1) -> B
   }
 }
 
-func validManagedScriptResultAttributeV1(_ attribute: ManagedScriptResultAttributeV1)
-  -> Bool
-{
+/// The limits of the contract that carries an attribute value. Script work has its own limits
+/// file, so its caller passes its own.
+struct ManagedScriptAttributeBounds {
+  let stringBytes: UInt64
+  let integers: ClosedRange<Int64>
+
+  static let managedScriptResult = ManagedScriptAttributeBounds(
+    stringBytes: ManagedScriptLimitsV1.attributeStringUTF8Bytes,
+    integers: ManagedScriptLimitsV1.attributeIntegerMinimum...ManagedScriptLimitsV1
+      .attributeIntegerMaximum)
+}
+
+func validManagedScriptResultAttributeV1(
+  _ attribute: ManagedScriptResultAttributeV1, bounds: ManagedScriptAttributeBounds
+) -> Bool {
   typealias C = ManagedScriptV1Constants
   if let reason = attribute.unavailableReason {
     return attribute.definitionId == nil && attribute.valueType == nil && attribute.value == nil
@@ -698,10 +710,9 @@ func validManagedScriptResultAttributeV1(_ attribute: ManagedScriptResultAttribu
   case (C.attributeValueTypeBoolean, .boolean):
     return true
   case (C.attributeValueTypeInteger, .integer(let number)):
-    return number >= ManagedScriptLimitsV1.attributeIntegerMinimum
-      && number <= ManagedScriptLimitsV1.attributeIntegerMaximum
+    return bounds.integers.contains(number)
   case (C.attributeValueTypeString, .string(let text)):
-    return UInt64(text.utf8.count) <= ManagedScriptLimitsV1.attributeStringUTF8Bytes
+    return UInt64(text.utf8.count) <= bounds.stringBytes
       && fullyMatches(text, C.resultStringValuePattern)
   case (C.attributeValueTypeDateTime, .string(let text)):
     // The UTC spelling check, then a real calendar time.

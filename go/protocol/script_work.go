@@ -125,7 +125,8 @@ type ScriptWorkRunAttributeV1 struct {
 
 // ScriptWorkStatusV1 is what the runner last recorded about itself. KeyEpoch,
 // KeyFingerprint and Pinned name the policy key it trusts and whether a pin set
-// it. They are present together, or all absent when it trusts none.
+// it. They are present together, or all absent when it trusts none. A ready
+// runner always names its key.
 type ScriptWorkStatusV1 struct {
 	SchemaVersion  uint64                `json:"schemaVersion"`
 	RunnerVersion  string                `json:"runnerVersion"`
@@ -398,7 +399,7 @@ func validScriptWorkEntry(entry ScriptWorkEntryV1) bool {
 	if !validScriptWorkIDs(entry.EntryID, entry.ScriptID) || entry.Revision == 0 || !safe(entry.Revision) || !validScriptWorkTrigger(entry.Purpose, entry.Trigger) ||
 		(entry.Trigger == ScriptWorkV1TriggerAssignment && entry.EntryID != entry.ScriptID) ||
 		!slices.Contains(scriptWorkV1RunAsValues, entry.RunAs) || !slices.Contains(scriptWorkV1InterpreterValues, entry.Interpreter) ||
-		entry.Body == "" || !validScriptWorkText(entry.Body, bounds.body) ||
+		entry.Body == "" || strings.HasPrefix(entry.Body, "\ufeff") || !validScriptWorkText(entry.Body, bounds.body) ||
 		!withinV1(entry.TimeoutMilliseconds, 1, bounds.timeout) || !withinV1(entry.OutputBytesPerStream, 1, bounds.output) {
 		return false
 	}
@@ -463,6 +464,12 @@ func validScriptWorkRun(value ScriptWorkRunV1) bool {
 		!value.StdoutTruncated && !value.StderrTruncated && validScriptWorkRunAttribute(*value.Attribute)
 }
 
+var scriptWorkAttributeBounds = managedScriptAttributeBounds{
+	stringBytes:    ScriptWorkV1AttributeStringBytes,
+	integerMinimum: -int64(ScriptWorkV1AttributeIntegerMagnitude),
+	integerMaximum: int64(ScriptWorkV1AttributeIntegerMagnitude),
+}
+
 func validScriptWorkRunAttribute(attribute ScriptWorkRunAttributeV1) bool {
 	if !validScriptWorkIDs(attribute.DefinitionID) {
 		return false
@@ -470,9 +477,9 @@ func validScriptWorkRunAttribute(attribute ScriptWorkRunAttributeV1) bool {
 	if attribute.UnavailableReason != nil {
 		return attribute.ValueType == nil && attribute.Value == nil && slices.Contains(scriptWorkV1UnavailableReasonValues, *attribute.UnavailableReason)
 	}
-	// The value rules are those of a managed script result.
+	// The value rules are those of a managed script result, within this contract's limits.
 	return attribute.ValueType != nil && attribute.Value != nil &&
-		validManagedScriptResultAttributeV1(ManagedScriptResultAttributeV1{DefinitionID: attribute.DefinitionID, ValueType: *attribute.ValueType, Value: *attribute.Value})
+		validManagedScriptResultAttributeV1(ManagedScriptResultAttributeV1{DefinitionID: attribute.DefinitionID, ValueType: *attribute.ValueType, Value: *attribute.Value}, scriptWorkAttributeBounds)
 }
 
 func validScriptWorkStatus(value ScriptWorkStatusV1) bool {
@@ -482,7 +489,8 @@ func validScriptWorkStatus(value ScriptWorkStatusV1) bool {
 		return false
 	}
 	keyed := value.KeyEpoch != nil
-	if (value.KeyFingerprint != nil) != keyed || (value.Pinned != nil) != keyed ||
+	if value.TrustState == ScriptWorkV1TrustStateReady && !keyed ||
+		(value.KeyFingerprint != nil) != keyed || (value.Pinned != nil) != keyed ||
 		keyed && (!safe(*value.KeyEpoch) || !validScriptWorkDigest(*value.KeyFingerprint)) {
 		return false
 	}

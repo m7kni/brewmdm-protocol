@@ -207,7 +207,7 @@
         "body": {
           "type": "string",
           "minLength": 1,
-          "pattern": "^[^\\u0000]*$"
+          "pattern": "^(?!\\uFEFF)[^\\u0000]*$"
         },
         "parameters": {
           "type": "array",
