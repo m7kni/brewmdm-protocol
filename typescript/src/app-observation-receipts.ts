@@ -1,8 +1,12 @@
 import {
+  type InstalledSignatureV2,
   type PatcherProgressReceiptV1,
+  type PatcherProgressReceiptV2,
   type PendingAppReceiptV1,
   appObservationReceiptsLimitsV1 as limits,
   patcherProgressReceiptSchemaIdV1,
+  patcherProgressReceiptSchemaIdV2,
+  patcherProgressReceiptV2ProtocolVersion,
   pendingAppReceiptSchemaIdV1,
 } from "./app-observation-receipts-generated.js";
 import { deviceAuthenticationLimitsV2 as auth } from "./device-authentication-v2-generated.js";
@@ -13,6 +17,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 const nilUuid = "00000000-0000-0000-0000-000000000000";
 const bundlePattern = /^[A-Za-z0-9][A-Za-z0-9.-]*(?![\s\S])/;
 const releasePattern = /^[A-Za-z0-9][A-Za-z0-9.+-]*(?![\s\S])/;
+const teamPattern = /^[A-Z0-9]+(?![\s\S])/;
 const commonKeys = [
   "schemaId",
   "protocolVersion",
@@ -26,25 +31,24 @@ const commonKeys = [
 export function decodePatcherProgressReceiptV1(raw: Uint8Array): PatcherProgressReceiptV1 {
   const row = exact(packet(raw), [...commonKeys, "expectedPatcherRelease"]);
   const schemaId = patcherProgressReceiptSchemaIdV1;
-  const common = commonFields(row, schemaId);
-  const expectedPatcherRelease = ascii(
-    row.expectedPatcherRelease,
-    limits.patcherReleaseAsciiBytes,
-    releasePattern,
-  );
-  const evidence = readEvidence(row.evidence, common.sampledAt, "stage");
+  return { schemaId, ...patcherFields(row, schemaId, limits.formatVersion) };
+}
+
+/**
+ * Decode only patcher progress that also carries the signing team of the installed app. The team is
+ * an observation, not proof that it is the right one.
+ */
+export function decodePatcherProgressReceiptV2(raw: Uint8Array): PatcherProgressReceiptV2 {
+  const row = exact(packet(raw), [
+    ...commonKeys,
+    "expectedPatcherRelease",
+    "installedSignature",
+  ] as const);
+  const schemaId = patcherProgressReceiptSchemaIdV2;
   return {
     schemaId,
-    ...common,
-    expectedPatcherRelease,
-    evidence:
-      evidence.result === "observed"
-        ? {
-            result: evidence.result,
-            observedAt: evidence.observedAt,
-            stage: member(evidence.fact, ["detected", "staged", "deferred", "attempted", "failed"]),
-          }
-        : evidence,
+    ...patcherFields(row, schemaId, patcherProgressReceiptV2ProtocolVersion),
+    installedSignature: installedSignature(row.installedSignature),
   };
 }
 
@@ -52,7 +56,7 @@ export function decodePatcherProgressReceiptV1(raw: Uint8Array): PatcherProgress
 export function decodePendingAppReceiptV1(raw: Uint8Array): PendingAppReceiptV1 {
   const row = exact(packet(raw), commonKeys);
   const schemaId = pendingAppReceiptSchemaIdV1;
-  const common = commonFields(row, schemaId);
+  const common = commonFields(row, schemaId, limits.formatVersion);
   const evidence = readEvidence(row.evidence, common.sampledAt, "runningState");
   if (evidence.result === "observed" && evidence.observedAt !== common.sampledAt) {
     invalid("process observation must match sample time");
@@ -83,8 +87,56 @@ function packet(raw: Uint8Array): Record<string, unknown> {
   );
 }
 
-function commonFields(row: Record<(typeof commonKeys)[number], unknown>, schemaId: string) {
-  if (row.schemaId !== schemaId || row.protocolVersion !== limits.formatVersion) {
+function patcherFields<Version extends number>(
+  row: Record<(typeof commonKeys)[number] | "expectedPatcherRelease", unknown>,
+  schemaId: string,
+  protocolVersion: Version,
+) {
+  const common = commonFields(row, schemaId, protocolVersion);
+  const expectedPatcherRelease = ascii(
+    row.expectedPatcherRelease,
+    limits.patcherReleaseAsciiBytes,
+    releasePattern,
+  );
+  const evidence = readEvidence(row.evidence, common.sampledAt, "stage");
+  return {
+    ...common,
+    expectedPatcherRelease,
+    evidence:
+      evidence.result === "observed"
+        ? {
+            result: evidence.result,
+            observedAt: evidence.observedAt,
+            stage: member(evidence.fact, ["detected", "staged", "deferred", "attempted", "failed"]),
+          }
+        : evidence,
+  } as const;
+}
+
+function installedSignature(value: unknown): InstalledSignatureV2 {
+  const row = object(value);
+  switch (row.result) {
+    case "signed": {
+      const { teamIdentifier } = exact(row, ["result", "teamIdentifier"]);
+      const team = ascii(teamIdentifier, limits.teamIdentifierAsciiBytes, teamPattern);
+      if (team.length !== limits.teamIdentifierAsciiBytes) invalid("team identifier");
+      return { result: "signed", teamIdentifier: team };
+    }
+    case "unsigned":
+    case "unreadable":
+      exact(row, ["result"]);
+      return { result: row.result };
+    default:
+      return invalid("signature result");
+  }
+}
+
+function commonFields<Version extends number>(
+  row: Record<(typeof commonKeys)[number], unknown>,
+  schemaId: string,
+  protocolVersion: Version,
+) {
+  if (row.schemaId !== schemaId || row.protocolVersion !== protocolVersion) {
     invalid("schema or version");
   }
   const { scopeId } = row;
@@ -92,7 +144,7 @@ function commonFields(row: Record<(typeof commonKeys)[number], unknown>, schemaI
     invalid("scope identifier");
   }
   return {
-    protocolVersion: limits.formatVersion,
+    protocolVersion,
     scopeId,
     bundleIdentifier: ascii(row.bundleIdentifier, limits.bundleIdentifierUtf8Bytes, bundlePattern),
     sampledAt: unixSeconds(row.sampledAt),

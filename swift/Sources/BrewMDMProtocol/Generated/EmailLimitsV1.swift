@@ -8,8 +8,6 @@ public enum EmailLimitsV1 {
   public static let smtpDataTimeoutSeconds = 300
   public static let smtpMaximumMessageBytes = 5_242_880
   public static let smtpMaximumRecipientsPerSession = 50
-  public static let accountEndpointMaximum = 256
-  public static let accountInFlightOperationMaximum = 32
   public static let sendAddressMaximum = 10
   public static let sendAddressWindowSeconds = 3_600
   public static let sendAddressDigestBytes = 32

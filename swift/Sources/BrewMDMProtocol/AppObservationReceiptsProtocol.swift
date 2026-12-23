@@ -5,12 +5,9 @@ import Foundation
 public enum AppObservationReceiptsProtocolV1 {
     /// Decode a patcher's scoped progress. Even an attempt does not verify installation.
     public static func decodePatcherProgressReceipt(_ data: Data) throws -> PatcherProgressReceiptV1 {
-        let object = try parse(data, extraMember: "expectedPatcherRelease")
-        let header = try decodeHeader(object, schemaId: patcherProgressReceiptSchemaIdV1)
-        guard let release = object["expectedPatcherRelease"] as? String,
-              release.utf8.count <= Limits.patcherReleaseAsciiBytes,
-              fullyMatches(release, "[A-Za-z0-9][A-Za-z0-9.+-]*")
-        else { throw invalidReceipt }
+        let object = try parse(data, extraMembers: ["expectedPatcherRelease"])
+        let header = try decodeHeader(object, schemaId: patcherProgressReceiptSchemaIdV1, version: Limits.formatVersion)
+        let release = try decodeRelease(object)
         let evidence = try decodeEvidence(
             object["evidence"], sampledAt: header.sampledAt, factKey: "stage",
             as: PatcherProgressStageV1.self, requiresSampleTime: false
@@ -24,10 +21,31 @@ public enum AppObservationReceiptsProtocolV1 {
         )
     }
 
+    /// Decode a patcher's scoped progress that also carries the signing team of the installed app.
+    /// The team is an observation, not proof that it is the right one.
+    public static func decodePatcherProgressReceiptV2(_ data: Data) throws -> PatcherProgressReceiptV2 {
+        let object = try parse(data, extraMembers: ["expectedPatcherRelease", "installedSignature"])
+        let header = try decodeHeader(
+            object, schemaId: patcherProgressReceiptSchemaIdV2, version: patcherProgressReceiptV2ProtocolVersion
+        )
+        let release = try decodeRelease(object)
+        let evidence = try decodeEvidence(
+            object["evidence"], sampledAt: header.sampledAt, factKey: "stage",
+            as: PatcherProgressStageV1.self, requiresSampleTime: false
+        )
+        return try PatcherProgressReceiptV2(
+            schemaId: patcherProgressReceiptSchemaIdV2, protocolVersion: patcherProgressReceiptV2ProtocolVersion,
+            scopeId: header.scopeId, bundleIdentifier: header.bundleIdentifier, expectedPatcherRelease: release,
+            sampledAt: header.sampledAt, evidence: .init(
+                result: evidence.result, observedAt: evidence.observedAt, stage: evidence.fact
+            ), installedSignature: decodeInstalledSignature(object["installedSignature"])
+        )
+    }
+
     /// Decode a scoped running-app sample. A sample says nothing about future running state or app presence on disk.
     public static func decodePendingAppReceipt(_ data: Data) throws -> PendingAppReceiptV1 {
         let object = try parse(data)
-        let header = try decodeHeader(object, schemaId: pendingAppReceiptSchemaIdV1)
+        let header = try decodeHeader(object, schemaId: pendingAppReceiptSchemaIdV1, version: Limits.formatVersion)
         let evidence = try decodeEvidence(
             object["evidence"], sampledAt: header.sampledAt, factKey: "runningState",
             as: PendingAppRunningStateV1.self, requiresSampleTime: true
@@ -55,9 +73,8 @@ public enum AppObservationReceiptsProtocolV1 {
         )
     }
 
-    private static func parse(_ data: Data, extraMember: String? = nil) throws -> Object {
-        var members = commonMembers
-        if let extraMember { members.insert(extraMember) }
+    private static func parse(_ data: Data, extraMembers: Set<String> = []) throws -> Object {
+        let members = commonMembers.union(extraMembers)
         do {
             // Check the original bytes before Foundation can merge member names or coerce numbers.
             try preflight(data)
@@ -68,11 +85,11 @@ public enum AppObservationReceiptsProtocolV1 {
         } catch { throw invalidReceipt }
     }
 
-    private static func decodeHeader(_ object: Object, schemaId: String) throws
+    private static func decodeHeader(_ object: Object, schemaId: String, version: UInt64) throws
         -> (scopeId: String, bundleIdentifier: String, sampledAt: UInt64)
     {
         guard let schema = object["schemaId"] as? String, schema.utf8.elementsEqual(schemaId.utf8),
-              object["protocolVersion"] as? UInt64 == Limits.formatVersion,
+              object["protocolVersion"] as? UInt64 == version,
               let scopeId = object["scopeId"] as? String,
               fullyMatches(scopeId, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
               scopeId != "00000000-0000-0000-0000-000000000000",
@@ -83,6 +100,33 @@ public enum AppObservationReceiptsProtocolV1 {
               sampledAt <= UInt64(AuthLimits.maximumUnixSeconds)
         else { throw invalidReceipt }
         return (scopeId, bundleIdentifier, sampledAt)
+    }
+
+    private static func decodeRelease(_ object: Object) throws -> String {
+        guard let release = object["expectedPatcherRelease"] as? String,
+              release.utf8.count <= Limits.patcherReleaseAsciiBytes,
+              fullyMatches(release, "[A-Za-z0-9][A-Za-z0-9.+-]*")
+        else { throw invalidReceipt }
+        return release
+    }
+
+    private static func decodeInstalledSignature(_ value: Any?) throws -> InstalledSignatureV2 {
+        guard let object = value as? Object,
+              let rawResult = object["result"] as? String,
+              let result = InstalledSignatureResultV2(rawValue: rawResult),
+              rawResult.utf8.elementsEqual(result.rawValue.utf8)
+        else { throw invalidReceipt }
+        switch result {
+        case .signed:
+            guard Set(object.keys) == ["result", "teamIdentifier"],
+                  let team = object["teamIdentifier"] as? String,
+                  team.utf8.count == Limits.teamIdentifierAsciiBytes, fullyMatches(team, "[A-Z0-9]+")
+            else { throw invalidReceipt }
+            return .init(result: result, teamIdentifier: team)
+        case .unsigned, .unreadable:
+            guard Set(object.keys) == ["result"] else { throw invalidReceipt }
+            return .init(result: result)
+        }
     }
 
     private static func decodeEvidence<Fact: RawRepresentable>(

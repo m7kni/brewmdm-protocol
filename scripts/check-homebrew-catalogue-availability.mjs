@@ -12,12 +12,16 @@ const vector = JSON.parse(
   ),
 );
 const vectorByFile = new Map(vector.captures.map((capture) => [capture.file, capture.entries]));
-const bottleTags = new Map([
-  ["arm64_tahoe", ["macos", "arm64"]],
-  ["x86_64_tahoe", ["macos", "x86_64"]],
-  ["arm64_linux", ["linux", "arm64"]],
-  ["x86_64_linux", ["linux", "x86_64"]],
-]);
+const { bottleTagAsciiBytes } = JSON.parse(
+  await readFile(path.join(root, "..", "schema/protocol-limits.v1.json"), "utf8"),
+);
+function bottleTagFits(tag, platform, architecture) {
+  if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(tag) || Buffer.byteLength(tag) > bottleTagAsciiBytes)
+    return false;
+  if (tag === "all") return true;
+  if (platform === "linux") return tag === `${architecture}_linux`;
+  return architecture === "arm64" && tag.startsWith("arm64_") && tag !== "arm64_linux";
+}
 const exactKeys = (value, keys) =>
   value !== null &&
   typeof value === "object" &&
@@ -50,9 +54,8 @@ function validEntry(entry) {
     (bottleTag !== null && typeof bottleTag !== "string")
   )
     return false;
-  const mapped = bottleTag === null ? undefined : bottleTags.get(bottleTag);
-  if (status === "bottle" ? mapped === undefined : bottleTag !== null) return false;
-  if (mapped !== undefined && (mapped[0] !== platform || mapped[1] !== architecture)) return false;
+  if ((status === "bottle") !== (bottleTag !== null)) return false;
+  if (bottleTag !== null && !bottleTagFits(bottleTag, platform, architecture)) return false;
   if (entry.kind === "formula") return status !== "hard-refused";
   if (entry.kind === "cask" && platform === "linux") return status === "hard-refused";
   return entry.kind === "cask" && status !== "hard-refused";
@@ -63,6 +66,10 @@ for (const capture of vector.captures) {
 }
 for (const invalid of vector.invalidEntries) {
   if (validEntry(invalid.entry)) throw new Error(`invalid vector accepted: ${invalid.id}`);
+}
+for (const { id, valid, availability } of vector.bottleTagCases) {
+  const entry = { ...vector.captures[0].entries[0], availability };
+  if (validEntry(entry) !== valid) throw new Error(`bottle tag case disagrees: ${id}`);
 }
 const expected = {
   "linux-x86_64.json": [6023, "2ca6f6f67a519ccd50cec75effcd1abfe116a8e5b886df470fd7d8bb41604495"],

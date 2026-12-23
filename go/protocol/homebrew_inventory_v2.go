@@ -90,11 +90,18 @@ func ValidateHomebrewInventoryContentV2(v HomebrewInventoryContentV2) error {
 var catalogueIdentityV2 = regexp.MustCompile("^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$")
 var catalogueBottleTagV2 = regexp.MustCompile("^[a-z0-9]+(?:_[a-z0-9]+)*$")
 
-var catalogueBottleTagPlatformArchitectureV2 = map[string][2]string{
-	"arm64_tahoe":  {"macos", "arm64"},
-	"x86_64_tahoe": {"macos", "x86_64"},
-	"arm64_linux":  {"linux", "arm64"},
-	"x86_64_linux": {"linux", "x86_64"},
+// catalogueBottleTagFitsV2 reports whether a well-formed tag names a bottle that the platform and
+// architecture can pour. A macOS release name is not checked against a list, so a new release needs
+// no protocol change.
+func catalogueBottleTagFitsV2(tag, platform, architecture string) bool {
+	switch {
+	case tag == "all":
+		return true
+	case platform == "linux":
+		return tag == architecture+"_linux"
+	default:
+		return architecture == "arm64" && strings.HasPrefix(tag, "arm64_") && tag != "arm64_linux"
+	}
 }
 
 func validCatalogueMetadata(records []HomebrewInventoryCatalogueMetadataEntryV2) bool {
@@ -124,11 +131,8 @@ func validAvailability(kind HomebrewInventoryPackageKindV1, value HomebrewInvent
 	if value.BottleTag != nil && (uint64(len(*value.BottleTag)) > homebrewInventoryBottleTagASCIIBytes || !catalogueBottleTagV2.MatchString(*value.BottleTag)) {
 		return false
 	}
-	if value.BottleTag != nil {
-		p, ok := catalogueBottleTagPlatformArchitectureV2[*value.BottleTag]
-		if !ok || p[0] != value.Platform || p[1] != value.Architecture {
-			return false
-		}
+	if value.BottleTag != nil && !catalogueBottleTagFitsV2(*value.BottleTag, value.Platform, value.Architecture) {
+		return false
 	}
 	if (value.Status == "bottle") != (value.BottleTag != nil) {
 		return false

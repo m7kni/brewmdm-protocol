@@ -39,6 +39,26 @@ final class HomebrewInventoryV2Tests: XCTestCase {
             } catch {}
         }
     }
+
+    func testBottleTagIsAcceptedOnlyWhereThePlatformAndArchitectureCanPourIt() throws {
+        let vector = try catalogueAvailabilityVector()
+        let captures = try XCTUnwrap(vector["captures"] as? [[String: Any]])
+        let formula = try XCTUnwrap((captures.first?["entries"] as? [[String: Any]])?.first)
+        let cases = try XCTUnwrap(vector["bottleTagCases"] as? [[String: Any]])
+        XCTAssertFalse(cases.isEmpty)
+        for testCase in cases {
+            let id = try XCTUnwrap(testCase["id"] as? String)
+            var entry = formula
+            entry["availability"] = testCase["availability"]
+            let content = try JSONDecoder().decode(
+                HomebrewInventoryContentV2.self,
+                from: JSONSerialization.data(withJSONObject: contentWith(entries: [entry]))
+            )
+            let accepted = (try? HomebrewInventoryConformance.validate(content)) != nil
+            XCTAssertEqual(accepted, testCase["valid"] as? Bool, id)
+        }
+    }
+
     func testRepositoryVectorMatchesCanonicalBytesDigestAndStrictIngress() throws {
         let vector = try repositoryVector()
         let contentValue = try XCTUnwrap(vector["content"])

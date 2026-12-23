@@ -11,17 +11,13 @@ test("operation campaign bounds have one closed language-neutral source", () => 
 
   assert.deepEqual(Object.keys(limits), [
     "formatVersion",
-    "maximumCampaignTargets",
     "maximumStages",
-    "globalActiveTargetSlots",
     "stagedRatioBasisPointsDenominator",
     "automaticHaltFailureRatioBasisPoints",
   ]);
   assert.deepEqual(limits, {
     formatVersion: 1,
-    maximumCampaignTargets: 1024,
     maximumStages: 8,
-    globalActiveTargetSlots: 32,
     stagedRatioBasisPointsDenominator: 10000,
     automaticHaltFailureRatioBasisPoints: 1000,
   });

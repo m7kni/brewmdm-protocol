@@ -47,6 +47,11 @@ func TestHomebrewCatalogueAvailabilityCaptureVectors(t *testing.T) {
 			File    string          `json:"file"`
 			Entries json.RawMessage `json:"entries"`
 		} `json:"captures"`
+		BottleTagCases []struct {
+			ID           string                                   `json:"id"`
+			Valid        bool                                     `json:"valid"`
+			Availability HomebrewInventoryCatalogueAvailabilityV2 `json:"availability"`
+		} `json:"bottleTagCases"`
 		InvalidEntries []struct {
 			ID    string          `json:"id"`
 			Entry json.RawMessage `json:"entry"`
@@ -66,6 +71,14 @@ func TestHomebrewCatalogueAvailabilityCaptureVectors(t *testing.T) {
 		var entries []HomebrewInventoryCatalogueMetadataEntryV2
 		if err := json.Unmarshal(capture.Entries, &entries); err != nil || !validCatalogueMetadata(entries) {
 			t.Fatalf("%s semantics: %v", capture.File, err)
+		}
+	}
+	if len(vector.BottleTagCases) == 0 {
+		t.Fatal("the vector has no bottle tag cases")
+	}
+	for _, testCase := range vector.BottleTagCases {
+		if got := validAvailability(HomebrewInventoryPackageKindV1Formula, testCase.Availability); got != testCase.Valid {
+			t.Errorf("%s: valid = %t, want %t", testCase.ID, got, testCase.Valid)
 		}
 	}
 	for _, invalid := range vector.InvalidEntries {

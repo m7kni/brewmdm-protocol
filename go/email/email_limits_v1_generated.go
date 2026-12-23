@@ -9,8 +9,6 @@ const (
 	EmailV1SmtpDataTimeoutSeconds                       uint64 = 300
 	EmailV1SmtpMaximumMessageBytes                      uint64 = 5242880
 	EmailV1SmtpMaximumRecipientsPerSession              uint64 = 50
-	EmailV1AccountEndpointMaximum                       uint64 = 256
-	EmailV1AccountInFlightOperationMaximum              uint64 = 32
 	EmailV1SendAddressMaximum                           uint64 = 10
 	EmailV1SendAddressWindowSeconds                     uint64 = 3600
 	EmailV1SendAddressDigestBytes                       uint64 = 32

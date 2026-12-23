@@ -74,9 +74,7 @@ final class HomebrewContainmentRuntimeLimitsTests: XCTestCase {
                 "operation-campaign-limits.v1.json",
                 [
                     "formatVersion": OperationCampaignLimitsV1.formatVersion,
-                    "maximumCampaignTargets": OperationCampaignLimitsV1.maximumCampaignTargets,
                     "maximumStages": OperationCampaignLimitsV1.maximumStages,
-                    "globalActiveTargetSlots": OperationCampaignLimitsV1.globalActiveTargetSlots,
                     "stagedRatioBasisPointsDenominator": OperationCampaignLimitsV1.stagedRatioBasisPointsDenominator,
                     "automaticHaltFailureRatioBasisPoints": OperationCampaignLimitsV1.automaticHaltFailureRatioBasisPoints,
                 ]

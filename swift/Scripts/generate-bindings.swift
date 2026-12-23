@@ -273,10 +273,7 @@ func validateSchemaSurface(_ schemas: [[String: Any]]) throws {
           (availabilityProperties["architecture"] as? [String: Any])?["enum"] as? [String] == ["arm64", "x86_64"],
           (availabilityProperties["status"] as? [String: Any])?["enum"] as? [String] == ["bottle", "no-bottle", "hard-refused"],
           (availabilityProperties["bottleTag"] as? [String: Any])?["type"] as? [String] == ["string", "null"],
-          let bottleTags = (availabilityProperties["bottleTag"] as? [String: Any])?["enum"] as? [Any],
-          bottleTags.count == 5,
-          bottleTags.compactMap({ $0 as? String }) == ["arm64_tahoe", "x86_64_tahoe", "arm64_linux", "x86_64_linux"],
-          bottleTags.last is NSNull
+          (availabilityProperties["bottleTag"] as? [String: Any])?["pattern"] as? String == "^(?:all|arm64_[a-z0-9]+(?:_[a-z0-9]+)*|x86_64_linux)$"
     else {
         fatalError("unsupported catalogue availability schema")
     }

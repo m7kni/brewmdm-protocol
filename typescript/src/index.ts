@@ -2,6 +2,7 @@ export * from "./agent-diagnostics.js";
 export * from "./app-observation-receipts-generated.js";
 export {
   decodePatcherProgressReceiptV1,
+  decodePatcherProgressReceiptV2,
   decodePendingAppReceiptV1,
 } from "./app-observation-receipts.js";
 export * from "./definition-files-generated.js";
