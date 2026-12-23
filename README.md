@@ -61,7 +61,7 @@ All byte-oriented decoders apply their normative `*-limits` bounds before UTF-8 
 
 ## Consumption
 
-BrewMDM consumers pin a released protocol by its **full 40-character Git commit object ID** and retain lockfile integrity. Git tags and releases are discovery metadata, not dependency authority. See [Compatibility policy](docs/compatibility.md) and [Release and supply-chain procedure](docs/releases.md).
+BrewMDM consumers pin a released protocol by its **full 40-character Git commit object ID** and retain lockfile integrity. Git tags and releases are discovery metadata, not dependency authority. See [Compatibility policy](docs/compatibility.md) and [Release and supply-chain procedure](RELEASING.md).
 
 - **Go** - require module `github.com/m7kni/brewmdm-protocol/go` pinned to the exact release revision in `go.mod`.
 - **SwiftPM** - depend on this repository URL with `.revision("<full-40-char-commit>")` and the `BrewMDMProtocol` library product (never a floating branch or tag).

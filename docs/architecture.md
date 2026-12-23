@@ -1,3 +1,8 @@
+---
+kind: explanation
+reader: integrator
+---
+
 # Repository boundary
 
 ## Decision

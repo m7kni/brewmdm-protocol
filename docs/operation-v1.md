@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Operation v1
 
 Operation v1 is the closed remote-delivery vocabulary for a typed Homebrew

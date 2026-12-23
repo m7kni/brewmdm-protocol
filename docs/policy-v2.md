@@ -1,3 +1,8 @@
+---
+kind: reference
+reader: integrator
+---
+
 # Effective policy v2
 
 This document defines the immutable, language-neutral effective-policy v2
@@ -9,7 +14,7 @@ The schema IDs are `urn:brewmdm:protocol:effective-policy:v2`,
 `urn:brewmdm:protocol:policy-trust-bootstrap:v2`, and
 `urn:brewmdm:protocol:policy-trust-transition:v2`. All objects are closed. The
 normative resource limits are exclusively in
-[`schema/effective-policy-limits.v1.json`](../schema/effective-policy-limits.v1.json).
+[`schema/effective-policy-limits.v1.json`](https://github.com/m7kni/brewmdm-protocol/blob/main/schema/effective-policy-limits.v1.json).
 
 ## Deliberate v2 identity change
 

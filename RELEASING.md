@@ -2,25 +2,9 @@
 
 ## Release authority
 
-Every consumer pins a full Git commit object ID. A release tag or GitHub
-release helps humans discover that commit but never overrides it. Lockfiles
-must resolve the same object and retain the dependency integrity digest.
-
-The v1.6.0 TypeScript dependency is the committed
-`artifacts/brewmdm-protocol-1.6.0.tgz`, fetched through a raw GitHub URL whose
-path contains the full 40-hex release commit. pnpm must retain its independent
-SHA-512 integrity. The package has no install/prepare authority. The
-`just package-check` gate verifies the package contents and installed API.
-SwiftPM consumers use the repository URL with `.revision("<full-commit>")` and
-the root `BrewMDMProtocol` product. Go consumers use the `go` module directory
-at that same exact revision.
-
-Check the control plane's Go module pin against its CI checkout pin. For an
-endpoint that uses both the protocol and shared agent core, check its direct
-protocol revision against the revision embedded in the selected core release.
-Resolve the pin in the consumer's own manifests and lockfiles. Resolving the
-same revision is necessary, but it does not prove the consumer uses or
-validates a particular field.
+A release is identified by its full Git commit object ID. How consumers pin and
+check one is in [Pinning a consumer](docs/compatibility.md#pinning-a-consumer).
+The `just package-check` gate verifies the package contents and installed API.
 
 ## Refreshing the archive checksum
 

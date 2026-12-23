@@ -30,9 +30,10 @@ data; do not derive expected values with an implementation under test.
 update the normative documentation, valid and invalid vectors, deterministic TypeScript and Swift
 output, and both conformance suites. Never silently reassign a schema ID or change canonical bytes
 under an existing ID. Generated files are reviewed but not edited by hand: run the generators and
-commit their deterministic output. `just gen-check` fails on drift. `docs/` and `CONTRIBUTING.md`
+commit their deterministic output. `just gen-check` fails on drift. `docs/` and `README.md`
 are part of the release archive, so after changing either run `just release-prepare` and commit the
 regenerated `release/` and `artifacts/` files.
+[Releasing](RELEASING.md) has the release and supply-chain procedure.
 
 **Developer Certificate of Origin.** All commits require a `Signed-off-by` trailer certifying the
 Developer Certificate of Origin 1.1. Use `git commit -s`. Contributions are licensed under

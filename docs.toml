@@ -10,11 +10,14 @@ keywords = [
     "effective policy",
     "Homebrew inventory",
 ]
-# Batch notes and the issue archive are repository history, not the public
-# reference surface. Keep them committed for maintainers without building
-# them into the child site.
+# Batch notes, maintainer notes and the issue archive are repository history, not
+# the public reference surface. Keep them committed for maintainers without
+# building them into the child site. The docs check skips what is listed here.
 exclude = [
     "protocol-batch-*.md",
+    "*-batch.md",
+    "dependency-policy.md",
+    "package-version-order-v1-fixtures.md",
 ]
 
 [[site.nav]]
@@ -38,5 +41,4 @@ Foundations = [
 [[site.nav]]
 "Trust and release" = [
     { "Endpoint update trust model" = "endpoint-update-trust-model.md" },
-    { Releases = "releases.md" },
 ]
