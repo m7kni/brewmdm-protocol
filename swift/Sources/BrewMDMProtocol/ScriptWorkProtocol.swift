@@ -244,11 +244,16 @@ public struct ScriptWorkWaitingV1: Codable, Equatable, Sendable {
   }
 }
 
-/// What the runner last recorded about itself.
+/// What the runner last recorded about itself. `keyEpoch`, `keyFingerprint` and `pinned` name the
+/// policy key it trusts and whether a pin set it. They are present together, or all absent when it
+/// trusts none.
 public struct ScriptWorkStatusV1: Codable, Equatable, Sendable {
   public var schemaVersion: UInt64
   public var runnerVersion: String
   public var trustState: String
+  public var keyEpoch: UInt64?
+  public var keyFingerprint: String?
+  public var pinned: Bool?
   public var issuedAtFloor: UInt64
   public var waiting: [ScriptWorkWaitingV1]
   public var droppedResults: UInt64
@@ -257,6 +262,9 @@ public struct ScriptWorkStatusV1: Codable, Equatable, Sendable {
     schemaVersion: UInt64 = ScriptWorkLimitsV1.formatVersion,
     runnerVersion: String,
     trustState: String,
+    keyEpoch: UInt64? = nil,
+    keyFingerprint: String? = nil,
+    pinned: Bool? = nil,
     issuedAtFloor: UInt64,
     waiting: [ScriptWorkWaitingV1],
     droppedResults: UInt64,
@@ -265,6 +273,9 @@ public struct ScriptWorkStatusV1: Codable, Equatable, Sendable {
     self.schemaVersion = schemaVersion
     self.runnerVersion = runnerVersion
     self.trustState = trustState
+    self.keyEpoch = keyEpoch
+    self.keyFingerprint = keyFingerprint
+    self.pinned = pinned
     self.issuedAtFloor = issuedAtFloor
     self.waiting = waiting
     self.droppedResults = droppedResults
@@ -272,7 +283,8 @@ public struct ScriptWorkStatusV1: Codable, Equatable, Sendable {
   }
 }
 
-/// The unsigned public policy key. Its only authority is the TLS connection it came over.
+/// The unsigned public policy key. Its only authority is the TLS connection it came over. It cannot
+/// carry a signed key change: those will use a separate record.
 public struct PolicyRootV1: Codable, Equatable, Sendable {
   public var schemaVersion: UInt64
   public var instanceId: String
@@ -310,6 +322,14 @@ public struct ScriptWorkTrustV1: Equatable, Sendable {
   }
 }
 
+/// A document that passed every check. `payloadSha256` is the unpadded base64url SHA-256 of the
+/// payload bytes that were signed, so a runner can tell a repeated document from a different one
+/// issued at the same time.
+public struct AuthenticatedScriptWorkV1: Equatable, Sendable {
+  public let payload: ScriptWorkPayloadV1
+  public let payloadSha256: String
+}
+
 public enum ScriptWorkProtocolV1 {
   private typealias L = ScriptWorkLimitsV1
   private typealias V = ScriptWorkVocabularyV1
@@ -345,7 +365,7 @@ public enum ScriptWorkProtocolV1 {
   /// document older than the newest it has accepted.
   public static func authenticate(
     _ data: Data, trust: ScriptWorkTrustV1, nowMilliseconds: UInt64
-  ) throws -> ScriptWorkPayloadV1 {
+  ) throws -> AuthenticatedScriptWorkV1 {
     let (payload, signature) = try refusing { () -> (Data, String) in
       let envelope: Envelope = try decode(
         data, bytes: L.envelopeBytes, unsigned: ["schemaVersion"], shape: envelopeShape)
@@ -371,7 +391,9 @@ public enum ScriptWorkProtocolV1 {
     guard nowMilliseconds < value.expiresAt else {
       throw ScriptWorkRefusalV1(code: V.refusalExpired)
     }
-    return value
+    return AuthenticatedScriptWorkV1(
+      payload: value,
+      payloadSha256: Base64.encodeCanonicalBase64URL(Data(SHA256.hash(payload))))
   }
 
   /// Checks one payload on its own terms. It is not authority: use `authenticate`.
@@ -414,7 +436,8 @@ public enum ScriptWorkProtocolV1 {
   public static func decodeStatus(_ data: Data) throws -> ScriptWorkStatusV1 {
     try refusing {
       let value: ScriptWorkStatusV1 = try decode(
-        data, bytes: L.statusBytes, unsigned: ["schemaVersion", "issuedAtFloor", "droppedResults"],
+        data, bytes: L.statusBytes,
+        unsigned: ["schemaVersion", "keyEpoch", "issuedAtFloor", "droppedResults"],
         shape: statusShape)
       guard valid(value) else { throw malformed }
       return value
@@ -514,9 +537,10 @@ public enum ScriptWorkProtocolV1 {
     ], optional: ["startedAt", "finishedAt", "exitCode", "signal", "attribute"])
   private static let statusShape = leaves(
     [
-      "schemaVersion", "runnerVersion", "trustState", "issuedAtFloor", "droppedResults",
-      "lastRefusal",
-    ], ["waiting": .array(leaves(["entryId", "reason"]))], optional: ["lastRefusal"])
+      "schemaVersion", "runnerVersion", "trustState", "keyEpoch", "keyFingerprint", "pinned",
+      "issuedAtFloor", "droppedResults", "lastRefusal",
+    ], ["waiting": .array(leaves(["entryId", "reason"]))],
+    optional: ["keyEpoch", "keyFingerprint", "pinned", "lastRefusal"])
   private static let policyRootShape = leaves([
     "schemaVersion", "instanceId", "origin", "signingKeyEpoch", "publicKey",
   ])
@@ -606,7 +630,8 @@ public enum ScriptWorkProtocolV1 {
           && UInt64(parameter.name.utf8.count) <= L.parameterNameBytes
         return (named
           || entry.purpose == V.purposePackage
-            && V.packageParameterValues.contains(parameter.name))
+            // Compare bytes, as `distinct` does: Swift reads U+212A as equal to K.
+            && V.packageParameterValues.contains { $0.utf8.elementsEqual(parameter.name.utf8) })
           && plain(parameter.value, L.parameterValueBytes)
       }),
       (entry.attribute != nil) == (entry.purpose == V.purposeAttribute),
@@ -669,11 +694,22 @@ public enum ScriptWorkProtocolV1 {
         value: attribute.value))
   }
 
+  /// The three key members are present together or not at all.
+  private static func validKey(_ status: ScriptWorkStatusV1) -> Bool {
+    switch (status.keyEpoch, status.keyFingerprint, status.pinned) {
+    case (nil, nil, nil): return true
+    case (let epoch?, let fingerprint?, .some):
+      return epoch <= L.maximumInteger && digest(fingerprint)
+    default: return false
+    }
+  }
+
   private static func valid(_ status: ScriptWorkStatusV1) -> Bool {
     status.schemaVersion == L.formatVersion
       && UInt64(status.runnerVersion.utf8.count) <= L.runnerVersionBytes
       && fullyMatches(status.runnerVersion, "[0-9A-Za-z][0-9A-Za-z.+-]*")
       && V.trustStateValues.contains(status.trustState)
+      && validKey(status)
       && status.issuedAtFloor <= L.maximumInteger && status.droppedResults <= L.maximumInteger
       && UInt64(status.waiting.count) <= L.waitingEntries
       && distinct(status.waiting.map(\.entryId))

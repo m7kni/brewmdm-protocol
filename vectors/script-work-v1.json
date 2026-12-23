@@ -174,6 +174,9 @@
       "schemaVersion": 1,
       "runnerVersion": "1.2.3",
       "trustState": "ready",
+      "keyEpoch": 0,
+      "keyFingerprint": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "pinned": false,
       "issuedAtFloor": 1798000000000,
       "waiting": [
         {
@@ -183,6 +186,36 @@
       ],
       "droppedResults": 0,
       "lastRefusal": "older-than-accepted"
+    },
+    "scriptWorkStatusWithoutKey": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.2.3",
+      "trustState": "server-not-trusted",
+      "issuedAtFloor": 0,
+      "waiting": [],
+      "droppedResults": 0
+    },
+    "scriptWorkSignalledRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000004",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "signalled",
+      "mayStillBeRunning": false,
+      "stdout": "London",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false,
+      "signal": 9
     },
     "policyRoot": {
       "schemaVersion": 1,
@@ -1570,6 +1603,131 @@
       "schema": true
     },
     {
+      "id": "run-signal-zero",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "value": 0,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-signal-minimum",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "value": 1,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-signal-at-limit",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "number": { "limit": "signal", "plus": 0 },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "run-signal-over-limit",
+      "seed": "scriptWorkSignalledRun",
+      "path": ["signal"],
+      "number": { "limit": "signal", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-key-epoch-missing",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-fingerprint-missing",
+      "seed": "scriptWorkStatus",
+      "path": ["keyFingerprint"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-pinned-missing",
+      "seed": "scriptWorkStatus",
+      "path": ["pinned"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-epoch-null",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "value": null,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-epoch-at-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 0 },
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-key-epoch-over-limit",
+      "seed": "scriptWorkStatus",
+      "path": ["keyEpoch"],
+      "number": { "limit": "maximumInteger", "plus": 1 },
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-key-fingerprint-length",
+      "seed": "scriptWorkStatus",
+      "path": ["keyFingerprint"],
+      "value": "AAAA",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "status-key-fingerprint-spare-bits",
+      "seed": "scriptWorkStatus",
+      "path": ["keyFingerprint"],
+      "value": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEt",
+      "accept": false,
+      "schema": true
+    },
+    {
+      "id": "status-pinned",
+      "seed": "scriptWorkStatus",
+      "path": ["pinned"],
+      "value": true,
+      "accept": true,
+      "schema": true
+    },
+    {
+      "id": "status-pinned-number",
+      "seed": "scriptWorkStatus",
+      "path": ["pinned"],
+      "value": 1,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "payload-nested-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "value"],
+      "value": [],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "payload-nodes-over-limit",
+      "seed": "scriptWorkPayload",
+      "path": ["entries"],
+      "zeros": { "limit": "aggregateJsonNodes", "plus": 1 },
+      "accept": false,
+      "schema": false
+    },
+    {
       "id": "root-with-port",
       "seed": "policyRoot",
       "path": ["origin"],
@@ -1687,10 +1845,69 @@
       "raw": "{\"schemaVersion\":1,\"schemaVersion\":1,\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"origin\":\"https://mdm.example.com\",\"signingKeyEpoch\":0,\"publicKey\":\"BKiC5p5cb_f0XLj_GhJGjpKJ9vqSwh4BDkGUrMnPw9OcTSRdt47TtO_LJoywqcEtDpquf0fwa5scw4SJLDjQ3wA\"}"
     }
   ],
+  "sized": [
+    {
+      "id": "payload-bytes-at-limit",
+      "seed": "scriptWorkPayload",
+      "limit": "payloadBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "payload-bytes-over-limit",
+      "seed": "scriptWorkPayload",
+      "limit": "payloadBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "run-bytes-at-limit",
+      "seed": "scriptWorkRun",
+      "limit": "runBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "run-bytes-over-limit",
+      "seed": "scriptWorkRun",
+      "limit": "runBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "status-bytes-at-limit",
+      "seed": "scriptWorkStatus",
+      "limit": "statusBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "status-bytes-over-limit",
+      "seed": "scriptWorkStatus",
+      "limit": "statusBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "root-bytes-at-limit",
+      "seed": "policyRoot",
+      "limit": "policyRootBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "root-bytes-over-limit",
+      "seed": "policyRoot",
+      "limit": "policyRootBytes",
+      "plus": 1,
+      "accept": false
+    }
+  ],
   "envelopes": [
     {
       "id": "valid-library",
       "refusal": null,
+      "payloadSha256": "P8kYEmk2kE01ljtpqtJmjjEqUsAljM9WCz9oBphhbT8",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
       "signature": "Xewh5by4ymx-B8RZ-S7kwsRLnmZyHqRWNY8uKNVXSlYxZQNfsQcCZTw8RYNrYa-n_FesqusnOgsXwfM39_isyQ"
@@ -1698,6 +1915,7 @@
     {
       "id": "valid-attribute",
       "refusal": null,
+      "payloadSha256": "bc9UC7QjJPOaEkCMRHiMzCiM1z_9NfyTJCcQsDSp97g",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}}]}",
       "signature": "laKX_YutMU1FrfIxfEte74Bo-0O6LjK9s120-Txxl7N5If9yRul-kf7MbyTExakHdDVJ1KbTg-XLoGF84OmZow"
@@ -1705,6 +1923,7 @@
     {
       "id": "valid-package",
       "refusal": null,
+      "payloadSha256": "-fZZ31U2w6jScgP9H2E_mHzn-r-XkVCr84RTcQaYyAM",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}}]}",
       "signature": "uEUC-UxKbW7wQX3LyBelRVl8VJqHly7C2XEvmD-spHQd1sKdmZcxiAk5AiKpd6px2svE7xcqrn-9gxsEH9ECoQ"
@@ -1712,6 +1931,7 @@
     {
       "id": "valid-run-now",
       "refusal": null,
+      "payloadSha256": "tKKqwB73D2NVf3LwmsHp7SHbae6Tk6xDZaR7IpJY3ro",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
       "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
@@ -1719,6 +1939,7 @@
     {
       "id": "valid-every-purpose",
       "refusal": null,
+      "payloadSha256": "hpaO_mUUUpWRbgnayLj-rrup1RUlvNCJ3mftl7EIkCM",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
       "signature": "ghTxokCX3uKTo-fMZpA8M7oetndHvlBA-XB_VaNALFsHT_DGY0jis5FV0C3CJqVkBud-ZCnSDNycfpNd_j6vVw"
@@ -1726,6 +1947,7 @@
     {
       "id": "valid-empty",
       "refusal": null,
+      "payloadSha256": "4Gl4cy8UJjBUAbNZjAq9P_JN2CNqeYK6vaiaxZMHlTI",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[]}",
       "signature": "j6E8_Tb37JG-cgIg42kf19ZYPzRWgCCuKE1meZaYA6AJXmGysEFQBAJHJEl5SqWWq5-BznX0k25D6Bc5qMM4Yw"
@@ -1733,6 +1955,7 @@
     {
       "id": "valid-spaced-json",
       "refusal": null,
+      "payloadSha256": "hZcJbO2TAn2PY-060-i3d5nKWB1_BFPKH9LBWKV-iJY",
       "now": 1798003600000,
       "payload": "{\n \"instanceId\": \"10000000-0000-4000-8000-000000000001\",\n \"signingKeyEpoch\": 0,\n \"deviceKeySha256\": \"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\n \"issuedAt\": 1798000000000,\n \"expiresAt\": 1798086400000,\n \"entries\": [\n  {\n   \"entryId\": \"20000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"20000000-0000-4000-8000-000000000001\",\n   \"revision\": 3,\n   \"purpose\": \"library\",\n   \"trigger\": \"assignment\",\n   \"runAs\": \"root\",\n   \"interpreter\": \"zsh\",\n   \"body\": \"print -r -- \\\"$PARAM_SITE\\\"\\n\",\n   \"parameters\": [\n    {\n     \"name\": \"PARAM_SITE\",\n     \"value\": \"London\"\n    }\n   ],\n   \"schedule\": {\n    \"kind\": \"recurring\",\n    \"intervalSeconds\": 3600\n   },\n   \"notAfter\": 1798086400000,\n   \"timeoutMilliseconds\": 300000,\n   \"outputBytesPerStream\": 16384\n  },\n  {\n   \"entryId\": \"30000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"30000000-0000-4000-8000-000000000001\",\n   \"revision\": 1,\n   \"purpose\": \"attribute\",\n   \"trigger\": \"assignment\",\n   \"runAs\": \"root\",\n   \"interpreter\": \"bash\",\n   \"body\": \"echo ready\",\n   \"parameters\": [],\n   \"schedule\": {\n    \"kind\": \"recurring\",\n    \"intervalSeconds\": 86400\n   },\n   \"notAfter\": 1798086400000,\n   \"timeoutMilliseconds\": 30000,\n   \"outputBytesPerStream\": 4096,\n   \"attribute\": {\n    \"definitionId\": \"40000000-0000-4000-8000-000000000001\",\n    \"valueType\": \"string\"\n   }\n  },\n  {\n   \"entryId\": \"50000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"50000000-0000-4000-8000-000000000002\",\n   \"revision\": 2,\n   \"purpose\": \"package\",\n   \"trigger\": \"package\",\n   \"runAs\": \"root\",\n   \"interpreter\": \"zsh\",\n   \"body\": \"exit 0\",\n   \"parameters\": [\n    {\n     \"name\": \"BREWMDM_PACKAGE_VERSION\",\n     \"value\": \"4.2\"\n    }\n   ],\n   \"schedule\": {\n    \"kind\": \"once\"\n   },\n   \"notAfter\": 1798080000000,\n   \"timeoutMilliseconds\": 300000,\n   \"outputBytesPerStream\": 16384,\n   \"package\": {\n    \"stage\": \"pre-install\"\n   }\n  },\n  {\n   \"entryId\": \"60000000-0000-4000-8000-000000000001\",\n   \"scriptId\": \"20000000-0000-4000-8000-000000000001\",\n   \"revision\": 3,\n   \"purpose\": \"library\",\n   \"trigger\": \"run-now\",\n   \"runAs\": \"signed-in-user\",\n   \"interpreter\": \"python3\",\n   \"body\": \"print('ok')\",\n   \"parameters\": [],\n   \"schedule\": {\n    \"kind\": \"once\"\n   },\n   \"notAfter\": 1798003600000,\n   \"timeoutMilliseconds\": 300000,\n   \"outputBytesPerStream\": 16384\n  }\n ]\n}",
       "signature": "nHzivEa66LDfTCl4vtyZL7_MoatHH1mfROq4QlMeTD03QBe2UCrtACiRUzf3vyPHmUnDP-u7PQ-HIQPPfjQMtA"
@@ -1740,6 +1963,7 @@
     {
       "id": "payload-above-65535-bytes",
       "refusal": null,
+      "payloadSha256": "CSh_67UXDFMrHix1SYsOX9ZnP7R4uULYq8bEDR4i0Gc",
       "now": 1798003600000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"@FILL@\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"@FILL@\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
       "fill": {
@@ -1822,6 +2046,7 @@
     {
       "id": "last-valid-millisecond",
       "refusal": null,
+      "payloadSha256": "hpaO_mUUUpWRbgnayLj-rrup1RUlvNCJ3mftl7EIkCM",
       "now": 1798086399999,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
       "signature": "Opvd5u1Hx25IzyzU_q31DIMAgF6vRJMVVXNjvYI4SlBlyKczMsTEnS15YN5mTpXiQ2xLN8mwCub0WrmLJr9LBA"
@@ -1836,6 +2061,7 @@
     {
       "id": "clock-five-minutes-behind",
       "refusal": null,
+      "payloadSha256": "hpaO_mUUUpWRbgnayLj-rrup1RUlvNCJ3mftl7EIkCM",
       "now": 1797999700000,
       "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384},{\"entryId\":\"30000000-0000-4000-8000-000000000001\",\"scriptId\":\"30000000-0000-4000-8000-000000000001\",\"revision\":1,\"purpose\":\"attribute\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"bash\",\"body\":\"echo ready\",\"parameters\":[],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":86400},\"notAfter\":1798086400000,\"timeoutMilliseconds\":30000,\"outputBytesPerStream\":4096,\"attribute\":{\"definitionId\":\"40000000-0000-4000-8000-000000000001\",\"valueType\":\"string\"}},{\"entryId\":\"50000000-0000-4000-8000-000000000001\",\"scriptId\":\"50000000-0000-4000-8000-000000000002\",\"revision\":2,\"purpose\":\"package\",\"trigger\":\"package\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"exit 0\",\"parameters\":[{\"name\":\"BREWMDM_PACKAGE_VERSION\",\"value\":\"4.2\"}],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798080000000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384,\"package\":{\"stage\":\"pre-install\"}},{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
       "signature": "ockb0cWI13RbFU9EAAunEKIg_ZyN9asG_P7hFjNlriotjOBFHRxlUVB1TObiqbvbnPA9fdoB2ipybuxtbBlvHg"
@@ -1943,6 +2169,63 @@
         "find": "\"payload\":\"",
         "replace": "\"payload\":\"+"
       }
+    },
+    {
+      "id": "envelope-padded-payload",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "edit": { "find": "\",\"signature\"", "replace": "==\",\"signature\"" }
+    },
+    {
+      "id": "envelope-payload-spare-bits",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "edit": { "find": "Q\",\"signature\"", "replace": "R\",\"signature\"" }
+    },
+    {
+      "id": "envelope-signature-spare-bits",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "edit": { "find": "A\"}", "replace": "B\"}" }
+    },
+    {
+      "id": "envelope-bytes-at-limit",
+      "refusal": null,
+      "payloadSha256": "tKKqwB73D2NVf3LwmsHp7SHbae6Tk6xDZaR7IpJY3ro",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "pad": { "limit": "envelopeBytes", "plus": 0 }
+    },
+    {
+      "id": "envelope-bytes-over-limit",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"print('ok')\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA",
+      "pad": { "limit": "envelopeBytes", "plus": 1 }
+    },
+    {
+      "id": "envelope-payload-bytes-at-limit",
+      "refusal": "signature-invalid",
+      "now": 1798003600000,
+      "payload": "@FILL@",
+      "fill": { "marker": "@FILL@", "unit": "a", "limit": "payloadBytes", "plus": 0 },
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
+    },
+    {
+      "id": "envelope-payload-bytes-over-limit",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "@FILL@",
+      "fill": { "marker": "@FILL@", "unit": "a", "limit": "payloadBytes", "plus": 1 },
+      "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
     }
   ]
 }

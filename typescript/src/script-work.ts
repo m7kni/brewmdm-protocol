@@ -1,4 +1,4 @@
-import { createPublicKey, verify } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
 import {
   decodeCanonicalBase64urlV1,
   encodeCanonicalBase64urlV1,
@@ -102,7 +102,10 @@ export type ScriptWorkRunV1 = {
   attribute?: ScriptWorkRunAttributeV1;
 };
 
-/** What the runner last recorded about itself. */
+/**
+ * What the runner last recorded about itself. The key members name the policy key it trusts and
+ * whether a pin set it. They are present together, or all absent when it trusts none.
+ */
 export type ScriptWorkStatusV1 = {
   schemaVersion: 1;
   runnerVersion: string;
@@ -111,9 +114,15 @@ export type ScriptWorkStatusV1 = {
   waiting: { entryId: string; reason: ScriptWorkWaitingReasonV1 }[];
   droppedResults: number;
   lastRefusal?: ScriptWorkRefusalV1;
-};
+} & (
+  | { keyEpoch: number; keyFingerprint: string; pinned: boolean }
+  | { keyEpoch?: never; keyFingerprint?: never; pinned?: never }
+);
 
-/** The unsigned public policy key. Its only authority is the TLS connection it came over. */
+/**
+ * The unsigned public policy key. Its only authority is the TLS connection it came over. It cannot
+ * carry a signed key change: those will use a separate record.
+ */
 export type PolicyRootV1 = {
   schemaVersion: 1;
   instanceId: string;
@@ -129,6 +138,13 @@ export type ScriptWorkTrustV1 = {
   publicKey: string;
   deviceKeySha256: string;
 };
+
+/**
+ * A document that passed every check. The digest is the unpadded base64url SHA-256 of the payload
+ * bytes that were signed, so a runner can tell a repeated document from a different one issued at
+ * the same time.
+ */
+export type AuthenticatedScriptWorkV1 = { payload: ScriptWorkPayloadV1; payloadSha256: string };
 
 export class ScriptWorkProtocolError extends Error {
   readonly code: ScriptWorkRefusalV1;
@@ -368,7 +384,7 @@ export function authenticateScriptWorkV1(
   raw: Uint8Array,
   trust: ScriptWorkTrustV1,
   nowMilliseconds: number,
-): ScriptWorkPayloadV1 {
+): AuthenticatedScriptWorkV1 {
   let payload = new Uint8Array();
   const envelope = decode(raw, limits.envelopeBytes, (object) => {
     members(object, ["schemaVersion", "payload", "signature"]);
@@ -388,7 +404,10 @@ export function authenticateScriptWorkV1(
   if (value.deviceKeySha256 !== trust.deviceKeySha256) fail("wrong-device");
   if (value.issuedAt - nowMilliseconds > limits.futureSkewMilliseconds) fail("issued-in-future");
   if (!(nowMilliseconds < value.expiresAt)) fail("expired");
-  return value;
+  return {
+    payload: value,
+    payloadSha256: createHash("sha256").update(payload).digest("base64url"),
+  };
 }
 
 /** Checks one payload on its own terms. It is not authority: use authenticateScriptWorkV1. */
@@ -522,11 +541,16 @@ export function decodeScriptWorkStatusV1(raw: Uint8Array): ScriptWorkStatusV1 {
         "waiting",
         "droppedResults",
       ],
-      ["lastRefusal"],
+      ["keyEpoch", "keyFingerprint", "pinned", "lastRefusal"],
     );
     check(status.schemaVersion === limits.formatVersion);
     check(runnerVersionPattern.test(text(status.runnerVersion, limits.runnerVersionBytes)));
     oneOf(scriptWorkTrustStateValuesV1, status.trustState);
+    if (["keyEpoch", "keyFingerprint", "pinned"].some((key) => Object.hasOwn(status, key))) {
+      integer(status.keyEpoch);
+      digest(status.keyFingerprint);
+      flag(status.pinned);
+    }
     integer(status.issuedAtFloor);
     integer(status.droppedResults);
     distinct(

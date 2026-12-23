@@ -2,6 +2,7 @@ package protocol
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -122,11 +123,16 @@ type ScriptWorkRunAttributeV1 struct {
 	UnavailableReason *string          `json:"unavailableReason,omitempty"`
 }
 
-// ScriptWorkStatusV1 is what the runner last recorded about itself.
+// ScriptWorkStatusV1 is what the runner last recorded about itself. KeyEpoch,
+// KeyFingerprint and Pinned name the policy key it trusts and whether a pin set
+// it. They are present together, or all absent when it trusts none.
 type ScriptWorkStatusV1 struct {
 	SchemaVersion  uint64                `json:"schemaVersion"`
 	RunnerVersion  string                `json:"runnerVersion"`
 	TrustState     string                `json:"trustState"`
+	KeyEpoch       *uint64               `json:"keyEpoch,omitempty"`
+	KeyFingerprint *string               `json:"keyFingerprint,omitempty"`
+	Pinned         *bool                 `json:"pinned,omitempty"`
 	IssuedAtFloor  uint64                `json:"issuedAtFloor"`
 	Waiting        []ScriptWorkWaitingV1 `json:"waiting"`
 	DroppedResults uint64                `json:"droppedResults"`
@@ -140,7 +146,8 @@ type ScriptWorkWaitingV1 struct {
 }
 
 // PolicyRootV1 is the public answer to "what is your policy key?". It is
-// unsigned: its only authority is the TLS connection it arrived on.
+// unsigned: its only authority is the TLS connection it arrived on. It cannot
+// carry a signed key change: those will use a separate record.
 type PolicyRootV1 struct {
 	SchemaVersion   uint64 `json:"schemaVersion"`
 	InstanceID      string `json:"instanceId"`
@@ -156,6 +163,14 @@ type ScriptWorkTrustV1 struct {
 	SigningKeyEpoch uint64
 	PublicKey       string
 	DeviceKeySHA256 string
+}
+
+// AuthenticatedScriptWorkV1 is a document that passed every check. PayloadSHA256
+// is the unpadded base64url SHA-256 of the payload bytes that were signed, so a
+// runner can tell a repeated document from a different one issued at the same time.
+type AuthenticatedScriptWorkV1 struct {
+	Payload       ScriptWorkPayloadV1
+	PayloadSHA256 string
 }
 
 var (
@@ -214,41 +229,42 @@ func EncodeScriptWorkEnvelopeV1(payload []byte, signature string) ([]byte, error
 // before it parses them, then the server, this Mac's key and the document's
 // time. A refusal is a *ScriptWorkRefusalV1. The caller still owns replay: it
 // must refuse a document older than the newest it has accepted.
-func AuthenticateScriptWorkV1(raw []byte, trust ScriptWorkTrustV1, nowMilliseconds uint64) (ScriptWorkPayloadV1, error) {
+func AuthenticateScriptWorkV1(raw []byte, trust ScriptWorkTrustV1, nowMilliseconds uint64) (AuthenticatedScriptWorkV1, error) {
 	var envelope ScriptWorkEnvelopeV1
 	malformed := refuseScriptWork(ScriptWorkV1RefusalMalformed)
 	if decodeScriptWork(raw, ScriptWorkV1EnvelopeBytes, true, &envelope) != nil || envelope.SchemaVersion != ScriptWorkV1FormatVersion {
-		return ScriptWorkPayloadV1{}, malformed
+		return AuthenticatedScriptWorkV1{}, malformed
 	}
 	payload, err := base64.RawURLEncoding.Strict().DecodeString(envelope.Payload)
 	if err != nil || encodeBase64URL(payload) != envelope.Payload {
-		return ScriptWorkPayloadV1{}, malformed
+		return AuthenticatedScriptWorkV1{}, malformed
 	}
 	signature, err := base64.RawURLEncoding.Strict().DecodeString(envelope.Signature)
 	if err != nil || len(signature) != int(effectivePolicySignatureBytes) || encodeBase64URL(signature) != envelope.Signature {
-		return ScriptWorkPayloadV1{}, malformed
+		return AuthenticatedScriptWorkV1{}, malformed
 	}
 	signed, err := BuildScriptWorkSignedBytesV1(payload)
 	if err != nil {
-		return ScriptWorkPayloadV1{}, malformed
+		return AuthenticatedScriptWorkV1{}, malformed
 	}
 	if verified, err := verifySignature(trust.PublicKey, envelope.Signature, signed); err != nil || !verified {
-		return ScriptWorkPayloadV1{}, refuseScriptWork(ScriptWorkV1RefusalSignatureInvalid)
+		return AuthenticatedScriptWorkV1{}, refuseScriptWork(ScriptWorkV1RefusalSignatureInvalid)
 	}
 	value, err := DecodeScriptWorkPayloadV1(payload)
 	switch {
 	case err != nil:
-		return ScriptWorkPayloadV1{}, malformed
+		return AuthenticatedScriptWorkV1{}, malformed
 	case value.InstanceID != trust.InstanceID || value.SigningKeyEpoch != trust.SigningKeyEpoch:
-		return ScriptWorkPayloadV1{}, refuseScriptWork(ScriptWorkV1RefusalWrongServer)
+		return AuthenticatedScriptWorkV1{}, refuseScriptWork(ScriptWorkV1RefusalWrongServer)
 	case value.DeviceKeySHA256 != trust.DeviceKeySHA256:
-		return ScriptWorkPayloadV1{}, refuseScriptWork(ScriptWorkV1RefusalWrongDevice)
+		return AuthenticatedScriptWorkV1{}, refuseScriptWork(ScriptWorkV1RefusalWrongDevice)
 	case value.IssuedAt > nowMilliseconds && value.IssuedAt-nowMilliseconds > ScriptWorkV1FutureSkewMilliseconds:
-		return ScriptWorkPayloadV1{}, refuseScriptWork(ScriptWorkV1RefusalIssuedInFuture)
+		return AuthenticatedScriptWorkV1{}, refuseScriptWork(ScriptWorkV1RefusalIssuedInFuture)
 	case nowMilliseconds >= value.ExpiresAt:
-		return ScriptWorkPayloadV1{}, refuseScriptWork(ScriptWorkV1RefusalExpired)
+		return AuthenticatedScriptWorkV1{}, refuseScriptWork(ScriptWorkV1RefusalExpired)
 	}
-	return value, nil
+	digest := sha256.Sum256(payload)
+	return AuthenticatedScriptWorkV1{Payload: value, PayloadSHA256: encodeBase64URL(digest[:])}, nil
 }
 
 // DecodeScriptWorkPayloadV1 checks one payload on its own terms. It is not
@@ -463,6 +479,11 @@ func validScriptWorkStatus(value ScriptWorkStatusV1) bool {
 	if value.SchemaVersion != ScriptWorkV1FormatVersion || uint64(len(value.RunnerVersion)) > ScriptWorkV1RunnerVersionBytes || !scriptWorkRunnerVersion.MatchString(value.RunnerVersion) ||
 		!slices.Contains(scriptWorkV1TrustStateValues, value.TrustState) || !allSafe(value.IssuedAtFloor, value.DroppedResults) ||
 		uint64(len(value.Waiting)) > ScriptWorkV1WaitingEntries || value.LastRefusal != nil && !slices.Contains(scriptWorkV1RefusalValues, *value.LastRefusal) {
+		return false
+	}
+	keyed := value.KeyEpoch != nil
+	if (value.KeyFingerprint != nil) != keyed || (value.Pinned != nil) != keyed ||
+		keyed && (!safe(*value.KeyEpoch) || !validScriptWorkDigest(*value.KeyFingerprint)) {
 		return false
 	}
 	seen := make(map[string]bool, len(value.Waiting))

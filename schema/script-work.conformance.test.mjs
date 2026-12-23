@@ -23,7 +23,9 @@ const validators = {
   scriptWorkRun: ajv.getSchema(run.$id),
   scriptWorkAttributeRun: ajv.getSchema(run.$id),
   scriptWorkNotStarted: ajv.getSchema(run.$id),
+  scriptWorkSignalledRun: ajv.getSchema(run.$id),
   scriptWorkStatus: ajv.getSchema("urn:brewmdm:protocol:script-work-status:v1"),
+  scriptWorkStatusWithoutKey: ajv.getSchema("urn:brewmdm:protocol:script-work-status:v1"),
   policyRoot: ajv.getSchema("urn:brewmdm:protocol:policy-root:v1"),
 };
 const id = (index) => `90000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
@@ -44,6 +46,7 @@ function replacement(member, seed) {
     return rows(member.parameters, (index) => ({ name: `PARAM_${index}`, value: "" }));
   if (member.waiting)
     return rows(member.waiting, (index) => ({ entryId: id(index), reason: "clock-behind" }));
+  if (member.zeros) return rows(member.zeros, () => 0);
   return member.value;
 }
 

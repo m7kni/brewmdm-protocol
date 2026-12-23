@@ -22,7 +22,7 @@ The envelope holds the payload as unpadded base64url. The signature is a low-S P
 
 Each length is **four** bytes, big-endian. The two-byte frames that effective policy uses would refuse a payload above 65,535 bytes. The payload is not canonicalised. A reader checks the signature over the bytes it received, and only then parses them.
 
-A reader decides in this order: the envelope, the signature, the payload, the server and key epoch, the Mac's own key, then the time. Each refusal has one code from a closed list, so every language gives the same reason for the same document. The reader must also refuse a document older than the newest it has accepted. That check needs the reader's own state, so no codec here does it.
+A reader decides in this order: the envelope, the signature, the payload, the server and key epoch, the Mac's own key, then the time. Each refusal has one code from a closed list, so every language gives the same reason for the same document. The reader must also refuse a document older than the newest it has accepted. That check needs the reader's own state, so no codec here does it. An accepted document comes back with `payloadSha256`, the unpadded base64url SHA-256 of the payload bytes that were signed. The reader compares it to tell a repeated document from a different one with the same `issuedAt`.
 
 ## Meaning
 
@@ -33,12 +33,15 @@ A reader decides in this order: the envelope, the signature, the payload, the se
 - An entry names its user, `root` or `signed-in-user`. No reader may supply a default.
 - The four `BREWMDM_PACKAGE_*` parameter names belong to package entries only.
 - Sixteen bodies at the size limit do not fit in one payload. An issuer must check the encoded size as well as the counts, and leave entries out.
+- `finishedAt` is never before `startedAt`. If the clock steps back while a script runs, the runner sets `finishedAt` to `startedAt`. Otherwise the server refuses the record and the result is lost.
+- A runner keeps an unsent result and tries to send it for 28 days. After that it drops the result and counts it in `droppedResults`. A document lasts one day, so the server must keep it for at least 29 days to match a late result.
 - A run is evidence. Match it to a document signed for the authenticated Mac before use.
-- The policy root answer is only as good as the TLS connection it arrived on. The runner must compare `origin` with the address an administrator set, record the answer once, and never replace it from a later answer.
+- The status names the policy key the runner trusts in `keyEpoch`, `keyFingerprint` and `pinned`. They are present together, or all absent when it trusts no key. `keyFingerprint` is the unpadded base64url SHA-256 of the 65-byte X9.63 public key and identifies the key, because two keys can share an epoch. `pinned` is true when an administrator's pin set the key. The server signs that Mac's work with the key named here.
+- The policy root answer is only as good as the TLS connection it arrived on. The runner must compare `origin` with the address an administrator set, record the answer once, and never replace it from a later answer. The record cannot carry a signed key change. Those will use a separate record in a later batch.
 
 ## Vectors
 
-[`script-work-v1.json`](../vectors/script-work-v1.json) holds valid records, changes that move one member to its limit and one past it, raw texts, and signed envelopes with the refusal each must produce. The signing key was made for this file and was not kept.
+[`script-work-v1.json`](../vectors/script-work-v1.json) holds valid records, changes that move one member to its limit and one past it, raw texts, records padded to an exact size, and signed envelopes with the refusal each must produce. The signing key was made for this file and was not kept.
 
 ## Consumer disposition
 

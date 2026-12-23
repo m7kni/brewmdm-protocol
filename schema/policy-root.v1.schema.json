@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:brewmdm:protocol:policy-root:v1",
   "title": "BrewMDM policy root v1",
-  "$comment": "The public facts the root script runner records once, over TLS, from the address an administrator set. The document is unsigned. The runner must compare origin with that address and never replace a standing record.",
+  "$comment": "The public facts the root script runner records once, over TLS, from the address an administrator set. The document is unsigned. The runner must compare origin with that address and never replace a standing record. It cannot carry a signed key change: those will use a separate record.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "instanceId", "origin", "signingKeyEpoch", "publicKey"],

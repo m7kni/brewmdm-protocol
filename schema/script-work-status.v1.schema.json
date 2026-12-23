@@ -24,6 +24,19 @@
     "trustState": {
       "$ref": "#/$defs/trustState"
     },
+    "keyEpoch": {
+      "type": "integer",
+      "minimum": 0,
+      "$comment": "The epoch of the policy key this runner trusts. Bounded by maximumInteger."
+    },
+    "keyFingerprint": {
+      "$ref": "urn:brewmdm:protocol:script-work:v1#/$defs/digest",
+      "$comment": "The SHA-256 of that key's 65-byte X9.63 form. The fingerprint identifies the key: two keys can share an epoch."
+    },
+    "pinned": {
+      "type": "boolean",
+      "$comment": "Whether an administrator's pin set the key, not an answer from the server."
+    },
     "issuedAtFloor": {
       "$ref": "urn:brewmdm:protocol:script-work:v1#/$defs/milliseconds"
     },
@@ -42,6 +55,11 @@
     "lastRefusal": {
       "$ref": "#/$defs/refusal"
     }
+  },
+  "dependentRequired": {
+    "keyEpoch": ["keyFingerprint", "pinned"],
+    "keyFingerprint": ["keyEpoch", "pinned"],
+    "pinned": ["keyEpoch", "keyFingerprint"]
   },
   "$defs": {
     "trustState": {

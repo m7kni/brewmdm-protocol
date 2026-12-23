@@ -24,7 +24,8 @@ final class ScriptWorkProtocolTests: XCTestCase {
   private func decode(_ seed: String, _ data: Data) throws {
     switch seed {
     case "scriptWorkPayload": _ = try ScriptWorkProtocolV1.decodePayload(data)
-    case "scriptWorkStatus": _ = try ScriptWorkProtocolV1.decodeStatus(data)
+    case "scriptWorkStatus", "scriptWorkStatusWithoutKey":
+      _ = try ScriptWorkProtocolV1.decodeStatus(data)
     case "policyRoot": _ = try ScriptWorkProtocolV1.decodePolicyRoot(data)
     default: _ = try ScriptWorkProtocolV1.decodeRun(data)
     }
@@ -64,11 +65,17 @@ final class ScriptWorkProtocolTests: XCTestCase {
       + String(index + 1)
   }
 
+  private func bound(_ rule: Object, _ limits: Object) throws -> Int {
+    try XCTUnwrap(limits[XCTUnwrap(rule["limit"] as? String)] as? Int)
+      + XCTUnwrap(rule["plus"] as? Int)
+  }
+
+  private func padded(_ data: Data, to count: Int) -> Data {
+    data + Data(repeating: 0x20, count: count - data.count)
+  }
+
   private func replacement(_ member: Object, seed: Object, limits: Object) throws -> Any? {
-    func count(_ rule: Object) throws -> Int {
-      try XCTUnwrap(limits[XCTUnwrap(rule["limit"] as? String)] as? Int)
-        + XCTUnwrap(rule["plus"] as? Int)
-    }
+    func count(_ rule: Object) throws -> Int { try bound(rule, limits) }
     if let rule = member["text"] as? Object {
       let prefix = rule["prefix"] as? String ?? ""
       let unit = try XCTUnwrap(rule["unit"] as? String)
@@ -91,6 +98,7 @@ final class ScriptWorkProtocolTests: XCTestCase {
     if let rule = member["waiting"] as? Object {
       return try (0..<count(rule)).map { ["entryId": id($0), "reason": "clock-behind"] }
     }
+    if let rule = member["zeros"] as? Object { return try [Int](repeating: 0, count: count(rule)) }
     return member["value"]
   }
 
@@ -109,6 +117,12 @@ final class ScriptWorkProtocolTests: XCTestCase {
         record, path[...], replacement(member, seed: record, limits: limits))
       XCTAssertEqual(accepts(seed, try encode(changed)), member["accept"] as? Bool, name)
     }
+    for test in try XCTUnwrap(vectors["sized"] as? [Object]) {
+      let name = try XCTUnwrap(test["id"] as? String)
+      let seed = try XCTUnwrap(test["seed"] as? String)
+      let data = try padded(encode(XCTUnwrap(valid[seed])), to: bound(test, limits))
+      XCTAssertEqual(accepts(seed, data), test["accept"] as? Bool, name)
+    }
     // JSONSerialization drops a byte order mark that starts a string, so the raw
     // records are read with JSONDecoder.
     let records = try JSONDecoder().decode(
@@ -122,6 +136,7 @@ final class ScriptWorkProtocolTests: XCTestCase {
 
   func testSharedEnvelopes() throws {
     let vectors = try read("vectors/script-work-v1.json")
+    let limits = try read("schema/script-work-limits.v1.json")
     let held = try XCTUnwrap(vectors["trust"] as? Object)
     let trust = try ScriptWorkTrustV1(
       instanceId: XCTUnwrap(held["instanceId"] as? String), signingKeyEpoch: 0,
@@ -134,7 +149,7 @@ final class ScriptWorkProtocolTests: XCTestCase {
         let unit = try XCTUnwrap(fill["unit"] as? String)
         payload = try payload.replacingOccurrences(
           of: XCTUnwrap(fill["marker"] as? String),
-          with: String(repeating: unit, count: XCTUnwrap(fill["count"] as? Int)))
+          with: String(repeating: unit, count: fill["count"] as? Int ?? bound(fill, limits)))
       }
       let encoded = DeviceAuthenticationProtocolV1.encodeCanonicalBase64URL(Data(payload.utf8))
       let signature = try XCTUnwrap(test["signature"] as? String)
@@ -143,13 +158,16 @@ final class ScriptWorkProtocolTests: XCTestCase {
         raw = try raw.replacingOccurrences(
           of: XCTUnwrap(edit["find"] as? String), with: XCTUnwrap(edit["replace"] as? String))
       }
+      var data = Data(raw.utf8)
+      if let pad = test["pad"] as? Object { data = try padded(data, to: bound(pad, limits)) }
       let now = try XCTUnwrap(test["now"] as? Int)
       do {
         let value = try ScriptWorkProtocolV1.authenticate(
-          Data(raw.utf8), trust: trust, nowMilliseconds: UInt64(now))
+          data, trust: trust, nowMilliseconds: UInt64(now))
         XCTAssertTrue(test["refusal"] is NSNull, name)
         XCTAssertEqual(
-          value, try ScriptWorkProtocolV1.decodePayload(Data(payload.utf8)), name)
+          value.payload, try ScriptWorkProtocolV1.decodePayload(Data(payload.utf8)), name)
+        XCTAssertEqual(value.payloadSha256, test["payloadSha256"] as? String, name)
       } catch {
         XCTAssertEqual((error as? ScriptWorkRefusalV1)?.code, test["refusal"] as? String, name)
       }
@@ -158,7 +176,9 @@ final class ScriptWorkProtocolTests: XCTestCase {
 
   func testRunnerRecordsRoundTripAndRefuseWhatTheReaderRefuses() throws {
     let valid = try XCTUnwrap(read("vectors/script-work-v1.json")["valid"] as? Object)
-    for seed in ["scriptWorkRun", "scriptWorkAttributeRun", "scriptWorkNotStarted"] {
+    for seed in [
+      "scriptWorkRun", "scriptWorkAttributeRun", "scriptWorkNotStarted", "scriptWorkSignalledRun",
+    ] {
       var run = try ScriptWorkProtocolV1.decodeRun(encode(XCTUnwrap(valid[seed])))
       XCTAssertEqual(
         try ScriptWorkProtocolV1.decodeRun(ScriptWorkProtocolV1.encodeRun(run)), run)
@@ -169,6 +189,9 @@ final class ScriptWorkProtocolTests: XCTestCase {
       encode(XCTUnwrap(valid["scriptWorkStatus"])))
     XCTAssertEqual(
       try ScriptWorkProtocolV1.decodeStatus(ScriptWorkProtocolV1.encodeStatus(status)), status)
+    status.pinned = nil
+    XCTAssertThrowsError(try ScriptWorkProtocolV1.encodeStatus(status))
+    status.pinned = true
     status.lastRefusal = "other"
     XCTAssertThrowsError(try ScriptWorkProtocolV1.encodeStatus(status))
   }

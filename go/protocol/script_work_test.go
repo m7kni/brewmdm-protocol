@@ -34,20 +34,30 @@ type scriptWorkVectors struct {
 		Copies     *scriptWorkCount
 		Parameters *scriptWorkCount
 		Waiting    *scriptWorkCount
+		Zeros      *scriptWorkCount
 		Accept     bool
 	}
 	Raw []struct{ ID, Seed, Raw string }
+	// Sized records are valid ones, padded with spaces to an exact length.
+	Sized []struct {
+		ID, Seed, Limit string
+		Plus            int
+		Accept          bool
+	}
 	// Envelopes carry the payload as text so that a reader can see what was signed.
 	Envelopes []struct {
-		ID        string
-		Refusal   *string
-		Now       uint64
-		Payload   string
-		Signature string
-		Fill      *struct {
-			Marker, Unit string
-			Count        int
+		ID      string
+		Refusal *string
+		// PayloadSHA256 is given for each accepted document.
+		PayloadSHA256 string
+		Now           uint64
+		Payload       string
+		Signature     string
+		Fill          *struct {
+			Marker, Unit, Limit string
+			Count, Plus         int
 		}
+		Pad  *scriptWorkCount
 		Edit *struct{ Find, Replace string }
 	}
 }
@@ -72,7 +82,7 @@ func decodeScriptWorkSeed(seed string, raw []byte) (any, error) {
 	switch seed {
 	case "scriptWorkPayload":
 		return DecodeScriptWorkPayloadV1(raw)
-	case "scriptWorkStatus":
+	case "scriptWorkStatus", "scriptWorkStatusWithoutKey":
 		return DecodeScriptWorkStatusV1(raw)
 	case "policyRoot":
 		return DecodePolicyRootV1(raw)
@@ -160,6 +170,8 @@ func TestScriptWorkVectors(t *testing.T) {
 					rows = append(rows, map[string]any{"entryId": scriptWorkVectorID(i), "reason": "clock-behind"})
 				}
 				value = encode(rows)
+			case test.Zeros != nil:
+				value = encode(make([]int, limits[test.Zeros.Limit]+test.Zeros.Plus))
 			}
 			raw := encode(setScriptWorkMember(t, parse(vectors.Valid[test.Seed]), test.Path, value))
 			if _, err := decodeScriptWorkSeed(test.Seed, raw); (err == nil) != test.Accept {
@@ -174,27 +186,76 @@ func TestScriptWorkVectors(t *testing.T) {
 			}
 		})
 	}
+	for _, test := range vectors.Sized {
+		t.Run(test.ID, func(t *testing.T) {
+			raw := encode(vectors.Valid[test.Seed])
+			raw = append(raw, strings.Repeat(" ", limits[test.Limit]+test.Plus-len(raw))...)
+			if _, err := decodeScriptWorkSeed(test.Seed, raw); (err == nil) != test.Accept {
+				t.Fatalf("accepted = %t, want %t", err == nil, test.Accept)
+			}
+		})
+	}
 	for _, test := range vectors.Envelopes {
 		t.Run(test.ID, func(t *testing.T) {
 			payload := test.Payload
 			if test.Fill != nil {
-				payload = strings.ReplaceAll(payload, test.Fill.Marker, strings.Repeat(test.Fill.Unit, test.Fill.Count))
+				count := test.Fill.Count + limits[test.Fill.Limit] + test.Fill.Plus
+				payload = strings.ReplaceAll(payload, test.Fill.Marker, strings.Repeat(test.Fill.Unit, count))
 			}
 			raw := string(encode(ScriptWorkEnvelopeV1{SchemaVersion: 1, Payload: encodeBase64URL([]byte(payload)), Signature: test.Signature}))
 			if test.Edit != nil {
 				raw = strings.Replace(raw, test.Edit.Find, test.Edit.Replace, 1)
 			}
+			if test.Pad != nil {
+				raw += strings.Repeat(" ", limits[test.Pad.Limit]+test.Pad.Plus-len(raw))
+			}
 			value, err := AuthenticateScriptWorkV1([]byte(raw), vectors.Trust, test.Now)
 			var refusal *ScriptWorkRefusalV1
 			switch {
 			case test.Refusal == nil:
-				if err != nil || value.InstanceID != vectors.Trust.InstanceID {
+				if err != nil || value.Payload.InstanceID != vectors.Trust.InstanceID {
 					t.Fatalf("refused: %v", err)
+				}
+				if value.PayloadSHA256 != test.PayloadSHA256 {
+					t.Fatalf("payload digest = %s, want %s", value.PayloadSHA256, test.PayloadSHA256)
 				}
 			case !errors.As(err, &refusal) || refusal.Code != *test.Refusal || !errors.Is(err, ErrInvalidProtocol):
 				t.Fatalf("got %v, want %s", err, *test.Refusal)
 			}
 		})
+	}
+}
+
+// No valid record reaches either bound, so the vectors cannot tell the bound
+// from the structure. This reads shapes that only the bound refuses.
+func TestScriptWorkDepthAndNodeLimits(t *testing.T) {
+	_, limits := readScriptWorkVectors(t)
+	zeros := func(count int) []byte { return []byte("[" + strings.Repeat("0,", count-1) + "0]") }
+	nested := func(depth int) []byte { return []byte(strings.Repeat("[", depth) + strings.Repeat("]", depth)) }
+	var flat []uint64
+	// The array is a node too.
+	if err := decodeScriptWork(zeros(limits["aggregateJsonNodes"]-1), ScriptWorkV1PayloadBytes, true, &flat); err != nil {
+		t.Fatalf("at the node limit: %v", err)
+	}
+	if err := decodeScriptWork(zeros(limits["aggregateJsonNodes"]), ScriptWorkV1PayloadBytes, true, &flat); err == nil {
+		t.Fatal("accepted one node past the limit")
+	}
+	var deep [][][][][][]uint64
+	if err := decodeScriptWork(nested(limits["nestingDepth"]), ScriptWorkV1PayloadBytes, true, &deep); err != nil {
+		t.Fatalf("at the depth limit: %v", err)
+	}
+	if err := decodeScriptWork(nested(limits["nestingDepth"]+1), ScriptWorkV1PayloadBytes, true, &deep); err == nil {
+		t.Fatal("accepted one level past the limit")
+	}
+}
+
+func TestScriptWorkDeviceKeyDigestCoversTheWholePoint(t *testing.T) {
+	digest, err := ScriptWorkDeviceKeySHA256V1("BKiC5p5cb_f0XLj_GhJGjpKJ9vqSwh4BDkGUrMnPw9OcTSRdt47TtO_LJoywqcEtDpquf0fwa5scw4SJLDjQ3wA")
+	if err != nil || digest != "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs" {
+		t.Fatalf("digest = %q, %v", digest, err)
+	}
+	if _, err := ScriptWorkDeviceKeySHA256V1("AAAA"); err == nil {
+		t.Fatal("digested a value that is not a public key")
 	}
 }
 

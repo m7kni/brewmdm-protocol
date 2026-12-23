@@ -25,14 +25,17 @@ type Member = {
   copies?: Bound & { index: number };
   parameters?: Bound;
   waiting?: Bound;
+  zeros?: Bound;
 };
 type Envelope = {
   id: string;
   refusal: string | null;
+  payloadSha256?: string;
   now: number;
   payload: string;
   signature: string;
-  fill?: { marker: string; unit: string; count: number };
+  fill?: { marker: string; unit: string } & ({ count: number } | Bound);
+  pad?: Bound;
   edit?: { find: string; replace: string };
 };
 const vectors = JSON.parse(
@@ -42,6 +45,7 @@ const vectors = JSON.parse(
   valid: Record<string, unknown>;
   members: Member[];
   raw: { id: string; seed: string; raw: string }[];
+  sized: (Bound & { id: string; seed: string; accept: boolean })[];
   envelopes: Envelope[];
 };
 const decoders: Record<string, (raw: Uint8Array) => unknown> = {
@@ -49,7 +53,9 @@ const decoders: Record<string, (raw: Uint8Array) => unknown> = {
   scriptWorkRun: decodeScriptWorkRunV1,
   scriptWorkAttributeRun: decodeScriptWorkRunV1,
   scriptWorkNotStarted: decodeScriptWorkRunV1,
+  scriptWorkSignalledRun: decodeScriptWorkRunV1,
   scriptWorkStatus: decodeScriptWorkStatusV1,
+  scriptWorkStatusWithoutKey: decodeScriptWorkStatusV1,
   policyRoot: decodePolicyRootV1,
 };
 const id = (index: number) => `90000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
@@ -75,6 +81,7 @@ function replacement(member: Member, seed: unknown): unknown {
     return rows(member.parameters, (index) => ({ name: `PARAM_${index}`, value: "" }));
   if (member.waiting)
     return rows(member.waiting, (index) => ({ entryId: id(index), reason: "clock-behind" }));
+  if (member.zeros) return rows(member.zeros, () => 0);
   return member.value;
 }
 
@@ -109,15 +116,23 @@ describe("script work v1", () => {
   it.each(vectors.raw)("refuses $id", ({ seed, raw }) => {
     expect(accepts(() => decoders[seed]?.(Buffer.from(raw)))).toBe(false);
   });
+  it.each(vectors.sized)("decides $id", ({ seed, limit, plus, accept }) => {
+    const raw = Buffer.from(JSON.stringify(vectors.valid[seed]).padEnd(limits[limit] + plus));
+    expect(accepts(() => decoders[seed]?.(raw))).toBe(accept);
+  });
   it.each(vectors.envelopes)("authenticates $id", ({ refusal, now, ...test }) => {
-    const { fill } = test;
-    const payload = fill
-      ? test.payload.replaceAll(fill.marker, fill.unit.repeat(fill.count))
-      : test.payload;
+    const { fill, pad } = test;
+    let payload = test.payload;
+    if (fill) {
+      const count = "count" in fill ? fill.count : limits[fill.limit] + fill.plus;
+      payload = payload.replaceAll(fill.marker, fill.unit.repeat(count));
+    }
     let raw = `{"schemaVersion":1,"payload":"${Buffer.from(payload).toString("base64url")}","signature":"${test.signature}"}`;
     if (test.edit) raw = raw.replace(test.edit.find, test.edit.replace);
+    if (pad) raw = raw.padEnd(limits[pad.limit] + pad.plus);
     const run = () => authenticateScriptWorkV1(Buffer.from(raw), vectors.trust, now);
-    if (refusal === null) expect(run()).toEqual(JSON.parse(payload));
+    if (refusal === null)
+      expect(run()).toEqual({ payload: JSON.parse(payload), payloadSha256: test.payloadSha256 });
     else expect(run).toThrowError(expect.objectContaining({ code: refusal }));
   });
   it("bounds the payload it frames", () => {

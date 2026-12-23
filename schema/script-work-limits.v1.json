@@ -10,7 +10,7 @@
   "maximumInteger": 9007199254740991,
   "lifetimeMilliseconds": 86400000,
   "futureSkewMilliseconds": 300000,
-  "resultUploadMilliseconds": 604800000,
+  "resultUploadMilliseconds": 2419200000,
   "libraryEntries": 16,
   "attributeEntries": 16,
   "libraryBodyBytes": 65536,
