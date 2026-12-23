@@ -42,6 +42,20 @@ test("builds byte-identical archives from sorted paths and normalized metadata",
   assert.match(sha256(first), /^[0-9a-f]{64}$/u);
 });
 
+test("archives a path of exactly 100 bytes", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
+  await mkdir(path.join(root, "schema"));
+  await writeFile(path.join(root, "schema/a.json"), "a\n");
+  const [shortPath] = listTarPaths(gunzipSync(await buildReleaseArchive(root, ["schema/a.json"])));
+  const archiveRoot = shortPath.slice(0, -"schema/a.json".length);
+  const relativePath = `schema/${"a".repeat(100 - archiveRoot.length - "schema/".length)}`;
+  await writeFile(path.join(root, relativePath), "a\n");
+
+  assert.deepEqual(listTarPaths(gunzipSync(await buildReleaseArchive(root, [relativePath]))), [
+    `${archiveRoot}${relativePath}`,
+  ]);
+});
+
 test("rejects paths that escape the repository root", async () => {
   const root = await mkdtemp(path.join(tmpdir(), "brewmdm-protocol-release-"));
   await assert.rejects(buildReleaseArchive(root, ["../secret"]), /unsafe release path/u);
