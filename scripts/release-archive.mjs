@@ -157,14 +157,15 @@ function createHeader(archivePath, size) {
 }
 
 function splitArchivePath(archivePath) {
-  if (Buffer.byteLength(archivePath, "utf8") <= 100) {
+  // Each field ends with a zero byte, so its text is one byte shorter than the field.
+  if (Buffer.byteLength(archivePath, "utf8") < 100) {
     return { name: archivePath, prefix: "" };
   }
 
   for (let separator = archivePath.lastIndexOf("/"); separator > 0; ) {
     const prefix = archivePath.slice(0, separator);
     const name = archivePath.slice(separator + 1);
-    if (Buffer.byteLength(prefix, "utf8") <= 155 && Buffer.byteLength(name, "utf8") <= 100) {
+    if (Buffer.byteLength(prefix, "utf8") < 155 && Buffer.byteLength(name, "utf8") < 100) {
       return { name, prefix };
     }
     separator = archivePath.lastIndexOf("/", separator - 1);
