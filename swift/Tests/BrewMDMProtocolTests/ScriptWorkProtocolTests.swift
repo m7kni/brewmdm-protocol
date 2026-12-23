@@ -208,6 +208,14 @@ final class ScriptWorkProtocolTests: XCTestCase {
     XCTAssertThrowsError(try ScriptWorkProtocolV1.deviceKeySHA256(publicKey: "AAAA"))
   }
 
+  func testRefusesBytesThatAreNotUTF8() throws {
+    let valid = try XCTUnwrap(read("vectors/script-work-v1.json")["valid"] as? Object)
+    var data = try encode(XCTUnwrap(valid["scriptWorkRun"]))
+    let stdout = try XCTUnwrap(data.range(of: Data("London".utf8)))
+    data.replaceSubrange(stdout, with: Data([0xff]))
+    XCTAssertFalse(accepts("scriptWorkRun", data))
+  }
+
   func testPayloadFrameIsBounded() throws {
     let limit = Int(ScriptWorkLimitsV1.payloadBytes)
     XCTAssertThrowsError(try ScriptWorkProtocolV1.signedBytes(payload: Data()))

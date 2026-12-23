@@ -200,13 +200,19 @@ func BuildScriptWorkSignedBytesV1(payload []byte) ([]byte, error) {
 }
 
 // EncodeScriptWorkPayloadV1 validates a payload and returns the bytes to sign.
+// They must read back as the same payload: encoding/json replaces invalid UTF-8,
+// which would sign a script that nobody approved.
 func EncodeScriptWorkPayloadV1(value ScriptWorkPayloadV1) ([]byte, error) {
 	raw, err := encodeScriptWork(value)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := DecodeScriptWorkPayloadV1(raw); err != nil {
+	written, err := DecodeScriptWorkPayloadV1(raw)
+	if err != nil {
 		return nil, err
+	}
+	if !reflect.DeepEqual(written, value) {
+		return nil, ErrInvalidProtocol
 	}
 	return raw, nil
 }

@@ -170,6 +170,69 @@
       "stdoutTruncated": false,
       "stderrTruncated": false
     },
+    "scriptWorkTimedOutRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000005",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "timed-out",
+      "mayStillBeRunning": false,
+      "stdout": "London",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkInterpreterUnavailableRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000006",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "interpreter-unavailable",
+      "mayStillBeRunning": false,
+      "stdout": "",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
+    "scriptWorkStartFailedRun": {
+      "schemaVersion": 1,
+      "runId": "70000000-0000-4000-8000-000000000007",
+      "instanceId": "10000000-0000-4000-8000-000000000001",
+      "deviceKeySha256": "Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU",
+      "issuedAt": 1798000000000,
+      "entryId": "20000000-0000-4000-8000-000000000001",
+      "scriptId": "20000000-0000-4000-8000-000000000001",
+      "revision": 3,
+      "purpose": "library",
+      "trigger": "assignment",
+      "runAs": "root",
+      "startedAt": 1798000001000,
+      "finishedAt": 1798000002000,
+      "outcome": "start-failed",
+      "mayStillBeRunning": false,
+      "stdout": "",
+      "stderr": "",
+      "stdoutTruncated": false,
+      "stderrTruncated": false
+    },
     "scriptWorkStatus": {
       "schemaVersion": 1,
       "runnerVersion": "1.2.3",
@@ -1179,7 +1242,7 @@
     },
     {
       "id": "run-unknown-outcome",
-      "seed": "scriptWorkRun",
+      "seed": "scriptWorkTimedOutRun",
       "path": ["outcome"],
       "value": "refused",
       "accept": false,
@@ -1955,6 +2018,221 @@
       "schema": true
     },
     {
+      "id": "parameter-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "parameters", 0, "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "schedule-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 0, "schedule", "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "attribute-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 1, "attribute", "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "package-unknown-member",
+      "seed": "scriptWorkPayload",
+      "path": ["entries", 2, "package", "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "waiting-unknown-member",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting", 0, "env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "status-unknown-member",
+      "seed": "scriptWorkStatus",
+      "path": ["env"],
+      "accept": false,
+      "schema": false,
+      "value": "x"
+    },
+    {
+      "id": "run-revision-zero",
+      "seed": "scriptWorkRun",
+      "path": ["revision"],
+      "accept": false,
+      "schema": false,
+      "value": 0
+    },
+    {
+      "id": "run-revision-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["revision"],
+      "accept": false,
+      "schema": true,
+      "value": 9007199254740992
+    },
+    {
+      "id": "run-unknown-user",
+      "seed": "scriptWorkRun",
+      "path": ["runAs"],
+      "accept": false,
+      "schema": false,
+      "value": "daemon"
+    },
+    {
+      "id": "run-finished-missing",
+      "seed": "scriptWorkRun",
+      "path": ["finishedAt"],
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-finished-over-limit",
+      "seed": "scriptWorkRun",
+      "path": ["finishedAt"],
+      "accept": false,
+      "schema": true,
+      "value": 9007199254740992
+    },
+    {
+      "id": "attribute-run-stderr-truncated-with-value",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["stderrTruncated"],
+      "accept": false,
+      "schema": false,
+      "value": true
+    },
+    {
+      "id": "status-waiting-id-nil",
+      "seed": "scriptWorkStatus",
+      "path": ["waiting", 0, "entryId"],
+      "accept": false,
+      "schema": false,
+      "value": "00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "id": "run-assignment-with-its-own-entry-id",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["entryId"],
+      "accept": false,
+      "schema": true,
+      "value": "20000000-0000-4000-8000-000000000009"
+    },
+    {
+      "id": "interpreter-unavailable-stdout",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stdout"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-stderr",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stderr"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-stdout-truncated",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stdoutTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-stderr-truncated",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["stderrTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "interpreter-unavailable-still-running",
+      "seed": "scriptWorkInterpreterUnavailableRun",
+      "path": ["mayStillBeRunning"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stdout",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stdout"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stderr",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stderr"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stdout-truncated",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stdoutTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-stderr-truncated",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["stderrTruncated"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "start-failed-still-running",
+      "seed": "scriptWorkStartFailedRun",
+      "path": ["mayStillBeRunning"],
+      "value": true,
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "run-attribute-unknown-member",
+      "seed": "scriptWorkAttributeRun",
+      "path": ["attribute", "env"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-with-stderr",
+      "seed": "scriptWorkNotStarted",
+      "path": ["stderr"],
+      "value": "x",
+      "accept": false,
+      "schema": false
+    },
+    {
+      "id": "not-started-with-finish",
+      "seed": "scriptWorkNotStarted",
+      "path": ["finishedAt"],
+      "value": 1798000000000,
+      "accept": false,
+      "schema": false
+    },
+    {
       "id": "root-with-port",
       "seed": "policyRoot",
       "path": ["origin"],
@@ -1996,6 +2274,21 @@
     }
   ],
   "raw": [
+    {
+      "id": "payload-times-over-limit",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":9007199254740992,\"expiresAt\":9007199341140992,\"entries\":[]}"
+    },
+    {
+      "id": "payload-expiry-over-limit",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":9007199168340992,\"expiresAt\":9007199254740992,\"entries\":[]}"
+    },
+    {
+      "id": "payload-lone-low-surrogate",
+      "seed": "scriptWorkPayload",
+      "raw": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"60000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"run-now\",\"runAs\":\"signed-in-user\",\"interpreter\":\"python3\",\"body\":\"echo \\udc00\",\"parameters\":[],\"schedule\":{\"kind\":\"once\"},\"notAfter\":1798003600000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}"
+    },
     {
       "id": "payload-lifetime-short-without-entries",
       "seed": "scriptWorkPayload",
@@ -2470,6 +2763,22 @@
       "payload": "@FILL@",
       "fill": { "marker": "@FILL@", "unit": "a", "limit": "payloadBytes", "plus": 1 },
       "signature": "Vp0ipemvVhOotlsaf-P6VLYf-fhtSMBUIMYnvM_KJwEj67-Jf2-ORF39ttKT9WnOiiNLtML_XQG4vFOxo6f3yA"
+    },
+    {
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Xewh5by4ymx-B8RZ-S7kwsRLnmZyHqRWNY8uKNVXSlYxZQNfsQcCZTw8RYNrYa-n_FesqusnOgsXwfM39_isyQ",
+      "id": "envelope-payload-newline",
+      "refusal": "malformed",
+      "edit": { "find": "\"payload\":\"", "replace": "\"payload\":\"\\n" }
+    },
+    {
+      "id": "envelope-signature-newline",
+      "refusal": "malformed",
+      "now": 1798003600000,
+      "payload": "{\"instanceId\":\"10000000-0000-4000-8000-000000000001\",\"signingKeyEpoch\":0,\"deviceKeySha256\":\"Yw5-BmGPvcVMkC1fO_Pb7huJQFJxIihjrKQYRQO1jzU\",\"issuedAt\":1798000000000,\"expiresAt\":1798086400000,\"entries\":[{\"entryId\":\"20000000-0000-4000-8000-000000000001\",\"scriptId\":\"20000000-0000-4000-8000-000000000001\",\"revision\":3,\"purpose\":\"library\",\"trigger\":\"assignment\",\"runAs\":\"root\",\"interpreter\":\"zsh\",\"body\":\"print -r -- \\\"$PARAM_SITE\\\"\\n\",\"parameters\":[{\"name\":\"PARAM_SITE\",\"value\":\"London\"}],\"schedule\":{\"kind\":\"recurring\",\"intervalSeconds\":3600},\"notAfter\":1798086400000,\"timeoutMilliseconds\":300000,\"outputBytesPerStream\":16384}]}",
+      "signature": "Xewh5by4ymx-B8RZ-S7kwsRLnmZyHqRWNY8uKNVXSlYxZQNfsQcCZTw8RYNrYa-n_FesqusnOgsXwfM39_isyQ",
+      "edit": { "find": "\",\"signature\":\"", "replace": "\",\"signature\":\"\\n" }
     }
   ]
 }

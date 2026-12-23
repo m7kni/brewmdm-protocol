@@ -55,6 +55,9 @@ const decoders: Record<string, (raw: Uint8Array) => unknown> = {
   scriptWorkAttributeRun: decodeScriptWorkRunV1,
   scriptWorkNotStarted: decodeScriptWorkRunV1,
   scriptWorkSignalledRun: decodeScriptWorkRunV1,
+  scriptWorkTimedOutRun: decodeScriptWorkRunV1,
+  scriptWorkInterpreterUnavailableRun: decodeScriptWorkRunV1,
+  scriptWorkStartFailedRun: decodeScriptWorkRunV1,
   scriptWorkStatus: decodeScriptWorkStatusV1,
   scriptWorkStatusWithoutKey: decodeScriptWorkStatusV1,
   policyRoot: decodePolicyRootV1,
@@ -136,6 +139,11 @@ describe("script work v1", () => {
     if (refusal === null)
       expect(run()).toEqual({ payload: JSON.parse(payload), payloadSha256: test.payloadSha256 });
     else expect(run).toThrowError(expect.objectContaining({ code: refusal }));
+  });
+  it("refuses bytes that are not UTF-8", () => {
+    // Each Latin-1 character is one byte, so U+00FF becomes the byte FF, which UTF-8 never uses.
+    const text = JSON.stringify(vectors.valid.scriptWorkRun).replace("London", "\u00ff");
+    expect(accepts(() => decodeScriptWorkRunV1(Buffer.from(text, "latin1")))).toBe(false);
   });
   it("bounds the payload it frames", () => {
     expect(() => buildScriptWorkSignedBytesV1(new Uint8Array())).toThrow();

@@ -233,6 +233,14 @@ func TestScriptWorkVectors(t *testing.T) {
 	}
 }
 
+func TestScriptWorkRefusesInvalidUTF8(t *testing.T) {
+	vectors, _ := readScriptWorkVectors(t)
+	raw := strings.Replace(string(vectors.Valid["scriptWorkRun"]), "London", "\xff", 1)
+	if _, err := DecodeScriptWorkRunV1([]byte(raw)); err == nil {
+		t.Fatal("accepted")
+	}
+}
+
 // The shared validator must use the bounds it is given. The two contracts hold
 // the same numbers today, so the vectors cannot tell which limits it applies.
 func TestScriptWorkAttributeBoundsAreTheCallers(t *testing.T) {
@@ -325,6 +333,15 @@ func TestScriptWorkEncoding(t *testing.T) {
 	again, err := DecodeScriptWorkPayloadV1(raw)
 	if err != nil || !reflect.DeepEqual(again, payload) {
 		t.Fatalf("payload did not round trip: %v", err)
+	}
+	// encoding/json would write U+FFFD in its place, so the signed script would not be the given one.
+	payload.Entries[0].Body = "echo \xff"
+	if _, err := EncodeScriptWorkPayloadV1(payload); err == nil {
+		t.Fatal("replaced invalid UTF-8")
+	}
+	payload.Entries[0].Body = "echo \ufffd"
+	if _, err := EncodeScriptWorkPayloadV1(payload); err != nil {
+		t.Fatalf("refused a plain U+FFFD: %v", err)
 	}
 	payload.Entries = nil
 	if _, err := EncodeScriptWorkPayloadV1(payload); err == nil {
