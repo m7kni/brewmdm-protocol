@@ -3382,6 +3382,8 @@ if (invokedAsScript) {
   syncEnrollmentSuccessorBindings(repositoryRoot, process.argv.includes("--check"));
   const { syncReaderSelectionBindings } = await import("./generate-reader-selection.mjs");
   syncReaderSelectionBindings(repositoryRoot, process.argv.includes("--check"));
+  const { syncEnrollmentReceiptBindings } = await import("./generate-enrollment-receipt.mjs");
+  syncEnrollmentReceiptBindings(repositoryRoot, process.argv.includes("--check"));
   execFileSync(
     process.execPath,
     [
