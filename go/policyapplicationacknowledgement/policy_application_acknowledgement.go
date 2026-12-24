@@ -46,8 +46,12 @@ func DecodeV1(raw []byte) (AcknowledgementV1, error) {
 	if json.Unmarshal(raw, &fields) != nil {
 		return AcknowledgementV1{}, ErrInvalidProtocol
 	}
+	var value AcknowledgementV1
+	if json.Unmarshal(raw, &value) != nil || !valid(value) {
+		return AcknowledgementV1{}, ErrInvalidProtocol
+	}
 	expected := []string{"schemaId", "protocolVersion", "acknowledgementId", "effectiveRevision", "outcome", "occurredAt"}
-	if string(fields["outcome"]) == `"refused"` || string(fields["outcome"]) == `"failed"` {
+	if value.Outcome == OutcomeV1Refused || value.Outcome == OutcomeV1Failed {
 		expected = append(expected, "reason")
 	}
 	if len(fields) != len(expected) {
@@ -57,10 +61,6 @@ func DecodeV1(raw []byte) (AcknowledgementV1, error) {
 		if _, ok := fields[key]; !ok {
 			return AcknowledgementV1{}, ErrInvalidProtocol
 		}
-	}
-	var value AcknowledgementV1
-	if json.Unmarshal(raw, &value) != nil || !valid(value) {
-		return AcknowledgementV1{}, ErrInvalidProtocol
 	}
 	return value, nil
 }
