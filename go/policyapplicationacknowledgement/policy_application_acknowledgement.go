@@ -66,6 +66,7 @@ func DecodeV1(raw []byte) (AcknowledgementV1, error) {
 }
 func validJSON(raw []byte) bool {
 	rules := strictjson.Tokens{
+		RejectNull:       true,
 		MaximumDepth:     PolicyApplicationAcknowledgementV1NestingDepth,
 		MaximumNodes:     PolicyApplicationAcknowledgementV1AggregateJsonNodes,
 		ScalarsHaveDepth: true,
