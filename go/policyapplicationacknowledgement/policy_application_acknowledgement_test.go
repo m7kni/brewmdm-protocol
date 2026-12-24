@@ -4,8 +4,20 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestEffectiveRevisionRejectsNull(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "policy-application-acknowledgement-failed-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := strings.Replace(string(raw), `"effectiveRevision": 0`, `"effectiveRevision": null`, 1)
+	if _, err := DecodeV1([]byte(invalid)); err == nil {
+		t.Fatal("accepted null effectiveRevision")
+	}
+}
 
 func TestStrictAcknowledgementV1(t *testing.T) {
 	for _, name := range []string{"policy-application-acknowledgement-v1.json", "policy-application-acknowledgement-refused-v1.json", "policy-application-acknowledgement-failed-v1.json"} {
