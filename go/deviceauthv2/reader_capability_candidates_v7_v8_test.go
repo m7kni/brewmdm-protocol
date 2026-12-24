@@ -24,7 +24,12 @@ func TestReaderCapabilityCandidateV10(t *testing.T) {
 		ReaderCapabilityCandidateBodyDigestV10, ReaderCapabilitySetDigestV10, ValidCombinedReaderSetV10)
 }
 
-func checkReaderCandidateFixtures[T ReaderCapabilityCandidateV7 | ReaderCapabilityCandidateV8 | ReaderCapabilityCandidateV10](t *testing.T, version string,
+func TestReaderCapabilityCandidateV11(t *testing.T) {
+	checkReaderCandidateFixtures(t, "v11", DecodeReaderCapabilityCandidateV11, EncodeReaderCapabilityCandidateV11,
+		ReaderCapabilityCandidateBodyDigestV11, ReaderCapabilitySetDigestV11, ValidLinuxFormulaReaderSetV11)
+}
+
+func checkReaderCandidateFixtures[T ReaderCapabilityCandidateV7 | ReaderCapabilityCandidateV8 | ReaderCapabilityCandidateV10 | ReaderCapabilityCandidateV11](t *testing.T, version string,
 	decode func([]byte) (T, error), encode func(T) ([]byte, error), bodyDigest func([]byte) (string, error),
 	setDigest func([]string) (string, error), admitSet func([]string) bool,
 ) {

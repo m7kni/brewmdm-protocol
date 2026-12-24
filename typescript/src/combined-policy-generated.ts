@@ -3,6 +3,10 @@
 import type { EffectivePolicyBundleV11, EffectivePolicyPayloadV11 } from "./script-authority-generated.js";
 import type { VersionLockProjectionV1 } from "./tap-and-lock-readers-generated.js";
 import type { TapTrustEntryV1 } from "./tap-trust.js";
+export const readerCapabilityCandidateSchemaIdV11 = "urn:brewmdm:protocol:reader-capability-candidate:v11";
+export const linuxFormulaOperationsReaderCapabilityV1 = "linux-formula-operations-reader/v1";
+export const readerCapabilitiesExactSetV11 = Object.freeze(["linux-formula-operations-reader/v1"] as const);
+export type ReaderCapabilityCandidateV11 = Readonly<{schemaId: typeof readerCapabilityCandidateSchemaIdV11; deviceId: string; keyId: string; readerCapabilities: readonly string[]}>;
 export const readerCapabilityCandidateSchemaIdV10 = "urn:brewmdm:protocol:reader-capability-candidate:v10";
 export const managedTapTrustReaderCapabilityV3 = "managed-tap-trust-reader/v3";
 export const readerCapabilitiesExactSetV10 = Object.freeze(["local-homebrew-writes-reader/v1", "managed-scripts-reader/v3", "managed-tap-trust-reader/v3", "upgrade-safety-reader/v1", "version-ceilings-enforcement/v1", "version-locking-projection-reader/v1", "version-locking-visibility/v1"] as const);

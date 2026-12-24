@@ -73,7 +73,8 @@ func decodeTaggedReaderCandidate(raw []byte, schemaID string) (ReaderCapabilityC
 }
 
 func usesPlainReaderCandidateNames(schemaID string) bool {
-	return schemaID == ReaderCapabilityCandidateSchemaIDV7 || schemaID == ReaderCapabilityCandidateSchemaIDV8 || schemaID == ReaderCapabilityCandidateSchemaIDV9 || schemaID == ReaderCapabilityCandidateSchemaIDV10
+	return schemaID == ReaderCapabilityCandidateSchemaIDV7 || schemaID == ReaderCapabilityCandidateSchemaIDV8 || schemaID == ReaderCapabilityCandidateSchemaIDV9 ||
+		schemaID == ReaderCapabilityCandidateSchemaIDV10 || schemaID == ReaderCapabilityCandidateSchemaIDV11
 }
 
 func validTaggedReaderCandidateSet(capabilities []string, schemaID string) bool {
@@ -86,6 +87,8 @@ func validTaggedReaderCandidateSet(capabilities []string, schemaID string) bool 
 		return ValidScriptReaderSetV9(capabilities)
 	case ReaderCapabilityCandidateSchemaIDV10:
 		return ValidCombinedReaderSetV10(capabilities)
+	case ReaderCapabilityCandidateSchemaIDV11:
+		return ValidLinuxFormulaReaderSetV11(capabilities)
 	}
 	return validTaggedReaderCapabilitySet(capabilities, schemaID) &&
 		(schemaID != ReaderCapabilityCandidateSchemaIDV5 || slices.Contains(capabilities, versionlock.VisibilityCapabilityV1)) &&
