@@ -1,6 +1,6 @@
 # `@brewmdm/protocol`
 
-TypeScript bindings and the reference implementation for the BrewMDM v4.1.0
+TypeScript bindings and the reference implementation for the BrewMDM v4.1.1
 protocol surface. JSON Schema 2020-12 and the language-neutral rules in the
 [`m7kni/brewmdm-protocol`](https://github.com/m7kni/brewmdm-protocol) repository are
 authoritative.
@@ -102,7 +102,7 @@ invalid JSON and raw exports check strict ingress, P-256 key/signature,
 envelope, duplicate-key, unpaired-surrogate, and field-substitution rejection.
 Consumers must not rely on unexported package paths.
 
-Consumers pin the v4.1.0 package artifact through the full release-commit URL
+Consumers pin the v4.1.1 package artifact through the full release-commit URL
 and lockfile integrity; no package registry version, branch, tag, or release
 asset is dependency authority. The v0.1.0 artifact remains only for
 inventory-only consumers pinned to its historical release commit. The v0.2.0
