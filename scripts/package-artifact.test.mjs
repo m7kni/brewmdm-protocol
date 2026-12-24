@@ -87,7 +87,7 @@ test("requires the Apache NOTICE in the published package", () => {
 test("requires the exact package identity and public vector exports", () => {
   const manifest = {
     name: "@brewmdm/protocol",
-    version: "4.1.1",
+    version: "4.2.0",
     license: "Apache-2.0",
     type: "module",
     sideEffects: false,

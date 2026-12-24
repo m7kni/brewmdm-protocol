@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.2.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.1.1...v4.2.0) (2026-12-24)
+
+
+### Features
+
+* **protocol:** add a closed Linux formula operations reader ([#409](https://github.com/m7kni/brewmdm-protocol/issues/409)) ([625e825](https://github.com/m7kni/brewmdm-protocol/commit/625e8259286c93093aed349590531bec42e55669))
+
+
+### Bug Fixes
+
+* **protocol:** require the policy terms for Linux formula operations ([#411](https://github.com/m7kni/brewmdm-protocol/issues/411)) ([b6770e0](https://github.com/m7kni/brewmdm-protocol/commit/b6770e0fa8cdc68f2a96fd2459a05027f7918c60))
+
 ## [4.1.1](https://github.com/m7kni/brewmdm-protocol/compare/v4.1.0...v4.1.1) (2026-12-24)
 
 
