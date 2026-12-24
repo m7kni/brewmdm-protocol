@@ -2,7 +2,12 @@ package deviceauthv2
 
 import "slices"
 
-// ValidLinuxFormulaReaderSetV11 requires only the Linux formula executor claim.
+// LinuxFormulaReaderCapabilitiesV11 returns a fresh copy of the complete ordered set.
+func LinuxFormulaReaderCapabilitiesV11() []string {
+	return slices.Clone(linuxFormulaReaderSetV11[:])
+}
+
+// ValidLinuxFormulaReaderSetV11 requires the executor and every policy reader it needs.
 func ValidLinuxFormulaReaderSetV11(capabilities []string) bool {
 	return uint64(len(capabilities)) <= DeviceAuthenticationV2MaximumReaderCapabilities && slices.Equal(capabilities, linuxFormulaReaderSetV11[:])
 }

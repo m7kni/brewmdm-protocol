@@ -2,17 +2,17 @@
   "cases": [
     {
       "id": "complete",
-      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\"]}",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
       "result": "accept",
-      "bodyDigest": "vBwGjKxVWItg5BhoT9ySue54-19XFb882RjleU2atXY",
-      "setDigest": "6332fda472ce8ebbc57d1fbf77556be4b4686c1f96b69236070f79c992b83d7c"
+      "bodyDigest": "_Nhi2FarRFMBqe2qARQy-NlD6MdXN7QDcTxZIOIjWuI",
+      "setDigest": "f28feeec094ce25a3136261c490ac79c53b01d54f4259c66fb76c8c82e2e5a74"
     },
     {
       "id": "whitespace",
-      "rawJson": " {\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\"]}\n",
+      "rawJson": " {\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}\n",
       "result": "accept",
-      "bodyDigest": "4NcEMobvAtEk8Turmiks5xO8FOULCjOLwwfCpJor72c",
-      "setDigest": "6332fda472ce8ebbc57d1fbf77556be4b4686c1f96b69236070f79c992b83d7c"
+      "bodyDigest": "9OF-tTL2WRExk8RtgD687OVrj-JNXGWI6SQiz3zbh6Q",
+      "setDigest": "f28feeec094ce25a3136261c490ac79c53b01d54f4259c66fb76c8c82e2e5a74"
     },
     {
       "id": "empty",
@@ -20,8 +20,38 @@
       "result": "reject-schema"
     },
     {
+      "id": "executor-only",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "reordered",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"version-locking-visibility/v1\",\"version-ceilings-enforcement/v1\",\"upgrade-safety-reader/v1\",\"linux-formula-operations-reader/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "missing-linux-formula-operations-reader",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "missing-upgrade-safety-reader",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "missing-version-ceilings-enforcement",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-locking-visibility/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
+      "id": "missing-version-locking-visibility",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\"]}",
+      "result": "reject-schema"
+    },
+    {
       "id": "duplicate",
-      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"linux-formula-operations-reader/v1\"]}",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\",\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
       "result": "reject-schema"
     },
     {
@@ -31,7 +61,7 @@
     },
     {
       "id": "mixed",
-      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"local-homebrew-writes-reader/v1\"]}",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v11\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\",\"local-homebrew-writes-reader/v1\"]}",
       "result": "reject-schema"
     },
     {
@@ -41,7 +71,7 @@
     },
     {
       "id": "old-tag",
-      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v10\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\"]}",
+      "rawJson": "{\"schemaId\":\"urn:brewmdm:protocol:reader-capability-candidate:v10\",\"deviceId\":\"30000000-0000-4000-8000-000000000002\",\"keyId\":\"30000000-0000-4000-8000-000000000003\",\"readerCapabilities\":[\"linux-formula-operations-reader/v1\",\"upgrade-safety-reader/v1\",\"version-ceilings-enforcement/v1\",\"version-locking-visibility/v1\"]}",
       "result": "reject-schema"
     }
   ]

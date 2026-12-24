@@ -53,7 +53,12 @@ test("candidate v11 accepts only its exact ordered set", () => {
     if (result !== "accept") continue;
     assert.equal(sha(rawJson).toString("base64url"), bodyDigest, id);
     assert.equal(accept({ ...candidate, extra: true }), false);
-    assert.deepEqual(candidate.readerCapabilities, ["linux-formula-operations-reader/v1"]);
+    assert.deepEqual(candidate.readerCapabilities, [
+      "linux-formula-operations-reader/v1",
+      "upgrade-safety-reader/v1",
+      "version-ceilings-enforcement/v1",
+      "version-locking-visibility/v1",
+    ]);
     for (const other of [7, 8, 9, 10]) {
       const schemaId = `urn:brewmdm:protocol:reader-capability-candidate:v${other}`;
       assert.equal(ajv.getSchema(schemaId)({ ...candidate, schemaId }), false);

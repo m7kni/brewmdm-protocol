@@ -269,7 +269,12 @@ try {
         const scriptClaim = decodeReaderCapabilityCandidateV9(Buffer.from(JSON.stringify(scriptPolicy.candidate)));
         assert.equal(Buffer.from(buildEffectivePolicySignedBytesV11(scriptPolicy.unsigned, scriptClaim.readerCapabilities)).toString("hex"), scriptPolicy.signedBytesHex);
         const linuxClaim = decodeReaderCapabilityCandidateV11(Buffer.from(linuxReader.cases[0].rawJson));
-        assert.deepEqual(linuxClaim.readerCapabilities, ["linux-formula-operations-reader/v1"]);
+        assert.deepEqual(linuxClaim.readerCapabilities, [
+          "linux-formula-operations-reader/v1",
+          "upgrade-safety-reader/v1",
+          "version-ceilings-enforcement/v1",
+          "version-locking-visibility/v1",
+        ]);
         const combinedClaim = decodeReaderCapabilityCandidateV10(Buffer.from(combinedReader.cases[0].rawJson));
         for (const { unsigned, signedBytesHex } of combinedPolicy.cases)
           assert.equal(Buffer.from(buildEffectivePolicySignedBytesV12(unsigned, combinedClaim.readerCapabilities)).toString("hex"), signedBytesHex);

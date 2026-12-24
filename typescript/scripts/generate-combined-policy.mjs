@@ -249,6 +249,14 @@ const vectors = {
       linuxClaim("complete", linuxTokens, "accept"),
       linuxClaim("whitespace", linuxTokens, "accept", (raw) => ` ${raw}\n`),
       linuxClaim("empty", []),
+      linuxClaim("executor-only", linuxTokens.slice(0, 1)),
+      linuxClaim("reordered", linuxTokens.toReversed()),
+      ...linuxTokens.map((token) =>
+        linuxClaim(
+          `missing-${token.split("/")[0]}`,
+          linuxTokens.filter((item) => item !== token),
+        ),
+      ),
       linuxClaim("duplicate", [...linuxTokens, ...linuxTokens]),
       linuxClaim("unknown", ["linux-formula-operations-reader/v2"]),
       linuxClaim("mixed", [...linuxTokens, tokens[0]]),

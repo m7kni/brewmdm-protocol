@@ -4,7 +4,7 @@ package deviceauthv2
 const ReaderCapabilityCandidateSchemaIDV11 = "urn:brewmdm:protocol:reader-capability-candidate:v11"
 const LinuxFormulaOperationsReaderCapabilityV1 = "linux-formula-operations-reader/v1"
 
-var linuxFormulaReaderSetV11 = [...]string{"linux-formula-operations-reader/v1"}
+var linuxFormulaReaderSetV11 = [...]string{"linux-formula-operations-reader/v1", "upgrade-safety-reader/v1", "version-ceilings-enforcement/v1", "version-locking-visibility/v1"}
 
 // ReaderCapabilityCandidateV11 is an unauthenticated claim.
 type ReaderCapabilityCandidateV11 ReaderCapabilityCandidateV2

@@ -55,6 +55,14 @@ final class CombinedPolicyV12Tests: XCTestCase {
       }
       let value = try ReaderCandidateCodecV11.decode(raw)
       XCTAssertEqual(
+        value.readerCapabilities,
+        [
+          "linux-formula-operations-reader/v1",
+          "upgrade-safety-reader/v1",
+          "version-ceilings-enforcement/v1",
+          "version-locking-visibility/v1",
+        ], label)
+      XCTAssertEqual(
         try ReaderCandidateCodecV11.bodyDigest(raw), try V.text(vector, "bodyDigest"), label)
       XCTAssertEqual(
         try ReaderCandidateCodecV11.setDigest(value.readerCapabilities),

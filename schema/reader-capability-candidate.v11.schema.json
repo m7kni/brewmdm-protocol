@@ -17,8 +17,13 @@
     },
     "readerCapabilities": {
       "type": "array",
-      "const": ["linux-formula-operations-reader/v1"]
+      "const": [
+        "linux-formula-operations-reader/v1",
+        "upgrade-safety-reader/v1",
+        "version-ceilings-enforcement/v1",
+        "version-locking-visibility/v1"
+      ]
     }
   },
-  "$comment": "A Linux agent claims contained install, upgrade and uninstall of tap-qualified formulae with durable start over operation v1. Authenticate the claim before use."
+  "$comment": "A Linux agent claims contained install, upgrade and uninstall of tap-qualified formulae with durable start over operation v1 and checks signed upgrade safety, version ceilings and device locks. Authenticate the claim before use."
 }
