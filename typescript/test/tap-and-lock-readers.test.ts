@@ -871,6 +871,12 @@ it("accepts candidate v11 only as its exact ordered set", () => {
       continue;
     }
     const value = decodeReaderCapabilityCandidateV11(raw);
+    expect(value.readerCapabilities).toEqual([
+      "linux-formula-operations-reader/v1",
+      "upgrade-safety-reader/v1",
+      "version-ceilings-enforcement/v1",
+      "version-locking-visibility/v1",
+    ]);
     expect(readerCapabilityCandidateBodyDigestV11(raw), id).toBe(bodyDigest);
     expect(readerCapabilitySetDigestV11(value.readerCapabilities), id).toBe(setDigest);
     expect(decodeReaderCapabilityCandidateV11(encodeReaderCapabilityCandidateV11(value))).toEqual(

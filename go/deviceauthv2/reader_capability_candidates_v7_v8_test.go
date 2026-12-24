@@ -25,6 +25,22 @@ func TestReaderCapabilityCandidateV10(t *testing.T) {
 }
 
 func TestReaderCapabilityCandidateV11(t *testing.T) {
+	terms := []string{
+		"linux-formula-operations-reader/v1",
+		"upgrade-safety-reader/v1",
+		"version-ceilings-enforcement/v1",
+		"version-locking-visibility/v1",
+	}
+	if !ValidLinuxFormulaReaderSetV11(terms) {
+		t.Fatal("the executor must be able to check safety, ceilings and locks")
+	}
+	for i, term := range terms {
+		partial := append(append([]string{}, terms[:i]...), terms[i+1:]...)
+		if ValidLinuxFormulaReaderSetV11(partial) {
+			t.Errorf("accepted a candidate without %s", term)
+		}
+	}
+
 	checkReaderCandidateFixtures(t, "v11", DecodeReaderCapabilityCandidateV11, EncodeReaderCapabilityCandidateV11,
 		ReaderCapabilityCandidateBodyDigestV11, ReaderCapabilitySetDigestV11, ValidLinuxFormulaReaderSetV11)
 }
