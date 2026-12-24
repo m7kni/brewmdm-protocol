@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.1](https://github.com/m7kni/brewmdm-protocol/compare/v4.1.0...v4.1.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* **go:** align required integers and escaped outcomes with v1 schemas ([#407](https://github.com/m7kni/brewmdm-protocol/issues/407)) ([8a44751](https://github.com/m7kni/brewmdm-protocol/commit/8a44751664563393cae13860bc4730df35183efc))
+
 ## [4.1.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.0.0...v4.1.0) (2026-12-23)
 
 
