@@ -2,7 +2,7 @@
 
 public enum LinuxFormulaReaderV11 {
   public static let candidateSchemaId = "urn:brewmdm:protocol:reader-capability-candidate:v11"
-  public static let readerSet = ["linux-formula-operations-reader/v1"]
+  public static let readerSet = ["linux-formula-operations-reader/v1", "upgrade-safety-reader/v1", "version-ceilings-enforcement/v1", "version-locking-visibility/v1"]
 }
 
 public struct ReaderCapabilityCandidateV11: Codable, Sendable {

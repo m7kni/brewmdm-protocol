@@ -31,8 +31,13 @@ func TestReaderCapabilityCandidateV11(t *testing.T) {
 		"version-ceilings-enforcement/v1",
 		"version-locking-visibility/v1",
 	}
-	if !ValidLinuxFormulaReaderSetV11(terms) {
+	claim := LinuxFormulaReaderCapabilitiesV11()
+	if !reflect.DeepEqual(claim, terms) || !ValidLinuxFormulaReaderSetV11(terms) {
 		t.Fatal("the executor must be able to check safety, ceilings and locks")
+	}
+	claim[0] = "changed"
+	if !ValidLinuxFormulaReaderSetV11(terms) {
+		t.Fatal("a caller changed the shared reader set")
 	}
 	for i, term := range terms {
 		partial := append(append([]string{}, terms[:i]...), terms[i+1:]...)
