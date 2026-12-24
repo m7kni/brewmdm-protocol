@@ -55,6 +55,7 @@ func exactKeys(value map[string]json.RawMessage, expected ...string) bool {
 
 func validJSONDocument(raw []byte) bool {
 	rules := strictjson.Tokens{
+		RejectNull:   true,
 		MaximumDepth: strictjson.Unlimited,
 		MaximumNodes: strictjson.Unlimited,
 		Number: func(number json.Number) bool {

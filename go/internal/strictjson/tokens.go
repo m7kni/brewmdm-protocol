@@ -21,6 +21,9 @@ type Tokens struct {
 	// ScalarsHaveDepth also places each scalar one level below its container, so
 	// a non-empty container at the maximum depth is refused.
 	ScalarsHaveDepth bool
+	// RejectNull is for documents with no nullable members. Otherwise null
+	// can leave a required integer at its zero value during typed decoding.
+	RejectNull bool
 	// Number refuses a number when it returns false. Nil accepts every number.
 	Number func(json.Number) bool
 }
@@ -64,7 +67,7 @@ func (r *tokenReader) value(depth uint64) (any, bool) {
 		return nil, false
 	}
 	token, err := r.decoder.Token()
-	if err != nil {
+	if err != nil || (token == nil && r.rules.RejectNull) {
 		return nil, false
 	}
 	delimiter, isContainer := token.(json.Delim)

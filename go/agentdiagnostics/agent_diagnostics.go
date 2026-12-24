@@ -107,6 +107,7 @@ func validTransport(raw []byte) bool {
 // integer longer than 16 digits is above every bound in this protocol.
 func validJSONStructure(raw []byte) bool {
 	rules := strictjson.Tokens{
+		RejectNull:       true,
 		MaximumDepth:     AgentDiagnosticsV1NestingDepth,
 		MaximumNodes:     AgentDiagnosticsV1AggregateJsonNodes,
 		ScalarsHaveDepth: true,

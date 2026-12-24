@@ -4,8 +4,45 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestEffectiveRevisionRejectsNull(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", "policy-application-acknowledgement-failed-v1.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	invalid := strings.Replace(string(raw), `"effectiveRevision": 0`, `"effectiveRevision": null`, 1)
+	if _, err := DecodeV1([]byte(invalid)); err == nil {
+		t.Fatal("accepted null effectiveRevision")
+	}
+}
+
+func TestEscapedOutcomePreservesReason(t *testing.T) {
+	for _, outcome := range []string{"failed", "refused"} {
+		t.Run(outcome, func(t *testing.T) {
+			name := "policy-application-acknowledgement-" + outcome + "-v1.json"
+			raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", name))
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := DecodeV1(raw)
+			if err != nil || want.Reason == nil {
+				t.Fatalf("expected a reason in %s: %v", name, err)
+			}
+			escaped := strings.Replace(outcome, "f", `\u0066`, 1)
+			input := strings.Replace(string(raw), `"`+outcome+`"`, `"`+escaped+`"`, 1)
+			if input == string(raw) {
+				t.Fatal("outcome was not escaped")
+			}
+			got, err := DecodeV1([]byte(input))
+			if err != nil || got.Outcome != want.Outcome || got.Reason == nil || *got.Reason != *want.Reason {
+				t.Fatalf("escaped %s: got %#v, %v", outcome, got, err)
+			}
+		})
+	}
+}
 
 func TestStrictAcknowledgementV1(t *testing.T) {
 	for _, name := range []string{"policy-application-acknowledgement-v1.json", "policy-application-acknowledgement-refused-v1.json", "policy-application-acknowledgement-failed-v1.json"} {

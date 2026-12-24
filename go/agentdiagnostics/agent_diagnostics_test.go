@@ -23,6 +23,18 @@ func liveConfiguration() ConfigurationV1 {
 	}
 }
 
+func TestIssuedAtDistinguishesZeroFromNull(t *testing.T) {
+	raw := `{"schemaId":"` + ConfigurationSchemaIDV1 + `","protocolVersion":1,` +
+		`"levels":{"daemon":"info","containment":"info","rootHelper":"info"},` +
+		`"issuedAt":0,"expiresAt":60}`
+	if _, err := DecodeConfigurationV1([]byte(raw)); err != nil {
+		t.Fatalf("issuedAt 0: %v", err)
+	}
+	if _, err := DecodeConfigurationV1([]byte(strings.Replace(raw, `"issuedAt":0`, `"issuedAt":null`, 1))); err == nil {
+		t.Fatal("accepted null issuedAt")
+	}
+}
+
 func TestRoundTripsALiveConfiguration(t *testing.T) {
 	expected := liveConfiguration()
 	raw, err := EncodeConfigurationV1(expected)
