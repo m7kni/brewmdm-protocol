@@ -48,8 +48,11 @@ import {
 } from "./script-authority-generated.js";
 import {
   type ReaderCapabilityCandidateV10,
+  type ReaderCapabilityCandidateV11,
   readerCapabilitiesExactSetV10,
+  readerCapabilitiesExactSetV11,
   readerCapabilityCandidateSchemaIdV10,
+  readerCapabilityCandidateSchemaIdV11,
 } from "./combined-policy-generated.js";
 
 const encoder = new TextEncoder();
@@ -291,12 +294,14 @@ type ReaderTierSchemaId =
   | typeof readerCapabilityCandidateSchemaIdV7
   | typeof readerCapabilityCandidateSchemaIdV8
   | typeof readerCapabilityCandidateSchemaIdV9
-  | typeof readerCapabilityCandidateSchemaIdV10;
+  | typeof readerCapabilityCandidateSchemaIdV10
+  | typeof readerCapabilityCandidateSchemaIdV11;
 type ReaderTierCandidate<T extends ReaderTierSchemaId> = {
   [readerCapabilityCandidateSchemaIdV7]: ReaderCapabilityCandidateV7;
   [readerCapabilityCandidateSchemaIdV8]: ReaderCapabilityCandidateV8;
   [readerCapabilityCandidateSchemaIdV9]: ReaderCapabilityCandidateV9;
   [readerCapabilityCandidateSchemaIdV10]: ReaderCapabilityCandidateV10;
+  [readerCapabilityCandidateSchemaIdV11]: ReaderCapabilityCandidateV11;
 }[T];
 const exactTierSets: Readonly<
   Record<Exclude<ReaderTierSchemaId, typeof readerCapabilityCandidateSchemaIdV7>, readonly string[]>
@@ -304,12 +309,13 @@ const exactTierSets: Readonly<
   [readerCapabilityCandidateSchemaIdV8]: readerCapabilitiesExactSetV8,
   [readerCapabilityCandidateSchemaIdV9]: readerCapabilitiesExactSetV9,
   [readerCapabilityCandidateSchemaIdV10]: readerCapabilitiesExactSetV10,
+  [readerCapabilityCandidateSchemaIdV11]: readerCapabilitiesExactSetV11,
 };
 const tierFields = ["schemaId", "deviceId", "keyId", "readerCapabilities"];
 const tierUuid = new RegExp(readerTierCandidateUuidPattern, "u");
 const privateTapVocabulary: readonly string[] = readerCapabilitiesVocabularyV7;
 function failTier(): never {
-  throw new Error("invalid tap or group projection reader candidate");
+  throw new Error("invalid reader capability candidate");
 }
 
 function validateTierSet(value: unknown, id: ReaderTierSchemaId): void {
@@ -468,5 +474,25 @@ export function readerCapabilitySetDigestV10(capabilities: readonly string[]): s
 }
 export function readerCapabilityCandidateBodyDigestV10(raw: Uint8Array): string {
   decodeReaderCapabilityCandidateV10(raw);
+  return createHash("sha256").update(raw).digest("base64url");
+}
+
+export function validateLinuxFormulaReaderSetV11(capabilities: readonly string[]): void {
+  validateTierSet(capabilities, readerCapabilityCandidateSchemaIdV11);
+}
+export function encodeReaderCapabilityCandidateV11(
+  value: ReaderCapabilityCandidateV11,
+): Uint8Array {
+  return encodeTier(value, readerCapabilityCandidateSchemaIdV11);
+}
+/** Validate the original claim, not the session. */
+export function decodeReaderCapabilityCandidateV11(raw: Uint8Array): ReaderCapabilityCandidateV11 {
+  return decodeTier(raw, readerCapabilityCandidateSchemaIdV11);
+}
+export function readerCapabilitySetDigestV11(capabilities: readonly string[]): string {
+  return tierSetDigest(capabilities, readerCapabilityCandidateSchemaIdV11);
+}
+export function readerCapabilityCandidateBodyDigestV11(raw: Uint8Array): string {
+  decodeReaderCapabilityCandidateV11(raw);
   return createHash("sha256").update(raw).digest("base64url");
 }

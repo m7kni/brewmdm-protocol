@@ -9,11 +9,15 @@ import {
   decodeCanonicalEffectivePolicyPayloadV12,
   decodeEffectivePolicyTransportV12,
   decodeReaderCapabilityCandidateV10,
+  decodeReaderCapabilityCandidateV11,
   type EffectivePolicyBundleV12,
   encodeEffectivePolicyTransportV12,
   encodeReaderCapabilityCandidateV10,
+  encodeReaderCapabilityCandidateV11,
   readerCapabilityCandidateBodyDigestV10,
+  readerCapabilityCandidateBodyDigestV11,
   readerCapabilitySetDigestV10,
+  readerCapabilitySetDigestV11,
   verifyTapTrustApplicationReportBindingV12,
   authenticateEffectivePolicyV11,
   buildEffectivePolicySignedBytesV11,
@@ -852,6 +856,27 @@ it("accepts candidate v10 only as its exact ordered set", () => {
       value,
     );
     expect(() => decodeReaderCapabilityCandidateV9(raw), id).toThrow();
+    expect(() => decodeReaderCapabilityCandidateV8(raw), id).toThrow();
+  }
+});
+
+it("accepts candidate v11 only as its exact ordered set", () => {
+  const { cases } = read<CandidateVector>("vectors/reader-capability-candidate-v11.json");
+  expect(cases.filter(({ result }) => result === "accept")).toHaveLength(2);
+  for (const { id, rawJson, result, bodyDigest, setDigest } of cases) {
+    const raw = Buffer.from(rawJson);
+    if (result !== "accept") {
+      expect(() => decodeReaderCapabilityCandidateV11(raw), id).toThrow();
+      expect(() => readerCapabilityCandidateBodyDigestV11(raw), id).toThrow();
+      continue;
+    }
+    const value = decodeReaderCapabilityCandidateV11(raw);
+    expect(readerCapabilityCandidateBodyDigestV11(raw), id).toBe(bodyDigest);
+    expect(readerCapabilitySetDigestV11(value.readerCapabilities), id).toBe(setDigest);
+    expect(decodeReaderCapabilityCandidateV11(encodeReaderCapabilityCandidateV11(value))).toEqual(
+      value,
+    );
+    expect(() => decodeReaderCapabilityCandidateV10(raw), id).toThrow();
     expect(() => decodeReaderCapabilityCandidateV8(raw), id).toThrow();
   }
 });

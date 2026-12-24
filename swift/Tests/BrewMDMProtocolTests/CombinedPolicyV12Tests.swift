@@ -42,6 +42,34 @@ final class CombinedPolicyV12Tests: XCTestCase {
     }
   }
 
+  func testLinuxFormulaReaderCandidateRequiresTheExactSet() throws {
+    let cases = try V.cases(V.json("vectors/reader-capability-candidate-v11.json"))
+    XCTAssertFalse(cases.isEmpty)
+    for vector in cases {
+      let raw = try V.data(vector, "rawJson")
+      let label = try V.text(vector, "id")
+      guard try V.text(vector, "result") == "accept" else {
+        XCTAssertThrowsError(try ReaderCandidateCodecV11.decode(raw), label)
+        XCTAssertThrowsError(try ReaderCandidateCodecV11.bodyDigest(raw), label)
+        continue
+      }
+      let value = try ReaderCandidateCodecV11.decode(raw)
+      XCTAssertEqual(
+        try ReaderCandidateCodecV11.bodyDigest(raw), try V.text(vector, "bodyDigest"), label)
+      XCTAssertEqual(
+        try ReaderCandidateCodecV11.setDigest(value.readerCapabilities),
+        try V.text(vector, "setDigest"), label)
+      let built = ReaderCapabilityCandidateV11(deviceId: value.deviceId, keyId: value.keyId)
+      let encoded = try ReaderCandidateCodecV11.decode(ReaderCandidateCodecV11.encode(built))
+      XCTAssertEqual(encoded.readerCapabilities, value.readerCapabilities, label)
+      XCTAssertThrowsError(try ReaderCandidateCodecV10.decode(raw), label)
+      XCTAssertThrowsError(try D8ReaderCandidateCodec.decode(raw, tier: .privateTapTrust), label)
+      XCTAssertThrowsError(
+        try ReaderCandidateCodecV11.decode(
+          V.replacingBytes(raw, "\"keyId\":", with: "\"keyId\":null,\"keyId\":")), label)
+    }
+  }
+
   func testCombinedPoliciesMatchVectorsAndOutlastScriptExpiry() throws {
     let corpus = try V.json("vectors/effective-policy-v12.json")
     let caps = try XCTUnwrap(corpus["readerCapabilities"] as? [String])

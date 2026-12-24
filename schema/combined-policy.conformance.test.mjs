@@ -13,7 +13,7 @@ const ajv = new Ajv2020({ strict: true, allErrors: true })
   .addFormat("uuid", uuid)
   .addSchema([
     ...[4, 5, 6, 8, 9, 10, 11, 12].map((v) => schema(`effective-policy.v${v}`)),
-    ...[7, 8, 9, 10].map((v) => schema(`reader-capability-candidate.v${v}`)),
+    ...[7, 8, 9, 10, 11].map((v) => schema(`reader-capability-candidate.v${v}`)),
     ...[1, 2, 3].map((v) => schema(`managed-script.v${v}`)),
     schema("device-authentication.v2"),
     schema("custom-attributes.v1"),
@@ -37,6 +37,24 @@ test("candidate v10 accepts only its exact ordered set", () => {
     assert.equal(sha(rawJson).toString("base64url"), bodyDigest, id);
     assert.equal(accept({ ...candidate, extra: true }), false);
     for (const other of [7, 8, 9]) {
+      const schemaId = `urn:brewmdm:protocol:reader-capability-candidate:v${other}`;
+      assert.equal(ajv.getSchema(schemaId)({ ...candidate, schemaId }), false);
+    }
+  }
+});
+
+test("candidate v11 accepts only its exact ordered set", () => {
+  const accept = validate("reader-capability-candidate:v11");
+  const { cases } = read("../vectors/reader-capability-candidate-v11.json");
+  assert.equal(cases.filter(({ result }) => result === "accept").length, 2);
+  for (const { id, rawJson, result, bodyDigest } of cases) {
+    const candidate = JSON.parse(rawJson);
+    assert.equal(accept(candidate), result === "accept", id);
+    if (result !== "accept") continue;
+    assert.equal(sha(rawJson).toString("base64url"), bodyDigest, id);
+    assert.equal(accept({ ...candidate, extra: true }), false);
+    assert.deepEqual(candidate.readerCapabilities, ["linux-formula-operations-reader/v1"]);
+    for (const other of [7, 8, 9, 10]) {
       const schemaId = `urn:brewmdm:protocol:reader-capability-candidate:v${other}`;
       assert.equal(ajv.getSchema(schemaId)({ ...candidate, schemaId }), false);
     }

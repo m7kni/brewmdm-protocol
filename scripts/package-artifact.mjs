@@ -16,6 +16,7 @@ export const readerTierSchemas = Object.freeze([
   "managed-script-authority-limits.v1.json",
   "reader-capability-candidate.v9.schema.json",
   "reader-capability-candidate.v10.schema.json",
+  "reader-capability-candidate.v11.schema.json",
   "managed-script.v2.schema.json",
   "operation.v1.schema.json",
   "reader-capability-candidate.v7.schema.json",
@@ -33,6 +34,7 @@ export const readerTierVectors = Object.freeze([
   "reader-capability-candidate-v7.json",
   "reader-capability-candidate-v8.json",
   "reader-capability-candidate-v10.json",
+  "reader-capability-candidate-v11.json",
   "tap-trust-application-report-v2.json",
 ]);
 const readerTierData = [

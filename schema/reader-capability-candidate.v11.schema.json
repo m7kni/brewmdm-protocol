@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:reader-capability-candidate:v11",
+  "title": "BrewMDM tagged reader capability candidate v11",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaId", "deviceId", "keyId", "readerCapabilities"],
+  "properties": {
+    "schemaId": {
+      "const": "urn:brewmdm:protocol:reader-capability-candidate:v11"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "keyId": {
+      "$ref": "urn:brewmdm:protocol:device-authentication:v2#/$defs/uuid"
+    },
+    "readerCapabilities": {
+      "type": "array",
+      "const": ["linux-formula-operations-reader/v1"]
+    }
+  },
+  "$comment": "A Linux agent claims contained install, upgrade and uninstall of tap-qualified formulae with durable start over operation v1. Authenticate the claim before use."
+}
