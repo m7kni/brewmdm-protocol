@@ -3,12 +3,13 @@ package protocol
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
 	"sort"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
 )
 
 const HomebrewContainmentReportV1Domain = "brewmdm.homebrew-containment-report"
@@ -227,33 +228,18 @@ func compareContainmentChange(a, b HomebrewContainmentChangeV1) int {
 	return compareHomebrewPackageReferenceV1(a.Reference, b.Reference)
 }
 func EncodeHomebrewContainmentReportDigestV1(value [sha256.Size]byte) string {
-	return base64.RawURLEncoding.EncodeToString(value[:])
+	return wirecodec.EncodeBase64URL(value[:])
 }
 
 func containmentUnsignedInteger(value uint64) []byte {
-	output := make([]byte, HomebrewContainmentReportV1UnsignedIntegerFrameBytes)
-	for index := len(output) - 1; index >= 0; index-- {
-		output[index] = byte(value)
-		value >>= 8
-	}
+	output, _ := wirecodec.EncodeUint64(value, HomebrewContainmentReportV1UnsignedIntegerFrameBytes)
 	return output
 }
 
 func concatenateContainmentFrames(frames [][]byte) ([]byte, error) {
-	width := int(HomebrewContainmentReportV1FrameLengthBytes)
-	var output []byte
-	for _, frame := range frames {
-		remaining := len(frame)
-		prefix := make([]byte, width)
-		for index := len(prefix) - 1; index >= 0; index-- {
-			prefix[index] = byte(remaining)
-			remaining >>= 8
-		}
-		if remaining != 0 {
-			return nil, ErrInvalidProtocol
-		}
-		output = append(output, prefix...)
-		output = append(output, frame...)
+	output, err := wirecodec.ConcatenateFrames(frames, HomebrewContainmentReportV1FrameLengthBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
 	return output, nil
 }

@@ -1,10 +1,9 @@
 package enrollmentcommitment
 
 import (
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/sha256"
 
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 	"github.com/m7kni/brewmdm-protocol/go/protocol"
 )
 
@@ -172,11 +171,8 @@ func requireBindingKey(value BindingV5, publicKey, signature string, signed []by
 }
 
 func deviceKeyFingerprint(publicKey string) (string, error) {
-	raw, err := decodeBase64(publicKey, DeviceEnrollmentCommitmentV1PublicKeyBytes)
+	_, raw, err := wirecrypto.DecodeP256PublicKey(publicKey, DeviceEnrollmentCommitmentV1PublicKeyBytes)
 	if err != nil {
-		return "", ErrInvalidProtocol
-	}
-	if _, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw); err != nil {
 		return "", ErrInvalidProtocol
 	}
 	digest := sha256.Sum256(raw)

@@ -3,13 +3,15 @@ package deviceauthv2
 // Dedicated pre-authorised enrollment codecs deliberately do not call BuildSignedBytes.
 import (
 	"bytes"
-	"crypto/ecdsa"
 	"crypto/sha256"
 	"encoding/json"
 	"sort"
 	"strconv"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 )
 
 const PreauthorisedPrepareRouteV2 = "/agent/v1/enrollment/preauthorized/prepare"
@@ -395,11 +397,7 @@ func BuildPreauthorisedRequestSignedBytesV2(v PreauthorisedRequestV2) ([]byte, e
 }
 
 func preauthUint64(value uint64) []byte {
-	encoded := make([]byte, DeviceAuthenticationV2UnsignedIntegerFrameBytes)
-	for index := len(encoded) - 1; index >= 0; index-- {
-		encoded[index] = byte(value)
-		value >>= 8
-	}
+	encoded, _ := wirecodec.EncodeUint64(value, DeviceAuthenticationV2UnsignedIntegerFrameBytes)
 	return encoded
 }
 
@@ -633,20 +631,19 @@ func VerifyPreauthorisedRequestV2(v PreauthorisedRequestV2) (bool, error) {
 	if !ok {
 		return false, ErrInvalidProtocol
 	}
-	key, err := decodeP256PublicKey(keyText)
-	if err != nil {
-		return false, ErrInvalidProtocol
-	}
 	signature, ok := preauthText(v["signature"])
 	if !ok {
 		return false, ErrInvalidProtocol
 	}
-	r, s, err := decodeP1363Signature(signature)
+	verified, err := wirecrypto.VerifyP256SHA256(
+		keyText, DeviceAuthenticationV2PublicKeyBytes,
+		signature, DeviceAuthenticationV2SignatureBytes,
+		raw,
+	)
 	if err != nil {
 		return false, ErrInvalidProtocol
 	}
-	sum := sha256.Sum256(raw)
-	return ecdsa.Verify(key, sum[:], r, s), nil
+	return verified, nil
 }
 
 func VerifyPreauthorisedResponseV2(publicKey string, v PreauthorisedResponseV2) (bool, error) {
@@ -654,20 +651,19 @@ func VerifyPreauthorisedResponseV2(publicKey string, v PreauthorisedResponseV2) 
 	if err != nil {
 		return false, err
 	}
-	key, err := decodeP256PublicKey(publicKey)
-	if err != nil {
-		return false, ErrInvalidProtocol
-	}
 	signature, ok := preauthText(v["serverSignature"])
 	if !ok {
 		return false, ErrInvalidProtocol
 	}
-	r, s, err := decodeP1363Signature(signature)
+	verified, err := wirecrypto.VerifyP256SHA256(
+		publicKey, DeviceAuthenticationV2PublicKeyBytes,
+		signature, DeviceAuthenticationV2SignatureBytes,
+		raw,
+	)
 	if err != nil {
 		return false, ErrInvalidProtocol
 	}
-	sum := sha256.Sum256(raw)
-	return ecdsa.Verify(key, sum[:], r, s), nil
+	return verified, nil
 }
 
 // ParsePreauthorisedRequestSignedBytesV2 strictly decodes the dedicated 16-frame

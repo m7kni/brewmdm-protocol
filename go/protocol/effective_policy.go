@@ -3,15 +3,9 @@ package protocol
 import (
 	"bytes"
 	"cmp"
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/sha256"
-	"encoding/base64"
-	"encoding/binary"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"math/big"
 	"regexp"
@@ -21,6 +15,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 )
 
 const effectivePolicyDomainV2 = "brewmdm.effective-policy"
@@ -625,54 +621,32 @@ func allSafe(values ...uint64) bool {
 }
 
 func concatenateFrames(frames [][]byte) ([]byte, error) {
-	var length int
-	limit := (1 << (effectivePolicyFrameLengthBytes * 8)) - 1
-	for _, frame := range frames {
-		if len(frame) > limit {
-			return nil, ErrInvalidProtocol
-		}
-		length += int(effectivePolicyFrameLengthBytes) + len(frame)
-	}
-	out := make([]byte, 0, length)
-	for _, frame := range frames {
-		var prefix [2]byte
-		binary.BigEndian.PutUint16(prefix[:], uint16(len(frame)))
-		out = append(out, prefix[:]...)
-		out = append(out, frame...)
+	out, err := wirecodec.ConcatenateFrames(frames, uint64(effectivePolicyFrameLengthBytes))
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
 	return out, nil
 }
 func parseFrames(raw []byte, count int) ([][]byte, error) {
-	frames := make([][]byte, 0, count)
-	for offset := 0; offset < len(raw); {
-		if len(frames) == count || offset+int(effectivePolicyFrameLengthBytes) > len(raw) {
-			return nil, ErrInvalidProtocol
-		}
-		length := int(binary.BigEndian.Uint16(raw[offset:]))
-		offset += int(effectivePolicyFrameLengthBytes)
-		if offset+length > len(raw) {
-			return nil, ErrInvalidProtocol
-		}
-		frames = append(frames, append([]byte(nil), raw[offset:offset+length]...))
-		offset += length
-	}
-	if len(frames) != count {
+	frames, err := wirecodec.ParseFrames(raw, uint64(effectivePolicyFrameLengthBytes), count)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return frames, nil
 }
 func unsigned64(value uint64) []byte {
-	output := make([]byte, effectivePolicyUnsignedIntegerFrameBytes)
-	binary.BigEndian.PutUint64(output, value)
+	output, _ := wirecodec.EncodeUint64(value, uint64(effectivePolicyUnsignedIntegerFrameBytes))
 	return output
 }
-func mustUnsigned64(value []byte) uint64 { return binary.BigEndian.Uint64(value) }
+func mustUnsigned64(value []byte) uint64 {
+	decoded, _ := wirecodec.DecodeUint64(value, uint64(effectivePolicyUnsignedIntegerFrameBytes))
+	return decoded
+}
 func decodeUUID(value string) ([]byte, error) {
-	if len(value) != int(effectivePolicyUuidTextBytes) || strings.ToLower(value) != value || value[8] != '-' || value[13] != '-' || value[18] != '-' || value[23] != '-' {
+	if len(value) != int(effectivePolicyUuidTextBytes) {
 		return nil, ErrInvalidProtocol
 	}
-	raw := strings.ReplaceAll(value, "-", "")
-	out, err := hex.DecodeString(raw)
+	out, err := wirecodec.DecodeUUID(value)
 	if err != nil || len(out) != int(effectivePolicyUuidBytes) {
 		return nil, ErrInvalidProtocol
 	}
@@ -682,42 +656,43 @@ func encodeUUID(value []byte) (string, error) {
 	if len(value) != int(effectivePolicyUuidBytes) {
 		return "", ErrInvalidProtocol
 	}
-	raw := hex.EncodeToString(value)
-	return fmt.Sprintf("%s-%s-%s-%s-%s", raw[:8], raw[8:12], raw[12:16], raw[16:20], raw[20:]), nil
+	encoded, err := wirecodec.EncodeUUID(value)
+	if err != nil {
+		return "", ErrInvalidProtocol
+	}
+	return encoded, nil
 }
 func decodeBase64URL32(value string) ([]byte, error) {
 	if len(value) != int(effectivePolicyBase64url32TextBytes) {
 		return nil, ErrInvalidProtocol
 	}
-	out, err := decodeBase64URL(value)
-	if err != nil || len(out) != int(effectivePolicyPayloadDigestBytes) {
+	out, err := wirecodec.DecodeBase64URLFixed(value, uint64(effectivePolicyPayloadDigestBytes))
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return out, nil
 }
 func encodeBase64URL32(value []byte) (string, error) {
-	if len(value) != int(effectivePolicyPayloadDigestBytes) {
+	encoded, err := wirecodec.EncodeBase64URLFixed(value, uint64(effectivePolicyPayloadDigestBytes))
+	if err != nil {
 		return "", ErrInvalidProtocol
 	}
-	return encodeBase64URL(value), nil
+	return encoded, nil
 }
 func decodeBase64URL(value string) ([]byte, error) {
-	out, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil || base64.RawURLEncoding.EncodeToString(out) != value {
+	out, err := wirecodec.DecodeBase64URL(value)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return out, nil
 }
-func encodeBase64URL(value []byte) string { return base64.RawURLEncoding.EncodeToString(value) }
+func encodeBase64URL(value []byte) string { return wirecodec.EncodeBase64URL(value) }
 func decodeP256PublicKey(value string) ([]byte, error) {
 	if len(value) != int(effectivePolicyP256PublicKeyTextBytes) {
 		return nil, ErrInvalidProtocol
 	}
-	raw, err := decodeBase64URL(value)
-	if err != nil || len(raw) != int(effectivePolicyPublicKeyBytes) || raw[0] != 4 {
-		return nil, ErrInvalidProtocol
-	}
-	if _, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), raw); err != nil {
+	_, raw, err := wirecrypto.DecodeP256PublicKey(value, uint64(effectivePolicyPublicKeyBytes))
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return raw, nil
@@ -726,33 +701,25 @@ func decodeP1363Signature(value string) ([]byte, error) {
 	if len(value) != int(effectivePolicyP1363SignatureTextBytes) {
 		return nil, ErrInvalidProtocol
 	}
-	raw, err := decodeBase64URL(value)
-	if err != nil || len(raw) != int(effectivePolicySignatureBytes) {
-		return nil, ErrInvalidProtocol
-	}
-	n := elliptic.P256().Params().N
-	r, s := new(big.Int).SetBytes(raw[:len(raw)/2]), new(big.Int).SetBytes(raw[len(raw)/2:])
-	half := new(big.Int).Rsh(new(big.Int).Set(n), 1)
-	if r.Sign() <= 0 || s.Sign() <= 0 || r.Cmp(n) >= 0 || s.Cmp(n) >= 0 || s.Cmp(half) > 0 {
+	_, _, raw, err := wirecrypto.DecodeP1363LowSSignature(value, uint64(effectivePolicySignatureBytes))
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return raw, nil
 }
 func verifySignature(publicKey, signature string, signed []byte) (bool, error) {
-	point, err := decodeP256PublicKey(publicKey)
+	if len(publicKey) != int(effectivePolicyP256PublicKeyTextBytes) || len(signature) != int(effectivePolicyP1363SignatureTextBytes) {
+		return false, ErrInvalidProtocol
+	}
+	verified, err := wirecrypto.VerifyP256SHA256(
+		publicKey, uint64(effectivePolicyPublicKeyBytes),
+		signature, uint64(effectivePolicySignatureBytes),
+		signed,
+	)
 	if err != nil {
 		return false, ErrInvalidProtocol
 	}
-	raw, err := decodeP1363Signature(signature)
-	if err != nil {
-		return false, ErrInvalidProtocol
-	}
-	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), point)
-	if err != nil {
-		return false, ErrInvalidProtocol
-	}
-	digest := sha256.Sum256(signed)
-	return ecdsa.Verify(key, digest[:], new(big.Int).SetBytes(raw[:len(raw)/2]), new(big.Int).SetBytes(raw[len(raw)/2:])), nil
+	return verified, nil
 }
 
 // jsonPreflight applies strictjson.Preflight with this package's error. A zero

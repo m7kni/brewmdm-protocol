@@ -2,19 +2,14 @@ package enrollmentcommitment
 
 import (
 	"bytes"
-	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"math/big"
-	"regexp"
 	"strings"
 	"unicode/utf8"
 
 	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 )
 
 var ErrInvalidProtocol = errors.New("invalid BrewMDM device enrollment commitment")
@@ -26,8 +21,6 @@ const (
 	DeviceEnrollmentCommitmentV1RegisteredRoute      = "/agent/v1/enrollment/complete"
 	DeviceEnrollmentPlatformPrefixProposalV1SchemaID = "urn:brewmdm:protocol:device-enrollment-platform-prefix-proposal:v1"
 )
-
-var uuidPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 type SignedEnvelope struct {
 	ProtocolVersion        uint8   `json:"protocolVersion"`
@@ -157,20 +150,15 @@ func VerifySignature(publicKey, signature string, envelope SignedEnvelope) (bool
 }
 
 func verifyFramedSignature(publicKey, signature string, message []byte) (bool, error) {
-	keyBytes, err := decodeBase64(publicKey, DeviceEnrollmentCommitmentV1PublicKeyBytes)
-	if err != nil || len(keyBytes) == 0 || keyBytes[0] != 4 {
-		return false, ErrInvalidProtocol
-	}
-	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), keyBytes)
+	verified, err := wirecrypto.VerifyP256SHA256(
+		publicKey, DeviceEnrollmentCommitmentV1PublicKeyBytes,
+		signature, DeviceEnrollmentCommitmentV1SignatureBytes,
+		message,
+	)
 	if err != nil {
 		return false, ErrInvalidProtocol
 	}
-	r, s, err := decodeSignature(signature)
-	if err != nil {
-		return false, ErrInvalidProtocol
-	}
-	digest := sha256.Sum256(message)
-	return ecdsa.Verify(key, digest[:], r, s), nil
+	return verified, nil
 }
 
 func DecodeChallengeTransport(raw []byte) (Challenge, error) {
@@ -220,8 +208,10 @@ func validSubmissionFields(value Submission) bool {
 	if _, err := decodeBase64(value.BodyDigest, DeviceEnrollmentCommitmentV1DigestBytes); err != nil {
 		return false
 	}
-	_, _, err := decodeSignature(value.Signature)
-	return err == nil
+	if decodeSignature(value.Signature) != nil {
+		return false
+	}
+	return true
 }
 
 func validEnvelope(value SignedEnvelope) bool {
@@ -267,116 +257,82 @@ func validPlatformPrefix(platform, prefix string) bool {
 	return true
 }
 
-func decodeSignature(value string) (*big.Int, *big.Int, error) {
-	raw, err := decodeBase64(value, DeviceEnrollmentCommitmentV1SignatureBytes)
-	if err != nil {
-		return nil, nil, err
+func decodeSignature(value string) error {
+	if _, _, _, err := wirecrypto.DecodeP1363LowSSignature(value, DeviceEnrollmentCommitmentV1SignatureBytes); err != nil {
+		return ErrInvalidProtocol
 	}
-	half := len(raw) / 2
-	r := new(big.Int).SetBytes(raw[:half])
-	s := new(big.Int).SetBytes(raw[half:])
-	order := elliptic.P256().Params().N
-	if r.Sign() <= 0 || r.Cmp(order) >= 0 || s.Sign() <= 0 || s.Cmp(order) >= 0 || s.Cmp(new(big.Int).Rsh(new(big.Int).Set(order), 1)) > 0 {
-		return nil, nil, ErrInvalidProtocol
-	}
-	return r, s, nil
+	return nil
 }
+
 func decodeUUID(value string) ([]byte, error) {
-	if !uuidPattern.MatchString(value) {
-		return nil, ErrInvalidProtocol
-	}
-	raw, err := hex.DecodeString(strings.ReplaceAll(value, "-", ""))
+	raw, err := wirecodec.DecodeUUID(value)
 	if err != nil || uint64(len(raw)) != DeviceEnrollmentCommitmentV1UuidBytes {
 		return nil, ErrInvalidProtocol
 	}
 	return raw, nil
 }
+
 func encodeUUID(raw []byte) (string, error) {
 	if uint64(len(raw)) != DeviceEnrollmentCommitmentV1UuidBytes {
 		return "", ErrInvalidProtocol
 	}
-	v := hex.EncodeToString(raw)
-	return v[:8] + "-" + v[8:12] + "-" + v[12:16] + "-" + v[16:20] + "-" + v[20:], nil
-}
-func decodeBase64(value string, size uint64) ([]byte, error) {
-	if strings.ContainsAny(value, "=+/ \n\r\t") {
-		return nil, ErrInvalidProtocol
-	}
-	raw, err := base64.RawURLEncoding.Strict().DecodeString(value)
-	if err != nil || uint64(len(raw)) != size || base64.RawURLEncoding.EncodeToString(raw) != value {
-		return nil, ErrInvalidProtocol
-	}
-	return raw, nil
-}
-func encodeBase64(raw []byte, size uint64) (string, error) {
-	if uint64(len(raw)) != size {
+	encoded, err := wirecodec.EncodeUUID(raw)
+	if err != nil {
 		return "", ErrInvalidProtocol
 	}
-	return base64.RawURLEncoding.EncodeToString(raw), nil
+	return encoded, nil
 }
-func unsigned64(value uint64) ([]byte, error) {
-	raw := make([]byte, DeviceEnrollmentCommitmentV1UnsignedIntegerFrameBytes)
-	for i := len(raw) - 1; i >= 0; i-- {
-		raw[i] = byte(value)
-		value >>= 8
-	}
-	if value != 0 {
+
+func decodeBase64(value string, size uint64) ([]byte, error) {
+	raw, err := wirecodec.DecodeBase64URLFixed(value, size)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return raw, nil
 }
+
+func encodeBase64(raw []byte, size uint64) (string, error) {
+	encoded, err := wirecodec.EncodeBase64URLFixed(raw, size)
+	if err != nil {
+		return "", ErrInvalidProtocol
+	}
+	return encoded, nil
+}
+
+func unsigned64(value uint64) ([]byte, error) {
+	raw, err := wirecodec.EncodeUint64(value, DeviceEnrollmentCommitmentV1UnsignedIntegerFrameBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
+	}
+	return raw, nil
+}
+
 func readUnsigned64(raw []byte) (uint64, error) {
-	if uint64(len(raw)) != DeviceEnrollmentCommitmentV1UnsignedIntegerFrameBytes {
-		return 0, ErrInvalidProtocol
-	}
-	var result uint64
-	for _, b := range raw {
-		result = result<<8 | uint64(b)
-	}
-	if result > DeviceEnrollmentCommitmentV1MaximumSafeInteger {
+	result, err := wirecodec.DecodeUint64(raw, DeviceEnrollmentCommitmentV1UnsignedIntegerFrameBytes)
+	if err != nil || result > DeviceEnrollmentCommitmentV1MaximumSafeInteger {
 		return 0, ErrInvalidProtocol
 	}
 	return result, nil
 }
+
 func frame(values [][]byte) ([]byte, error) {
-	var result []byte
-	for _, value := range values {
-		length := len(value)
-		encoded := make([]byte, DeviceEnrollmentCommitmentV1FrameLengthBytes)
-		for i := len(encoded) - 1; i >= 0; i-- {
-			encoded[i] = byte(length)
-			length >>= 8
-		}
-		if length != 0 {
-			return nil, ErrInvalidProtocol
-		}
-		result = append(result, encoded...)
-		result = append(result, value...)
+	out, err := wirecodec.ConcatenateFrames(values, DeviceEnrollmentCommitmentV1FrameLengthBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
-	return result, nil
+	return out, nil
 }
+
 func parseFrames(raw []byte) ([][]byte, error) {
 	return parseBoundedFrames(raw, int(DeviceEnrollmentCommitmentV1SignedFrames))
 }
 
 func parseBoundedFrames(raw []byte, limit int) ([][]byte, error) {
-	var result [][]byte
-	for offset := 0; offset < len(raw); {
-		if len(result) == limit || offset+int(DeviceEnrollmentCommitmentV1FrameLengthBytes) > len(raw) {
-			return nil, ErrInvalidProtocol
-		}
-		length := 0
-		for _, b := range raw[offset : offset+int(DeviceEnrollmentCommitmentV1FrameLengthBytes)] {
-			length = length*256 + int(b)
-		}
-		offset += int(DeviceEnrollmentCommitmentV1FrameLengthBytes)
-		if offset+length > len(raw) {
-			return nil, ErrInvalidProtocol
-		}
-		result = append(result, append([]byte(nil), raw[offset:offset+length]...))
-		offset += length
+	frames, err := wirecodec.ParseBoundedFrames(raw, DeviceEnrollmentCommitmentV1FrameLengthBytes, limit)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
-	return result, nil
+	return frames, nil
 }
 
 func strictObject(raw []byte) (map[string]any, error) {
