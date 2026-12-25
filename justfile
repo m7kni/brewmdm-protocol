@@ -169,7 +169,7 @@ swift-linux:
     digest=sha256:0d7fe11f21b21b0c5ee4100dea8b1c002ee80ef9768c8800a27ecb0fea6f7a95
     image="docker.io/library/swift:6.2@$digest"
     if ! docker image inspect "$image" >/dev/null 2>&1; then
-        docker pull --platform "$platform" "$image"
+        scripts/docker-pull-with-retry.sh "$platform" "$image"
     fi
     tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
       docker run --pull=never --rm -i --platform "$platform" "$image" \
@@ -216,7 +216,7 @@ linux-facts expected_architecture="native":
         image="docker.io/$content"
         echo "linux-facts: $distribution on $architecture"
         if ! docker image inspect "$image" >/dev/null 2>&1; then
-            docker pull --platform "linux/$go_arch" "$image"
+            scripts/docker-pull-with-retry.sh "linux/$go_arch" "$image"
         fi
         # Stream the check in: the daemon may be on another host's filesystem.
         docker run --pull=never --rm -i --network none --user 65534:65534 --cap-drop ALL \
