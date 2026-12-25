@@ -3,8 +3,8 @@ package protocol
 import (
 	"bytes"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -12,6 +12,7 @@ import (
 
 	catalogueprotocol "github.com/m7kni/brewmdm-protocol/go/catalogue"
 	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
 )
 
 const OperationDomainV1 = "brewmdm.operation"
@@ -342,7 +343,7 @@ func HashOperationV1(value any) ([32]byte, error) {
 	return sha256.Sum256(bytes), nil
 }
 func EncodeOperationDigestV1(value [32]byte) string {
-	return base64.RawURLEncoding.EncodeToString(value[:])
+	return wirecodec.EncodeBase64URL(value[:])
 }
 func BuildOperationOfferBytesV1(value OperationOfferDraftV1) ([]byte, error) {
 	if !validOperationOfferDraftV1(value) {
@@ -901,8 +902,8 @@ func operationSchemaIDForSimpleV1(value any) string {
 			return v.SchemaID
 		}
 	case OperationOutputChunkV1:
-		payload, err := base64.RawURLEncoding.DecodeString(v.Payload)
-		if v.SchemaID == OperationOutputChunkV1SchemaID && v.ProtocolVersion == OperationCommandProtocolVersion && v.Ordinal == 0 && err == nil && uint64(len(payload)) <= OperationOutputChunkBytes && base64.RawURLEncoding.EncodeToString(payload) == v.Payload && validSimpleV1(v.SchemaID, v.OperationID, v.DeliveryAttemptID, v.OfferDigest, v.PayloadDigest) && EncodeOperationDigestV1(sha256.Sum256(payload)) == v.PayloadDigest {
+		payload, err := wirecodec.DecodeBase64URL(v.Payload)
+		if v.SchemaID == OperationOutputChunkV1SchemaID && v.ProtocolVersion == OperationCommandProtocolVersion && v.Ordinal == 0 && err == nil && uint64(len(payload)) <= OperationOutputChunkBytes && validSimpleV1(v.SchemaID, v.OperationID, v.DeliveryAttemptID, v.OfferDigest, v.PayloadDigest) && EncodeOperationDigestV1(sha256.Sum256(payload)) == v.PayloadDigest {
 			if _, summaryErr := DecodeOperationOutputSummaryV1(payload); summaryErr != nil {
 				return ""
 			}
@@ -962,8 +963,8 @@ func validateUUIDDigestV1(operation, attempt string, digests ...string) error {
 	return nil
 }
 func validDigestV1(value string) bool {
-	bytes, err := base64.RawURLEncoding.DecodeString(value)
-	return err == nil && len(bytes) == int(OperationCommandDigestBytes) && base64.RawURLEncoding.EncodeToString(bytes) == value
+	_, err := wirecodec.DecodeBase64URLFixed(value, OperationCommandDigestBytes)
+	return err == nil
 }
 func validateBindingV1(value TargetBindingV1) error {
 	if !operationUUIDV1.MatchString(value.EndpointID) || !operationUUIDV1.MatchString(value.DeviceKeyID) || !validDigestV1(value.DeviceKeyFingerprint) || !safeOperationIntegerV1(value.AuthorityVersion) {
@@ -1074,7 +1075,7 @@ func VerifyOperationOutputManifestV1(manifest OperationOutputManifestV1, chunks 
 		if chunk.Ordinal != uint64(ordinal) || operationSchemaIDForSimpleV1(chunk) == "" || chunk.OperationID != operationID || chunk.DeliveryAttemptID != deliveryAttemptID || chunk.OfferDigest != offerDigest || chunk.PayloadDigest != manifest.ChunkDigests[ordinal] {
 			return false
 		}
-		decoded, err := base64.RawURLEncoding.DecodeString(chunk.Payload)
+		decoded, err := wirecodec.DecodeBase64URL(chunk.Payload)
 		if err != nil {
 			return false
 		}
@@ -1158,28 +1159,14 @@ func operationFrameLengthBytesV1(schemaID string) uint64 {
 	return OperationCommandFrameLengthBytes
 }
 func frameOperationV1(values [][]byte, frameLengthBytes uint64) ([]byte, error) {
-	if frameLengthBytes == 0 || frameLengthBytes > 8 {
-		return nil, fmt.Errorf("invalid operation frame width")
-	}
-	maximum := ^uint64(0)
-	if frameLengthBytes < 8 {
-		maximum = (uint64(1) << (frameLengthBytes * 8)) - 1
-	}
-	output := bytes.Buffer{}
-	for _, value := range values {
-		if uint64(len(value)) > maximum {
-			return nil, fmt.Errorf("operation frame too long")
+	output, err := wirecodec.ConcatenateFrames(values, frameLengthBytes)
+	if err != nil {
+		if errors.Is(err, wirecodec.ErrInvalidFrameLengthWidth) {
+			return nil, fmt.Errorf("invalid operation frame width")
 		}
-		prefix := make([]byte, int(frameLengthBytes))
-		length := uint64(len(value))
-		for index := len(prefix) - 1; index >= 0; index-- {
-			prefix[index] = byte(length)
-			length >>= 8
-		}
-		output.Write(prefix)
-		output.Write(value)
+		return nil, fmt.Errorf("operation frame too long")
 	}
-	return output.Bytes(), nil
+	return output, nil
 }
 func CanonicalizeOperationTargetBindingsV1(values []TargetBindingV1) []TargetBindingV1 {
 	result := append([]TargetBindingV1(nil), values...)

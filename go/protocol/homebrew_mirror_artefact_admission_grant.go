@@ -2,13 +2,13 @@ package protocol
 
 import (
 	"bytes"
-	"encoding/base64"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"regexp"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
 )
 
 var (
@@ -374,10 +374,10 @@ func validGrantMirrorURLV1(value string) bool {
 }
 
 func decodeGrantUUIDBytesV1(value string) ([]byte, error) {
-	if uint64(len(value)) != HomebrewMirrorArtefactAdmissionGrantV1UUIDUTF8Bytes || !operationUUIDV1.MatchString(value) {
+	if uint64(len(value)) != HomebrewMirrorArtefactAdmissionGrantV1UUIDUTF8Bytes {
 		return nil, ErrInvalidProtocol
 	}
-	out, err := hex.DecodeString(strings.ReplaceAll(value, "-", ""))
+	out, err := wirecodec.DecodeUUID(value)
 	if err != nil || uint64(len(out)) != HomebrewMirrorArtefactAdmissionGrantV1UUIDBytes {
 		return nil, ErrInvalidProtocol
 	}
@@ -388,8 +388,8 @@ func decodeGrantSHA256Base64URLBytesV1(value string) ([]byte, error) {
 	if uint64(len(value)) != HomebrewMirrorArtefactAdmissionGrantV1SHA256Base64URLUTF8Bytes {
 		return nil, ErrInvalidProtocol
 	}
-	out, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil || uint64(len(out)) != HomebrewMirrorArtefactAdmissionGrantV1SHA256Bytes || base64.RawURLEncoding.EncodeToString(out) != value {
+	out, err := wirecodec.DecodeBase64URLFixed(value, HomebrewMirrorArtefactAdmissionGrantV1SHA256Bytes)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return out, nil
@@ -420,33 +420,20 @@ func decodeGrantSignatureBytesV1(value string) ([]byte, error) {
 }
 
 func encodeGrantUnsigned64BytesV1(value uint64) ([]byte, error) {
-	if HomebrewMirrorArtefactAdmissionGrantV1UnsignedIntegerFrameBytes != 8 {
+	output, err := wirecodec.EncodeUint64(value, HomebrewMirrorArtefactAdmissionGrantV1UnsignedIntegerFrameBytes)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
-	output := make([]byte, HomebrewMirrorArtefactAdmissionGrantV1UnsignedIntegerFrameBytes)
-	binary.BigEndian.PutUint64(output, value)
 	return output, nil
 }
 
 func concatenateGrantFramesV1(frames [][]byte) ([]byte, error) {
-	if uint64(len(frames)) != HomebrewMirrorArtefactAdmissionGrantV1SignedFrames ||
-		HomebrewMirrorArtefactAdmissionGrantV1FrameLengthBytes != 2 {
+	if uint64(len(frames)) != HomebrewMirrorArtefactAdmissionGrantV1SignedFrames {
 		return nil, ErrInvalidProtocol
 	}
-	limit := (uint64(1) << (HomebrewMirrorArtefactAdmissionGrantV1FrameLengthBytes * 8)) - 1
-	total := 0
-	for _, frame := range frames {
-		if uint64(len(frame)) > limit {
-			return nil, ErrInvalidProtocol
-		}
-		total += int(HomebrewMirrorArtefactAdmissionGrantV1FrameLengthBytes) + len(frame)
-	}
-	output := make([]byte, 0, total)
-	for _, frame := range frames {
-		var prefix [2]byte
-		binary.BigEndian.PutUint16(prefix[:], uint16(len(frame)))
-		output = append(output, prefix[:]...)
-		output = append(output, frame...)
+	output, err := wirecodec.ConcatenateFrames(frames, HomebrewMirrorArtefactAdmissionGrantV1FrameLengthBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
 	return output, nil
 }

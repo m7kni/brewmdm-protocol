@@ -2,21 +2,17 @@ package endpointupdate
 
 import (
 	"bytes"
-	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/sha256"
-	"encoding/base64"
-	"encoding/binary"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"math/big"
 	"regexp"
 	"slices"
 	"time"
 	"unicode/utf8"
 
 	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 )
 
 const (
@@ -29,7 +25,6 @@ const (
 
 var (
 	ErrInvalidProtocol     = errors.New("invalid endpoint update protocol")
-	uuidPattern            = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	packagePattern         = regexp.MustCompile(`^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$`)
 	teamPattern            = regexp.MustCompile(`^[A-Z0-9]{10}$`)
 	versionPattern         = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+_-]*$`)
@@ -329,7 +324,7 @@ func ManifestDigestV1(value ManifestV1) (string, error) {
 		return "", err
 	}
 	digest := sha256.Sum256(bytes)
-	return base64.RawURLEncoding.EncodeToString(digest[:]), nil
+	return wirecodec.EncodeBase64URL(digest[:]), nil
 }
 
 func VerifyManifestV1(value ManifestV1) (bool, error) {
@@ -461,7 +456,11 @@ func validRollback(value RollbackDirectiveV1, signature bool) bool {
 }
 
 func validUUID(value string) bool {
-	return len(value) == int(EndpointUpdateV1UuidTextBytes) && uuidPattern.MatchString(value)
+	if len(value) != int(EndpointUpdateV1UuidTextBytes) {
+		return false
+	}
+	raw, err := wirecodec.DecodeUUID(value)
+	return err == nil && uint64(len(raw)) == EndpointUpdateV1UuidBytes
 }
 func validText(value string, pattern *regexp.Regexp, maximum uint64) bool {
 	return utf8.ValidString(value) && uint64(len([]byte(value))) <= maximum && pattern.MatchString(value)
@@ -474,58 +473,42 @@ func validSignature(value string) bool {
 	return validEncoded(value, int(EndpointUpdateV1SignatureBytes))
 }
 func validEncoded(value string, bytes int) bool {
-	decoded, err := base64.RawURLEncoding.DecodeString(value)
-	return err == nil && len(decoded) == int(bytes) && base64.RawURLEncoding.EncodeToString(decoded) == value
+	_, err := wirecodec.DecodeBase64URLFixed(value, uint64(bytes))
+	return err == nil
 }
 func mustDigest(value string) []byte {
-	decoded, _ := base64.RawURLEncoding.DecodeString(value)
+	decoded, _ := wirecodec.DecodeBase64URLFixed(value, EndpointUpdateV1DigestBytes)
 	return decoded
 }
 func mustUUID(value string) []byte {
-	decoded, _ := hex.DecodeString(value[:8] + value[9:13] + value[14:18] + value[19:23] + value[24:])
+	decoded, _ := wirecodec.DecodeUUID(value)
 	return decoded
 }
 func unsigned(value uint64) []byte {
-	bytes := make([]byte, EndpointUpdateV1UnsignedIntegerFrameBytes)
-	binary.BigEndian.PutUint64(bytes, value)
-	return bytes
+	out, _ := wirecodec.EncodeUint64(value, EndpointUpdateV1UnsignedIntegerFrameBytes)
+	return out
 }
 func framed(parts [][]byte) ([]byte, error) {
 	if len(parts) != int(EndpointUpdateV1EndpointUpdateManifestSignedFrames) && len(parts) != int(EndpointUpdateV1RollbackDirectiveSignedFrames) {
 		return nil, ErrInvalidProtocol
 	}
-	output := make([]byte, 0)
-	for _, part := range parts {
-		if len(part) > 65535 {
-			return nil, ErrInvalidProtocol
-		}
-		length := make([]byte, 2)
-		binary.BigEndian.PutUint16(length, uint16(len(part)))
-		output = append(output, length...)
-		output = append(output, part...)
+	output, err := wirecodec.ConcatenateFrames(parts, EndpointUpdateV1FrameLengthBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
 	return output, nil
 }
 func verify(publicKey, signature string, signed []byte) (bool, error) {
-	key, err := base64.RawURLEncoding.DecodeString(publicKey)
-	if err != nil || len(key) != int(EndpointUpdateV1PublicKeyBytes) || key[0] != 4 || base64.RawURLEncoding.EncodeToString(key) != publicKey {
-		return false, ErrInvalidProtocol
-	}
-	raw, err := base64.RawURLEncoding.DecodeString(signature)
-	if err != nil || len(raw) != int(EndpointUpdateV1SignatureBytes) || base64.RawURLEncoding.EncodeToString(raw) != signature {
-		return false, ErrInvalidProtocol
-	}
-	curve := elliptic.P256()
-	parsedKey, err := ecdsa.ParseUncompressedPublicKey(curve, key)
+	verified, err := wirecrypto.VerifyP256SHA256(
+		publicKey, EndpointUpdateV1PublicKeyBytes,
+		signature, EndpointUpdateV1SignatureBytes,
+		signed,
+	)
 	if err != nil {
+		if errors.Is(err, wirecrypto.ErrInvalidSignatureScalar) {
+			return false, nil
+		}
 		return false, ErrInvalidProtocol
 	}
-	r := new(big.Int).SetBytes(raw[:32])
-	s := new(big.Int).SetBytes(raw[32:])
-	lowSMaximum := new(big.Int).Rsh(new(big.Int).Set(curve.Params().N), 1)
-	if s.Cmp(lowSMaximum) > 0 {
-		return false, nil
-	}
-	digest := sha256.Sum256(signed)
-	return ecdsa.Verify(parsedKey, digest[:], r, s), nil
+	return verified, nil
 }

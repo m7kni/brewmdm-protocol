@@ -2,16 +2,11 @@ package devicelifecycle
 
 import (
 	"crypto/ecdsa"
-	"crypto/elliptic"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"errors"
 	"math/big"
-	"math/bits"
-	"regexp"
-	"strings"
-	"unsafe"
+
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 )
 
 // ErrInvalidProtocol deliberately collapses malformed lifecycle input.
@@ -19,8 +14,6 @@ var ErrInvalidProtocol = errors.New("invalid BrewMDM device-lifecycle value")
 
 const deviceLifecycleDomain = "brewmdm.device-lifecycle"
 const zeroUUID = "00000000-0000-0000-0000-000000000000"
-
-var lifecycleUUIDPattern = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
 func BuildSignedBytes(envelope SignedEnvelope) ([]byte, error) {
 	if !validEnvelope(envelope) {
@@ -131,16 +124,15 @@ func VerifySignature(publicKey, signature string, envelope SignedEnvelope) (bool
 	if err != nil {
 		return false, nil
 	}
-	key, err := decodeP256PublicKey(publicKey)
+	verified, err := wirecrypto.VerifyP256SHA256(
+		publicKey, DeviceLifecycleV1PublicKeyBytes,
+		signature, DeviceLifecycleV1SignatureBytes,
+		message,
+	)
 	if err != nil {
 		return false, nil
 	}
-	r, s, err := decodeP1363Signature(signature)
-	if err != nil {
-		return false, nil
-	}
-	digest := sha256.Sum256(message)
-	return ecdsa.Verify(key, digest[:], r, s), nil
+	return verified, nil
 }
 
 func ValidateRotationChallengePair(authorize, possession SignedEnvelope) error {
@@ -227,112 +219,39 @@ func concatenateFrames(values [][]byte) ([]byte, error) {
 	if uint64(len(values)) != DeviceLifecycleV1SignedEnvelopeFrames {
 		return nil, ErrInvalidProtocol
 	}
-	total := 0
-	for _, value := range values {
-		if _, err := encodeFrameLength(len(value)); err != nil {
-			return nil, ErrInvalidProtocol
-		}
-		total += int(DeviceLifecycleV1FrameLengthBytes) + len(value)
+	out, err := wirecodec.ConcatenateFrames(values, DeviceLifecycleV1FrameLengthBytes)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
-	output := make([]byte, 0, total)
-	for _, value := range values {
-		length, err := encodeFrameLength(len(value))
-		if err != nil {
-			return nil, ErrInvalidProtocol
-		}
-		output = append(output, length...)
-		output = append(output, value...)
-	}
-	return output, nil
+	return out, nil
 }
 
 func parseFrames(raw []byte) ([][]byte, error) {
-	frames := make([][]byte, 0, int(DeviceLifecycleV1SignedEnvelopeFrames))
-	for offset := 0; offset < len(raw); {
-		if offset+int(DeviceLifecycleV1FrameLengthBytes) > len(raw) {
-			return nil, ErrInvalidProtocol
-		}
-		length, err := decodeFrameLength(raw[offset : offset+int(DeviceLifecycleV1FrameLengthBytes)])
-		if err != nil {
-			return nil, ErrInvalidProtocol
-		}
-		offset += int(DeviceLifecycleV1FrameLengthBytes)
-		if offset+length > len(raw) {
-			return nil, ErrInvalidProtocol
-		}
-		frames = append(frames, append([]byte(nil), raw[offset:offset+length]...))
-		offset += length
+	frames, err := wirecodec.ParseBoundedFrames(raw, DeviceLifecycleV1FrameLengthBytes, -1)
+	if err != nil {
+		return nil, ErrInvalidProtocol
 	}
 	return frames, nil
 }
 
 func unsigned64(value uint64) ([]byte, error) {
-	width := int(unsafe.Sizeof(value))
-	byteBits := uint(bits.Len8(^byte(0)))
-	result := make([]byte, width)
-	for index := len(result) - 1; index >= 0; index-- {
-		result[index] = byte(value)
-		value >>= byteBits
-	}
-	if value != 0 {
+	out, err := wirecodec.EncodeUint64(value, wirecodec.Uint64FrameBytes)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
-	return result, nil
+	return out, nil
 }
 
 func decodeUnsigned64(value []byte) (uint64, error) {
-	if len(value) != int(unsafe.Sizeof(uint64(0))) {
+	decoded, err := wirecodec.DecodeUint64(value, wirecodec.Uint64FrameBytes)
+	if err != nil {
 		return 0, ErrInvalidProtocol
 	}
-	var result uint64
-	byteBits := uint(bits.Len8(^byte(0)))
-	for _, byteValue := range value {
-		if result > (^uint64(0) >> byteBits) {
-			return 0, ErrInvalidProtocol
-		}
-		result = result<<byteBits | uint64(byteValue)
-	}
-	return result, nil
-}
-
-func encodeFrameLength(value int) ([]byte, error) {
-	width := int(DeviceLifecycleV1FrameLengthBytes)
-	if width <= 0 || value < 0 {
-		return nil, ErrInvalidProtocol
-	}
-	result := make([]byte, width)
-	byteBits := uint(bits.Len8(^byte(0)))
-	for index := len(result) - 1; index >= 0; index-- {
-		result[index] = byte(value)
-		value >>= byteBits
-	}
-	if value != 0 {
-		return nil, ErrInvalidProtocol
-	}
-	return result, nil
-}
-
-func decodeFrameLength(value []byte) (int, error) {
-	if uint64(len(value)) != DeviceLifecycleV1FrameLengthBytes {
-		return 0, ErrInvalidProtocol
-	}
-	var result int
-	byteBits := uint(bits.Len8(^byte(0)))
-	byteBase := int(uint(1) << byteBits)
-	for _, byteValue := range value {
-		if result > (int(^uint(0)>>1)-int(byteValue))/byteBase {
-			return 0, ErrInvalidProtocol
-		}
-		result = result*byteBase + int(byteValue)
-	}
-	return result, nil
+	return decoded, nil
 }
 
 func decodeUUID(value string) ([]byte, error) {
-	if !lifecycleUUIDPattern.MatchString(value) {
-		return nil, ErrInvalidProtocol
-	}
-	decoded, err := hex.DecodeString(strings.ReplaceAll(value, "-", ""))
+	decoded, err := wirecodec.DecodeUUID(value)
 	if err != nil || uint64(len(decoded)) != DeviceLifecycleV1UuidBytes {
 		return nil, ErrInvalidProtocol
 	}
@@ -343,34 +262,31 @@ func encodeUUID(value []byte) (string, error) {
 	if uint64(len(value)) != DeviceLifecycleV1UuidBytes {
 		return "", ErrInvalidProtocol
 	}
-	hexValue := hex.EncodeToString(value)
-	return hexValue[:8] + "-" + hexValue[8:12] + "-" + hexValue[12:16] + "-" + hexValue[16:20] + "-" + hexValue[20:], nil
+	encoded, err := wirecodec.EncodeUUID(value)
+	if err != nil {
+		return "", ErrInvalidProtocol
+	}
+	return encoded, nil
 }
 
 func decodeBase64URL(value string, expected uint64) ([]byte, error) {
-	if value == "" || strings.ContainsAny(value, "+/=") {
-		return nil, ErrInvalidProtocol
-	}
-	decoded, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil || uint64(len(decoded)) != expected || base64.RawURLEncoding.EncodeToString(decoded) != value {
+	decoded, err := wirecodec.DecodeBase64URLFixed(value, expected)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return decoded, nil
 }
 
 func encodeBase64URL(value []byte, expected uint64) (string, error) {
-	if uint64(len(value)) != expected {
+	encoded, err := wirecodec.EncodeBase64URLFixed(value, expected)
+	if err != nil {
 		return "", ErrInvalidProtocol
 	}
-	return base64.RawURLEncoding.EncodeToString(value), nil
+	return encoded, nil
 }
 
 func decodeP256PublicKey(value string) (*ecdsa.PublicKey, error) {
-	decoded, err := decodeBase64URL(value, DeviceLifecycleV1PublicKeyBytes)
-	if err != nil || decoded[0] != 4 {
-		return nil, ErrInvalidProtocol
-	}
-	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), decoded)
+	key, _, err := wirecrypto.DecodeP256PublicKey(value, DeviceLifecycleV1PublicKeyBytes)
 	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
@@ -378,15 +294,8 @@ func decodeP256PublicKey(value string) (*ecdsa.PublicKey, error) {
 }
 
 func decodeP1363Signature(value string) (*big.Int, *big.Int, error) {
-	decoded, err := decodeBase64URL(value, DeviceLifecycleV1SignatureBytes)
+	r, s, _, err := wirecrypto.DecodeP1363LowSSignature(value, DeviceLifecycleV1SignatureBytes)
 	if err != nil {
-		return nil, nil, ErrInvalidProtocol
-	}
-	half := len(decoded) / 2
-	r, s := new(big.Int).SetBytes(decoded[:half]), new(big.Int).SetBytes(decoded[half:])
-	order := elliptic.P256().Params().N
-	if r.Sign() <= 0 || s.Sign() <= 0 || r.Cmp(order) >= 0 || s.Cmp(order) >= 0 ||
-		s.Cmp(new(big.Int).Rsh(new(big.Int).Set(order), 1)) > 0 {
 		return nil, nil, ErrInvalidProtocol
 	}
 	return r, s, nil

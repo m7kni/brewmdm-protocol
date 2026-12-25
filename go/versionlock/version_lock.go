@@ -3,21 +3,19 @@ package versionlock
 import (
 	"bytes"
 	"crypto/ecdsa"
-	"crypto/elliptic"
 	"crypto/sha256"
-	"encoding/base64"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
-	"math/big"
 	"regexp"
 	"sort"
 	"time"
 	"unicode/utf8"
 
 	"github.com/m7kni/brewmdm-protocol/go/internal/strictjson"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecodec"
+	"github.com/m7kni/brewmdm-protocol/go/internal/wirecrypto"
 )
 
 var ErrInvalidProtocol = errors.New("invalid version-lock visibility protocol")
@@ -181,15 +179,12 @@ func VerifyApplicationReceiptV1(value ApplicationReceiptV1, publicKey []byte) er
 	if err != nil {
 		return ErrInvalidProtocol
 	}
-	key, err := ecdsa.ParseUncompressedPublicKey(elliptic.P256(), publicKey)
+	key, err := wirecrypto.ParseP256PublicKey(publicKey)
 	if err != nil {
 		return ErrInvalidProtocol
 	}
-	half := int(SignatureBytesV1 / 2)
-	r := new(big.Int).SetBytes(sig[:half])
-	s := new(big.Int).SetBytes(sig[half:])
-	n := elliptic.P256().Params().N
-	if r.Sign() <= 0 || r.Cmp(n) >= 0 || s.Sign() <= 0 || s.Cmp(new(big.Int).Rsh(new(big.Int).Set(n), 1)) > 0 {
+	r, s, err := wirecrypto.ParseP1363LowSSignature(sig, SignatureBytesV1)
+	if err != nil {
 		return ErrInvalidProtocol
 	}
 	sum := sha256.Sum256(raw)
@@ -291,26 +286,21 @@ func strictJSON(raw []byte, maximumDepth, maximumNodes uint64) bool {
 	return rules.Valid(raw)
 }
 func frame(parts [][]byte) ([]byte, error) {
-	var out bytes.Buffer
-	for _, p := range parts {
-		maximumFrameBytes := (uint64(1) << (FrameLengthBytesV1 * 8)) - 1
-		if uint64(len(p)) > maximumFrameBytes {
-			return nil, ErrInvalidProtocol
-		}
-		_ = binary.Write(&out, binary.BigEndian, uint16(len(p)))
-		out.Write(p)
-	}
-	return out.Bytes(), nil
-}
-func uuidBytes(s string) ([]byte, error) {
-	if !validUUID(s) {
+	out, err := wirecodec.ConcatenateFrames(parts, FrameLengthBytesV1)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
-	return hex.DecodeString(s[0:8] + s[9:13] + s[14:18] + s[19:23] + s[24:36])
+	return out, nil
+}
+func uuidBytes(s string) ([]byte, error) {
+	raw, err := wirecodec.DecodeUUID(s)
+	if err != nil || uint64(len(raw)) != UUIDBytesV1 {
+		return nil, ErrInvalidProtocol
+	}
+	return raw, nil
 }
 func uint64Bytes(v uint64) []byte {
-	b := make([]byte, UnsignedIntegerFrameBytesV1)
-	binary.BigEndian.PutUint64(b, v)
+	b, _ := wirecodec.EncodeUint64(v, UnsignedIntegerFrameBytesV1)
 	return b
 }
 func first(es ...error) error {
@@ -351,25 +341,20 @@ func identity(s string) bool {
 	return ascii(s, PackageIdentityUTF8BytesV1) && packageIdentityPatternV1.MatchString(s)
 }
 func validUUID(s string) bool {
-	return len(s) == 36 && s[8] == '-' && s[13] == '-' && s[18] == '-' && s[23] == '-' && uint64(len(s[0:8]+s[9:13]+s[14:18]+s[19:23]+s[24:36])) == UUIDBytesV1*2 && hexLower(s[0:8]+s[9:13]+s[14:18]+s[19:23]+s[24:36])
+	raw, err := wirecodec.DecodeUUID(s)
+	return err == nil && uint64(len(raw)) == UUIDBytesV1
 }
 func validP1363(raw []byte) bool {
-	if uint64(len(raw)) != SignatureBytesV1 {
-		return false
-	}
-	n := elliptic.P256().Params().N
-	half := int(SignatureBytesV1 / 2)
-	r := new(big.Int).SetBytes(raw[:half])
-	s := new(big.Int).SetBytes(raw[half:])
-	return r.Sign() > 0 && r.Cmp(n) < 0 && s.Sign() > 0 && s.Cmp(new(big.Int).Rsh(new(big.Int).Set(n), 1)) <= 0
+	_, _, err := wirecrypto.ParseP1363LowSSignature(raw, SignatureBytesV1)
+	return err == nil
 }
 
 func decodeCanonicalBase64URL(value string, expectedBytes uint64, pattern *regexp.Regexp) ([]byte, error) {
 	if !pattern.MatchString(value) {
 		return nil, ErrInvalidProtocol
 	}
-	decoded, err := base64.RawURLEncoding.DecodeString(value)
-	if err != nil || uint64(len(decoded)) != expectedBytes || base64.RawURLEncoding.EncodeToString(decoded) != value {
+	decoded, err := wirecodec.DecodeBase64URLFixed(value, expectedBytes)
+	if err != nil {
 		return nil, ErrInvalidProtocol
 	}
 	return decoded, nil
