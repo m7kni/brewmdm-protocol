@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class HomebrewDependencyPlanTests: XCTestCase {
@@ -62,20 +63,23 @@ final class HomebrewDependencyPlanTests: XCTestCase {
             ),
             try Data(hex: vector.sha256Hex)
         )
-        XCTAssertThrowsError(try buildHomebrewDependencyPlanBytesV3(
-            operation: .tapAdd,
-            target: HomebrewDependencyPlanTargetV1(kind: .formula, identity: "homebrew/core/curl"),
-            references: []
-        ))
-        XCTAssertThrowsError(try buildHomebrewDependencyPlanBytesV3(
-            operation: .tapAdd,
-            target: vector.target,
-            references: [HomebrewPackageReferenceV1(kind: .formula, identity: "homebrew/core/curl")]
-        ))
+        XCTAssertThrowsError(
+            try buildHomebrewDependencyPlanBytesV3(
+                operation: .tapAdd,
+                target: HomebrewDependencyPlanTargetV1(kind: .formula, identity: "homebrew/core/curl"),
+                references: []
+            ))
+        XCTAssertThrowsError(
+            try buildHomebrewDependencyPlanBytesV3(
+                operation: .tapAdd,
+                target: vector.target,
+                references: [HomebrewPackageReferenceV1(kind: .formula, identity: "homebrew/core/curl")]
+            ))
         let package = HomebrewPackageReferenceV1(kind: .formula, identity: "homebrew/core/curl")
-        XCTAssertThrowsError(try buildHomebrewDependencyPlanBytesV2(
-            operation: .tapAdd, target: package, references: [package]
-        ))
+        XCTAssertThrowsError(
+            try buildHomebrewDependencyPlanBytesV2(
+                operation: .tapAdd, target: package, references: [package]
+            ))
     }
 }
 
@@ -142,8 +146,8 @@ private func repositoryDependencyPlanVectorV3() throws -> HomebrewDependencyPlan
     )
 }
 
-private extension Data {
-    init(hex: String) throws {
+extension Data {
+    fileprivate init(hex: String) throws {
         guard hex.count.isMultiple(of: 2) else {
             throw CocoaError(.fileReadCorruptFile)
         }

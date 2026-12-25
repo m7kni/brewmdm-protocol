@@ -5,20 +5,20 @@ import PackageDescription
 let package = Package(
     name: "BrewMDMProtocol",
     platforms: [
-        .macOS(.v14),
+        .macOS(.v14)
     ],
     products: [
         .library(name: "BrewMDMProtocol", targets: ["BrewMDMProtocol"]),
         .library(name: "BrewMDMProtocolTestTrust", targets: ["BrewMDMProtocolTestTrust"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMajor(from: "5.4.0")),
+        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMajor(from: "5.4.0"))
     ],
     targets: [
         .target(
             name: "BrewMDMProtocol",
             dependencies: [
-                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux])),
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux]))
             ],
             path: "swift/Sources/BrewMDMProtocol"
         ),

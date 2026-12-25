@@ -45,9 +45,10 @@ final class OperationProtocolTests: XCTestCase {
         // Catches a generic package offer decoder that accidentally admits the new tap-add plan operation.
         var tapThroughPackageOffer = root["offer"] as! [String: Any]
         tapThroughPackageOffer["operation"] = "tap-add"
-        XCTAssertThrowsError(try decodeOperationOfferV1(
-            JSONSerialization.data(withJSONObject: tapThroughPackageOffer)
-        ))
+        XCTAssertThrowsError(
+            try decodeOperationOfferV1(
+                JSONSerialization.data(withJSONObject: tapThroughPackageOffer)
+            ))
     }
 
     func testOfferDecoderRejectsUnknownMember() throws {
@@ -90,16 +91,18 @@ final class OperationProtocolTests: XCTestCase {
         let rootURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent()
-        let valid = try JSONSerialization.jsonObject(
-            with: Data(contentsOf: rootURL.appendingPathComponent("vectors/valid/command-result-v1.json"))
-        ) as! [String: Any]
+        let valid =
+            try JSONSerialization.jsonObject(
+                with: Data(contentsOf: rootURL.appendingPathComponent("vectors/valid/command-result-v1.json"))
+            ) as! [String: Any]
         let result = try decodeCommandResultV1(JSONSerialization.data(withJSONObject: valid["result"]!))
         XCTAssertEqual(result.exitStatus, CommandLimitsV1.exitStatusMaximum)
         _ = try decodeCommandResultReceiptV1(JSONSerialization.data(withJSONObject: valid["receipt"]!))
 
-        let invalid = try JSONSerialization.jsonObject(
-            with: Data(contentsOf: rootURL.appendingPathComponent("vectors/invalid/command-result-v1.json"))
-        ) as! [String: Any]
+        let invalid =
+            try JSONSerialization.jsonObject(
+                with: Data(contentsOf: rootURL.appendingPathComponent("vectors/invalid/command-result-v1.json"))
+            ) as! [String: Any]
         for item in invalid["cases"] as! [[String: Any]] {
             let data = try JSONSerialization.data(withJSONObject: item["value"]!)
             if item["type"] as! String == "commandResult" {
@@ -111,7 +114,8 @@ final class OperationProtocolTests: XCTestCase {
     }
 
     func testEverySharedSemanticInvalidOperationMessageIsRejected() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/invalid/operation-v1.json")
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(
+            "vectors/invalid/operation-v1.json")
         let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
         for item in root["cases"] as! [[String: Any]] {
             let data = try JSONSerialization.data(withJSONObject: item["value"]!)
@@ -121,7 +125,8 @@ final class OperationProtocolTests: XCTestCase {
     }
 
     func testEveryIndependentCanonicalOperationFrameAndDigest() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-canonical-v1.json")
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(
+            "vectors/valid/operation-canonical-v1.json")
         let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
         for item in root["cases"] as! [[String: Any]] {
             let name = (item["type"] as! String) + ((item["phase"] as? String).map { ":\($0)" } ?? "")
@@ -129,7 +134,10 @@ final class OperationProtocolTests: XCTestCase {
                 let data = try JSONSerialization.data(withJSONObject: item["value"]!)
                 let value = try decodeOperationMessageV1(data)
                 let framed: Data
-                do { framed = try buildOperationBytesV1(value) } catch { XCTFail("build \(name): \(error)"); continue }
+                do { framed = try buildOperationBytesV1(value) } catch {
+                    XCTFail("build \(name): \(error)")
+                    continue
+                }
                 let canonical = item["canonicalJson"] as! String
                 XCTAssertEqual(Base64URL.encode(Array(framed)), item["framedBytesBase64url"] as! String, name)
                 XCTAssertEqual(String(data: framed.suffix(canonical.utf8.count), encoding: .utf8), canonical, name)
@@ -139,7 +147,8 @@ final class OperationProtocolTests: XCTestCase {
     }
 
     func testCommandEncodingKeepsExplicitNullTargetAndRejectsNonEmptyFlags() throws {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("vectors/valid/operation-offer-v1.json")
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(
+            "vectors/valid/operation-offer-v1.json")
         let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as! [String: Any]
         let requestData = try JSONSerialization.data(withJSONObject: root["commandRequest"]!)
         let request = try decodeCommandRequestV1(requestData)
@@ -150,7 +159,9 @@ final class OperationProtocolTests: XCTestCase {
         let offer = try decodeCommandOfferV1(offerData)
         let offerFrame = try buildOperationBytesV1(.commandOffer(offer))
         XCTAssertTrue(String(decoding: offerFrame, as: UTF8.self).contains(#""target":null"#))
-        let draft = CommandOfferDraftV1(operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, subcommand: offer.subcommand, mutating: offer.mutating, target: offer.target, flags: offer.flags, policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
+        let draft = CommandOfferDraftV1(
+            operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, subcommand: offer.subcommand,
+            mutating: offer.mutating, target: offer.target, flags: offer.flags, policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
         XCTAssertEqual(try buildCommandOfferV1(draft), offer)
         XCTAssertTrue(verifyCommandOfferDigestV1(offer))
 
@@ -172,12 +183,22 @@ final class OperationProtocolTests: XCTestCase {
         let digestB = Base64URL.encode(SHA256.hash(Data("b".utf8)))
         let aggregate = Base64URL.encode(SHA256.hash(Data("ab".utf8)))
         let chunks = [
-            OperationOutputChunkV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", ordinal: 0, payloadDigest: digestA, payload: "YQ"),
-            OperationOutputChunkV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", ordinal: 1, payloadDigest: digestB, payload: "Yg"),
+            OperationOutputChunkV1(
+                operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                ordinal: 0, payloadDigest: digestA, payload: "YQ"),
+            OperationOutputChunkV1(
+                operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", offerDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                ordinal: 1, payloadDigest: digestB, payload: "Yg"),
         ]
         let manifest = OperationOutputManifestV1(disposition: "captured", chunkDigests: [digestA, digestB], aggregateDigest: aggregate, redactedBytes: 2, truncated: false)
-        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks, expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222", expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
-        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: chunks.reversed(), expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222", expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
+        XCTAssertFalse(
+            verifyOperationOutputManifestV1(
+                manifest, chunks: chunks, expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+                expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
+        XCTAssertFalse(
+            verifyOperationOutputManifestV1(
+                manifest, chunks: chunks.reversed(), expectedOperationId: "11111111-1111-4111-8111-111111111111", expectedDeliveryAttemptId: "22222222-2222-4222-8222-222222222222",
+                expectedOfferDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"))
     }
 
     func testOutputSummaryAcceptsTheMissingBottleCategory() throws {
@@ -210,16 +231,25 @@ final class OperationProtocolTests: XCTestCase {
             disposition: "captured", chunkDigests: [digest], aggregateDigest: digest,
             redactedBytes: UInt64(payload.count), truncated: false
         )
-        XCTAssertTrue(verifyOperationOutputManifestV1(manifest, chunks: [chunk], expectedOperationId: chunk.operationId, expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
-        XCTAssertFalse(verifyOperationOutputManifestV1(manifest, chunks: [chunk], expectedOperationId: "33333333-3333-4333-8333-333333333333", expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
+        XCTAssertTrue(
+            verifyOperationOutputManifestV1(
+                manifest, chunks: [chunk], expectedOperationId: chunk.operationId, expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
+        XCTAssertFalse(
+            verifyOperationOutputManifestV1(
+                manifest, chunks: [chunk], expectedOperationId: "33333333-3333-4333-8333-333333333333", expectedDeliveryAttemptId: chunk.deliveryAttemptId,
+                expectedOfferDigest: chunk.offerDigest))
 
         let truncated = OperationOutputManifestV1(
             disposition: "truncated", chunkDigests: [digest], aggregateDigest: digest,
             redactedBytes: UInt64(payload.count), truncated: true
         )
-        XCTAssertTrue(verifyOperationOutputManifestV1(truncated, chunks: [chunk], expectedOperationId: chunk.operationId, expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
+        XCTAssertTrue(
+            verifyOperationOutputManifestV1(
+                truncated, chunks: [chunk], expectedOperationId: chunk.operationId, expectedDeliveryAttemptId: chunk.deliveryAttemptId, expectedOfferDigest: chunk.offerDigest))
 
-        let nonCanonical = Data(#"{"schemaId":"urn:brewmdm:protocol:operation-output-summary:v1","protocolVersion":1,"stdoutCategories":["warning","progress-install"],"stderrCategories":["failure-network"],"termination":"exited-nonzero"}"#.utf8)
+        let nonCanonical = Data(
+            #"{"schemaId":"urn:brewmdm:protocol:operation-output-summary:v1","protocolVersion":1,"stdoutCategories":["warning","progress-install"],"stderrCategories":["failure-network"],"termination":"exited-nonzero"}"#
+                .utf8)
         XCTAssertThrowsError(try decodeOperationOutputSummaryV1(nonCanonical))
     }
 
@@ -286,7 +316,9 @@ final class OperationProtocolTests: XCTestCase {
         XCTAssertEqual(framePrefix(command, width: Int(CommandLimitsV1.frameLengthBytes)), operationDomainV1.utf8.count)
         XCTAssertEqual(output[Int(OperationOutputLimitsV1.frameLengthBytes)], Character("b").asciiValue)
         XCTAssertEqual(command[Int(CommandLimitsV1.frameLengthBytes)], Character("b").asciiValue)
-        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Sources/BrewMDMProtocol/OperationProtocol.swift"))
+        let source = try String(
+            contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent(
+                "Sources/BrewMDMProtocol/OperationProtocol.swift"))
         XCTAssertTrue(source.contains("operationOutputSchemaV1(schemaId) ? OperationOutputLimitsV1.frameLengthBytes : CommandLimitsV1.frameLengthBytes"))
         XCTAssertTrue(source.contains("frameLengthBytes: UInt64"))
         XCTAssertFalse(source.contains("UInt32(value.count)"))
@@ -354,11 +386,15 @@ final class OperationProtocolTests: XCTestCase {
         XCTAssertNoThrow(try decodeOperationRequestV1(JSONSerialization.data(withJSONObject: record)))
 
         // The policy is inside the offer digest preimage.
-        let binding = TargetBindingV1(endpointId: "33333333-3333-4333-8333-333333333333", deviceKeyId: "44444444-4444-4444-8444-444444444444", deviceKeyFingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", authorityVersion: 1)
+        let binding = TargetBindingV1(
+            endpointId: "33333333-3333-4333-8333-333333333333", deviceKeyId: "44444444-4444-4444-8444-444444444444", deviceKeyFingerprint: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+            authorityVersion: 1)
         let identity = PolicyIdentityV1(effectiveRevision: 1, authenticatedEnvelopeDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         let cask = HomebrewPackageReferenceV1(kind: .cask, identity: "homebrew/cask/firefox")
         func draft(_ operation: HomebrewPolicyOperationV1, _ target: HomebrewPackageReferenceV1, _ policy: HomebrewCaskUpgradePolicyV1?) -> OperationOfferDraftV1 {
-            OperationOfferDraftV1(operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", requestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", targetBinding: binding, operation: operation, target: target, caskUpgradePolicy: policy, policyIdentity: identity, offeredAt: 1, leaseExpiresAt: 2)
+            OperationOfferDraftV1(
+                operationId: "11111111-1111-4111-8111-111111111111", deliveryAttemptId: "22222222-2222-4222-8222-222222222222", requestDigest: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                targetBinding: binding, operation: operation, target: target, caskUpgradePolicy: policy, policyIdentity: identity, offeredAt: 1, leaseExpiresAt: 2)
         }
         XCTAssertThrowsError(try buildOperationOfferV1(draft(.upgrade, cask, nil)))
         XCTAssertThrowsError(try buildOperationOfferV1(draft(.install, cask, nil)))

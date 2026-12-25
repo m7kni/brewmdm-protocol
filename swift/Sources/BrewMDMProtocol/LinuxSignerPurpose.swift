@@ -31,12 +31,14 @@ public enum LinuxSignerProtocolV1 {
         do {
             let bytes = Data(signedBytes)
             guard let admitted = LinuxSignerPurposeV1(rawValue: purpose),
-                  admitted.rawValue.utf8.elementsEqual(purpose.utf8) else { throw Refusal.refused }
+                admitted.rawValue.utf8.elementsEqual(purpose.utf8)
+            else { throw Refusal.refused }
             let key = try DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey)
             let fingerprint = Data(BrewMDMCryptoSHA256.hash(data: key))
             let frames = try Shared.parseFrames(bytes, maximumCount: admitted.signedFrames)
             guard frames.count == admitted.signedFrames,
-                  frames[0] == Data(admitted.firstFrame.utf8) else { throw Refusal.refused }
+                frames[0] == Data(admitted.firstFrame.utf8)
+            else { throw Refusal.refused }
             switch admitted {
             case .deviceAuthenticationV2:
                 _ = try DeviceAuthenticationProtocolV2.parseSignedBytes(bytes)
@@ -58,9 +60,10 @@ public enum LinuxSignerProtocolV1 {
 
     private static func requireWidths(_ frames: [Data], _ widths: [Int?]) throws {
         guard frames.count == widths.count,
-              zip(frames, widths).allSatisfy({ frame, width in
-                  if let width { return frame.count == width }
-                  return frame.count <= Int(LockLimits.reasonUtf8Bytes)
-              }) else { throw Refusal.refused }
+            zip(frames, widths).allSatisfy({ frame, width in
+                if let width { return frame.count == width }
+                return frame.count <= Int(LockLimits.reasonUtf8Bytes)
+            })
+        else { throw Refusal.refused }
     }
 }

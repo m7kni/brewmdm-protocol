@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class DeviceAuthenticationProtocolTests: XCTestCase {
@@ -264,14 +265,16 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
             XCTAssertEqual(code(padding(ingress - 1), decode), "limit-exceeded")
             XCTAssertNotEqual(code(padding(ingress - 2), decode), "limit-exceeded")
             let nest = { (depth: Int) in
-                Data(("{\"a\":" + String(repeating: "[", count: depth - 1)
-                    + String(repeating: "]", count: depth - 1) + "}").utf8)
+                Data(
+                    ("{\"a\":" + String(repeating: "[", count: depth - 1)
+                        + String(repeating: "]", count: depth - 1) + "}").utf8)
             }
             XCTAssertEqual(code(nest(limits.nestingDepth + 1), decode), "limit-exceeded")
             XCTAssertNotEqual(code(nest(limits.nestingDepth), decode), "limit-exceeded")
             let flat = { (nodes: Int) in
-                Data(("{\"a\":[" + Array(repeating: "0", count: nodes - 2).joined(separator: ",")
-                    + "]}").utf8)
+                Data(
+                    ("{\"a\":[" + Array(repeating: "0", count: nodes - 2).joined(separator: ",")
+                        + "]}").utf8)
             }
             // A document of N nodes needs about 2N bytes, so a smaller ingress bound rejects on bytes first.
             if 2 * limits.aggregateJsonNodes + 8 <= ingress {
@@ -561,12 +564,17 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
                             rawValue: requiredString(vectorCase, "value")
                         )
                     )
-                } else if field == "challenge" { substituted.challenge = try requiredString(vectorCase, "value") }
-                else if field == "challengeId" { substituted.challengeId = try requiredString(vectorCase, "value") }
-                else if field == "deviceId" { substituted.deviceId = try requiredString(vectorCase, "value") }
-                else if field == "keyId" { substituted.keyId = try requiredString(vectorCase, "value") }
-                else if field == "method" { substituted.method = try requiredString(vectorCase, "value") }
-                else if field == "registeredRoute" {
+                } else if field == "challenge" {
+                    substituted.challenge = try requiredString(vectorCase, "value")
+                } else if field == "challengeId" {
+                    substituted.challengeId = try requiredString(vectorCase, "value")
+                } else if field == "deviceId" {
+                    substituted.deviceId = try requiredString(vectorCase, "value")
+                } else if field == "keyId" {
+                    substituted.keyId = try requiredString(vectorCase, "value")
+                } else if field == "method" {
+                    substituted.method = try requiredString(vectorCase, "value")
+                } else if field == "registeredRoute" {
                     substituted.registeredRoute = try requiredString(vectorCase, "value")
                 } else if field == "issuedAt" {
                     substituted.issuedAt = UInt64(try requiredInteger(vectorCase, "value"))
@@ -607,9 +615,10 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
                     )
                 case "nested-arrays":
                     let depth = try requiredInteger(source, "depth")
-                    bytes = Data((String(repeating: "[", count: depth)
-                        + "null"
-                        + String(repeating: "]", count: depth)).utf8)
+                    bytes = Data(
+                        (String(repeating: "[", count: depth)
+                            + "null"
+                            + String(repeating: "]", count: depth)).utf8)
                 case "flat-zero-array":
                     let scalarNodes = try requiredInteger(source, "scalarNodes")
                     bytes = Data(("[" + Array(repeating: "0", count: scalarNodes).joined(separator: ",") + "]").utf8)
@@ -617,7 +626,9 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
                     return XCTFail("\(id): unknown raw source")
                 }
                 do {
-                    _ = try (requiredString(vectorCase, "operation") == "decode-authentication-raw"
+                    _ =
+                        try
+                        (requiredString(vectorCase, "operation") == "decode-authentication-raw"
                         ? DeviceAuthenticationProtocolV1.decodeAuthenticationTransport(bytes)
                         : DeviceAuthenticationProtocolV1.decodeEnrollmentTransport(bytes))
                     XCTFail("\(id): expected raw transport rejection")
@@ -714,8 +725,8 @@ final class DeviceAuthenticationProtocolTests: XCTestCase {
     }
 }
 
-private extension Data {
-    init(hex: String) throws {
+extension Data {
+    fileprivate init(hex: String) throws {
         guard hex.count.isMultiple(of: 2) else { throw HexError.invalid }
         self.init()
         reserveCapacity(hex.count / 2)
@@ -728,7 +739,7 @@ private extension Data {
         }
     }
 
-    var hex: String { map { String(format: "%02x", $0) }.joined() }
+    fileprivate var hex: String { map { String(format: "%02x", $0) }.joined() }
 }
 
 private enum HexError: Error { case invalid }

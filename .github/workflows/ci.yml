@@ -343,7 +343,7 @@ jobs:
 
       - uses: ./.github/actions/linux-just
 
-      - name: Build both products and run tests on Linux
+      - name: Lint Swift format, build both products, and run tests on Linux
         run: PATH="$RUNNER_TEMP/just-bin:$PATH" just swift-linux
 
   linux-facts:

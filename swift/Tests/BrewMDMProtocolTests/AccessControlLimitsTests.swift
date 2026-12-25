@@ -1,12 +1,21 @@
+import BrewMDMProtocol
 // Copyright 2026 BrewMDM contributors
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 import XCTest
-import BrewMDMProtocol
 
 private struct AccessControlBoundaryVectors: Decodable {
-    struct Ceiling: Decodable { let id: String; let key: String; let selector: String; let accepted: Bool }
-    struct Burst: Decodable { let id: String; let selector: String; let outcome: String }
+    struct Ceiling: Decodable {
+        let id: String
+        let key: String
+        let selector: String
+        let accepted: Bool
+    }
+    struct Burst: Decodable {
+        let id: String
+        let selector: String
+        let outcome: String
+    }
     let ceilings: [Ceiling]
     let refusedKeys: [String]
     let burst: [Burst]

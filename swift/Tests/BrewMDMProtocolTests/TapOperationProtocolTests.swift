@@ -22,7 +22,9 @@ final class TapOperationProtocolTests: XCTestCase {
         XCTAssertEqual(request.tap.credentialHandoff, tapCredentialHandoffV1)
         let offer = try decodeTapOperationOfferV1(Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-offer-v1.json")))
         XCTAssertEqual(offer.tap.connectionTrust, tapConnectionTrustV1)
-        let draft = TapOperationOfferDraftV1(operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, tap: offer.tap, policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
+        let draft = TapOperationOfferDraftV1(
+            operationId: offer.operationId, deliveryAttemptId: offer.deliveryAttemptId, requestDigest: offer.requestDigest, targetBinding: offer.targetBinding, tap: offer.tap,
+            policyIdentity: offer.policyIdentity, offeredAt: offer.offeredAt, leaseExpiresAt: offer.leaseExpiresAt)
         XCTAssertEqual(try buildTapOperationOfferV1(draft), offer)
     }
 
@@ -53,7 +55,12 @@ final class TapOperationProtocolTests: XCTestCase {
         credentialTap["credential"] = "forbidden"
         credential["tap"] = credentialTap
         XCTAssertThrowsError(try decodeTapOperationRequestV1(JSONSerialization.data(withJSONObject: credential)))
-        for remote in ["http://github.com/brewmdm/homebrew-tools.git", "https://user@github.com/brewmdm/homebrew-tools.git", "https://github.com:443/brewmdm/homebrew-tools.git", "https://github.com/brewmdm/homebrew-tools.git?token=x", "https://github.com/brewmdm/homebrew-tools.git#main", "https://127.0.0.1/brewmdm/homebrew-tools.git", "https://localhost/brewmdm/homebrew-tools.git", "https://git.local/brewmdm/homebrew-tools.git", "https://github.com/brewmdm//homebrew-tools.git", "https://github.com/brewmdm/../homebrew-tools.git", "https://github.com/brewmdm/%68omebrew-tools.git", "https://GitHub.com/brewmdm/homebrew-tools.git"] {
+        for remote in [
+            "http://github.com/brewmdm/homebrew-tools.git", "https://user@github.com/brewmdm/homebrew-tools.git", "https://github.com:443/brewmdm/homebrew-tools.git",
+            "https://github.com/brewmdm/homebrew-tools.git?token=x", "https://github.com/brewmdm/homebrew-tools.git#main", "https://127.0.0.1/brewmdm/homebrew-tools.git",
+            "https://localhost/brewmdm/homebrew-tools.git", "https://git.local/brewmdm/homebrew-tools.git", "https://github.com/brewmdm//homebrew-tools.git",
+            "https://github.com/brewmdm/../homebrew-tools.git", "https://github.com/brewmdm/%68omebrew-tools.git", "https://GitHub.com/brewmdm/homebrew-tools.git",
+        ] {
             var invalid = source
             var tap = invalid["tap"] as! [String: Any]
             tap["gitRemoteURL"] = remote
@@ -97,9 +104,10 @@ final class TapOperationProtocolTests: XCTestCase {
     }
 
     func testNestedCreatorNumbersRejectBooleansWithoutTighteningNumberSyntax() throws {
-        var request = try JSONSerialization.jsonObject(
-            with: Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"))
-        ) as! [String: Any]
+        var request =
+            try JSONSerialization.jsonObject(
+                with: Data(contentsOf: repositoryRoot.appendingPathComponent("vectors/valid/tap-operation-request-v1.json"))
+            ) as! [String: Any]
         request["creator"] = [
             "kind": "device-self-service",
             "deviceId": "33333333-3333-4333-8333-333333333333",

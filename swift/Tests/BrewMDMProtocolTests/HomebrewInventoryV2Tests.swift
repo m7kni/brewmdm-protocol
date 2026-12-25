@@ -1,10 +1,12 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class HomebrewInventoryV2Tests: XCTestCase {
     func testCatalogueAvailabilityTupleIsRequiredAndValidated() throws {
-        let raw = #"{"hashRevision":"brewmdm.homebrew-inventory-content/v2.2","installed":{"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]},"outdated":{"sourceFormat":"homebrew-outdated-json-v2","formulae":[],"casks":[]},"catalogueMetadata":[{"kind":"formula","identity":"homebrew/core/wget","displayName":"wget","description":null,"homepage":null,"availableVersion":"1.0","availability":{"platform":"linux","architecture":"x86_64","status":"bottle","bottleTag":"x86_64_linux"}}]}"#
+        let raw =
+            #"{"hashRevision":"brewmdm.homebrew-inventory-content/v2.2","installed":{"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]},"outdated":{"sourceFormat":"homebrew-outdated-json-v2","formulae":[],"casks":[]},"catalogueMetadata":[{"kind":"formula","identity":"homebrew/core/wget","displayName":"wget","description":null,"homepage":null,"availableVersion":"1.0","availability":{"platform":"linux","architecture":"x86_64","status":"bottle","bottleTag":"x86_64_linux"}}]}"#
         var decoded = try JSONDecoder().decode(HomebrewInventoryContentV2.self, from: Data(raw.utf8))
         XCTAssertEqual(decoded.catalogueMetadata[0].availability.status, "bottle")
         XCTAssertNoThrow(try HomebrewInventoryConformance.validate(decoded))
@@ -74,9 +76,10 @@ final class HomebrewInventoryV2Tests: XCTestCase {
         XCTAssertEqual(try HomebrewInventoryConformance.canonicalBytes(for: content), Data(canonical.utf8))
         XCTAssertEqual(try HomebrewInventoryConformance.contentHash(for: content), digest)
         XCTAssertNoThrow(try HomebrewInventoryConformance.validate(content))
-        XCTAssertNoThrow(try HomebrewInventoryConformance.verify(
-            JSONDecoder().decode(HomebrewInventorySnapshotV2.self, from: snapshotData)
-        ))
+        XCTAssertNoThrow(
+            try HomebrewInventoryConformance.verify(
+                JSONDecoder().decode(HomebrewInventorySnapshotV2.self, from: snapshotData)
+            ))
         XCTAssertEqual(
             try HomebrewInventoryConformance.decodeSnapshotV2(from: snapshotData).contentHash,
             digest
@@ -96,14 +99,15 @@ final class HomebrewInventoryV2Tests: XCTestCase {
             from: try JSONSerialization.data(withJSONObject: contentValue)
         )
         var controls = ""
-        for value in 0 ... 0x1F {
+        for value in 0...0x1F {
             controls.unicodeScalars.append(try XCTUnwrap(UnicodeScalar(value)))
         }
         var metadata = try XCTUnwrap(content.catalogueMetadata.first)
         metadata.description = controls
         content.catalogueMetadata[0] = metadata
 
-        let escapedControls = #"\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f"#
+        let escapedControls =
+            #"\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\b\t\n\u000b\f\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f"#
         let expected = canonical.replacingOccurrences(
             of: #""description":"A terminal""#,
             with: "\"description\":\"\(escapedControls)\""

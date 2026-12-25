@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class RepositoryVectorTests: XCTestCase {
@@ -172,8 +173,9 @@ private func generatedText(source: [String: Any], golden: [String: Any]) throws 
         return data
     case "nested-arrays":
         let depth = try requiredInteger(source, "depth")
-        return Data((String(repeating: "[", count: depth) + "null"
-            + String(repeating: "]", count: depth)).utf8)
+        return Data(
+            (String(repeating: "[", count: depth) + "null"
+                + String(repeating: "]", count: depth)).utf8)
     case "flat-null-array":
         let count = try requiredInteger(source, "scalarNodes")
         var data = Data()

@@ -78,7 +78,7 @@ public enum DefinitionFilesProtocolV1 {
 
     private static func checkHeader(_ object: Object, schemaId: String) throws {
         guard let schema = object["schemaId"] as? String, schema.utf8.elementsEqual(schemaId.utf8),
-              object["protocolVersion"] as? UInt64 == Limits.formatVersion
+            object["protocolVersion"] as? UInt64 == Limits.formatVersion
         else { throw invalidRecord }
     }
 
@@ -87,7 +87,7 @@ public enum DefinitionFilesProtocolV1 {
             value, ["scopeId", "itemId", "attemptId", "kind", "root", "paths", "issuedAt"]
         )
         guard let kind = object["kind"] as? String, kind.utf8.elementsEqual(definitionFilesScopeKindV1.utf8),
-              let entries = object["paths"] as? [Any], !entries.isEmpty, entries.count <= Int(Limits.filesPerScope)
+            let entries = object["paths"] as? [Any], !entries.isEmpty, entries.count <= Int(Limits.filesPerScope)
         else { throw invalidRecord }
         let paths = try entries.map { try relativePath($0) }
         guard strictlyAscending(paths) else { throw invalidRecord }
@@ -117,15 +117,15 @@ public enum DefinitionFilesProtocolV1 {
 
     private static func location(_ value: Any?, maximum: Int, pattern: String) throws -> String {
         guard let text = value as? String, text.utf8.count <= maximum, fullyMatches(text, pattern),
-              !text.split(separator: "/").contains(where: { $0 == "." || $0 == ".." })
+            !text.split(separator: "/").contains(where: { $0 == "." || $0 == ".." })
         else { throw invalidRecord }
         return text
     }
 
     private static func identifier(_ value: Any?) throws -> String {
         guard let text = value as? String,
-              fullyMatches(text, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
-              text != "00000000-0000-0000-0000-000000000000"
+            fullyMatches(text, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
+            text != "00000000-0000-0000-0000-000000000000"
         else { throw invalidRecord }
         return text
     }

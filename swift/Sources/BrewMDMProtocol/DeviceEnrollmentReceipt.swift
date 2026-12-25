@@ -50,8 +50,9 @@ public enum DeviceEnrollmentReceiptProtocolV2 {
         do {
             let value = try object(data)
             guard let text = value["credentialState"] as? String,
-                  let state = DeviceEnrollmentCredentialStateV2(rawValue: text),
-                  let receiptObject = value["receipt"] as? [String: Any] else { throw invalid() }
+                let state = DeviceEnrollmentCredentialStateV2(rawValue: text),
+                let receiptObject = value["receipt"] as? [String: Any]
+            else { throw invalid() }
             try exactKeys(value, ["credentialState", "receipt"] + (state == .issued ? ["session"] : []))
             let receipt = try decodeFields(receiptObject)
             guard state == .issued else {
@@ -63,10 +64,11 @@ public enum DeviceEnrollmentReceiptProtocolV2 {
                 SessionFields.self, from: JSONSerialization.data(withJSONObject: sessionObject)
             )
             guard same(session.messageType, "device-session"), same(session.authorizationScheme, "Bearer"),
-                  session.protocolVersion == AuthLimits.protocolVersion,
-                  session.issuedAt == receipt.enrolledAt,
-                  session.idleExpiresAt == receipt.sessionIdleExpiresAt,
-                  session.expiresAt == receipt.sessionAbsoluteExpiresAt else { throw invalid() }
+                session.protocolVersion == AuthLimits.protocolVersion,
+                session.issuedAt == receipt.enrolledAt,
+                session.idleExpiresAt == receipt.sessionIdleExpiresAt,
+                session.expiresAt == receipt.sessionAbsoluteExpiresAt
+            else { throw invalid() }
             _ = try DeviceAuthenticationProtocolV2.decodeCanonicalBase64URL(
                 session.sessionToken, expectedByteCount: AuthLimits.credentialBytes
             )
@@ -86,10 +88,11 @@ public enum DeviceEnrollmentReceiptProtocolV2 {
             _ = try DeviceEnrollmentCommitmentProtocolV2.buildSignedBytes(held.commitment)
             let signed = held.commitment.signedFields
             guard same(receipt.claimId, held.claimId), same(receipt.instanceId, signed.instanceId),
-                  same(receipt.deviceId, signed.deviceId), same(receipt.keyId, signed.keyId),
-                  same(receipt.deviceName, held.deviceName), same(receipt.placement, held.placement),
-                  receipt.deviceAuthorityVersion == signed.deviceAuthorityVersion,
-                  receipt.expectedPolicyKeyEpoch == signed.expectedPolicyKeyEpoch else { throw invalid() }
+                same(receipt.deviceId, signed.deviceId), same(receipt.keyId, signed.keyId),
+                same(receipt.deviceName, held.deviceName), same(receipt.placement, held.placement),
+                receipt.deviceAuthorityVersion == signed.deviceAuthorityVersion,
+                receipt.expectedPolicyKeyEpoch == signed.expectedPolicyKeyEpoch
+            else { throw invalid() }
             try DeviceEnrollmentCommitmentProtocolV2.requireEqualCustody(
                 claimPlatform: signed.platform, claimCustody: held.commitment.deviceIdentityCustody,
                 triples: [
@@ -135,12 +138,13 @@ public enum DeviceEnrollmentReceiptProtocolV2 {
         let idle = UInt64(AuthLimits.deviceSessionIdleLifetimeSeconds)
         let absolute = UInt64(AuthLimits.deviceSessionAbsoluteLifetimeSeconds)
         guard value.protocolVersion == DeviceEnrollmentReceiptV2.currentProtocolVersion,
-              isText(value.deviceName, maximumBytes: AuthLimits.deviceNameUtf8Bytes),
-              value.placement.map({ isText($0, maximumBytes: AuthLimits.placementUtf8Bytes) }) ?? true,
-              value.sessionAbsoluteExpiresAt <= Limits.maximumUnixSeconds,
-              value.enrolledAt <= value.sessionAbsoluteExpiresAt,
-              value.sessionIdleExpiresAt == value.enrolledAt + idle,
-              value.sessionAbsoluteExpiresAt == value.enrolledAt + absolute else { throw invalid() }
+            isText(value.deviceName, maximumBytes: AuthLimits.deviceNameUtf8Bytes),
+            value.placement.map({ isText($0, maximumBytes: AuthLimits.placementUtf8Bytes) }) ?? true,
+            value.sessionAbsoluteExpiresAt <= Limits.maximumUnixSeconds,
+            value.enrolledAt <= value.sessionAbsoluteExpiresAt,
+            value.sessionIdleExpiresAt == value.enrolledAt + idle,
+            value.sessionAbsoluteExpiresAt == value.enrolledAt + absolute
+        else { throw invalid() }
         for id in [value.instanceId, value.claimId, value.deviceId, value.keyId, value.sessionId] {
             _ = try Shared.uuid(id)
         }
@@ -148,10 +152,12 @@ public enum DeviceEnrollmentReceiptProtocolV2 {
         if let epoch = value.expectedPolicyKeyEpoch { try Shared.positive(epoch) }
         try DeviceEnrollmentCommitmentProtocolV2.requireEqualCustody(
             claimPlatform: value.platform, claimCustody: value.deviceIdentityCustody,
-            triples: [DeviceCustodyTripleV2(
-                platform: value.platform, deviceIdentityCustody: value.deviceIdentityCustody,
-                homebrewPrefix: value.homebrewPrefix
-            )]
+            triples: [
+                DeviceCustodyTripleV2(
+                    platform: value.platform, deviceIdentityCustody: value.deviceIdentityCustody,
+                    homebrewPrefix: value.homebrewPrefix
+                )
+            ]
         )
     }
 
@@ -161,7 +167,7 @@ public enum DeviceEnrollmentReceiptProtocolV2 {
 
     private static func isText(_ value: String, maximumBytes: Int) -> Bool {
         !value.isEmpty && value.utf8.count <= maximumBytes
-            && value.unicodeScalars.allSatisfy { !($0.value <= 0x1F || (0x7F ... 0x9F).contains($0.value)) }
+            && value.unicodeScalars.allSatisfy { !($0.value <= 0x1F || (0x7F...0x9F).contains($0.value)) }
     }
 
     /// Compares bytes. `String` equality would also accept canonically equivalent text.

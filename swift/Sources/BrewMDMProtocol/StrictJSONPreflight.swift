@@ -124,7 +124,7 @@ private struct JSONPreflightParser {
         }
         guard let byte = currentByte else { throw invalidJSON() }
         if jsonNumber {
-            guard byte == 0x2D || (0x30 ... 0x39).contains(byte) else { throw invalidJSON() }
+            guard byte == 0x2D || (0x30...0x39).contains(byte) else { throw invalidJSON() }
             try parseNumber()
             return
         }
@@ -142,7 +142,7 @@ private struct JSONPreflightParser {
             try consumeLiteral([0x66, 0x61, 0x6C, 0x73, 0x65])
         case 0x6E:
             try consumeLiteral([0x6E, 0x75, 0x6C, 0x6C])
-        case 0x2D, 0x30 ... 0x39:
+        case 0x2D, 0x30...0x39:
             if canonicalUnsignedIntegersEverywhere {
                 try parseCanonicalUnsignedInteger()
             } else {
@@ -225,7 +225,7 @@ private struct JSONPreflightParser {
             switch byte {
             case 0x22:
                 return collect ? Data(result) : Data()
-            case 0x00 ... 0x1F:
+            case 0x00...0x1F:
                 throw invalidJSON()
             case 0x5C:
                 guard let escaped = currentByte else { throw invalidJSON() }
@@ -258,11 +258,11 @@ private struct JSONPreflightParser {
     private mutating func appendUnicodeEscape(to result: inout [UInt8], collect: Bool) throws {
         let first = try parseHexQuad()
         let scalarValue: UInt32?
-        if (0xD800 ... 0xDBFF).contains(first) {
+        if (0xD800...0xDBFF).contains(first) {
             let savedPosition = position
             if consume(0x5C), consume(0x75) {
                 let second = try parseHexQuad()
-                if (0xDC00 ... 0xDFFF).contains(second) {
+                if (0xDC00...0xDFFF).contains(second) {
                     scalarValue = 0x10000 + ((first - 0xD800) << 10) + (second - 0xDC00)
                 } else {
                     position = savedPosition
@@ -272,7 +272,7 @@ private struct JSONPreflightParser {
                 position = savedPosition
                 scalarValue = nil
             }
-        } else if (0xDC00 ... 0xDFFF).contains(first) {
+        } else if (0xDC00...0xDFFF).contains(first) {
             scalarValue = nil
         } else {
             scalarValue = first
@@ -294,7 +294,7 @@ private struct JSONPreflightParser {
     }
 
     private func isNoncharacter(_ scalar: UInt32) -> Bool {
-        (0xFDD0 ... 0xFDEF).contains(scalar) || scalar & 0xFFFE == 0xFFFE
+        (0xFDD0...0xFDEF).contains(scalar) || scalar & 0xFFFE == 0xFFFE
     }
 
     private mutating func parseHexQuad() throws -> UInt32 {
@@ -309,9 +309,9 @@ private struct JSONPreflightParser {
 
     private func hexValue(_ byte: UInt8) -> UInt32? {
         switch byte {
-        case 0x30 ... 0x39: UInt32(byte - 0x30)
-        case 0x41 ... 0x46: UInt32(byte - 0x41 + 10)
-        case 0x61 ... 0x66: UInt32(byte - 0x61 + 10)
+        case 0x30...0x39: UInt32(byte - 0x30)
+        case 0x41...0x46: UInt32(byte - 0x41 + 10)
+        case 0x61...0x66: UInt32(byte - 0x61 + 10)
         default: nil
         }
     }
@@ -320,47 +320,47 @@ private struct JSONPreflightParser {
         if consume(0x2D), currentByte == nil { throw invalidJSON() }
 
         if consume(0x30) {
-            if let byte = currentByte, (0x30 ... 0x39).contains(byte) { throw invalidJSON() }
+            if let byte = currentByte, (0x30...0x39).contains(byte) { throw invalidJSON() }
         } else {
-            guard let byte = currentByte, (0x31 ... 0x39).contains(byte) else {
+            guard let byte = currentByte, (0x31...0x39).contains(byte) else {
                 throw invalidJSON()
             }
             position += 1
-            while let byte = currentByte, (0x30 ... 0x39).contains(byte) { position += 1 }
+            while let byte = currentByte, (0x30...0x39).contains(byte) { position += 1 }
         }
 
         if consume(0x2E) {
-            guard let byte = currentByte, (0x30 ... 0x39).contains(byte) else {
+            guard let byte = currentByte, (0x30...0x39).contains(byte) else {
                 throw invalidJSON()
             }
-            while let byte = currentByte, (0x30 ... 0x39).contains(byte) { position += 1 }
+            while let byte = currentByte, (0x30...0x39).contains(byte) { position += 1 }
         }
 
         if currentByte == 0x65 || currentByte == 0x45 {
             position += 1
             if currentByte == 0x2B || currentByte == 0x2D { position += 1 }
-            guard let byte = currentByte, (0x30 ... 0x39).contains(byte) else {
+            guard let byte = currentByte, (0x30...0x39).contains(byte) else {
                 throw invalidJSON()
             }
-            while let byte = currentByte, (0x30 ... 0x39).contains(byte) { position += 1 }
+            while let byte = currentByte, (0x30...0x39).contains(byte) { position += 1 }
         }
     }
 
     private mutating func parseCanonicalUnsignedInteger() throws {
         if consume(0x30) {
-            if let byte = currentByte, (0x30 ... 0x39).contains(byte) { throw invalidJSON() }
+            if let byte = currentByte, (0x30...0x39).contains(byte) { throw invalidJSON() }
             return
         }
-        guard let byte = currentByte, (0x31 ... 0x39).contains(byte) else {
+        guard let byte = currentByte, (0x31...0x39).contains(byte) else {
             throw invalidJSON()
         }
         position += 1
-        while let byte = currentByte, (0x30 ... 0x39).contains(byte) { position += 1 }
+        while let byte = currentByte, (0x30...0x39).contains(byte) { position += 1 }
     }
 
     private mutating func consumeLiteral(_ literal: [UInt8]) throws {
         guard position + literal.count <= bytes.count,
-              Array(bytes[position..<(position + literal.count)]) == literal
+            Array(bytes[position..<(position + literal.count)]) == literal
         else {
             throw invalidJSON()
         }
@@ -369,7 +369,7 @@ private struct JSONPreflightParser {
 
     private mutating func skipWhitespace() {
         while let byte = currentByte,
-              byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D
+            byte == 0x20 || byte == 0x09 || byte == 0x0A || byte == 0x0D
         {
             position += 1
         }

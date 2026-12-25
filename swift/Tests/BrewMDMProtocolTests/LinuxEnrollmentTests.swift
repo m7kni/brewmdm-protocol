@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class LinuxEnrollmentTests: XCTestCase {
@@ -110,9 +111,10 @@ final class LinuxEnrollmentTests: XCTestCase {
 
     private func bytes(_ hex: String) throws -> Data {
         let digits = Array(hex.utf8)
-        return try Data(stride(from: 0, to: digits.count, by: 2).map { index in
-            try XCTUnwrap(UInt8(String(decoding: digits[index ..< index + 2], as: UTF8.self), radix: 16))
-        })
+        return try Data(
+            stride(from: 0, to: digits.count, by: 2).map { index in
+                try XCTUnwrap(UInt8(String(decoding: digits[index..<index + 2], as: UTF8.self), radix: 16))
+            })
     }
 
     private func readVectors<Value: Decodable>(_ name: String) throws -> Value {

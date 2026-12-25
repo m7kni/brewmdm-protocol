@@ -50,17 +50,20 @@ public enum DeviceEnrollmentBindingProtocolV5 {
     public static func buildSignedBytes(_ value: DeviceEnrollmentBindingV5) throws -> Data {
         do {
             guard value.protocolVersion == DeviceEnrollmentBindingV5.currentProtocolVersion,
-                  EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin(value.origin),
-                  let source = DeviceEnrollmentApprovalSourceV5(rawValue: value.approvalSource),
-                  same(source.rawValue, value.approvalSource) else { throw invalid() }
+                EffectivePolicyProtocolV2.isCanonicalHTTPSOrigin(value.origin),
+                let source = DeviceEnrollmentApprovalSourceV5(rawValue: value.approvalSource),
+                same(source.rawValue, value.approvalSource)
+            else { throw invalid() }
             try Shared.positive(value.deviceAuthorityVersion)
             if let epoch = value.expectedPolicyKeyEpoch { try Shared.positive(epoch) }
             try DeviceEnrollmentCommitmentProtocolV2.requireEqualCustody(
                 claimPlatform: value.platform, claimCustody: value.deviceIdentityCustody,
-                triples: [DeviceCustodyTripleV2(
-                    platform: value.platform, deviceIdentityCustody: value.deviceIdentityCustody,
-                    homebrewPrefix: value.homebrewPrefix
-                )]
+                triples: [
+                    DeviceCustodyTripleV2(
+                        platform: value.platform, deviceIdentityCustody: value.deviceIdentityCustody,
+                        homebrewPrefix: value.homebrewPrefix
+                    )
+                ]
             )
             let frames: [Data] = [
                 Data(domain.utf8), Data([value.protocolVersion]), Data(value.origin.utf8),
@@ -82,7 +85,8 @@ public enum DeviceEnrollmentBindingProtocolV5 {
         do {
             let frames = try Shared.parseFrames(data, maximumCount: BindingLimits.signedFrames)
             guard frames.count == BindingLimits.signedFrames, frames[0] == Data(domain.utf8),
-                  frames[1].count == 1, let version = frames[1].first else { throw invalid() }
+                frames[1].count == 1, let version = frames[1].first
+            else { throw invalid() }
             let value = DeviceEnrollmentBindingV5(
                 protocolVersion: version, origin: try Shared.utf8(frames[2]),
                 instanceId: try Shared.uuidText(frames[3]), claimId: try Shared.uuidText(frames[4]),
@@ -124,7 +128,8 @@ public enum DeviceEnrollmentBindingProtocolV5 {
             let value = try parseSignedBytes(signed)
             try requireKey(value, publicKey: publicKey, signature: signature, signed: signed)
             guard same(value.origin, context.origin), same(value.platform, context.platform),
-                  same(value.deviceIdentityCustody, context.deviceIdentityCustody) else { throw invalid() }
+                same(value.deviceIdentityCustody, context.deviceIdentityCustody)
+            else { throw invalid() }
             return value
         } catch { throw invalid() }
     }
@@ -133,7 +138,7 @@ public enum DeviceEnrollmentBindingProtocolV5 {
         _ value: DeviceEnrollmentBindingV5, publicKey: String, signature: String, signed: Data
     ) throws {
         guard same(try fingerprint(publicKey), value.deviceKeyFingerprint),
-              try Shared.verifyFramedSignature(publicKey: publicKey, signature: signature, preimage: signed)
+            try Shared.verifyFramedSignature(publicKey: publicKey, signature: signature, preimage: signed)
         else { throw invalid() }
     }
 

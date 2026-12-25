@@ -15,7 +15,8 @@ public enum AppObservationReceiptsProtocolV1 {
         return PatcherProgressReceiptV1(
             schemaId: patcherProgressReceiptSchemaIdV1, protocolVersion: Limits.formatVersion,
             scopeId: header.scopeId, bundleIdentifier: header.bundleIdentifier, expectedPatcherRelease: release,
-            sampledAt: header.sampledAt, evidence: .init(
+            sampledAt: header.sampledAt,
+            evidence: .init(
                 result: evidence.result, observedAt: evidence.observedAt, stage: evidence.fact
             )
         )
@@ -36,7 +37,8 @@ public enum AppObservationReceiptsProtocolV1 {
         return try PatcherProgressReceiptV2(
             schemaId: patcherProgressReceiptSchemaIdV2, protocolVersion: patcherProgressReceiptV2ProtocolVersion,
             scopeId: header.scopeId, bundleIdentifier: header.bundleIdentifier, expectedPatcherRelease: release,
-            sampledAt: header.sampledAt, evidence: .init(
+            sampledAt: header.sampledAt,
+            evidence: .init(
                 result: evidence.result, observedAt: evidence.observedAt, stage: evidence.fact
             ), installedSignature: decodeInstalledSignature(object["installedSignature"])
         )
@@ -79,7 +81,7 @@ public enum AppObservationReceiptsProtocolV1 {
             // Check the original bytes before Foundation can merge member names or coerce numbers.
             try preflight(data)
             guard let object = try JSONSerialization.jsonObject(with: data) as? Object,
-                  Set(object.keys) == members
+                Set(object.keys) == members
             else { throw invalidReceipt }
             return object
         } catch { throw invalidReceipt }
@@ -89,38 +91,38 @@ public enum AppObservationReceiptsProtocolV1 {
         -> (scopeId: String, bundleIdentifier: String, sampledAt: UInt64)
     {
         guard let schema = object["schemaId"] as? String, schema.utf8.elementsEqual(schemaId.utf8),
-              object["protocolVersion"] as? UInt64 == version,
-              let scopeId = object["scopeId"] as? String,
-              fullyMatches(scopeId, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
-              scopeId != "00000000-0000-0000-0000-000000000000",
-              let bundleIdentifier = object["bundleIdentifier"] as? String,
-              bundleIdentifier.utf8.count <= Limits.bundleIdentifierUtf8Bytes,
-              fullyMatches(bundleIdentifier, "[A-Za-z0-9][A-Za-z0-9.-]*"),
-              let sampledAt = object["sampledAt"] as? UInt64,
-              sampledAt <= UInt64(AuthLimits.maximumUnixSeconds)
+            object["protocolVersion"] as? UInt64 == version,
+            let scopeId = object["scopeId"] as? String,
+            fullyMatches(scopeId, "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
+            scopeId != "00000000-0000-0000-0000-000000000000",
+            let bundleIdentifier = object["bundleIdentifier"] as? String,
+            bundleIdentifier.utf8.count <= Limits.bundleIdentifierUtf8Bytes,
+            fullyMatches(bundleIdentifier, "[A-Za-z0-9][A-Za-z0-9.-]*"),
+            let sampledAt = object["sampledAt"] as? UInt64,
+            sampledAt <= UInt64(AuthLimits.maximumUnixSeconds)
         else { throw invalidReceipt }
         return (scopeId, bundleIdentifier, sampledAt)
     }
 
     private static func decodeRelease(_ object: Object) throws -> String {
         guard let release = object["expectedPatcherRelease"] as? String,
-              release.utf8.count <= Limits.patcherReleaseAsciiBytes,
-              fullyMatches(release, "[A-Za-z0-9][A-Za-z0-9.+-]*")
+            release.utf8.count <= Limits.patcherReleaseAsciiBytes,
+            fullyMatches(release, "[A-Za-z0-9][A-Za-z0-9.+-]*")
         else { throw invalidReceipt }
         return release
     }
 
     private static func decodeInstalledSignature(_ value: Any?) throws -> InstalledSignatureV2 {
         guard let object = value as? Object,
-              let rawResult = object["result"] as? String,
-              let result = InstalledSignatureResultV2(rawValue: rawResult),
-              rawResult.utf8.elementsEqual(result.rawValue.utf8)
+            let rawResult = object["result"] as? String,
+            let result = InstalledSignatureResultV2(rawValue: rawResult),
+            rawResult.utf8.elementsEqual(result.rawValue.utf8)
         else { throw invalidReceipt }
         switch result {
         case .signed:
             guard Set(object.keys) == ["result", "teamIdentifier"],
-                  let team = object["teamIdentifier"] as? String,
-                  team.utf8.count == Limits.teamIdentifierAsciiBytes, fullyMatches(team, "[A-Z0-9]+")
+                let team = object["teamIdentifier"] as? String,
+                team.utf8.count == Limits.teamIdentifierAsciiBytes, fullyMatches(team, "[A-Z0-9]+")
             else { throw invalidReceipt }
             return .init(result: result, teamIdentifier: team)
         case .unsigned, .unreadable:
@@ -133,23 +135,23 @@ public enum AppObservationReceiptsProtocolV1 {
         _ value: Any?, sampledAt: UInt64, factKey: String, as _: Fact.Type, requiresSampleTime: Bool
     ) throws -> (result: AppObservationResultV1, observedAt: UInt64?, fact: Fact?) where Fact.RawValue == String {
         guard let object = value as? Object,
-              let rawResult = object["result"] as? String,
-              let result = AppObservationResultV1(rawValue: rawResult),
-              rawResult.utf8.elementsEqual(result.rawValue.utf8)
+            let rawResult = object["result"] as? String,
+            let result = AppObservationResultV1(rawValue: rawResult),
+            rawResult.utf8.elementsEqual(result.rawValue.utf8)
         else { throw invalidReceipt }
         let members = Set(object.keys)
         switch result {
         case .observed:
             guard members == ["result", "observedAt", factKey],
-                  let observedAt = object["observedAt"] as? UInt64, observedAt <= sampledAt,
-                  !requiresSampleTime || observedAt == sampledAt,
-                  let rawFact = object[factKey] as? String, let fact = Fact(rawValue: rawFact),
-                  rawFact.utf8.elementsEqual(fact.rawValue.utf8)
+                let observedAt = object["observedAt"] as? UInt64, observedAt <= sampledAt,
+                !requiresSampleTime || observedAt == sampledAt,
+                let rawFact = object[factKey] as? String, let fact = Fact(rawValue: rawFact),
+                rawFact.utf8.elementsEqual(fact.rawValue.utf8)
             else { throw invalidReceipt }
             return (result, observedAt, fact)
         case .stale:
             guard members == ["result", "observedAt"],
-                  let observedAt = object["observedAt"] as? UInt64, observedAt <= sampledAt
+                let observedAt = object["observedAt"] as? UInt64, observedAt <= sampledAt
             else { throw invalidReceipt }
             return (result, observedAt, nil)
         case .unknown:

@@ -1,50 +1,55 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class HomebrewInventoryProtocolTests: XCTestCase {
     func testLicenseTruncationMarkerIsRequiredAndPreservesBoundedSemantics() throws {
-        let raw = #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2","formulae":[{"identity":{"kind":"formula","tap":"homebrew/core","token":"krb5"},"installed":[{"version":"1.0","installedOnRequest":false}],"linkedVersion":null,"kegOnly":false,"pinned":false,"outdated":false,"license":null,"licenseTruncated":true}],"casks":[]}"#
+        let raw =
+            #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2","formulae":[{"identity":{"kind":"formula","tap":"homebrew/core","token":"krb5"},"installed":[{"version":"1.0","installedOnRequest":false}],"linkedVersion":null,"kegOnly":false,"pinned":false,"outdated":false,"license":null,"licenseTruncated":true}],"casks":[]}"#
         let decoded = try HomebrewInventoryConformance.decodeContent(from: Data(raw.utf8))
         XCTAssertTrue(decoded.formulae[0].licenseTruncated)
         XCTAssertNil(decoded.formulae[0].license)
     }
-    private let canonicalComplexContent = #"{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"vector"},"installed":[{"installedOnRequest":true,"version":"é"},{"installedOnRequest":false,"version":"quote\"backslash\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":null,"licenseTruncated":false,"linkedVersion":"é","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2"}"#
+    private let canonicalComplexContent =
+        #"{"casks":[],"formulae":[{"identity":{"kind":"formula","tap":null,"token":"vector"},"installed":[{"installedOnRequest":true,"version":"é"},{"installedOnRequest":false,"version":"quote\"backslash\\slash/"},{"installedOnRequest":false,"version":"é"},{"installedOnRequest":true,"version":""},{"installedOnRequest":false,"version":"𐀀"}],"kegOnly":false,"license":null,"licenseTruncated":false,"linkedVersion":"é","outdated":false,"pinned":false}],"hashRevision":"brewmdm.homebrew-inventory-content/v1.2","sourceFormat":"homebrew-info-json-v2"}"#
 
     func testDecodesReorderedContentAndProducesIndependentCanonicalDigest() throws {
         let input = #"""
-          {
-            "sourceFormat": "homebrew-info-json-v2",
-            "formulae": [{
-              "pinned": false,
-              "outdated": false,
-              "linkedVersion": "é",
-              "kegOnly": false,
-              "license": null,
-              "licenseTruncated": false,
-              "installed": [
-                {"version":"é","installedOnRequest":true},
-                {"installedOnRequest":false,"version":"quote\"backslash\\slash/"},
-                {"installedOnRequest":false,"version":"é"},
-                {"installedOnRequest":true,"version":""},
-                {"installedOnRequest":false,"version":"𐀀"}
-              ],
-              "identity": {"token":"vector","tap":null,"kind":"formula"}
-            }],
-            "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
-            "casks": []
-          }
-          """#
+            {
+              "sourceFormat": "homebrew-info-json-v2",
+              "formulae": [{
+                "pinned": false,
+                "outdated": false,
+                "linkedVersion": "é",
+                "kegOnly": false,
+                "license": null,
+                "licenseTruncated": false,
+                "installed": [
+                  {"version":"é","installedOnRequest":true},
+                  {"installedOnRequest":false,"version":"quote\"backslash\\slash/"},
+                  {"installedOnRequest":false,"version":"é"},
+                  {"installedOnRequest":true,"version":""},
+                  {"installedOnRequest":false,"version":"𐀀"}
+                ],
+                "identity": {"token":"vector","tap":null,"kind":"formula"}
+              }],
+              "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
+              "casks": []
+            }
+            """#
 
         let content = try HomebrewInventoryConformance.decodeContent(from: Data(input.utf8))
 
-        XCTAssertEqual(content.formulae[0].installed.map(\.version), [
-            "e\u{0301}",
-            "quote\"backslash\\slash/",
-            "é",
-            "",
-            "𐀀",
-        ])
+        XCTAssertEqual(
+            content.formulae[0].installed.map(\.version),
+            [
+                "e\u{0301}",
+                "quote\"backslash\\slash/",
+                "é",
+                "",
+                "𐀀",
+            ])
         XCTAssertEqual(
             try HomebrewInventoryConformance.canonicalBytes(for: content),
             Data(canonicalComplexContent.utf8)
@@ -66,15 +71,16 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
     }
 
     func testByteDecodersRejectInvalidUTF8AndDuplicateMemberNames() {
-        var invalidUTF8 = Data(#"{"hashRevision":""# .utf8)
+        var invalidUTF8 = Data(#"{"hashRevision":""#.utf8)
         invalidUTF8.append(0xFF)
-        invalidUTF8.append(contentsOf: Data(#""}"# .utf8))
+        invalidUTF8.append(contentsOf: Data(#""}"#.utf8))
         assertError(.invalidJSON) {
             try HomebrewInventoryConformance.decodeContent(from: invalidUTF8)
         }
 
         let duplicateContent = Data(
-            #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","hash\u0052evision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]}"#.utf8
+            #"{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","hash\u0052evision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[]}"#
+                .utf8
         )
         assertError(.duplicateKey) {
             try HomebrewInventoryConformance.decodeContent(from: duplicateContent)
@@ -88,7 +94,8 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
         }
 
         let duplicateSnapshot = Data(
-            #"{"collectedAt":"2026-08-01T18:42:36.086Z","agentVersion":"1.0.0","sourceVersions":{"homebrewVersion":"6.0.14","workbrewVersion":null},"contentHash":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","content":{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[],"casks":[]}}"#.utf8
+            #"{"collectedAt":"2026-08-01T18:42:36.086Z","agentVersion":"1.0.0","sourceVersions":{"homebrewVersion":"6.0.14","workbrewVersion":null},"contentHash":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","content":{"hashRevision":"brewmdm.homebrew-inventory-content/v1.1","sourceFormat":"homebrew-info-json-v2","formulae":[],"casks":[],"casks":[]}}"#
+                .utf8
         )
         assertError(.duplicateKey) {
             try HomebrewInventoryConformance.decodeSnapshot(from: duplicateSnapshot)
@@ -336,10 +343,10 @@ final class HomebrewInventoryProtocolTests: XCTestCase {
                 content(formulae: [
                     minimalFormula(
                         installed: [
-                            .init(version: "e\u{0301}", installedOnRequest: true),
+                            .init(version: "e\u{0301}", installedOnRequest: true)
                         ],
                         linkedVersion: "é"
-                    ),
+                    )
                 ])
             )
         }
@@ -545,7 +552,7 @@ private func minimalFormula(
     token: String = "formula",
     tap: String? = "homebrew/core",
     installed: [HomebrewInventoryInstalledVersionV1] = [
-        .init(version: "1.0", installedOnRequest: true),
+        .init(version: "1.0", installedOnRequest: true)
     ],
     linkedVersion: String? = "1.0"
 ) -> HomebrewInventoryFormulaV1 {
