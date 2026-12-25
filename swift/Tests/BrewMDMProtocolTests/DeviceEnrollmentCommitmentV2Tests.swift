@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class DeviceEnrollmentCommitmentV2Tests: XCTestCase {
@@ -59,10 +60,12 @@ final class DeviceEnrollmentCommitmentV2Tests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("schema/device-enrollment-commitment-v2-limits.v1.json")
         let limits = try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: url))
-        XCTAssertEqual(limits, [
-            "signedFrames": DeviceEnrollmentCommitmentV2Limits.signedFrames,
-            "deviceIdentityCustodyUtf8Bytes": DeviceEnrollmentCommitmentV2Limits.deviceIdentityCustodyUtf8Bytes,
-        ])
+        XCTAssertEqual(
+            limits,
+            [
+                "signedFrames": DeviceEnrollmentCommitmentV2Limits.signedFrames,
+                "deviceIdentityCustodyUtf8Bytes": DeviceEnrollmentCommitmentV2Limits.deviceIdentityCustodyUtf8Bytes,
+            ])
         XCTAssertEqual(
             DeviceEnrollmentCommitmentV2Limits.signedFrames,
             Int(DeviceEnrollmentCommitmentV1Limits.signedFrames) + 1

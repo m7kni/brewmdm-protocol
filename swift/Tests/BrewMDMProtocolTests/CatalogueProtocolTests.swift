@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class CatalogueProtocolTests: XCTestCase {
@@ -20,28 +21,32 @@ final class CatalogueProtocolTests: XCTestCase {
             selfInstallUnavailableReason: nil
         )
         XCTAssertTrue(CatalogueProtocolV1.valid(entry))
-        XCTAssertFalse(CatalogueProtocolV1.valid(CatalogueEntryV1(
-            identity: entry.identity,
-            kind: .cask,
-            displayName: entry.displayName,
-            description: entry.description,
-            homepage: entry.homepage,
-            availableVersion: entry.availableVersion,
-            required: entry.required,
-            selfInstallable: true,
-            selfInstallUnavailableReason: nil
-        )))
-        XCTAssertFalse(CatalogueProtocolV1.valid(CatalogueEntryV1(
-            identity: entry.identity,
-            kind: entry.kind,
-            displayName: String(repeating: "é", count: CatalogueLimitsV1.displayNameUtf8BytesMaximum),
-            description: entry.description,
-            homepage: entry.homepage,
-            availableVersion: entry.availableVersion,
-            required: entry.required,
-            selfInstallable: entry.selfInstallable,
-            selfInstallUnavailableReason: entry.selfInstallUnavailableReason
-        )))
+        XCTAssertFalse(
+            CatalogueProtocolV1.valid(
+                CatalogueEntryV1(
+                    identity: entry.identity,
+                    kind: .cask,
+                    displayName: entry.displayName,
+                    description: entry.description,
+                    homepage: entry.homepage,
+                    availableVersion: entry.availableVersion,
+                    required: entry.required,
+                    selfInstallable: true,
+                    selfInstallUnavailableReason: nil
+                )))
+        XCTAssertFalse(
+            CatalogueProtocolV1.valid(
+                CatalogueEntryV1(
+                    identity: entry.identity,
+                    kind: entry.kind,
+                    displayName: String(repeating: "é", count: CatalogueLimitsV1.displayNameUtf8BytesMaximum),
+                    description: entry.description,
+                    homepage: entry.homepage,
+                    availableVersion: entry.availableVersion,
+                    required: entry.required,
+                    selfInstallable: entry.selfInstallable,
+                    selfInstallUnavailableReason: entry.selfInstallUnavailableReason
+                )))
     }
 
     func testRequestEnforcesLifecycleAndDeviceLocalBounds() {
@@ -59,35 +64,39 @@ final class CatalogueProtocolTests: XCTestCase {
             proposedPolicyRevisionId: nil
         )
         XCTAssertTrue(CatalogueProtocolV1.valid(request))
-        XCTAssertFalse(CatalogueProtocolV1.valid(CatalogueRequestV1(
-            requestId: request.requestId,
-            kind: request.kind,
-            identity: request.identity,
-            creator: request.creator,
-            justification: request.justification,
-            state: .approved,
-            createdAt: request.createdAt,
-            stateChangedAt: request.stateChangedAt,
-            stateChangedByUserId: nil,
-            rejectionReason: nil,
-            proposedPolicyRevisionId: nil
-        )))
-        XCTAssertFalse(CatalogueProtocolV1.valid(CatalogueRequestV1(
-            requestId: request.requestId,
-            kind: request.kind,
-            identity: request.identity,
-            creator: .deviceSelfService(
-                deviceId: deviceID,
-                localUser: CatalogueLocalMacOSUserV1(uid: 0, auditSessionId: 1)
-            ),
-            justification: request.justification,
-            state: request.state,
-            createdAt: request.createdAt,
-            stateChangedAt: request.stateChangedAt,
-            stateChangedByUserId: nil,
-            rejectionReason: nil,
-            proposedPolicyRevisionId: nil
-        )))
+        XCTAssertFalse(
+            CatalogueProtocolV1.valid(
+                CatalogueRequestV1(
+                    requestId: request.requestId,
+                    kind: request.kind,
+                    identity: request.identity,
+                    creator: request.creator,
+                    justification: request.justification,
+                    state: .approved,
+                    createdAt: request.createdAt,
+                    stateChangedAt: request.stateChangedAt,
+                    stateChangedByUserId: nil,
+                    rejectionReason: nil,
+                    proposedPolicyRevisionId: nil
+                )))
+        XCTAssertFalse(
+            CatalogueProtocolV1.valid(
+                CatalogueRequestV1(
+                    requestId: request.requestId,
+                    kind: request.kind,
+                    identity: request.identity,
+                    creator: .deviceSelfService(
+                        deviceId: deviceID,
+                        localUser: CatalogueLocalMacOSUserV1(uid: 0, auditSessionId: 1)
+                    ),
+                    justification: request.justification,
+                    state: request.state,
+                    createdAt: request.createdAt,
+                    stateChangedAt: request.stateChangedAt,
+                    stateChangedByUserId: nil,
+                    rejectionReason: nil,
+                    proposedPolicyRevisionId: nil
+                )))
     }
 
     func testReportDefaultsRespectPublishedBounds() {

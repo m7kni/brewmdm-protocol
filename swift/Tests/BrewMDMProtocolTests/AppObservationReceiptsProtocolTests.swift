@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class AppObservationReceiptsProtocolTests: XCTestCase {
@@ -152,9 +153,10 @@ final class AppObservationReceiptsProtocolTests: XCTestCase {
     private func hexBytes(_ hex: String) throws -> Data {
         let bytes = Array(hex.utf8)
         guard bytes.count.isMultiple(of: 2) else { throw FixtureError.invalidHex }
-        return Data(try stride(from: 0, to: bytes.count, by: 2).map { index in
-            try XCTUnwrap(UInt8(String(decoding: bytes[index..<(index + 2)], as: UTF8.self), radix: 16))
-        })
+        return Data(
+            try stride(from: 0, to: bytes.count, by: 2).map { index in
+                try XCTUnwrap(UInt8(String(decoding: bytes[index..<(index + 2)], as: UTF8.self), radix: 16))
+            })
     }
 
     func testSharedRawMutationsAreAppliedWithoutRepairingBytes() throws {

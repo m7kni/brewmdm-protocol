@@ -1,6 +1,6 @@
+import BrewMDMProtocol
 import Foundation
 import XCTest
-import BrewMDMProtocol
 
 final class PendingNativeUpdatesProtocolTests: XCTestCase {
     private struct Vectors: Decodable {
@@ -82,9 +82,10 @@ final class PendingNativeUpdatesProtocolTests: XCTestCase {
             if let hex = entry.withHex {
                 let ascii = Array(hex.utf8)
                 XCTAssertEqual(ascii.count % 2, 0, entry.id)
-                replacement = try Data(stride(from: 0, to: ascii.count, by: 2).map { index in
-                    try XCTUnwrap(UInt8(String(decoding: ascii[index..<index + 2], as: UTF8.self), radix: 16))
-                })
+                replacement = try Data(
+                    stride(from: 0, to: ascii.count, by: 2).map { index in
+                        try XCTUnwrap(UInt8(String(decoding: ascii[index..<index + 2], as: UTF8.self), radix: 16))
+                    })
             } else {
                 replacement = try Data(XCTUnwrap(entry.replacement).utf8)
             }

@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-public enum AccountDrivenBoundErrorV1: Error { case invalidBound; case exceeded }
+public enum AccountDrivenBoundErrorV1: Error {
+    case invalidBound
+    case exceeded
+}
 
 /// Checks a measurement or proposed policy, not authentication or atomic admission.
 public func validateAccountDrivenBoundV1(_ key: String, _ value: Int) throws {

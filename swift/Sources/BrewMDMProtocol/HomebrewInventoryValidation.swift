@@ -6,7 +6,7 @@ enum HomebrewInventoryValidator {
         checkCanonicalSize: Bool = true
     ) throws {
         guard content.hashRevision == HomebrewInventoryProtocolV2.contentHashRevision,
-              content.outdated.sourceFormat == HomebrewInventoryProtocolV2.outdatedSourceFormat
+            content.outdated.sourceFormat == HomebrewInventoryProtocolV2.outdatedSourceFormat
         else {
             throw invalid()
         }
@@ -25,8 +25,8 @@ enum HomebrewInventoryValidator {
             guard let record else { continue }
             let installedVersions = formula.installed.map(\.version)
             guard record.installedVersions == installedVersions,
-                  record.pinned == formula.pinned,
-                  !record.pinned || record.pinnedVersion.map(installedVersions.contains) == true
+                record.pinned == formula.pinned,
+                !record.pinned || record.pinnedVersion.map(installedVersions.contains) == true
             else {
                 throw invalid(path: ["outdated", "formulae"])
             }
@@ -40,8 +40,8 @@ enum HomebrewInventoryValidator {
             }
             guard let record else { continue }
             guard record.installedVersions == [cask.installedVersion],
-                  record.pinned == cask.pinned,
-                  record.pinnedVersion == cask.pinnedVersion
+                record.pinned == cask.pinned,
+                record.pinnedVersion == cask.pinnedVersion
             else {
                 throw invalid(path: ["outdated", "casks"])
             }
@@ -56,12 +56,11 @@ enum HomebrewInventoryValidator {
         checkCanonicalSize: Bool = true
     ) throws {
         guard content.hashRevision == HomebrewInventoryProtocolV1.contentHashRevision,
-              content.sourceFormat == HomebrewInventoryProtocolV1.sourceFormat
+            content.sourceFormat == HomebrewInventoryProtocolV1.sourceFormat
         else {
             throw invalid()
         }
-        guard content.formulae.count + content.casks.count <=
-            HomebrewInventoryLimits.maximumPackageRecords
+        guard content.formulae.count + content.casks.count <= HomebrewInventoryLimits.maximumPackageRecords
         else {
             throw limit()
         }
@@ -79,8 +78,7 @@ enum HomebrewInventoryValidator {
             guard !formula.installed.isEmpty else {
                 throw invalid(path: ["formulae", String(index), "installed"])
             }
-            guard formula.installed.count <=
-                HomebrewInventoryLimits.maximumInstalledVersionsPerFormula
+            guard formula.installed.count <= HomebrewInventoryLimits.maximumInstalledVersionsPerFormula
             else {
                 throw limit(path: ["formulae", String(index), "installed"])
             }
@@ -96,10 +94,12 @@ enum HomebrewInventoryValidator {
                     path: ["formulae", String(index), "installed", String(versionIndex), "version"]
                 )
                 if versionIndex > formula.installed.startIndex {
-                    guard compareUTF8(
-                        formula.installed[versionIndex - 1].version,
-                        installed.version
-                    ) < 0 else {
+                    guard
+                        compareUTF8(
+                            formula.installed[versionIndex - 1].version,
+                            installed.version
+                        ) < 0
+                    else {
                         throw invalid(
                             path: [
                                 "formulae", String(index), "installed", String(versionIndex), "version",
@@ -111,9 +111,11 @@ enum HomebrewInventoryValidator {
 
             if let linkedVersion = formula.linkedVersion {
                 try validateVersion(linkedVersion, path: ["formulae", String(index), "linkedVersion"])
-                guard formula.installed.contains(where: {
-                    compareUTF8($0.version, linkedVersion) == 0
-                }) else {
+                guard
+                    formula.installed.contains(where: {
+                        compareUTF8($0.version, linkedVersion) == 0
+                    })
+                else {
                     throw invalid(path: ["formulae", String(index), "linkedVersion"])
                 }
             }
@@ -237,21 +239,23 @@ enum HomebrewInventoryValidator {
         var previous = ""
         for (index, record) in records.enumerated() {
             guard record.identity.utf8.count <= 229,
-                  fullyMatches(record.identity, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"),
-                  !record.displayName.isEmpty,
-                  record.displayName.utf8.count <= CatalogueLimitsV1.displayNameUtf8BytesMaximum,
-                  record.description.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.descriptionUtf8BytesMaximum }) ?? true,
-                  record.homepage.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.homepageUtf8BytesMaximum }) ?? true,
-                  record.availableVersion.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.availableVersionUtf8BytesMaximum }) ?? true,
-                  ["macos", "linux"].contains(record.availability.platform),
-                  ["arm64", "x86_64"].contains(record.availability.architecture),
-                  ["bottle", "no-bottle", "hard-refused"].contains(record.availability.status),
-                  record.availability.bottleTag == nil || (record.availability.bottleTag!.utf8.count <= HomebrewInventoryLimits.maximumBottleTagAsciiBytes && fullyMatches(record.availability.bottleTag!, "^[a-z0-9]+(?:_[a-z0-9]+)*$")),
-                  record.availability.bottleTag == nil || availabilityTagMatches(record.availability),
-                  (record.availability.status == "bottle") == (record.availability.bottleTag != nil),
-                  record.availability.status != "hard-refused" || (record.kind == .cask && record.availability.platform == "linux" && record.availability.bottleTag == nil),
-                  !(record.kind == .formula && record.availability.status == "hard-refused"),
-                  !(record.kind == .cask && record.availability.platform == "linux" && record.availability.status != "hard-refused")
+                fullyMatches(record.identity, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}/[a-z0-9][a-z0-9+@._-]{0,127}$"),
+                !record.displayName.isEmpty,
+                record.displayName.utf8.count <= CatalogueLimitsV1.displayNameUtf8BytesMaximum,
+                record.description.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.descriptionUtf8BytesMaximum }) ?? true,
+                record.homepage.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.homepageUtf8BytesMaximum }) ?? true,
+                record.availableVersion.map({ !$0.isEmpty && $0.utf8.count <= CatalogueLimitsV1.availableVersionUtf8BytesMaximum }) ?? true,
+                ["macos", "linux"].contains(record.availability.platform),
+                ["arm64", "x86_64"].contains(record.availability.architecture),
+                ["bottle", "no-bottle", "hard-refused"].contains(record.availability.status),
+                record.availability.bottleTag == nil
+                    || (record.availability.bottleTag!.utf8.count <= HomebrewInventoryLimits.maximumBottleTagAsciiBytes
+                        && fullyMatches(record.availability.bottleTag!, "^[a-z0-9]+(?:_[a-z0-9]+)*$")),
+                record.availability.bottleTag == nil || availabilityTagMatches(record.availability),
+                (record.availability.status == "bottle") == (record.availability.bottleTag != nil),
+                record.availability.status != "hard-refused" || (record.kind == .cask && record.availability.platform == "linux" && record.availability.bottleTag == nil),
+                !(record.kind == .formula && record.availability.status == "hard-refused"),
+                !(record.kind == .cask && record.availability.platform == "linux" && record.availability.status != "hard-refused")
             else { throw invalid(path: ["catalogueMetadata", String(index)]) }
             let order = record.kind.rawValue + "\u{0}" + record.identity
             guard order > previous else { throw invalid(path: ["catalogueMetadata", String(index)]) }
@@ -310,9 +314,11 @@ enum HomebrewInventoryValidator {
         guard value.utf8.count <= HomebrewInventoryLimits.maximumStringUTF8Bytes else {
             throw limit(path: path)
         }
-        guard !value.unicodeScalars.contains(where: { scalar in
-            (0x00 ... 0x1F).contains(scalar.value) || (0x7F ... 0x9F).contains(scalar.value)
-        }) else {
+        guard
+            !value.unicodeScalars.contains(where: { scalar in
+                (0x00...0x1F).contains(scalar.value) || (0x7F...0x9F).contains(scalar.value)
+            })
+        else {
             throw invalid(path: path)
         }
     }
@@ -321,9 +327,11 @@ enum HomebrewInventoryValidator {
         guard value.utf8.count <= HomebrewInventoryLimits.maximumLicenseExpressionUTF8Bytes else {
             throw limit(path: path)
         }
-        guard !value.unicodeScalars.contains(where: { scalar in
-            (0x00 ... 0x1F).contains(scalar.value) || (0x7F ... 0x9F).contains(scalar.value)
-        }) else {
+        guard
+            !value.unicodeScalars.contains(where: { scalar in
+                (0x00...0x1F).contains(scalar.value) || (0x7F...0x9F).contains(scalar.value)
+            })
+        else {
             throw invalid(path: path)
         }
     }
@@ -337,7 +345,7 @@ enum HomebrewInventoryValidator {
             return -1
         case (.some, nil):
             return 1
-        case let (.some(leftTap), .some(rightTap)):
+        case (.some(let leftTap), .some(let rightTap)):
             let tapComparison = compareUTF8(leftTap, rightTap)
             if tapComparison != 0 { return tapComparison }
         case (nil, nil):
@@ -347,31 +355,32 @@ enum HomebrewInventoryValidator {
     }
 
     private static func compareUTF8(_ left: String, _ right: String) -> Int {
-        left.utf8.lexicographicallyPrecedes(right.utf8) ? -1
+        left.utf8.lexicographicallyPrecedes(right.utf8)
+            ? -1
             : right.utf8.lexicographicallyPrecedes(left.utf8) ? 1 : 0
     }
 
     private static func isCanonicalTimestamp(_ value: String) -> Bool {
         let bytes = Array(value.utf8)
         guard bytes.count == 24,
-              bytes[4] == 0x2D,
-              bytes[7] == 0x2D,
-              bytes[10] == 0x54,
-              bytes[13] == 0x3A,
-              bytes[16] == 0x3A,
-              bytes[19] == 0x2E,
-              bytes[23] == 0x5A,
-              let year = decimal(bytes, 0, 4),
-              let month = decimal(bytes, 5, 2),
-              let day = decimal(bytes, 8, 2),
-              let hour = decimal(bytes, 11, 2),
-              let minute = decimal(bytes, 14, 2),
-              let second = decimal(bytes, 17, 2),
-              decimal(bytes, 20, 3) != nil,
-              (1 ... 12).contains(month),
-              (0 ... 23).contains(hour),
-              (0 ... 59).contains(minute),
-              (0 ... 59).contains(second)
+            bytes[4] == 0x2D,
+            bytes[7] == 0x2D,
+            bytes[10] == 0x54,
+            bytes[13] == 0x3A,
+            bytes[16] == 0x3A,
+            bytes[19] == 0x2E,
+            bytes[23] == 0x5A,
+            let year = decimal(bytes, 0, 4),
+            let month = decimal(bytes, 5, 2),
+            let day = decimal(bytes, 8, 2),
+            let hour = decimal(bytes, 11, 2),
+            let minute = decimal(bytes, 14, 2),
+            let second = decimal(bytes, 17, 2),
+            decimal(bytes, 20, 3) != nil,
+            (1...12).contains(month),
+            (0...23).contains(hour),
+            (0...59).contains(minute),
+            (0...59).contains(second)
         else {
             return false
         }
@@ -383,7 +392,7 @@ enum HomebrewInventoryValidator {
     private static func decimal(_ bytes: [UInt8], _ start: Int, _ count: Int) -> Int? {
         var result = 0
         for index in start..<(start + count) {
-            guard (0x30 ... 0x39).contains(bytes[index]) else { return nil }
+            guard (0x30...0x39).contains(bytes[index]) else { return nil }
             result = result * 10 + Int(bytes[index] - 0x30)
         }
         return result
@@ -391,8 +400,8 @@ enum HomebrewInventoryValidator {
 
     private static func isUnicodeWhitespace(_ scalar: UnicodeScalar) -> Bool {
         switch scalar.value {
-        case 0x0009 ... 0x000D, 0x0020, 0x0085, 0x00A0, 0x1680,
-             0x2000 ... 0x200A, 0x2028 ... 0x2029, 0x202F, 0x205F, 0x3000:
+        case 0x0009...0x000D, 0x0020, 0x0085, 0x00A0, 0x1680,
+            0x2000...0x200A, 0x2028...0x2029, 0x202F, 0x205F, 0x3000:
             true
         default:
             false
@@ -407,9 +416,9 @@ enum HomebrewInventoryValidator {
     }
 
     private static func isBase64URLByte(_ byte: UInt8) -> Bool {
-        (0x41 ... 0x5A).contains(byte)
-            || (0x61 ... 0x7A).contains(byte)
-            || (0x30 ... 0x39).contains(byte)
+        (0x41...0x5A).contains(byte)
+            || (0x61...0x7A).contains(byte)
+            || (0x30...0x39).contains(byte)
             || byte == 0x2D
             || byte == 0x5F
     }

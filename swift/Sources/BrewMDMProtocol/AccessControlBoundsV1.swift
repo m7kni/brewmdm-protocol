@@ -2,7 +2,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-public enum AccessControlBoundErrorV1: Error { case invalidBound; case exceeded }
+public enum AccessControlBoundErrorV1: Error {
+    case invalidBound
+    case exceeded
+}
 
 /// Checks a measured value against an inclusive ceiling. The burst threshold is not a ceiling and is
 /// refused here; use `sensitiveRevealBurstReachedV1`.

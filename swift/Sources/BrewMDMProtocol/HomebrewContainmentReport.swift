@@ -1,9 +1,10 @@
+import Foundation
+
 #if canImport(CryptoKit)
 import CryptoKit
 #else
 import Crypto
 #endif
-import Foundation
 
 public enum HomebrewContainmentOutcomeV1: String, Codable, Equatable, Sendable {
     case policyUnavailableOrCorrupt = "policy-unavailable-or-corrupt"
@@ -148,7 +149,7 @@ public func canonicalizeHomebrewContainmentChangesV1(
     let result = changes.sorted { compareContainmentChangesV1($0, $1) < 0 }
     for (index, change) in result.enumerated() {
         guard isHomebrewContainmentChangeV1(change),
-              index == result.startIndex || compareContainmentChangesV1(result[index - 1], change) != 0
+            index == result.startIndex || compareContainmentChangesV1(result[index - 1], change) != 0
         else {
             throw EffectivePolicyProtocolError.invalidEnvelope
         }
@@ -219,25 +220,25 @@ public func decodeHomebrewContainmentReportV1(_ data: Data) throws
             maximumNodes: Int(HomebrewContainmentReportV1Limits.aggregateJsonNodes)
         )
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              exactContainmentKeys(
+            exactContainmentKeys(
                 object,
                 [
                     "schemaId", "protocolVersion", "executionId", "operation", "target",
                     "effectiveRevision", "authenticatedEnvelopeDigest", "planDigest",
                     "preStateDigest", "postStateDigest", "outcome", "unexpectedChanges",
                 ]
-              ),
-              let target = object["target"] as? [String: Any],
-              exactContainmentKeys(target, ["kind", "identity"]),
-              let changes = object["unexpectedChanges"] as? [[String: Any]],
-              UInt64(changes.count) <= HomebrewContainmentReportV1Limits.unexpectedChanges
+            ),
+            let target = object["target"] as? [String: Any],
+            exactContainmentKeys(target, ["kind", "identity"]),
+            let changes = object["unexpectedChanges"] as? [[String: Any]],
+            UInt64(changes.count) <= HomebrewContainmentReportV1Limits.unexpectedChanges
         else {
             throw HomebrewContainmentReportProtocolError.invalidProtocol
         }
         for change in changes {
             guard exactContainmentKeys(change, ["reference", "change", "admission"]),
-                  let reference = change["reference"] as? [String: Any],
-                  exactContainmentKeys(reference, ["kind", "identity"])
+                let reference = change["reference"] as? [String: Any],
+                exactContainmentKeys(reference, ["kind", "identity"])
             else {
                 throw HomebrewContainmentReportProtocolError.invalidProtocol
             }
@@ -254,11 +255,11 @@ private func validateHomebrewContainmentReportV1(
     _ report: HomebrewContainmentReportV1
 ) throws {
     guard report.schemaId == HomebrewContainmentReportV1Schema.id,
-          report.protocolVersion == HomebrewContainmentReportV1Limits.protocolVersion,
-          isHomebrewContainmentOperationTargetV1(report.operation, report.target),
-          report.effectiveRevision >= HomebrewContainmentReportV1Limits.minimumEffectiveRevision,
-          report.effectiveRevision <= HomebrewContainmentReportV1Limits.maximumSafeInteger,
-          UInt64(report.unexpectedChanges.count)
+        report.protocolVersion == HomebrewContainmentReportV1Limits.protocolVersion,
+        isHomebrewContainmentOperationTargetV1(report.operation, report.target),
+        report.effectiveRevision >= HomebrewContainmentReportV1Limits.minimumEffectiveRevision,
+        report.effectiveRevision <= HomebrewContainmentReportV1Limits.maximumSafeInteger,
+        UInt64(report.unexpectedChanges.count)
             <= HomebrewContainmentReportV1Limits.unexpectedChanges
     else {
         throw HomebrewContainmentReportProtocolError.invalidProtocol
@@ -272,18 +273,18 @@ private func validateHomebrewContainmentReportV1(
     }
     for (index, change) in report.unexpectedChanges.enumerated() {
         guard isHomebrewContainmentChangeV1(change),
-              index == report.unexpectedChanges.startIndex
+            index == report.unexpectedChanges.startIndex
                 || compareContainmentChangesV1(report.unexpectedChanges[index - 1], change) < 0
         else {
             throw HomebrewContainmentReportProtocolError.invalidProtocol
         }
     }
     let containsDenied = report.unexpectedChanges.contains { $0.admission == .denied }
-    guard (!containsDenied || report.outcome == .containmentBreach),
-          (report.outcome != .containmentBreach || containsDenied),
-          (report.outcome != .containmentUnknown || report.postStateDigest == nil),
-          (![.executedContained, .executedWithAdmittedDivergence].contains(report.outcome)
-            || !containsDenied)
+    guard !containsDenied || report.outcome == .containmentBreach,
+        report.outcome != .containmentBreach || containsDenied,
+        report.outcome != .containmentUnknown || report.postStateDigest == nil,
+        ![.executedContained, .executedWithAdmittedDivergence].contains(report.outcome)
+            || !containsDenied
     else {
         throw HomebrewContainmentReportProtocolError.invalidProtocol
     }
@@ -303,7 +304,7 @@ private func isHomebrewContainmentOperationTargetV1(
             && fullyMatches(target.identity, "^[a-z0-9][a-z0-9-]{0,38}/[a-z0-9][a-z0-9-]{0,98}$")
     }
     guard target.kind != .tap,
-          let packageKind = HomebrewPackageKindV1(rawValue: target.kind.rawValue)
+        let packageKind = HomebrewPackageKindV1(rawValue: target.kind.rawValue)
     else { return false }
     return isHomebrewContainmentReferenceV1(
         HomebrewPackageReferenceV1(kind: packageKind, identity: target.identity)
@@ -311,11 +312,12 @@ private func isHomebrewContainmentOperationTargetV1(
 }
 
 private func isHomebrewContainmentReferenceV1(_ value: HomebrewPackageReferenceV1) -> Bool {
-    guard value.identity.utf8.count
+    guard
+        value.identity.utf8.count
             <= HomebrewContainmentReportV1Limits.packageIdentityUtf8Bytes,
-          let expression = try? NSRegularExpression(
+        let expression = try? NSRegularExpression(
             pattern: HomebrewContainmentReportV1Schema.packageIdentityPattern
-          )
+        )
     else {
         return false
     }
@@ -324,9 +326,11 @@ private func isHomebrewContainmentReferenceV1(_ value: HomebrewPackageReferenceV
 }
 
 private func containmentUUIDBytes(_ value: String) throws -> Data {
-    guard let expression = try? NSRegularExpression(
-        pattern: HomebrewContainmentReportV1Schema.uuidPattern
-    ) else {
+    guard
+        let expression = try? NSRegularExpression(
+            pattern: HomebrewContainmentReportV1Schema.uuidPattern
+        )
+    else {
         throw HomebrewContainmentReportProtocolError.invalidProtocol
     }
     let range = NSRange(value.startIndex..<value.endIndex, in: value)

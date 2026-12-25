@@ -1,11 +1,12 @@
+import BrewMDMProtocol
+import Foundation
+import XCTest
+
 #if canImport(CryptoKit)
 import CryptoKit
 #else
 import Crypto
 #endif
-import Foundation
-import XCTest
-import BrewMDMProtocol
 
 final class DeviceEnrollmentReaderPairProposalTests: XCTestCase {
     private typealias Codec = DeviceEnrollmentCommitmentProtocolV1
@@ -41,8 +42,9 @@ final class DeviceEnrollmentReaderPairProposalTests: XCTestCase {
         try checkFrame(vector.pairedEnvelope, hash: vector.paired.signedBytesSha256)
 
         let ordinary = Data(vector.ordinary.raw.utf8)
-        XCTAssertEqual(try Codec.decodePlatformPrefixProposal(ordinary),
-                       DeviceEnrollmentPlatformPrefixProposalV1(platform: "macos", homebrewPrefix: "/opt/homebrew"))
+        XCTAssertEqual(
+            try Codec.decodePlatformPrefixProposal(ordinary),
+            DeviceEnrollmentPlatformPrefixProposalV1(platform: "macos", homebrewPrefix: "/opt/homebrew"))
         XCTAssertNoThrow(try DeviceEnrollmentCommitmentProtocolV2.decodePlatformPrefixProposal(Data(vector.custodyV2Raw.utf8)))
         XCTAssertThrowsError(try Codec.decodePlatformPrefixProposal(paired))
         XCTAssertThrowsError(try DeviceEnrollmentCommitmentProtocolV2.decodePlatformPrefixProposal(paired))
@@ -98,7 +100,10 @@ final class DeviceEnrollmentReaderPairProposalTests: XCTestCase {
             { $0.deviceId = other },
             { $0.keyId = other },
             { $0.homebrewPrefix = "/opt/other" },
-            { $0.platform = "linux"; $0.homebrewPrefix = "/home/linuxbrew/.linuxbrew" },
+            {
+                $0.platform = "linux"
+                $0.homebrewPrefix = "/home/linuxbrew/.linuxbrew"
+            },
             { $0.bodyDigest = vector.ordinary.bodyDigest },
             { $0.expectedPolicyKeyEpoch = nil },
         ]

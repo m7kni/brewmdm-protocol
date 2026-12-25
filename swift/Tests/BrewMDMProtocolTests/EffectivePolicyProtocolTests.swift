@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class EffectivePolicyProtocolTests: XCTestCase {
@@ -35,7 +36,7 @@ final class EffectivePolicyProtocolTests: XCTestCase {
                     deadlineAt: 1_785_753_600,
                     blockingBehavior: .proceed,
                     blockingProcesses: []
-                ),
+                )
             ]
         )
 
@@ -55,7 +56,9 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     func testUpgradeSafetyDecodeMapsDecoderFailuresToInvalidPolicy() throws {
-        let data = Data(#"{"schemaRevision":"brewmdm.effective-policy/v2","formulae":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"casks":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"upgradeSafety":{"quietHours":{"startMinute":0,"endMinute":0,"timeZone":"UTC"},"packages":[{"package":{"kind":"formula","identity":"homebrew/core/git"},"targetVersion":"1","upgradeRequirementId":"00112233-4455-6677-8899-aabbccddeeff","deadlineAt":null,"blockingBehavior":7,"blockingProcesses":[]}]}}"#.utf8)
+        let data = Data(
+            #"{"schemaRevision":"brewmdm.effective-policy/v2","formulae":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"casks":{"admission":"open","allowed":[],"required":[],"prohibited":[]},"upgradeSafety":{"quietHours":{"startMinute":0,"endMinute":0,"timeZone":"UTC"},"packages":[{"package":{"kind":"formula","identity":"homebrew/core/git"},"targetVersion":"1","upgradeRequirementId":"00112233-4455-6677-8899-aabbccddeeff","deadlineAt":null,"blockingBehavior":7,"blockingProcesses":[]}]}}"#
+                .utf8)
 
         XCTAssertThrowsError(try EffectivePolicyProtocolV2.decodePayload(from: data)) { error in
             XCTAssertEqual(error as? EffectivePolicyProtocolError, .invalidPolicy)
@@ -204,11 +207,12 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     func testVerifierRequiresCurrentEpochSignatureAndRejectsOldOnly() throws {
-        let policyRoot = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
+        let policyRoot =
+            "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
             + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
         var envelope = policyEnvelope()
         envelope.signatures = [
-            EffectivePolicySignatureV2(epoch: 6, signature: String(repeating: "A", count: 86)),
+            EffectivePolicySignatureV2(epoch: 6, signature: String(repeating: "A", count: 86))
         ]
 
         XCTAssertThrowsError(
@@ -220,7 +224,8 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     func testBootstrapAndTransitionRequireCallerBoundMonotonicTrustInputs() throws {
-        let root = "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
+        let root =
+            "BGsX0fLhLEJH-Lzm5WOkQPJ3A32BLeszoPShOUXYmMKW"
             + "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU"
         let fingerprint = try EffectivePolicyProtocolV2.keyFingerprint(root)
         let context = PolicyTrustBootstrapContextV2(
@@ -408,9 +413,10 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 
     func testCanonicalOriginRequiresFrozenHostAndPortGrammar() throws {
-        let template = try EffectivePolicyProtocolV2.decodeBootstrap(from: JSONSerialization.data(
-            withJSONObject: try vectorObject(try policyVector(), "bootstrap")
-        ))
+        let template = try EffectivePolicyProtocolV2.decodeBootstrap(
+            from: JSONSerialization.data(
+                withJSONObject: try vectorObject(try policyVector(), "bootstrap")
+            ))
         func bootstrap(origin: String) -> PolicyTrustBootstrapV2 {
             var value = template
             value.canonicalOrigin = origin
@@ -419,12 +425,14 @@ final class EffectivePolicyProtocolTests: XCTestCase {
         let rootURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let limits = try XCTUnwrap(JSONSerialization.jsonObject(
-            with: Data(contentsOf: rootURL.appendingPathComponent("schema/effective-policy-limits.v1.json"))
-        ) as? [String: Any])
+        let limits = try XCTUnwrap(
+            JSONSerialization.jsonObject(
+                with: Data(contentsOf: rootURL.appendingPathComponent("schema/effective-policy-limits.v1.json"))
+            ) as? [String: Any])
         let maximum = try XCTUnwrap(limits["canonicalOriginUtf8Bytes"] as? Int)
         XCTAssertEqual(EffectivePolicyV2Generated.canonicalOriginUtf8Bytes, maximum)
-        let prefix = "https://" + String(repeating: "a", count: 63) + "."
+        let prefix =
+            "https://" + String(repeating: "a", count: 63) + "."
             + String(repeating: "b", count: 63) + "." + String(repeating: "c", count: 63) + "."
         for delta in [-1, 0, 1] {
             let origin = prefix + String(repeating: "d", count: maximum + delta - prefix.utf8.count)
@@ -489,8 +497,8 @@ final class EffectivePolicyProtocolTests: XCTestCase {
         var executed = 0
         for entry in invalidCases {
             guard (entry["operation"] as? String) == "decode-effective-policy-raw",
-                  let source = entry["source"] as? [String: Any],
-                  (source["kind"] as? String) == "literal-utf8"
+                let source = entry["source"] as? [String: Any],
+                (source["kind"] as? String) == "literal-utf8"
             else { continue }
             let id = try vectorString(entry, "id")
             let text = try vectorString(source, "text")
@@ -741,7 +749,7 @@ final class EffectivePolicyProtocolTests: XCTestCase {
                     epoch: 7,
                     signature: "VR2mUo8IYDKk4TMEHvIgxEqI-CQukXsIrftWftQMQe8"
                         + "6tqBMXz8InfGOvrW34kveywqN3aTi4nnfqlbwcT1E1A"
-                ),
+                )
             ]
         )
     }
@@ -767,6 +775,6 @@ final class EffectivePolicyProtocolTests: XCTestCase {
     }
 }
 
-private extension Data {
-    var hexadecimalString: String { map { String(format: "%02x", $0) }.joined() }
+extension Data {
+    fileprivate var hexadecimalString: String { map { String(format: "%02x", $0) }.joined() }
 }

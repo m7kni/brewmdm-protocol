@@ -1,9 +1,10 @@
+import Foundation
+
 #if canImport(CryptoKit)
 import CryptoKit
 #else
 import Crypto
 #endif
-import Foundation
 
 public enum DeviceAuthenticationProofKindV1: String, Sendable {
     case enrollmentKeyPossession = "enrollment-key-possession"
@@ -96,13 +97,14 @@ public enum DeviceAuthenticationProtocolV1 {
         guard remainder != 1 else {
             throw DeviceAuthenticationProtocolError.invalidBase64URL
         }
-        let translated = value
+        let translated =
+            value
             .replacingOccurrences(of: "-", with: "+")
             .replacingOccurrences(of: "_", with: "/")
             + String(repeating: "=", count: (4 - remainder) % 4)
         guard let decoded = Data(base64Encoded: translated),
-              decoded.count == expectedByteCount,
-              encodeCanonicalBase64URL(decoded) == value
+            decoded.count == expectedByteCount,
+            encodeCanonicalBase64URL(decoded) == value
         else {
             throw DeviceAuthenticationProtocolError.invalidBase64URL
         }
@@ -129,8 +131,8 @@ public enum DeviceAuthenticationProtocolV1 {
         let r = bytes.prefix(32)
         let s = bytes.suffix(32)
         guard !isZero(r), compareUnsigned(r, p256Order) < 0,
-              !isZero(s), compareUnsigned(s, p256Order) < 0,
-              compareUnsigned(s, p256LowSMaximum) <= 0
+            !isZero(s), compareUnsigned(s, p256Order) < 0,
+            compareUnsigned(s, p256LowSMaximum) <= 0
         else {
             throw DeviceAuthenticationProtocolError.invalidSignature
         }
@@ -142,7 +144,7 @@ public enum DeviceAuthenticationProtocolV1 {
         let r = bytes.prefix(32)
         let s = bytes.suffix(32)
         guard !isZero(r), compareUnsigned(r, p256Order) < 0,
-              !isZero(s), compareUnsigned(s, p256Order) < 0
+            !isZero(s), compareUnsigned(s, p256Order) < 0
         else {
             throw DeviceAuthenticationProtocolError.invalidSignature
         }
@@ -200,11 +202,11 @@ public enum DeviceAuthenticationProtocolV1 {
         let expiresAt = try reader.next()
         let bodyDigest = try reader.next()
         guard reader.isAtEnd,
-              try decodeASCII(domainFrame) == domain,
-              version == Data([1]),
-              let proofKind = DeviceAuthenticationProofKindV1(
-                  rawValue: try decodeASCII(proofKindFrame)
-              )
+            try decodeASCII(domainFrame) == domain,
+            version == Data([1]),
+            let proofKind = DeviceAuthenticationProofKindV1(
+                rawValue: try decodeASCII(proofKindFrame)
+            )
         else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
@@ -272,20 +274,21 @@ public enum DeviceAuthenticationProtocolV1 {
         _ = try decodeUUID(envelope.keyId)
         let methodBytes = Array(envelope.method.utf8)
         guard !methodBytes.isEmpty, methodBytes.count <= 16,
-              methodBytes.allSatisfy({ $0 >= 0x41 && $0 <= 0x5A })
+            methodBytes.allSatisfy({ $0 >= 0x41 && $0 <= 0x5A })
         else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
         let routeBytes = Array(envelope.registeredRoute.utf8)
         guard !routeBytes.isEmpty, routeBytes.count <= 128, routeBytes.first == 0x2F,
-              routeBytes.dropFirst().allSatisfy(isRouteByte),
-              envelope.issuedAt <= maximumUnixSeconds,
-              envelope.expiresAt <= maximumUnixSeconds,
-              envelope.expiresAt > envelope.issuedAt
+            routeBytes.dropFirst().allSatisfy(isRouteByte),
+            envelope.issuedAt <= maximumUnixSeconds,
+            envelope.expiresAt <= maximumUnixSeconds,
+            envelope.expiresAt > envelope.issuedAt
         else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
-        let registeredRoute = envelope.proofKind == .enrollmentKeyPossession
+        let registeredRoute =
+            envelope.proofKind == .enrollmentKeyPossession
             ? "/agent/v1/enrollment/complete" : "/agent/v1/authentication/session"
         guard envelope.method == "POST", envelope.registeredRoute == registeredRoute else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
@@ -329,16 +332,17 @@ public enum DeviceAuthenticationProtocolV1 {
             try nullableText(value, "proposedPlacement", maximumBytes: 256)
             _ = try validateP256PublicKey(text(value, "publicKey", maximumBytes: 87))
         case "interactive-claim-created":
-            try exactKeys(value, ["messageType", "protocolVersion", "claimId", "claimSecret", "locatorCode", "verificationUri", "expiresAt"] + enrollmentProofKeys(expiry: "challengeExpiresAt"))
+            try exactKeys(
+                value, ["messageType", "protocolVersion", "claimId", "claimSecret", "locatorCode", "verificationUri", "expiresAt"] + enrollmentProofKeys(expiry: "challengeExpiresAt"))
             try uuid(value, "claimId")
             _ = try decodeCanonicalBase64URL(text(value, "claimSecret", maximumBytes: 43), expectedByteCount: 32)
             guard try fullyMatches(text(value, "locatorCode", maximumBytes: 8), "^[0-9A-HJKMNP-TV-Z]{8}$") else { throw invalidTransport() }
             let verificationURI = try text(value, "verificationUri", maximumBytes: 2048)
             guard verificationURI.hasPrefix("https://"),
-                  verificationURI.utf8.count > 8,
-                  verificationURI.unicodeScalars.allSatisfy({
-                      $0.value > 0x20 && !(0x7F...0x9F).contains($0.value)
-                  })
+                verificationURI.utf8.count > 8,
+                verificationURI.unicodeScalars.allSatisfy({
+                    $0.value > 0x20 && !(0x7F...0x9F).contains($0.value)
+                })
             else { throw invalidTransport() }
             _ = try unix(value, "expiresAt")
             try validateEnrollmentProof(value, expiry: "challengeExpiresAt")
@@ -352,7 +356,9 @@ public enum DeviceAuthenticationProtocolV1 {
             guard ["pending", "approved", "rejected", "expired", "consumed"].contains(try text(value, "status", maximumBytes: 16)) else { throw invalidTransport() }
             _ = try unix(value, "expiresAt")
         case "owner-approval-projection":
-            try exactKeys(value, ["messageType", "protocolVersion", "claimId", "locatorCode", "organizationId", "deviceId", "keyId", "keyFingerprint", "approvedDeviceName", "approvedPlacement", "expiresAt"])
+            try exactKeys(
+                value,
+                ["messageType", "protocolVersion", "claimId", "locatorCode", "organizationId", "deviceId", "keyId", "keyFingerprint", "approvedDeviceName", "approvedPlacement", "expiresAt"])
             for key in ["claimId", "organizationId", "deviceId", "keyId"] { try uuid(value, key) }
             _ = try decodeCanonicalBase64URL(text(value, "keyFingerprint", maximumBytes: 43), expectedByteCount: 32)
             guard try fullyMatches(text(value, "locatorCode", maximumBytes: 8), "^[0-9A-HJKMNP-TV-Z]{8}$") else { throw invalidTransport() }
@@ -374,7 +380,8 @@ public enum DeviceAuthenticationProtocolV1 {
         guard integer(value, "protocolVersion") == 1 else { throw invalidTransport() }
         switch type {
         case "proof-challenge":
-            try exactKeys(value, ["messageType", "protocolVersion", "proofKind", "challenge", "challengeId", "deviceId", "keyId", "method", "registeredRoute", "issuedAt", "expiresAt", "bodyDigest"])
+            try exactKeys(
+                value, ["messageType", "protocolVersion", "proofKind", "challenge", "challengeId", "deviceId", "keyId", "method", "registeredRoute", "issuedAt", "expiresAt", "bodyDigest"])
             try validateProof(value, expiry: "expiresAt")
         case "proof-submission":
             try exactKeys(value, ["messageType", "protocolVersion", "challengeId", "deviceId", "keyId", "signature", "bodyDigest"])
@@ -397,8 +404,8 @@ public enum DeviceAuthenticationProtocolV1 {
 
     private static func validateEnrollmentProof(_ value: [String: Any], expiry: String) throws {
         guard value["proofKind"] as? String == DeviceAuthenticationProofKindV1.enrollmentKeyPossession.rawValue,
-              value["method"] as? String == "POST",
-              value["registeredRoute"] as? String == "/agent/v1/enrollment/complete"
+            value["method"] as? String == "POST",
+            value["registeredRoute"] as? String == "/agent/v1/enrollment/complete"
         else { throw invalidTransport() }
         try validateProof(value, expiry: expiry)
     }
@@ -426,8 +433,8 @@ public enum DeviceAuthenticationProtocolV1 {
 
     private static func text(_ value: [String: Any], _ key: String, maximumBytes: Int) throws -> String {
         guard let field = value[key] as? String, !field.isEmpty,
-              field.utf8.count <= maximumBytes,
-              field.unicodeScalars.allSatisfy({ !($0.value <= 0x1F || (0x7F...0x9F).contains($0.value)) })
+            field.utf8.count <= maximumBytes,
+            field.unicodeScalars.allSatisfy({ !($0.value <= 0x1F || (0x7F...0x9F).contains($0.value)) })
         else { throw invalidTransport() }
         return field
     }
@@ -442,18 +449,18 @@ public enum DeviceAuthenticationProtocolV1 {
 
     private static func integer(_ value: [String: Any], _ key: String) -> Int? {
         guard let number = value[key] as? NSNumber,
-              String(cString: number.objCType) != "c",
-              number.doubleValue.rounded() == number.doubleValue
+            String(cString: number.objCType) != "c",
+            number.doubleValue.rounded() == number.doubleValue
         else { return nil }
         return number.intValue
     }
 
     private static func unix(_ value: [String: Any], _ key: String) throws -> UInt64 {
         guard let number = value[key] as? NSNumber,
-              String(cString: number.objCType) != "c",
-              number.doubleValue.rounded() == number.doubleValue,
-              number.doubleValue >= 0,
-              number.doubleValue <= Double(maximumUnixSeconds)
+            String(cString: number.objCType) != "c",
+            number.doubleValue.rounded() == number.doubleValue,
+            number.doubleValue >= 0,
+            number.doubleValue <= Double(maximumUnixSeconds)
         else { throw invalidTransport() }
         return number.uint64Value
     }
@@ -465,10 +472,10 @@ public enum DeviceAuthenticationProtocolV1 {
     private static func decodeUUID(_ value: String) throws -> Data {
         let bytes = Array(value.utf8)
         guard bytes.count == 36,
-              [8, 13, 18, 23].allSatisfy({ bytes[$0] == 0x2D }),
-              bytes.enumerated().allSatisfy({ index, byte in
-                  [8, 13, 18, 23].contains(index) || isLowerHexByte(byte)
-              })
+            [8, 13, 18, 23].allSatisfy({ bytes[$0] == 0x2D }),
+            bytes.enumerated().allSatisfy({ index, byte in
+                [8, 13, 18, 23].contains(index) || isLowerHexByte(byte)
+            })
         else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
@@ -490,9 +497,10 @@ public enum DeviceAuthenticationProtocolV1 {
     }
 
     private static func encodeUnsigned64(_ value: UInt64) -> Data {
-        Data(stride(from: 56, through: 0, by: -8).map { shift in
-            UInt8((value >> UInt64(shift)) & 0xFF)
-        })
+        Data(
+            stride(from: 56, through: 0, by: -8).map { shift in
+                UInt8((value >> UInt64(shift)) & 0xFF)
+            })
     }
 
     private static func decodeUnsigned64(_ bytes: Data) throws -> UInt64 {
@@ -515,7 +523,7 @@ public enum DeviceAuthenticationProtocolV1 {
 
     private static func decodeASCII(_ bytes: Data) throws -> String {
         guard !bytes.isEmpty, bytes.allSatisfy({ $0 >= 0x20 && $0 <= 0x7E }),
-              let value = String(data: bytes, encoding: .ascii)
+            let value = String(data: bytes, encoding: .ascii)
         else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
@@ -591,8 +599,8 @@ private struct FrameReader {
     }
 }
 
-private extension Data {
-    init(strictHex value: String) throws {
+extension Data {
+    fileprivate init(strictHex value: String) throws {
         guard value.count.isMultiple(of: 2) else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }

@@ -1,6 +1,6 @@
+import BrewMDMProtocol
 import Foundation
 import XCTest
-import BrewMDMProtocol
 
 final class CompanionNoticesProtocolTests: XCTestCase {
     private typealias Object = [String: Any]
@@ -81,10 +81,12 @@ final class CompanionNoticesProtocolTests: XCTestCase {
         XCTAssertEqual(query.pendingChanges.operations[1].notBefore, "2032-02-29T12:00:00.000000001Z")
         let response = try changed(valid(.receiptResponse, in: corpus), ["receipt", "acknowledgedAt"], NSNull())
         XCTAssertNil(try CompanionNoticesProtocolV1.decodeReceiptResponse(encode(response)).receipt.acknowledgedAt)
-        let empty = try changed(valid(.queryResponse, in: corpus), ["pendingChanges"], [
-            "osUpdateState": "not-enrolled", "osUpdates": [Any](), "operations": [Any](),
-            "operationsTruncated": false,
-        ] as Object)
+        let empty = try changed(
+            valid(.queryResponse, in: corpus), ["pendingChanges"],
+            [
+                "osUpdateState": "not-enrolled", "osUpdates": [Any](), "operations": [Any](),
+                "operationsTruncated": false,
+            ] as Object)
         XCTAssertEqual(try CompanionNoticesProtocolV1.decodeQueryResponse(encode(empty)).pendingChanges.osUpdateState, .notEnrolled)
     }
 
@@ -131,8 +133,10 @@ final class CompanionNoticesProtocolTests: XCTestCase {
         let corpus = try corpus()
         let query = try valid(.queryResponse, in: corpus)
         let path: [Any] = ["messages", 0, "sentAt"]
-        for bad in ["0000-02-28T00:00:00Z", "1900-02-29T00:00:00Z", "2032-02-28T00:00:60Z",
-                    "2032-02-28T00:00:00.0000000001Z", "2032-02-28T00:00:00+00:00"] {
+        for bad in [
+            "0000-02-28T00:00:00Z", "1900-02-29T00:00:00Z", "2032-02-28T00:00:60Z",
+            "2032-02-28T00:00:00.0000000001Z", "2032-02-28T00:00:00+00:00",
+        ] {
             XCTAssertThrowsError(try Packet.queryResponse.decode(encode(changed(query, path, bad))), bad)
         }
         let receipt = try valid(.receiptResponse, in: corpus)
@@ -155,10 +159,11 @@ final class CompanionNoticesProtocolTests: XCTestCase {
             var bom = Data([0xEF, 0xBB, 0xBF])
             bom.append(bytes)
             XCTAssertThrowsError(try packet.decode(bom), packet.rawValue)
-            let maximum = switch packet {
-            case .queryRequest, .receiptRequest: Int(DeviceAuthenticationV2Limits.authenticationIngressBytes)
-            case .queryResponse, .receiptResponse: Int(CompanionNoticesLimitsV1.responseBytes)
-            }
+            let maximum =
+                switch packet {
+                case .queryRequest, .receiptRequest: Int(DeviceAuthenticationV2Limits.authenticationIngressBytes)
+                case .queryResponse, .receiptResponse: Int(CompanionNoticesLimitsV1.responseBytes)
+                }
             XCTAssertLessThan(bytes.count, maximum)
             bytes.append(Data(repeating: 0x20, count: maximum - bytes.count - 1))
             bytes.append(0x0A)
@@ -194,8 +199,10 @@ final class CompanionNoticesProtocolTests: XCTestCase {
             let request = try valid(packet, in: corpus)
             for (key, minimum, maximum) in [
                 ("uid", CatalogueLimitsV1.localUserUIDMinimum, CatalogueLimitsV1.localUserUIDMaximum),
-                ("auditSessionId", CatalogueLimitsV1.localUserAuditSessionIDMinimum,
-                 CatalogueLimitsV1.localUserAuditSessionIDMaximum),
+                (
+                    "auditSessionId", CatalogueLimitsV1.localUserAuditSessionIDMinimum,
+                    CatalogueLimitsV1.localUserAuditSessionIDMaximum
+                ),
             ] {
                 let path = ["localUser", key]
                 for inside in [minimum, maximum] {

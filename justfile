@@ -15,18 +15,43 @@ fmt:
     just --fmt
     pnpm format
     gofmt -w go
+    just swift-fmt
 
-# Verify repository and justfile formatting without modifying files.
-[group('check')]
 [no-exit-message]
+[private]
 [script('bash')]
-fmt-check:
+_fmt-check-node-go:
     set -euo pipefail
     just --fmt --check
     pnpm format:check
     command -v gofmt >/dev/null || { echo "fmt-check: gofmt is not on PATH; install Go" >&2; exit 1; }
     out="$(gofmt -l go)"
     if [ -n "$out" ]; then echo "fmt-check: gofmt -l go lists unformatted files:" >&2; echo "$out" >&2; exit 1; fi
+
+# Format hand-written Swift files in place, excluding both Generated directories.
+[group('check')]
+[no-exit-message]
+[script('bash')]
+swift-fmt:
+    set -euo pipefail
+    swift format --version >/dev/null 2>&1 || { echo "swift-fmt: swift format is not available; install Swift 6+" >&2; exit 1; }
+    find Package.swift swift -path '*/Generated' -prune -o -path '*/.build' -prune -o -name '*.swift' -type f \
+        -exec swift format format --in-place --parallel --configuration .swift-format {} +
+
+# Verify Swift formatting and lint rules on hand-written files, excluding both Generated directories.
+[group('check')]
+[no-exit-message]
+[script('bash')]
+swift-fmt-check:
+    set -euo pipefail
+    swift format --version >/dev/null 2>&1 || { echo "swift-fmt-check: swift format is not available; install Swift 6+" >&2; exit 1; }
+    find Package.swift swift -path '*/Generated' -prune -o -path '*/.build' -prune -o -name '*.swift' -type f \
+        -exec swift format lint --strict --parallel --configuration .swift-format {} +
+
+# Verify repository and justfile formatting without modifying files.
+[group('check')]
+[no-exit-message]
+fmt-check: _fmt-check-node-go swift-fmt-check
 
 [private]
 _lint-node:
@@ -48,10 +73,10 @@ _test-schema:
 _test-swift:
     swift test
 
-# Run static analysis across the Node and Go sources.
+# Run static analysis across the Node, Go, and Swift sources.
 [group('check')]
 [no-exit-message]
-lint: _lint-node _go-vet
+lint: _lint-node _go-vet swift-fmt-check
 
 # Type-check the TypeScript package without emitting output.
 [group('check')]
@@ -112,10 +137,10 @@ package-check:
 release-check:
     pnpm release:check
 
-# Run the Node formatting, lint, policy, licence, and secret checks used by CI.
+# Run the Node and Go formatting, lint, policy, licence, and secret checks used by CI.
 [group('check')]
 [no-exit-message]
-node-quality: fmt-check _lint-node policy-check license-check secrets-check
+node-quality: _fmt-check-node-go _lint-node policy-check license-check secrets-check
 
 # Run the schema and vector conformance checks used by CI.
 [group('check')]
@@ -145,7 +170,7 @@ access-control-check:
 # Run the host-platform Swift conformance checks used by CI.
 [group('check')]
 [no-exit-message]
-swift-check: _test-swift
+swift-check: swift-fmt-check _test-swift
 
 # Run the Go vet and race-enabled conformance checks used by CI.
 [group('check')]
@@ -174,6 +199,8 @@ swift-linux:
     tar --exclude=./.build --exclude=./swift/.build --exclude=./node_modules -cf - . |
       docker run --pull=never --rm -i --platform "$platform" "$image" \
       sh -c 'mkdir -p /work && tar -xf - -C /work && cd /work &&
+        find Package.swift swift -path "*/Generated" -prune -o -path "*/.build" -prune -o -name "*.swift" -type f \
+          -exec swift format lint --strict --parallel --configuration .swift-format {} + &&
         swift build --product BrewMDMProtocol &&
         swift build --product BrewMDMProtocolTestTrust &&
         swift test'

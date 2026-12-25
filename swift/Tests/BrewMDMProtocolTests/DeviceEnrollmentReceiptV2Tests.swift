@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+
 @testable import BrewMDMProtocol
 
 final class DeviceEnrollmentReceiptV2Tests: XCTestCase {
@@ -71,21 +72,24 @@ final class DeviceEnrollmentReceiptV2Tests: XCTestCase {
                 held: held(receipts.cases[index]), receipt: receipt
             )
             XCTAssertEqual(binding, item.binding)
-            XCTAssertThrowsError(try Bindings.makeBinding(
-                origin: item.binding.origin, approvalSource: source, publicKey: vectors.publicKey,
-                held: held(receipts.cases[index], claimId: "00000000-0000-0000-0000-000000000001"), receipt: receipt
-            ))
+            XCTAssertThrowsError(
+                try Bindings.makeBinding(
+                    origin: item.binding.origin, approvalSource: source, publicKey: vectors.publicKey,
+                    held: held(receipts.cases[index], claimId: "00000000-0000-0000-0000-000000000001"), receipt: receipt
+                ))
 
             let signed = try Bindings.buildSignedBytes(binding)
             XCTAssertEqual(signed, try bytes(item.signedBytesHex))
             XCTAssertEqual(Data(BrewMDMCryptoSHA256.hash(data: signed)), try bytes(item.signedBytesSha256))
             let record = try Bindings.encodeRecord(binding, publicKey: vectors.publicKey, signature: item.signature)
-            XCTAssertThrowsError(try Bindings.encodeRecord(
-                binding, publicKey: vectors.otherPublicKey, signature: item.signature
-            ))
-            XCTAssertThrowsError(try Bindings.encodeRecord(
-                binding, publicKey: vectors.publicKey, signature: vectors.cases[1 - index].signature
-            ))
+            XCTAssertThrowsError(
+                try Bindings.encodeRecord(
+                    binding, publicKey: vectors.otherPublicKey, signature: item.signature
+                ))
+            XCTAssertThrowsError(
+                try Bindings.encodeRecord(
+                    binding, publicKey: vectors.publicKey, signature: vectors.cases[1 - index].signature
+                ))
 
             let own = context(binding)
             XCTAssertEqual(try Bindings.openRecord(record, publicKey: vectors.publicKey, context: own), binding)
@@ -117,12 +121,14 @@ final class DeviceEnrollmentReceiptV2Tests: XCTestCase {
             var contexts = [own]
             let count = DeviceEnrollmentBindingV5Limits.signedFrames
             if let frames = try? DeviceEnrollmentCommitmentProtocolV1.parseFrames(
-                Data(record.dropLast(64)), maximumCount: count), frames.count == count {
-                contexts.append(DeviceEnrollmentBindingContextV5(
-                    origin: String(decoding: frames[2], as: UTF8.self),
-                    platform: String(decoding: frames[10], as: UTF8.self),
-                    deviceIdentityCustody: String(decoding: frames[11], as: UTF8.self)
-                ))
+                Data(record.dropLast(64)), maximumCount: count), frames.count == count
+            {
+                contexts.append(
+                    DeviceEnrollmentBindingContextV5(
+                        origin: String(decoding: frames[2], as: UTF8.self),
+                        platform: String(decoding: frames[10], as: UTF8.self),
+                        deviceIdentityCustody: String(decoding: frames[11], as: UTF8.self)
+                    ))
             }
             for context in contexts {
                 XCTAssertThrowsError(
@@ -198,9 +204,10 @@ final class DeviceEnrollmentReceiptV2Tests: XCTestCase {
 
     private func bytes(_ hex: String) throws -> Data {
         let digits = Array(hex.utf8)
-        return try Data(stride(from: 0, to: digits.count, by: 2).map { index in
-            try XCTUnwrap(UInt8(String(decoding: digits[index ..< index + 2], as: UTF8.self), radix: 16))
-        })
+        return try Data(
+            stride(from: 0, to: digits.count, by: 2).map { index in
+                try XCTUnwrap(UInt8(String(decoding: digits[index..<index + 2], as: UTF8.self), radix: 16))
+            })
     }
 
     private func readVectors<Value: Decodable>(_ name: String) throws -> Value {

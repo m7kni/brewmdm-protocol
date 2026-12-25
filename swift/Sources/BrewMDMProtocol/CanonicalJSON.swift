@@ -208,7 +208,7 @@ private struct CanonicalJSONWriter {
         var unescaped = Data()
         for byte in value.utf8 {
             switch byte {
-            case 0x00 ... 0x07:
+            case 0x00...0x07:
                 try flush(&unescaped)
                 try appendUnicodeControlEscape(byte)
             case 0x08:
@@ -229,7 +229,7 @@ private struct CanonicalJSONWriter {
             case 0x0D:
                 try flush(&unescaped)
                 try append("\\r")
-            case 0x0E ... 0x1F:
+            case 0x0E...0x1F:
                 try flush(&unescaped)
                 try appendUnicodeControlEscape(byte)
             case 0x22:
@@ -253,11 +253,12 @@ private struct CanonicalJSONWriter {
     }
 
     private mutating func appendUnicodeControlEscape(_ byte: UInt8) throws {
-        try append(Data([
-            0x5C, 0x75, 0x30, 0x30,
-            Self.lowercaseHexadecimal[Int(byte >> 4)],
-            Self.lowercaseHexadecimal[Int(byte & 0x0F)],
-        ]))
+        try append(
+            Data([
+                0x5C, 0x75, 0x30, 0x30,
+                Self.lowercaseHexadecimal[Int(byte >> 4)],
+                Self.lowercaseHexadecimal[Int(byte & 0x0F)],
+            ]))
     }
 
     private mutating func append(_ value: String) throws {

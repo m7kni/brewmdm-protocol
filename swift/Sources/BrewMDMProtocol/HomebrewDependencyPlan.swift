@@ -1,9 +1,10 @@
+import Foundation
+
 #if canImport(CryptoKit)
 import CryptoKit
 #else
 import Crypto
 #endif
-import Foundation
 
 public func buildHomebrewDependencyPlanBytesV1(
     operation: HomebrewPolicyOperationV1,
@@ -31,12 +32,13 @@ public func buildHomebrewDependencyPlanBytesV1(
         throw EffectivePolicyProtocolError.invalidEnvelope
     }
 
-    return try frameHomebrewDependencyPlan([
-        Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
-        Data([HomebrewDependencyPlanProtocolV1.protocolVersion]),
-        Data(operation.rawValue.utf8),
-        Data(target.utf8),
-    ] + identities.map { Data($0.utf8) })
+    return try frameHomebrewDependencyPlan(
+        [
+            Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
+            Data([HomebrewDependencyPlanProtocolV1.protocolVersion]),
+            Data(operation.rawValue.utf8),
+            Data(target.utf8),
+        ] + identities.map { Data($0.utf8) })
 }
 
 public func hashHomebrewDependencyPlanV1(
@@ -44,11 +46,13 @@ public func hashHomebrewDependencyPlanV1(
     target: String,
     identities: [String]
 ) throws -> Data {
-    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewDependencyPlanBytesV1(
-        operation: operation,
-        target: target,
-        identities: identities
-    )))
+    Data(
+        BrewMDMCryptoSHA256.hash(
+            data: try buildHomebrewDependencyPlanBytesV1(
+                operation: operation,
+                target: target,
+                identities: identities
+            )))
 }
 
 public func canonicalizeHomebrewPackageReferencesV1(
@@ -57,7 +61,7 @@ public func canonicalizeHomebrewPackageReferencesV1(
     let canonical = references.sorted { compareHomebrewPackageReferencesV1($0, $1) < 0 }
     for (index, reference) in canonical.enumerated() {
         guard isHomebrewPackageReferenceV1(reference),
-              index == canonical.startIndex || compareHomebrewPackageReferencesV1(canonical[index - 1], reference) != 0
+            index == canonical.startIndex || compareHomebrewPackageReferencesV1(canonical[index - 1], reference) != 0
         else {
             throw EffectivePolicyProtocolError.invalidEnvelope
         }
@@ -76,20 +80,21 @@ public func buildHomebrewDependencyPlanBytesV2(
     var targetSeen = false
     for (index, reference) in references.enumerated() {
         guard isHomebrewPackageReferenceV1(reference),
-              index == references.startIndex || compareHomebrewPackageReferencesV1(references[index - 1], reference) < 0
+            index == references.startIndex || compareHomebrewPackageReferencesV1(references[index - 1], reference) < 0
         else {
             throw EffectivePolicyProtocolError.invalidEnvelope
         }
         targetSeen = targetSeen || reference == target
     }
     guard targetSeen else { throw EffectivePolicyProtocolError.invalidEnvelope }
-    return try frameHomebrewDependencyPlan([
-        Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
-        Data([HomebrewDependencyPlanProtocolV1.protocolVersionV2]),
-        Data(operation.rawValue.utf8),
-        Data(target.kind.rawValue.utf8),
-        Data(target.identity.utf8),
-    ] + references.flatMap { [Data($0.kind.rawValue.utf8), Data($0.identity.utf8)] })
+    return try frameHomebrewDependencyPlan(
+        [
+            Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
+            Data([HomebrewDependencyPlanProtocolV1.protocolVersionV2]),
+            Data(operation.rawValue.utf8),
+            Data(target.kind.rawValue.utf8),
+            Data(target.identity.utf8),
+        ] + references.flatMap { [Data($0.kind.rawValue.utf8), Data($0.identity.utf8)] })
 }
 
 public func hashHomebrewDependencyPlanV2(
@@ -97,9 +102,11 @@ public func hashHomebrewDependencyPlanV2(
     target: HomebrewPackageReferenceV1,
     references: [HomebrewPackageReferenceV1]
 ) throws -> Data {
-    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewDependencyPlanBytesV2(
-        operation: operation, target: target, references: references
-    )))
+    Data(
+        BrewMDMCryptoSHA256.hash(
+            data: try buildHomebrewDependencyPlanBytesV2(
+                operation: operation, target: target, references: references
+            )))
 }
 
 public func buildHomebrewDependencyPlanBytesV3(
@@ -109,8 +116,8 @@ public func buildHomebrewDependencyPlanBytesV3(
 ) throws -> Data {
     if operation == .tapAdd {
         guard target.kind == .tap,
-              isHomebrewDependencyPlanTapIdentity(target.identity),
-              references.isEmpty
+            isHomebrewDependencyPlanTapIdentity(target.identity),
+            references.isEmpty
         else { throw EffectivePolicyProtocolError.invalidEnvelope }
     } else {
         guard target.kind != .tap, isHomebrewDependencyPlanIdentity(target.identity) else {
@@ -119,22 +126,21 @@ public func buildHomebrewDependencyPlanBytesV3(
         var targetSeen = false
         for (index, reference) in references.enumerated() {
             guard isHomebrewPackageReferenceV1(reference),
-                  index == references.startIndex
+                index == references.startIndex
                     || compareHomebrewPackageReferencesV1(references[index - 1], reference) < 0
             else { throw EffectivePolicyProtocolError.invalidEnvelope }
-            targetSeen = targetSeen || (
-                target.kind.rawValue == reference.kind.rawValue && target.identity == reference.identity
-            )
+            targetSeen = targetSeen || (target.kind.rawValue == reference.kind.rawValue && target.identity == reference.identity)
         }
         guard targetSeen else { throw EffectivePolicyProtocolError.invalidEnvelope }
     }
-    return try frameHomebrewDependencyPlan([
-        Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
-        Data([HomebrewDependencyPlanProtocolV1.protocolVersionV3]),
-        Data(operation.rawValue.utf8),
-        Data(target.kind.rawValue.utf8),
-        Data(target.identity.utf8),
-    ] + references.flatMap { [Data($0.kind.rawValue.utf8), Data($0.identity.utf8)] })
+    return try frameHomebrewDependencyPlan(
+        [
+            Data(HomebrewDependencyPlanProtocolV1.domain.utf8),
+            Data([HomebrewDependencyPlanProtocolV1.protocolVersionV3]),
+            Data(operation.rawValue.utf8),
+            Data(target.kind.rawValue.utf8),
+            Data(target.identity.utf8),
+        ] + references.flatMap { [Data($0.kind.rawValue.utf8), Data($0.identity.utf8)] })
 }
 
 public func hashHomebrewDependencyPlanV3(
@@ -142,9 +148,11 @@ public func hashHomebrewDependencyPlanV3(
     target: HomebrewDependencyPlanTargetV1,
     references: [HomebrewPackageReferenceV1]
 ) throws -> Data {
-    Data(BrewMDMCryptoSHA256.hash(data: try buildHomebrewDependencyPlanBytesV3(
-        operation: operation, target: target, references: references
-    )))
+    Data(
+        BrewMDMCryptoSHA256.hash(
+            data: try buildHomebrewDependencyPlanBytesV3(
+                operation: operation, target: target, references: references
+            )))
 }
 
 private func isHomebrewPackageReferenceV1(_ value: HomebrewPackageReferenceV1) -> Bool {
@@ -163,9 +171,9 @@ private func compareHomebrewPackageReferencesV1(
 
 private func isHomebrewDependencyPlanIdentity(_ value: String) -> Bool {
     guard value.utf8.count <= EffectivePolicyV2SchemaV2.effectivePolicyPackageIdentityMaxLength,
-          let expression = try? NSRegularExpression(
+        let expression = try? NSRegularExpression(
             pattern: EffectivePolicyV2SchemaV2.effectivePolicyPackageIdentityPattern
-          )
+        )
     else {
         return false
     }
