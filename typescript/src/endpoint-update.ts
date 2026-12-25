@@ -21,7 +21,7 @@ import {
   endpointUpdateTrustRootsV1,
   type RollbackDirectiveV1,
 } from "./endpoint-update-generated.js";
-import { preflightEndpointUpdateJSONV1 } from "./endpoint-update-json-preflight.js";
+import { decodeStrictJSONValue } from "./strict-json-preflight.js";
 
 export type {
   EndpointUpdateChannelV1,
@@ -290,17 +290,15 @@ function decode(
   validate: (value: unknown) => boolean,
   canonicalUnsignedIntegerFields: ReadonlySet<string> = new Set(),
 ): unknown {
-  if (bytes.byteLength > endpointUpdateLimitsV1.outerIngressBytes) fail("invalid-transport");
-  let text: string;
-  try {
-    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    preflightEndpointUpdateJSONV1(text, canonicalUnsignedIntegerFields);
-  } catch {
-    fail("invalid-transport");
-  }
   let value: unknown;
   try {
-    value = JSON.parse(text);
+    value = decodeStrictJSONValue(bytes, {
+      maximumBytes: endpointUpdateLimitsV1.outerIngressBytes,
+      nestingDepth: endpointUpdateLimitsV1.nestingDepth,
+      aggregateJsonNodes: endpointUpdateLimitsV1.aggregateJsonNodes,
+      canonicalUnsignedIntegerFields,
+      rejectUnpairedSurrogates: false,
+    });
   } catch {
     fail("invalid-transport");
   }

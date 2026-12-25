@@ -1,5 +1,6 @@
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { validateP256PublicKeyV1, validateP1363SignatureV1 } from "./device-authentication.js";
+import { decodeStrictJSONValue } from "./strict-json-preflight.js";
 import {
   canonicalizeEffectivePolicyPayloadV2,
   decodeEffectivePolicyTransportV2,
@@ -449,68 +450,18 @@ function validateReceipt(v: any): asserts v is VersionLockApplicationReceiptV1 {
 }
 function parse(bytes: Uint8Array, max: number, plainMemberNames = false): unknown {
   if (bytes.length > max || (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf)) fail();
-  let text = "";
   try {
-    text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    strictPreflight(text, plainMemberNames);
-    return JSON.parse(text);
+    return decodeStrictJSONValue(bytes, {
+      maximumBytes: max,
+      nestingDepth: versionLockVisibilityLimitsV1.nestingDepth,
+      aggregateJsonNodes: versionLockVisibilityLimitsV1.aggregateJsonNodes,
+      canonicalUnsignedIntegersEverywhere: true,
+      plainMemberNames,
+      rejectUnpairedSurrogates: false,
+    });
   } catch {
     fail();
   }
-}
-function strictPreflight(text: string, plainMemberNames = false): void {
-  const stack: Array<Set<string> | null> = [];
-  let i = 0;
-  let nodes = 0;
-  while (i < text.length) {
-    const c = text[i];
-    if (c === '"') {
-      let j = i + 1;
-      for (; j < text.length; j++) {
-        if (text[j] === "\\") {
-          j++;
-          continue;
-        }
-        if (text[j] === '"') break;
-      }
-      const raw = text.slice(i, j + 1);
-      const value = JSON.parse(raw);
-      let k = j + 1;
-      while (/\s/.test(text[k] ?? "")) k++;
-      if (stack.at(-1) instanceof Set && text[k] === ":") {
-        if (plainMemberNames && raw.includes("\\")) fail();
-        const set = stack.at(-1) as Set<string>;
-        if (set.has(value)) fail();
-        set.add(value);
-      } else {
-        nodes++;
-      }
-      if (nodes > versionLockVisibilityLimitsV1.aggregateJsonNodes) fail();
-      i = j + 1;
-      continue;
-    }
-    if (c === "{" || c === "[") {
-      stack.push(c === "{" ? new Set() : null);
-      nodes++;
-      if (stack.length > versionLockVisibilityLimitsV1.nestingDepth) fail();
-    } else if (c === "}" || c === "]") stack.pop();
-    else if (c === "-" || /[0-9]/.test(c ?? "")) {
-      let j = i + 1;
-      while (/[0-9eE+.-]/.test(text[j] ?? "")) j++;
-      const token = text.slice(i, j);
-      if (!/^(?:0|[1-9][0-9]*)$/.test(token)) fail();
-      nodes++;
-      i = j;
-      continue;
-    } else if (text.startsWith("true", i) || text.startsWith("null", i)) {
-      nodes++;
-    } else if (text.startsWith("false", i)) {
-      nodes++;
-    }
-    if (nodes > versionLockVisibilityLimitsV1.aggregateJsonNodes) fail();
-    i++;
-  }
-  if (stack.length !== 0) fail();
 }
 function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
