@@ -1,5 +1,10 @@
 import { createPublicKey, ECDH, verify } from "node:crypto";
 import { deviceAuthenticationLimitsV1 } from "./device-authentication-limits-v1-generated.js";
+import {
+  decodeStrictJSONValue,
+  isScalarString,
+  StrictJsonPreflightError,
+} from "./strict-json-preflight.js";
 
 export const deviceAuthenticationDomainV1 = "brewmdm.device-authentication";
 
@@ -321,149 +326,21 @@ function fail(code: DeviceAuthenticationProtocolError["code"]): never {
   throw new DeviceAuthenticationProtocolError(code);
 }
 
-const transportDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
 function decodeTransportJson(bytes: Uint8Array, maximumBytes: number): Record<string, unknown> {
-  if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
-  let text: string;
-  try {
-    text = transportDecoder.decode(bytes);
-  } catch {
-    fail("invalid-json");
-  }
-  new DeviceJsonPreflight(text).run();
   let value: unknown;
   try {
-    value = JSON.parse(text) as unknown;
-  } catch {
+    value = decodeStrictJSONValue(bytes, {
+      maximumBytes,
+      nestingDepth: deviceAuthenticationLimitsV1.nestingDepth,
+      aggregateJsonNodes: deviceAuthenticationLimitsV1.aggregateJsonNodes,
+      rejectUnpairedSurrogates: true,
+    });
+  } catch (error) {
+    if (error instanceof StrictJsonPreflightError) fail(error.code);
     fail("invalid-json");
   }
   if (!isRecord(value)) fail("invalid-transport");
   return value;
-}
-
-class DeviceJsonPreflight {
-  private index = 0;
-  private aggregateNodes = 0;
-  constructor(private readonly text: string) {}
-
-  run(): void {
-    this.space();
-    this.value(0);
-    this.space();
-    if (this.index !== this.text.length) fail("invalid-json");
-  }
-
-  private value(containerDepth: number): void {
-    if (this.aggregateNodes >= deviceAuthenticationLimitsV1.aggregateJsonNodes)
-      fail("limit-exceeded");
-    this.aggregateNodes += 1;
-    const current = this.text[this.index];
-    if (current === "{") {
-      const nextDepth = containerDepth + 1;
-      if (nextDepth > deviceAuthenticationLimitsV1.nestingDepth) fail("limit-exceeded");
-      this.object(nextDepth);
-      return;
-    }
-    if (current === "[") {
-      const nextDepth = containerDepth + 1;
-      if (nextDepth > deviceAuthenticationLimitsV1.nestingDepth) fail("limit-exceeded");
-      this.array(nextDepth);
-      return;
-    }
-    if (current === '"') {
-      this.string();
-      return;
-    }
-    for (const literal of ["true", "false", "null"]) {
-      if (this.text.startsWith(literal, this.index)) {
-        this.index += literal.length;
-        return;
-      }
-    }
-    const match = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(
-      this.text.slice(this.index),
-    );
-    if (match === null) fail("invalid-json");
-    this.index += match[0].length;
-  }
-
-  private object(containerDepth: number): void {
-    this.index += 1;
-    this.space();
-    const keys = new Set<string>();
-    if (this.take("}")) return;
-    for (;;) {
-      const key = this.string();
-      if (keys.has(key)) fail("duplicate-key");
-      keys.add(key);
-      this.space();
-      if (!this.take(":")) fail("invalid-json");
-      this.space();
-      this.value(containerDepth);
-      this.space();
-      if (this.take("}")) return;
-      if (!this.take(",")) fail("invalid-json");
-      this.space();
-    }
-  }
-
-  private array(containerDepth: number): void {
-    this.index += 1;
-    this.space();
-    if (this.take("]")) return;
-    for (;;) {
-      this.value(containerDepth);
-      this.space();
-      if (this.take("]")) return;
-      if (!this.take(",")) fail("invalid-json");
-      this.space();
-    }
-  }
-
-  private string(): string {
-    if (!this.take('"')) fail("invalid-json");
-    const start = this.index - 1;
-    while (this.index < this.text.length) {
-      const code = this.text.charCodeAt(this.index);
-      if (code === 0x22) {
-        this.index += 1;
-        let decoded: string;
-        try {
-          decoded = JSON.parse(this.text.slice(start, this.index)) as string;
-        } catch {
-          fail("invalid-json");
-        }
-        if (!isScalarString(decoded)) fail("invalid-json");
-        return decoded;
-      }
-      if (code <= 0x1f) fail("invalid-json");
-      if (code === 0x5c) {
-        this.index += 1;
-        const escaped = this.text[this.index];
-        if (escaped === "u") {
-          if (!/^[0-9a-fA-F]{4}$/.test(this.text.slice(this.index + 1, this.index + 5))) {
-            fail("invalid-json");
-          }
-          this.index += 5;
-          continue;
-        }
-        if (escaped === undefined || !'"\\/bfnrt'.includes(escaped)) fail("invalid-json");
-      }
-      this.index += 1;
-    }
-    fail("invalid-json");
-  }
-
-  private take(value: string): boolean {
-    if (this.text[this.index] !== value) return false;
-    this.index += 1;
-    return true;
-  }
-
-  private space(): void {
-    while (" \n\r\t".includes(this.text[this.index] ?? "x")) this.index += 1;
-  }
 }
 
 function validateEnrollmentTransport(value: Record<string, unknown>): void {
@@ -707,19 +584,6 @@ function unixField(value: Record<string, unknown>, key: string): number {
   if (typeof field !== "number") fail("invalid-transport");
   validateUnixSeconds(field);
   return field;
-}
-
-function isScalarString(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const unit = value.charCodeAt(index);
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      if (index + 1 >= value.length) return false;
-      const next = value.charCodeAt(index + 1);
-      if (next < 0xdc00 || next > 0xdfff) return false;
-      index += 1;
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) return false;
-  }
-  return true;
 }
 
 function containsControlCharacter(value: string): boolean {

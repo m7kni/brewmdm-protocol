@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { preflightEndpointUpdateJSONV1 } from "../src/endpoint-update-json-preflight.js";
+import { preflightStrictJSON } from "../src/strict-json-preflight.js";
 import {
   buildEndpointUpdateManifestSignedBytesV1,
   buildRollbackDirectiveSignedBytesV1,
@@ -496,7 +496,12 @@ describe("endpoint update v1", () => {
       ({ recipe }) => recipe !== "poll-after-seconds",
     )) {
       const raw = structuralTransport(candidate.recipe);
-      const preflight = () => preflightEndpointUpdateJSONV1(raw);
+      const preflight = () =>
+        preflightStrictJSON(raw, {
+          nestingDepth: endpointUpdateLimitsV1.nestingDepth,
+          aggregateJsonNodes: endpointUpdateLimitsV1.aggregateJsonNodes,
+          rejectUnpairedSurrogates: false,
+        });
       if (candidate.accepted) expect(preflight, candidate.id).not.toThrow();
       else expect(preflight, candidate.id).toThrow();
       expect(

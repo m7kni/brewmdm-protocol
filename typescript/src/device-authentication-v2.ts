@@ -9,6 +9,11 @@ import {
   matchesDeviceIdentityCustodyV2,
 } from "./device-enrollment-successors-generated.js";
 import { validatePreauthorisedEnrollmentTransportV2 } from "./preauthorised-enrollment-v2.js";
+import {
+  decodeStrictJSONValue,
+  isScalarString,
+  StrictJsonPreflightError,
+} from "./strict-json-preflight.js";
 
 export const deviceAuthenticationDomainV2 = "brewmdm.device-authentication";
 const deviceAuthenticationProtocolVersionV2: 2 = deviceAuthenticationLimitsV2.protocolVersion;
@@ -384,8 +389,6 @@ function fail(code: DeviceAuthenticationV2ProtocolError["code"]): never {
   throw new DeviceAuthenticationV2ProtocolError(code);
 }
 
-const transportDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-
 function decodeTransportJsonV2(bytes: Uint8Array, maximumBytes: number): Record<string, unknown> {
   return decodeStrictProtocolJSONObject(
     bytes,
@@ -429,24 +432,18 @@ export function decodeStrictProtocolJSONValue(
   canonicalUnsignedIntegersEverywhere = false,
   plainMemberNames = false,
 ): unknown {
-  if (bytes.byteLength > maximumBytes) fail("limit-exceeded");
-  let text: string;
   try {
-    text = transportDecoder.decode(bytes);
-  } catch {
-    fail("invalid-json");
-  }
-  new DeviceJsonPreflightV2(
-    text,
-    nestingDepth,
-    aggregateJsonNodes,
-    canonicalUnsignedIntegerFields,
-    canonicalUnsignedIntegersEverywhere,
-    plainMemberNames,
-  ).run();
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
+    return decodeStrictJSONValue(bytes, {
+      maximumBytes,
+      nestingDepth,
+      aggregateJsonNodes,
+      canonicalUnsignedIntegerFields,
+      canonicalUnsignedIntegersEverywhere,
+      plainMemberNames,
+      rejectUnpairedSurrogates: true,
+    });
+  } catch (error) {
+    if (error instanceof StrictJsonPreflightError) fail(error.code);
     fail("invalid-json");
   }
 }
@@ -456,153 +453,6 @@ function validateTransportV2(validate: () => void): void {
     validate();
   } catch {
     fail("invalid-transport");
-  }
-}
-
-class DeviceJsonPreflightV2 {
-  private index = 0;
-  private aggregateNodes = 0;
-
-  constructor(
-    private readonly text: string,
-    private readonly maximumDepth: number,
-    private readonly maximumNodes: number,
-    private readonly canonicalUnsignedIntegerFields: ReadonlySet<string>,
-    private readonly canonicalUnsignedIntegersEverywhere: boolean,
-    private readonly plainMemberNames: boolean,
-  ) {}
-
-  run(): void {
-    this.space();
-    this.value(0);
-    this.space();
-    if (this.index !== this.text.length) fail("invalid-json");
-  }
-
-  private value(containerDepth: number, canonicalUnsignedInteger = false): void {
-    if (this.aggregateNodes >= this.maximumNodes) {
-      fail("limit-exceeded");
-    }
-    this.aggregateNodes += 1;
-    const current = this.text[this.index];
-    if (
-      canonicalUnsignedInteger ||
-      (this.canonicalUnsignedIntegersEverywhere &&
-        (current === "-" || (current !== undefined && current >= "0" && current <= "9")))
-    ) {
-      const match = /^(?:0|[1-9][0-9]*)/.exec(this.text.slice(this.index));
-      if (match === null) fail("invalid-json");
-      this.index += match[0].length;
-      return;
-    }
-    if (current === "{") {
-      const nextDepth = containerDepth + 1;
-      if (nextDepth > this.maximumDepth) fail("limit-exceeded");
-      this.object(nextDepth);
-      return;
-    }
-    if (current === "[") {
-      const nextDepth = containerDepth + 1;
-      if (nextDepth > this.maximumDepth) fail("limit-exceeded");
-      this.array(nextDepth);
-      return;
-    }
-    if (current === '"') {
-      this.string();
-      return;
-    }
-    for (const literal of ["true", "false", "null"]) {
-      if (this.text.startsWith(literal, this.index)) {
-        this.index += literal.length;
-        return;
-      }
-    }
-    const match = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/.exec(
-      this.text.slice(this.index),
-    );
-    if (match === null) fail("invalid-json");
-    this.index += match[0].length;
-  }
-
-  private object(containerDepth: number): void {
-    this.index += 1;
-    this.space();
-    const keys = new Set<string>();
-    if (this.take("}")) return;
-    for (;;) {
-      const start = this.index;
-      const key = this.string();
-      if (this.plainMemberNames && this.text.slice(start, this.index).includes("\\")) {
-        fail("invalid-json");
-      }
-      if (keys.has(key)) fail("duplicate-key");
-      keys.add(key);
-      this.space();
-      if (!this.take(":")) fail("invalid-json");
-      this.space();
-      this.value(containerDepth, this.canonicalUnsignedIntegerFields.has(key));
-      this.space();
-      if (this.take("}")) return;
-      if (!this.take(",")) fail("invalid-json");
-      this.space();
-    }
-  }
-
-  private array(containerDepth: number): void {
-    this.index += 1;
-    this.space();
-    if (this.take("]")) return;
-    for (;;) {
-      this.value(containerDepth);
-      this.space();
-      if (this.take("]")) return;
-      if (!this.take(",")) fail("invalid-json");
-      this.space();
-    }
-  }
-
-  private string(): string {
-    if (!this.take('"')) fail("invalid-json");
-    const start = this.index - 1;
-    while (this.index < this.text.length) {
-      const code = this.text.charCodeAt(this.index);
-      if (code === 0x22) {
-        this.index += 1;
-        let decoded: string;
-        try {
-          decoded = JSON.parse(this.text.slice(start, this.index)) as string;
-        } catch {
-          fail("invalid-json");
-        }
-        if (!isScalarStringV2(decoded)) fail("invalid-json");
-        return decoded;
-      }
-      if (code <= 0x1f) fail("invalid-json");
-      if (code === 0x5c) {
-        this.index += 1;
-        const escaped = this.text[this.index];
-        if (escaped === "u") {
-          if (!/^[0-9a-fA-F]{4}$/.test(this.text.slice(this.index + 1, this.index + 5))) {
-            fail("invalid-json");
-          }
-          this.index += 5;
-          continue;
-        }
-        if (escaped === undefined || !'"\\\\/bfnrt'.includes(escaped)) fail("invalid-json");
-      }
-      this.index += 1;
-    }
-    fail("invalid-json");
-  }
-
-  private take(value: string): boolean {
-    if (this.text[this.index] !== value) return false;
-    this.index += 1;
-    return true;
-  }
-
-  private space(): void {
-    while (" \n\r\t".includes(this.text[this.index] ?? "x")) this.index += 1;
   }
 }
 
@@ -922,7 +772,7 @@ function textFieldV2(value: Record<string, unknown>, key: string, maximumBytes: 
   if (
     typeof field !== "string" ||
     field.length === 0 ||
-    !isScalarStringV2(field) ||
+    !isScalarString(field) ||
     encoder.encode(field).length > maximumBytes ||
     containsControlCharacterV2(field)
   ) {
@@ -958,21 +808,6 @@ function unixFieldV2(value: Record<string, unknown>, key: string): number {
 
 function locatorCodePatternV2(): RegExp {
   return new RegExp(`^[0-9A-HJKMNP-TV-Z]{${deviceAuthenticationLimitsV2.locatorCodeCharacters}}$`);
-}
-
-function isScalarStringV2(value: string): boolean {
-  for (let index = 0; index < value.length; index += 1) {
-    const unit = value.charCodeAt(index);
-    if (unit >= 0xd800 && unit <= 0xdbff) {
-      if (index + 1 >= value.length) return false;
-      const next = value.charCodeAt(index + 1);
-      if (next < 0xdc00 || next > 0xdfff) return false;
-      index += 1;
-    } else if (unit >= 0xdc00 && unit <= 0xdfff) {
-      return false;
-    }
-  }
-  return true;
 }
 
 function containsControlCharacterV2(value: string): boolean {
