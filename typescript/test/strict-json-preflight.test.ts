@@ -251,7 +251,7 @@ describe("unpaired surrogate behaviour across TypeScript decoders (AC3)", () => 
           "decodeEndpointUpdateResolveResponseV1",
           decodeEndpointUpdateResolveResponseV1,
           {
-            ...(endpointDelivery.resolve as Record<string, unknown>).idle,
+            ...(endpointDelivery.resolve as Record<string, Record<string, unknown>>).idle,
             assignment: placeholder,
           },
         ],
