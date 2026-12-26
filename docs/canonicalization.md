@@ -56,8 +56,15 @@ No Unicode normalization or case folding is performed.
 
 Content must use exactly:
 
-- `hashRevision`: `brewmdm.homebrew-inventory-content/v1`
+- `hashRevision`: `brewmdm.homebrew-inventory-content/v1.2`
 - `sourceFormat`: `homebrew-info-json-v2`
+
+Each formula requires `license` and `licenseTruncated`. A non-null `license` is at most 255
+UTF-8 bytes. When `licenseTruncated` is `true`, `license` must be null.
+
+When upgrading a producer from an earlier inventory hash revision, emit both fields for each
+formula, use the current `hashRevision` and recompute the snapshot's `contentHash`. The current
+decoder rejects earlier revisions and formulae missing either field.
 
 The combined number of formula and cask records is at most 20,000. Each formula has between 1
 and 128 installed-version records, and the sum of installed-version records across all formulae
