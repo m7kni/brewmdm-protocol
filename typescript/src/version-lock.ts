@@ -236,9 +236,21 @@ export function canonicalizeVersionLockManifestV1(
   validateManifest(input);
   const value: any = structuredClone(input);
   value.platforms.sort((a: any, b: any) => platformKey(a).localeCompare(platformKey(b)));
-  value.formulae.sort((a: any, b: any) => a.identity.localeCompare(b.identity));
+  // Preserve the original macOS writer. Cross-platform digests use ASCII order.
+  const linux = input.platforms.some((p) => p.os === "linux");
+  value.formulae.sort((a: any, b: any) =>
+    linux
+      ? a.identity < b.identity
+        ? -1
+        : a.identity > b.identity
+          ? 1
+          : 0
+      : a.identity.localeCompare(b.identity),
+  );
   for (const f of value.formulae) {
     f.dependencies.sort();
+    f.platformDetails?.sort((a: any, b: any) => platformKey(a).localeCompare(platformKey(b)));
+    for (const detail of f.platformDetails ?? []) detail.dependencies.sort();
     f.bottles.sort((a: any, b: any) => bottleKey(a).localeCompare(bottleKey(b)));
   }
   return encoder.encode(canonical(value));
@@ -295,7 +307,7 @@ function validateManifest(v: any): asserts v is VersionLockVisibilityManifestV1 
     if (
       !object(p) ||
       !exact(p, ["os", "architecture"]) ||
-      p.os !== "macos" ||
+      (p.os !== "macos" && p.os !== "linux") ||
       (p.architecture !== "arm64" && p.architecture !== "x86_64")
     )
       fail();
@@ -303,11 +315,14 @@ function validateManifest(v: any): asserts v is VersionLockVisibilityManifestV1 
     if (ps.has(k)) fail();
     ps.add(k);
   }
-  const ids = new Set<string>();
+  const linux = v.platforms.some((p: any) => p.os === "linux");
+  const fields = ["identity", "version", "revision", "dependencies", "bottles"];
+  if (linux) fields.push("platformDetails");
+  const bottles = new Map<string, Set<string>>();
   for (const f of v.formulae) {
     if (
       !object(f) ||
-      !exact(f, ["identity", "version", "revision", "dependencies", "bottles"]) ||
+      !exact(f, fields) ||
       typeof f.identity !== "string" ||
       !identity.test(f.identity) ||
       !printable(f.version) ||
@@ -316,22 +331,17 @@ function validateManifest(v: any): asserts v is VersionLockVisibilityManifestV1 
       f.dependencies.length > versionLockVisibilityLimitsV1.dependencyEntriesPerFormula ||
       !Array.isArray(f.bottles) ||
       f.bottles.length > versionLockVisibilityLimitsV1.bottleEntriesPerFormula ||
-      f.bottles.length !== ps.size ||
-      ids.has(f.identity)
+      (!linux && f.bottles.length !== ps.size) ||
+      (linux && f.dependencies.length !== 0) ||
+      bottles.has(f.identity)
     )
       fail();
-    ids.add(f.identity);
-    const ds = new Set<string>();
-    for (const d of f.dependencies) {
-      if (typeof d !== "string" || !identity.test(d) || d === f.identity || ds.has(d)) fail();
-      ds.add(d);
-    }
     const bs = new Set<string>();
     for (const b of f.bottles) {
       if (
         !object(b) ||
         !exact(b, ["os", "architecture", "tag", "sha256"]) ||
-        b.os !== "macos" ||
+        (b.os !== "macos" && b.os !== "linux") ||
         (b.architecture !== "arm64" && b.architecture !== "x86_64") ||
         !printable(b.tag) ||
         typeof b.sha256 !== "string" ||
@@ -342,8 +352,46 @@ function validateManifest(v: any): asserts v is VersionLockVisibilityManifestV1 
       if (!ps.has(k) || bs.has(k)) fail();
       bs.add(k);
     }
+    bottles.set(f.identity, bs);
   }
-  for (const f of v.formulae) for (const d of f.dependencies) if (!ids.has(d)) fail();
+  for (const f of v.formulae) {
+    const checkDependencies = (deps: unknown, platform?: string) => {
+      if (
+        !Array.isArray(deps) ||
+        deps.length > versionLockVisibilityLimitsV1.dependencyEntriesPerFormula ||
+        new Set(deps).size !== deps.length
+      )
+        return fail();
+      for (const dep of deps) {
+        const available = bottles.get(dep);
+        if (dep === f.identity || !available || (platform && !available.has(platform))) fail();
+      }
+    };
+    checkDependencies(f.dependencies);
+    if (!linux) continue;
+    if (!Array.isArray(f.platformDetails) || f.platformDetails.length !== ps.size) fail();
+    const remaining = new Set(ps);
+    for (const detail of f.platformDetails) {
+      if (
+        !object(detail) ||
+        (detail.os !== "macos" && detail.os !== "linux") ||
+        (detail.architecture !== "arm64" && detail.architecture !== "x86_64")
+      )
+        fail();
+      const key = platformKey(detail);
+      const available = bottles.get(f.identity)?.has(key);
+      const keys = ["os", "architecture", "dependencies"];
+      if (!available) keys.push("unavailableReason");
+      if (
+        !remaining.delete(key) ||
+        !exact(detail, keys) ||
+        (!available &&
+          !printable(detail.unavailableReason, versionLockVisibilityLimitsV1.reasonUtf8Bytes))
+      )
+        fail();
+      checkDependencies(detail.dependencies, available ? key : undefined);
+    }
+  }
 }
 
 export function buildVersionLockReceiptSignedBytesV1(

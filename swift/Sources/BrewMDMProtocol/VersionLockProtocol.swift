@@ -27,18 +27,37 @@ public struct VersionLockBottleV1: Codable, Equatable, Sendable {
         self.sha256 = sha256
     }
 }
+/// Dependencies and bottle availability for one declared platform in a manifest that includes Linux.
+public struct VersionLockPlatformDetailV1: Codable, Equatable, Sendable {
+    public var os: String
+    public var architecture: String
+    public var dependencies: [String]
+    /// Present exactly when this formula has no bottle on the platform.
+    public var unavailableReason: String?
+    public init(os: String, architecture: String, dependencies: [String], unavailableReason: String? = nil) {
+        self.os = os
+        self.architecture = architecture
+        self.dependencies = dependencies
+        self.unavailableReason = unavailableReason
+    }
+
+    fileprivate var platformKey: String { os + "/" + architecture }
+}
 public struct VersionLockFormulaV1: Codable, Equatable, Sendable {
     public var identity: String
     public var version: String
     public var revision: UInt64
     public var dependencies: [String]
     public var bottles: [VersionLockBottleV1]
-    public init(identity: String, version: String, revision: UInt64, dependencies: [String], bottles: [VersionLockBottleV1]) {
+    /// When present, use the matching platform's dependencies. The shared list must be empty.
+    public var platformDetails: [VersionLockPlatformDetailV1]?
+    public init(identity: String, version: String, revision: UInt64, dependencies: [String], bottles: [VersionLockBottleV1], platformDetails: [VersionLockPlatformDetailV1]? = nil) {
         self.identity = identity
         self.version = version
         self.revision = revision
         self.dependencies = dependencies
         self.bottles = bottles
+        self.platformDetails = platformDetails
     }
 }
 public struct VersionLockSnapshotV1: Codable, Equatable, Sendable {
@@ -245,6 +264,11 @@ public enum VersionLockProtocolV1 {
         for i in value.formulae.indices {
             value.formulae[i].dependencies.sort()
             value.formulae[i].bottles.sort { bottleKey($0) < bottleKey($1) }
+            if var details = value.formulae[i].platformDetails {
+                details.sort { $0.platformKey < $1.platformKey }
+                for index in details.indices { details[index].dependencies.sort() }
+                value.formulae[i].platformDetails = details
+            }
         }
         try validate(value)
         let encoder = JSONEncoder()
@@ -315,19 +339,46 @@ public enum VersionLockProtocolV1 {
         else { throw VersionLockProtocolError.invalidProtocol }
         let platforms = Set(v.platforms.map { platformKey($0) })
         guard platforms.count == v.platforms.count,
-            v.platforms.allSatisfy({ $0.os == "macos" && ($0.architecture == "arm64" || $0.architecture == "x86_64") })
+            v.platforms.allSatisfy({ ($0.os == "macos" || $0.os == "linux") && ($0.architecture == "arm64" || $0.architecture == "x86_64") })
         else { throw VersionLockProtocolError.invalidProtocol }
-        let ids = Set(v.formulae.map { $0.identity })
-        guard ids.count == v.formulae.count else { throw VersionLockProtocolError.invalidProtocol }
+        let includesLinux = v.platforms.contains { $0.os == "linux" }
+        var availability: [String: Set<String>] = [:]
         for f in v.formulae {
+            let bottles = Set(f.bottles.map { $0.os + "/" + $0.architecture })
             guard identity(f.identity), ascii(f.version, Int(VersionLockVisibilityLimitsV1.textUtf8Bytes)), f.revision <= VersionLockVisibilityLimitsV1.maximumSafeInteger,
-                f.dependencies.count <= Int(VersionLockVisibilityLimitsV1.dependencyEntriesPerFormula),
-                Set(f.dependencies).count == f.dependencies.count,
-                f.dependencies.allSatisfy({ identity($0) && ids.contains($0) && $0 != f.identity }),
-                f.bottles.count <= Int(VersionLockVisibilityLimitsV1.bottleEntriesPerFormula), f.bottles.count == platforms.count,
-                Set(f.bottles.map { $0.os + "/" + $0.architecture }).count == f.bottles.count,
-                f.bottles.allSatisfy({ platforms.contains($0.os + "/" + $0.architecture) && ascii($0.tag, Int(VersionLockVisibilityLimitsV1.textUtf8Bytes)) && digest($0.sha256) })
+                availability[f.identity] == nil, f.bottles.count <= Int(VersionLockVisibilityLimitsV1.bottleEntriesPerFormula),
+                bottles.count == f.bottles.count, bottles.isSubset(of: platforms),
+                f.bottles.allSatisfy({ ascii($0.tag, Int(VersionLockVisibilityLimitsV1.textUtf8Bytes)) && digest($0.sha256) })
             else { throw VersionLockProtocolError.invalidProtocol }
+            availability[f.identity] = bottles
+        }
+        for f in v.formulae {
+            guard let bottles = availability[f.identity] else { throw VersionLockProtocolError.invalidProtocol }
+            if !includesLinux {
+                guard f.platformDetails == nil, bottles == platforms else { throw VersionLockProtocolError.invalidProtocol }
+                try validateDependencies(f.dependencies, of: f.identity, availability: availability, requiredPlatform: nil)
+                continue
+            }
+            guard f.dependencies.isEmpty, let details = f.platformDetails,
+                details.count == platforms.count, Set(details.map(\.platformKey)) == platforms
+            else { throw VersionLockProtocolError.invalidProtocol }
+            for detail in details {
+                let available = bottles.contains(detail.platformKey)
+                guard available == (detail.unavailableReason == nil) else { throw VersionLockProtocolError.invalidProtocol }
+                if let reason = detail.unavailableReason, !ascii(reason, Int(VersionLockVisibilityLimitsV1.reasonUtf8Bytes)) {
+                    throw VersionLockProtocolError.invalidProtocol
+                }
+                try validateDependencies(detail.dependencies, of: f.identity, availability: availability, requiredPlatform: available ? detail.platformKey : nil)
+            }
+        }
+    }
+
+    private static func validateDependencies(_ dependencies: [String], of formula: String, availability: [String: Set<String>], requiredPlatform: String?) throws {
+        guard dependencies.count <= Int(VersionLockVisibilityLimitsV1.dependencyEntriesPerFormula), Set(dependencies).count == dependencies.count
+        else { throw VersionLockProtocolError.invalidProtocol }
+        for dependency in dependencies {
+            guard dependency != formula, let bottles = availability[dependency] else { throw VersionLockProtocolError.invalidProtocol }
+            if let requiredPlatform, !bottles.contains(requiredPlatform) { throw VersionLockProtocolError.invalidProtocol }
         }
     }
     private static func validate(_ v: VersionLockApplicationReceiptV1) throws {

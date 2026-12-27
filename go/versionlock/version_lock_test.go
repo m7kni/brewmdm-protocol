@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -14,6 +15,9 @@ type vectorV1 struct {
 	PublicKey                 string               `json:"publicKey"`
 	ManifestDigest            string               `json:"manifestDigest"`
 	Manifest                  ManifestV1           `json:"manifest"`
+	LinuxManifest             ManifestV1           `json:"linuxManifest"`
+	LinuxManifestDigest       string               `json:"linuxManifestDigest"`
+	InvalidLinuxManifests     []string             `json:"invalidLinuxManifests"`
 	Receipt                   ApplicationReceiptV1 `json:"receipt"`
 	SignedBytesHex            string               `json:"signedBytesHex"`
 	AmpersandGeneratorVersion string               `json:"ampersandGeneratorVersion"`
@@ -59,6 +63,64 @@ func TestSharedManifestCanonicalizationAndStrictExclusions(t *testing.T) {
 		t.Fatal("ordering changed canonical bytes")
 	}
 }
+
+func TestLinuxManifestVectors(t *testing.T) {
+	v := loadVector(t)
+	if len(v.LinuxManifest.Formulae) < 2 || len(v.InvalidLinuxManifests) == 0 {
+		t.Fatal("missing Linux manifest vectors")
+	}
+	slices.Reverse(v.LinuxManifest.Formulae[1].PlatformDetails)
+	raw, digest, err := CanonicalManifestV1(v.LinuxManifest)
+	if err != nil || digest != v.LinuxManifestDigest {
+		t.Fatalf("Linux manifest digest=%s err=%v", digest, err)
+	}
+	got, err := DecodeManifestV1(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	details := got.Formulae[1].PlatformDetails
+	if details[0].OS != "linux" || details[0].Architecture != "arm64" || !slices.Equal(details[0].Dependencies, []string{"homebrew/core/libyaml"}) {
+		t.Fatalf("wrong Linux arm64 dependencies: %+v", details[0])
+	}
+	if details[1].OS != "linux" || details[1].Architecture != "x86_64" || details[1].UnavailableReason == nil || *details[1].UnavailableReason != "no bottle for this architecture" {
+		t.Fatalf("wrong Linux x86_64 availability: %+v", details[1])
+	}
+	for i, invalid := range v.InvalidLinuxManifests {
+		if _, err := DecodeManifestV1([]byte(invalid)); err == nil {
+			t.Errorf("accepted invalid Linux manifest %d", i)
+		}
+	}
+}
+
+func TestUnavailableOnEveryPlatformNeedsAnEmptyBottleList(t *testing.T) {
+	m := loadVector(t).LinuxManifest
+	m.Formulae = m.Formulae[:1]
+	f := &m.Formulae[0]
+	f.Bottles = []BottleV1{}
+	reason := strings.Repeat("x", int(ReasonUTF8BytesV1))
+	for i := range f.PlatformDetails {
+		f.PlatformDetails[i].UnavailableReason = &reason
+	}
+	raw, _, err := CanonicalManifestV1(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := DecodeManifestV1(raw)
+	if err != nil || got.Formulae[0].Bottles == nil || len(got.Formulae[0].Bottles) != 0 {
+		t.Fatalf("expected an explicit empty bottle list: %v", err)
+	}
+	for _, replacement := range []string{"", `"bottles":null,`} {
+		bad := bytes.Replace(raw, []byte(`"bottles":[],`), []byte(replacement), 1)
+		if _, err := DecodeManifestV1(bad); err == nil {
+			t.Errorf("accepted absent or null bottles with %q", replacement)
+		}
+	}
+	reason += "x"
+	if _, _, err := CanonicalManifestV1(m); err == nil {
+		t.Fatal("accepted an overlong unavailable reason")
+	}
+}
+
 func TestSharedReceiptFramingSignatureAndCoverage(t *testing.T) {
 	v := loadVector(t)
 	raw, e := BuildApplicationReceiptSignedBytesV1(v.Receipt)

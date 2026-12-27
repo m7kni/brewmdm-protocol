@@ -13,11 +13,31 @@ test("version-lock schemas and portable limits are closed", () => {
   const vector = read("vectors/valid/version-lock-visibility-v1.json");
   assert.equal(ajv.compile(manifestSchema)(vector.manifest), true);
   assert.equal(ajv.compile(receiptSchema)(vector.receipt), true);
+  const check = ajv.compile(manifestSchema);
+  assert.equal(check(vector.linuxManifest), true);
+  const incomplete = structuredClone(vector.linuxManifest);
+  delete incomplete.formulae[0].platformDetails;
+  assert.equal(check(incomplete), false);
+  const invalid = structuredClone(vector.linuxManifest);
+  invalid.formulae[1].platformDetails[1].unavailableReason = "";
+  assert.equal(check(invalid), false);
   assert.equal(policySchema.title, "BrewMDM immutable effective policy v3");
   const invalidManifest = { ...vector.manifest, artifactClosure: "forbidden" };
   assert.equal(ajv.compile(manifestSchema)(invalidManifest), false);
   assert.equal(policySchema.$id, "urn:brewmdm:protocol:effective-policy:v3");
   const limits = read("schema/version-lock-visibility-limits.v1.json");
+  assert.equal(
+    manifestSchema.$defs.formula.properties.platformDetails.maxItems,
+    limits.platformEntries,
+  );
+  assert.equal(
+    manifestSchema.$defs.platformDetail.properties.dependencies.maxItems,
+    limits.dependencyEntriesPerFormula,
+  );
+  assert.equal(
+    manifestSchema.$defs.platformDetail.properties.unavailableReason.maxLength,
+    limits.reasonUtf8Bytes,
+  );
   assert.equal(manifestSchema.properties.schemaVersion.const, limits.formatVersion);
   assert.equal(receiptSchema.properties.protocolVersion.const, limits.protocolVersion);
   assert.equal(manifestSchema.properties.formulae.maxItems, limits.formulaEntries);

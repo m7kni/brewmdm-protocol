@@ -13,10 +13,10 @@
   "digestBytes": 32,
   "signatureBytes": 64,
   "tapCommitHexCharacters": 40,
-  "platformEntries": 2,
+  "platformEntries": 4,
   "formulaEntries": 8192,
   "dependencyEntriesPerFormula": 8192,
-  "bottleEntriesPerFormula": 2,
+  "bottleEntriesPerFormula": 4,
   "packageIdentityUtf8Bytes": 229,
   "textUtf8Bytes": 8192,
   "reasonUtf8Bytes": 4096

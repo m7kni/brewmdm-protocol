@@ -9,6 +9,7 @@ import (
 	"errors"
 	"io"
 	"regexp"
+	"slices"
 	"sort"
 	"time"
 	"unicode/utf8"
@@ -37,12 +38,23 @@ type BottleV1 struct {
 	Tag          string `json:"tag"`
 	SHA256       string `json:"sha256"`
 }
+
+// PlatformDetailV1 describes a formula's dependencies on one platform.
+// UnavailableReason is present exactly when that platform has no bottle.
+type PlatformDetailV1 struct {
+	OS                string   `json:"os"`
+	Architecture      string   `json:"architecture"`
+	Dependencies      []string `json:"dependencies"`
+	UnavailableReason *string  `json:"unavailableReason,omitempty"`
+}
+
 type FormulaV1 struct {
-	Identity     string     `json:"identity"`
-	Version      string     `json:"version"`
-	Revision     uint64     `json:"revision"`
-	Dependencies []string   `json:"dependencies"`
-	Bottles      []BottleV1 `json:"bottles"`
+	Identity        string             `json:"identity"`
+	Version         string             `json:"version"`
+	Revision        uint64             `json:"revision"`
+	Dependencies    []string           `json:"dependencies"`
+	Bottles         []BottleV1         `json:"bottles"`
+	PlatformDetails []PlatformDetailV1 `json:"platformDetails,omitempty"`
 }
 type SnapshotV1 struct {
 	ID        string `json:"id"`
@@ -100,11 +112,21 @@ func CanonicalManifestV1(input ManifestV1) ([]byte, string, error) {
 	sort.Slice(value.Platforms, func(i, j int) bool { return platformKey(value.Platforms[i]) < platformKey(value.Platforms[j]) })
 	value.Formulae = append([]FormulaV1(nil), input.Formulae...)
 	for i := range value.Formulae {
-		value.Formulae[i].Dependencies = append([]string{}, value.Formulae[i].Dependencies...)
-		sort.Strings(value.Formulae[i].Dependencies)
-		value.Formulae[i].Bottles = append([]BottleV1(nil), value.Formulae[i].Bottles...)
-		sort.Slice(value.Formulae[i].Bottles, func(a, b int) bool {
-			return bottleKey(value.Formulae[i].Bottles[a]) < bottleKey(value.Formulae[i].Bottles[b])
+		f := &value.Formulae[i]
+		f.Dependencies = append([]string{}, f.Dependencies...)
+		sort.Strings(f.Dependencies)
+		f.Bottles = append([]BottleV1{}, f.Bottles...)
+		sort.Slice(f.Bottles, func(a, b int) bool {
+			return bottleKey(f.Bottles[a]) < bottleKey(f.Bottles[b])
+		})
+		f.PlatformDetails = slices.Clone(f.PlatformDetails)
+		for j := range f.PlatformDetails {
+			d := &f.PlatformDetails[j]
+			d.Dependencies = append([]string{}, d.Dependencies...)
+			sort.Strings(d.Dependencies)
+		}
+		sort.Slice(f.PlatformDetails, func(a, b int) bool {
+			return platformKey(f.PlatformDetails[a].platform()) < platformKey(f.PlatformDetails[b].platform())
 		})
 	}
 	sort.Slice(value.Formulae, func(i, j int) bool { return value.Formulae[i].Identity < value.Formulae[j].Identity })
@@ -198,45 +220,81 @@ func validateManifest(v ManifestV1) error {
 	if v.SchemaID != ManifestSchemaIDV1 || v.SchemaVersion != FormatVersionV1 || !validUUID(v.ManifestID) || !timestamp(v.CreatedAt) || !ascii(v.GeneratorVersion, TextUTF8BytesV1) || !digest(v.BrewfileSourceDigest) || !ascii(v.Snapshot.ID, TextUTF8BytesV1) || uint64(len(v.Snapshot.TapCommit)) != TapCommitHexCharactersV1 || !hexLower(v.Snapshot.TapCommit) || len(v.Platforms) < 1 || uint64(len(v.Platforms)) > PlatformEntriesV1 || len(v.Formulae) < 1 || uint64(len(v.Formulae)) > FormulaEntriesV1 {
 		return ErrInvalidProtocol
 	}
-	ps := map[string]bool{}
+	// Index every bottle first so dependency checks also see later formulae.
+	available := make(map[PlatformV1]map[string]bool)
+	hasLinux := false
 	for _, p := range v.Platforms {
-		k := platformKey(p)
-		if p.OS != "macos" || (p.Architecture != "arm64" && p.Architecture != "x86_64") || ps[k] {
+		if (p.OS != "macos" && p.OS != "linux") || (p.Architecture != "arm64" && p.Architecture != "x86_64") || available[p] != nil {
 			return ErrInvalidProtocol
 		}
-		ps[k] = true
+		available[p] = make(map[string]bool)
+		hasLinux = hasLinux || p.OS == "linux"
 	}
 	ids := map[string]bool{}
 	for _, f := range v.Formulae {
-		if !identity(f.Identity) || !ascii(f.Version, TextUTF8BytesV1) || f.Revision > MaximumSafeIntegerV1 || ids[f.Identity] || uint64(len(f.Dependencies)) > DependencyEntriesPerFormulaV1 || uint64(len(f.Bottles)) > BottleEntriesPerFormulaV1 || len(f.Bottles) != len(ps) {
+		if !identity(f.Identity) || !ascii(f.Version, TextUTF8BytesV1) || f.Revision > MaximumSafeIntegerV1 || ids[f.Identity] || uint64(len(f.Bottles)) > BottleEntriesPerFormulaV1 {
 			return ErrInvalidProtocol
 		}
 		ids[f.Identity] = true
-		deps := map[string]bool{}
-		for _, d := range f.Dependencies {
-			if !identity(d) || d == f.Identity || deps[d] {
-				return ErrInvalidProtocol
-			}
-			deps[d] = true
-		}
-		bs := map[string]bool{}
 		for _, b := range f.Bottles {
-			k := b.OS + "/" + b.Architecture
-			if !ps[k] || bs[k] || !ascii(b.Tag, TextUTF8BytesV1) || !digest(b.SHA256) {
+			bottles := available[PlatformV1{OS: b.OS, Architecture: b.Architecture}]
+			if bottles == nil || bottles[f.Identity] || !ascii(b.Tag, TextUTF8BytesV1) || !digest(b.SHA256) {
 				return ErrInvalidProtocol
 			}
-			bs[k] = true
+			bottles[f.Identity] = true
 		}
 	}
 	for _, f := range v.Formulae {
-		for _, d := range f.Dependencies {
-			if !ids[d] {
+		if !hasLinux {
+			if f.PlatformDetails != nil || len(f.Bottles) != len(available) || !validDependencies(f.Identity, f.Dependencies, ids) {
+				return ErrInvalidProtocol
+			}
+			continue
+		}
+		if len(f.Dependencies) != 0 || len(f.PlatformDetails) != len(available) {
+			return ErrInvalidProtocol
+		}
+		seen := make(map[PlatformV1]bool)
+		for _, d := range f.PlatformDetails {
+			p := d.platform()
+			bottles := available[p]
+			if bottles == nil || seen[p] || bottles[f.Identity] != (d.UnavailableReason == nil) {
+				return ErrInvalidProtocol
+			}
+			seen[p] = true
+			allowed := bottles
+			if d.UnavailableReason != nil {
+				if !ascii(*d.UnavailableReason, ReasonUTF8BytesV1) {
+					return ErrInvalidProtocol
+				}
+				allowed = ids
+			}
+			if !validDependencies(f.Identity, d.Dependencies, allowed) {
 				return ErrInvalidProtocol
 			}
 		}
 	}
 	return nil
 }
+
+func (d PlatformDetailV1) platform() PlatformV1 {
+	return PlatformV1{OS: d.OS, Architecture: d.Architecture}
+}
+
+func validDependencies(owner string, dependencies []string, allowed map[string]bool) bool {
+	if uint64(len(dependencies)) > DependencyEntriesPerFormulaV1 {
+		return false
+	}
+	seen := make(map[string]bool)
+	for _, id := range dependencies {
+		if id == owner || !allowed[id] || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	return true
+}
+
 func validateReceipt(v ApplicationReceiptV1) error {
 	if v.SchemaID != ReceiptSchemaIDV1 || v.ProtocolVersion != ProtocolVersionV1 || !validUUID(v.InstanceID) || !validUUID(v.DeviceID) || !validUUID(v.DeviceKeyID) || !validUUID(v.ReceiptID) || v.DeviceAuthorityVersion == 0 || v.DeviceAuthorityVersion > MaximumSafeIntegerV1 || v.EffectiveRevision == 0 || v.EffectiveRevision > MaximumSafeIntegerV1 || !digest(v.ManifestDigest) || !timestamp(v.OccurredAt) || v.Signature.Purpose != ReceiptPurposeV1 || v.Signature.Domain != ReceiptDomainV1 || v.Signature.Algorithm != ReceiptAlgorithmV1 {
 		return ErrInvalidProtocol
