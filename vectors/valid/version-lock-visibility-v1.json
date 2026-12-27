@@ -81,5 +81,121 @@
       "value": "hCLAp8i6Fm-EXi7JKwcbvy_wDTJSwMajufojB85_4y8LuovYEJhAZnifaOqQ2Q1MS5VorY-HqT48xWxe45lwYw"
     }
   },
-  "signedBytesHex": "002b627265776d646d2076657273696f6e2d6c6f636b2d6170706c69636174696f6e2d726563656970742076310001010010123e4567e89b42d3a4564266141740100010123e4567e89b42d3a4564266141740110010123e4567e89b42d3a4564266141740120020698bea63dc44a344663ff1429aea10842df27b6b991ef25866b2c6c02cdcc5be000800000000000000070010123e4567e89b42d3a456426614174013000800000000000000500020370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb122300076170706c69656400000014323032362d30382d32395432313a30353a30305a"
+  "signedBytesHex": "002b627265776d646d2076657273696f6e2d6c6f636b2d6170706c69636174696f6e2d726563656970742076310001010010123e4567e89b42d3a4564266141740100010123e4567e89b42d3a4564266141740110010123e4567e89b42d3a4564266141740120020698bea63dc44a344663ff1429aea10842df27b6b991ef25866b2c6c02cdcc5be000800000000000000070010123e4567e89b42d3a456426614174013000800000000000000500020370df487fde65bf691254012d326d48f00df329cf991ff778ee8c72be4bb122300076170706c69656400000014323032362d30382d32395432313a30353a30305a",
+  "linuxManifest": {
+    "brewfileSourceDigest": "1111111111111111111111111111111111111111111111111111111111111111",
+    "createdAt": "2026-08-29T21:00:00Z",
+    "formulae": [
+      {
+        "bottles": [
+          {
+            "os": "linux",
+            "architecture": "arm64",
+            "tag": "arm64_linux",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          {
+            "os": "linux",
+            "architecture": "x86_64",
+            "tag": "x86_64_linux",
+            "sha256": "7777777777777777777777777777777777777777777777777777777777777777"
+          },
+          {
+            "architecture": "arm64",
+            "os": "macos",
+            "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+            "tag": "arm64_sequoia"
+          },
+          {
+            "architecture": "x86_64",
+            "os": "macos",
+            "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+            "tag": "sonoma"
+          }
+        ],
+        "dependencies": [],
+        "identity": "homebrew/core/libyaml",
+        "revision": 0,
+        "version": "0.2.5",
+        "platformDetails": [
+          { "os": "linux", "architecture": "arm64", "dependencies": [] },
+          { "os": "linux", "architecture": "x86_64", "dependencies": [] },
+          { "architecture": "arm64", "os": "macos", "dependencies": [] },
+          { "architecture": "x86_64", "os": "macos", "dependencies": [] }
+        ]
+      },
+      {
+        "bottles": [
+          {
+            "os": "linux",
+            "architecture": "arm64",
+            "tag": "arm64_linux",
+            "sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+          },
+          {
+            "architecture": "arm64",
+            "os": "macos",
+            "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+            "tag": "arm64_sequoia"
+          },
+          {
+            "architecture": "x86_64",
+            "os": "macos",
+            "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+            "tag": "sonoma"
+          }
+        ],
+        "dependencies": [],
+        "identity": "homebrew/core/yq",
+        "revision": 1,
+        "version": "4.44.3",
+        "platformDetails": [
+          {
+            "os": "linux",
+            "architecture": "arm64",
+            "dependencies": ["homebrew/core/libyaml"]
+          },
+          {
+            "os": "linux",
+            "architecture": "x86_64",
+            "dependencies": [],
+            "unavailableReason": "no bottle for this architecture"
+          },
+          {
+            "architecture": "arm64",
+            "os": "macos",
+            "dependencies": ["homebrew/core/libyaml"]
+          },
+          {
+            "architecture": "x86_64",
+            "os": "macos",
+            "dependencies": ["homebrew/core/libyaml"]
+          }
+        ]
+      }
+    ],
+    "generatorVersion": "brewmdm-control-plane/1",
+    "manifestId": "123e4567-e89b-42d3-a456-426614174000",
+    "platforms": [
+      { "os": "linux", "architecture": "arm64" },
+      { "os": "linux", "architecture": "x86_64" },
+      { "architecture": "arm64", "os": "macos" },
+      { "architecture": "x86_64", "os": "macos" }
+    ],
+    "schemaId": "urn:brewmdm:protocol:version-lock-visibility-manifest:v1",
+    "schemaVersion": 1,
+    "snapshot": {
+      "id": "homebrew-core-2026-08-29",
+      "tapCommit": "2222222222222222222222222222222222222222"
+    }
+  },
+  "linuxManifestDigest": "7469c4d31da52a86fb266605997e6a58310798ea968516334ab5cc950e957a35",
+  "invalidLinuxManifests": [
+    "{\"brewfileSourceDigest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"createdAt\":\"2026-08-29T21:00:00Z\",\"formulae\":[{\"bottles\":[{\"architecture\":\"arm64\",\"os\":\"linux\",\"sha256\":\"7777777777777777777777777777777777777777777777777777777777777777\",\"tag\":\"arm64_linux\"}],\"dependencies\":[],\"identity\":\"homebrew/core/libyaml\",\"platformDetails\":[{\"architecture\":\"arm64\",\"dependencies\":[],\"os\":\"linux\",\"unavailableReason\":\"conflict\"}],\"revision\":0,\"version\":\"0.2.5\"}],\"generatorVersion\":\"brewmdm-control-plane/1\",\"manifestId\":\"123e4567-e89b-42d3-a456-426614174000\",\"platforms\":[{\"architecture\":\"arm64\",\"os\":\"linux\"}],\"schemaId\":\"urn:brewmdm:protocol:version-lock-visibility-manifest:v1\",\"schemaVersion\":1,\"snapshot\":{\"id\":\"homebrew-core-2026-08-29\",\"tapCommit\":\"2222222222222222222222222222222222222222\"}}",
+    "{\"brewfileSourceDigest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"createdAt\":\"2026-08-29T21:00:00Z\",\"formulae\":[{\"bottles\":[],\"dependencies\":[],\"identity\":\"homebrew/core/libyaml\",\"platformDetails\":[{\"architecture\":\"arm64\",\"dependencies\":[],\"os\":\"linux\"}],\"revision\":0,\"version\":\"0.2.5\"}],\"generatorVersion\":\"brewmdm-control-plane/1\",\"manifestId\":\"123e4567-e89b-42d3-a456-426614174000\",\"platforms\":[{\"architecture\":\"arm64\",\"os\":\"linux\"}],\"schemaId\":\"urn:brewmdm:protocol:version-lock-visibility-manifest:v1\",\"schemaVersion\":1,\"snapshot\":{\"id\":\"homebrew-core-2026-08-29\",\"tapCommit\":\"2222222222222222222222222222222222222222\"}}",
+    "{\"brewfileSourceDigest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"createdAt\":\"2026-08-29T21:00:00Z\",\"formulae\":[{\"bottles\":[{\"architecture\":\"arm64\",\"os\":\"linux\",\"sha256\":\"7777777777777777777777777777777777777777777777777777777777777777\",\"tag\":\"arm64_linux\"}],\"dependencies\":[],\"identity\":\"homebrew/core/libyaml\",\"revision\":0,\"version\":\"0.2.5\"}],\"generatorVersion\":\"brewmdm-control-plane/1\",\"manifestId\":\"123e4567-e89b-42d3-a456-426614174000\",\"platforms\":[{\"architecture\":\"arm64\",\"os\":\"linux\"}],\"schemaId\":\"urn:brewmdm:protocol:version-lock-visibility-manifest:v1\",\"schemaVersion\":1,\"snapshot\":{\"id\":\"homebrew-core-2026-08-29\",\"tapCommit\":\"2222222222222222222222222222222222222222\"}}",
+    "{\"brewfileSourceDigest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"createdAt\":\"2026-08-29T21:00:00Z\",\"formulae\":[{\"bottles\":[{\"architecture\":\"arm64\",\"os\":\"linux\",\"sha256\":\"7777777777777777777777777777777777777777777777777777777777777777\",\"tag\":\"arm64_linux\"}],\"dependencies\":[],\"identity\":\"homebrew/core/libyaml\",\"platformDetails\":[{\"architecture\":\"arm64\",\"dependencies\":[\"homebrew/core/absent\"],\"os\":\"linux\"}],\"revision\":0,\"version\":\"0.2.5\"}],\"generatorVersion\":\"brewmdm-control-plane/1\",\"manifestId\":\"123e4567-e89b-42d3-a456-426614174000\",\"platforms\":[{\"architecture\":\"arm64\",\"os\":\"linux\"}],\"schemaId\":\"urn:brewmdm:protocol:version-lock-visibility-manifest:v1\",\"schemaVersion\":1,\"snapshot\":{\"id\":\"homebrew-core-2026-08-29\",\"tapCommit\":\"2222222222222222222222222222222222222222\"}}",
+    "{\"brewfileSourceDigest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"createdAt\":\"2026-08-29T21:00:00Z\",\"formulae\":[{\"bottles\":[],\"dependencies\":[],\"identity\":\"homebrew/core/libyaml\",\"platformDetails\":[{\"architecture\":\"arm64\",\"dependencies\":[],\"os\":\"linux\",\"unavailableReason\":\"unsupported\"}],\"revision\":0,\"version\":\"0.2.5\"},{\"bottles\":[{\"architecture\":\"arm64\",\"os\":\"linux\",\"sha256\":\"8888888888888888888888888888888888888888888888888888888888888888\",\"tag\":\"arm64_linux\"}],\"dependencies\":[],\"identity\":\"homebrew/core/yq\",\"platformDetails\":[{\"architecture\":\"arm64\",\"dependencies\":[\"homebrew/core/libyaml\"],\"os\":\"linux\"}],\"revision\":1,\"version\":\"4.44.3\"}],\"generatorVersion\":\"brewmdm-control-plane/1\",\"manifestId\":\"123e4567-e89b-42d3-a456-426614174000\",\"platforms\":[{\"architecture\":\"arm64\",\"os\":\"linux\"}],\"schemaId\":\"urn:brewmdm:protocol:version-lock-visibility-manifest:v1\",\"schemaVersion\":1,\"snapshot\":{\"id\":\"homebrew-core-2026-08-29\",\"tapCommit\":\"2222222222222222222222222222222222222222\"}}",
+    "{\"brewfileSourceDigest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"createdAt\":\"2026-08-29T21:00:00Z\",\"formulae\":[{\"bottles\":[{\"architecture\":\"arm64\",\"os\":\"linux\",\"sha256\":\"7777777777777777777777777777777777777777777777777777777777777777\",\"tag\":\"arm64_linux\"}],\"dependencies\":[],\"identity\":\"homebrew/core/libyaml\",\"platformDetails\":[{\"architecture\":\"arm64\",\"dependencies\":null,\"os\":\"linux\"}],\"revision\":0,\"version\":\"0.2.5\"}],\"generatorVersion\":\"brewmdm-control-plane/1\",\"manifestId\":\"123e4567-e89b-42d3-a456-426614174000\",\"platforms\":[{\"architecture\":\"arm64\",\"os\":\"linux\"}],\"schemaId\":\"urn:brewmdm:protocol:version-lock-visibility-manifest:v1\",\"schemaVersion\":1,\"snapshot\":{\"id\":\"homebrew-core-2026-08-29\",\"tapCommit\":\"2222222222222222222222222222222222222222\"}}"
+  ]
 }

@@ -7,6 +7,9 @@ private struct VersionLockVector: Decodable {
     var publicKey: String
     var manifestDigest: String
     var manifest: VersionLockVisibilityManifestV1
+    var linuxManifest: VersionLockVisibilityManifestV1
+    var linuxManifestDigest: String
+    var invalidLinuxManifests: [String]
     var receipt: VersionLockApplicationReceiptV1
     var signedBytesHex: String
     var ampersandGeneratorVersion: String
@@ -17,6 +20,40 @@ private func versionLockVector() throws -> VersionLockVector {
     return try JSONDecoder().decode(VersionLockVector.self, from: Data(contentsOf: root.appendingPathComponent("vectors/valid/version-lock-visibility-v1.json")))
 }
 @Suite struct VersionLockProtocolTests {
+    @Test func platformDependenciesAndAvailability() throws {
+        let vector = try versionLockVector()
+        var shuffled = vector.linuxManifest
+        for index in shuffled.formulae.indices {
+            shuffled.formulae[index].platformDetails?.reverse()
+        }
+        let bytes = try VersionLockProtocolV1.canonicalManifestBytes(shuffled)
+        let decoded = try VersionLockProtocolV1.decodeManifest(bytes)
+        #expect(try VersionLockProtocolV1.manifestDigest(decoded) == vector.linuxManifestDigest)
+        let formula = try #require(decoded.formulae.first { $0.identity == "homebrew/core/yq" })
+        let details = try #require(formula.platformDetails)
+        #expect(
+            details.filter { $0.os == "linux" } == [
+                VersionLockPlatformDetailV1(os: "linux", architecture: "arm64", dependencies: ["homebrew/core/libyaml"]),
+                VersionLockPlatformDetailV1(os: "linux", architecture: "x86_64", dependencies: [], unavailableReason: "no bottle for this architecture"),
+            ])
+        #expect(!vector.invalidLinuxManifests.isEmpty)
+        for invalid in vector.invalidLinuxManifests {
+            #expect(throws: VersionLockProtocolError.self) { try VersionLockProtocolV1.decodeManifest(Data(invalid.utf8)) }
+        }
+    }
+
+    @Test func unavailableOnEveryDeclaredPlatform() throws {
+        var manifest = try versionLockVector().linuxManifest
+        manifest.platforms = [VersionLockPlatformV1(os: "linux", architecture: "arm64")]
+        let reason = String(repeating: "x", count: Int(VersionLockVisibilityLimitsV1.reasonUtf8Bytes))
+        let detail = VersionLockPlatformDetailV1(os: "linux", architecture: "arm64", dependencies: [], unavailableReason: reason)
+        manifest.formulae = [VersionLockFormulaV1(identity: "homebrew/core/yq", version: "4.44.3", revision: 1, dependencies: [], bottles: [], platformDetails: [detail])]
+        let bytes = try VersionLockProtocolV1.canonicalManifestBytes(manifest)
+        #expect(try VersionLockProtocolV1.decodeManifest(bytes) == manifest)
+        manifest.formulae[0].platformDetails?[0].unavailableReason = reason + "x"
+        #expect(throws: VersionLockProtocolError.self) { try VersionLockProtocolV1.canonicalManifestBytes(manifest) }
+    }
+
     @Test func sharedManifestAndReceiptVectors() throws {
         let v = try versionLockVector()
         let encoded = try JSONEncoder().encode(v.receipt)

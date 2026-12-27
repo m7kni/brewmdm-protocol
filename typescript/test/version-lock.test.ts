@@ -13,6 +13,7 @@ import {
   verifyEffectivePolicySignatureV3,
   verifyVersionLockReceiptV1,
   versionLockManifestDigestV1,
+  versionLockVisibilityLimitsV1,
 } from "../src/version-lock.js";
 import type {
   VersionLockApplicationReceiptV1,
@@ -23,6 +24,25 @@ const vector = JSON.parse(
   readFileSync(resolve(root, "vectors/valid/version-lock-visibility-v1.json"), "utf8"),
 );
 describe("version-lock visibility v1", () => {
+  it("selects dependencies and availability by OS and architecture", () => {
+    const manifest = vector.linuxManifest as VersionLockVisibilityManifestV1;
+    const bytes = canonicalizeVersionLockManifestV1(manifest);
+    expect(versionLockManifestDigestV1(manifest)).toBe(vector.linuxManifestDigest);
+    expect(decodeVersionLockManifestV1(bytes)).toEqual(manifest);
+    for (const invalid of vector.invalidLinuxManifests) {
+      expect(() => decodeVersionLockManifestV1(new TextEncoder().encode(invalid))).toThrow();
+    }
+    const bad = structuredClone(vector.linuxManifest);
+    bad.formulae[1].platformDetails[1].unavailableReason = "x".repeat(
+      versionLockVisibilityLimitsV1.reasonUtf8Bytes + 1,
+    );
+    expect(() => canonicalizeVersionLockManifestV1(bad)).toThrow();
+    bad.formulae[1].platformDetails[1].unavailableReason = "";
+    expect(() => canonicalizeVersionLockManifestV1(bad)).toThrow();
+    bad.formulae[1].platformDetails[1].unavailableReason = "missing";
+    bad.formulae[1].dependencies = ["homebrew/core/libyaml"];
+    expect(() => canonicalizeVersionLockManifestV1(bad)).toThrow();
+  });
   it("canonicalizes strict manifests and excludes custody fields", () => {
     const manifest = vector.manifest as VersionLockVisibilityManifestV1;
     expect(versionLockManifestDigestV1(manifest)).toBe(vector.manifestDigest);
