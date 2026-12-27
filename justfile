@@ -63,7 +63,7 @@ _go-vet:
 
 [private]
 _go-test:
-    cd go && go test ./... -race
+    cd go && CGO_ENABLED=1 go test ./... -race
 
 [private]
 _test-schema:
@@ -157,14 +157,14 @@ typescript-check:
 [group('check')]
 account-driven-check:
     cd typescript && pnpm exec vitest run test/account-driven-limits.test.ts
-    cd go && go test ./accountdriven -race
+    cd go && CGO_ENABLED=1 go test ./accountdriven -race
     swift test --filter AccountDrivenLimitsTests
 
 # Exercise access-control bounds across all three public language APIs.
 [group('check')]
 access-control-check:
     cd typescript && pnpm exec vitest run test/access-control-limits.test.ts
-    cd go && go test ./accesscontrol -race
+    cd go && CGO_ENABLED=1 go test ./accesscontrol -race
     swift test --filter AccessControlLimitsTests
 
 # Run the host-platform Swift conformance checks used by CI.
