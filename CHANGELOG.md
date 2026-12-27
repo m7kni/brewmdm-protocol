@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.2.1](https://github.com/m7kni/brewmdm-protocol/compare/v4.2.0...v4.2.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **protocol:** align inventory and timestamp validation ([#437](https://github.com/m7kni/brewmdm-protocol/issues/437)) ([e1c8ecc](https://github.com/m7kni/brewmdm-protocol/commit/e1c8eccd23ab0ca5a951f0941fa3225fde581968))
+
 ## [4.2.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.1.1...v4.2.0) (2026-12-24)
 
 
