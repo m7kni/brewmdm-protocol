@@ -1,0 +1,524 @@
+{
+  "base": {
+    "homebrew-snapshot": {
+      "collectedAt": "2026-08-04T20:00:00.000Z",
+      "agentVersion": "1.0.0",
+      "endpointUpdateVariant": "test",
+      "sourceVersions": {
+        "homebrewVersion": "6.0.14",
+        "workbrewVersion": null
+      },
+      "content": {
+        "hashRevision": "brewmdm.homebrew-inventory-content/v2.2",
+        "installed": {
+          "hashRevision": "brewmdm.homebrew-inventory-content/v1.2",
+          "sourceFormat": "homebrew-info-json-v2",
+          "formulae": [
+            {
+              "identity": {
+                "kind": "formula",
+                "tap": "homebrew/core",
+                "token": "lua"
+              },
+              "installed": [
+                {
+                  "version": "5.5.0",
+                  "installedOnRequest": true
+                }
+              ],
+              "linkedVersion": "5.5.0",
+              "kegOnly": false,
+              "pinned": false,
+              "outdated": true,
+              "license": null,
+              "licenseTruncated": false
+            }
+          ],
+          "casks": [
+            {
+              "identity": {
+                "kind": "cask",
+                "tap": null,
+                "token": "terminal"
+              },
+              "installedVersion": "1.0",
+              "pinned": false,
+              "pinnedVersion": null,
+              "autoUpdates": null,
+              "outdated": true
+            }
+          ]
+        },
+        "outdated": {
+          "sourceFormat": "homebrew-outdated-json-v2",
+          "formulae": [
+            {
+              "identity": {
+                "kind": "formula",
+                "tap": "homebrew/core",
+                "token": "lua"
+              },
+              "installedVersions": ["5.5.0"],
+              "currentVersion": "5.5.1",
+              "pinned": false,
+              "pinnedVersion": null
+            }
+          ],
+          "casks": [
+            {
+              "identity": {
+                "kind": "cask",
+                "tap": null,
+                "token": "terminal"
+              },
+              "installedVersions": ["1.0"],
+              "currentVersion": "2.0",
+              "pinned": false,
+              "pinnedVersion": null
+            }
+          ]
+        },
+        "catalogueMetadata": []
+      },
+      "contentHash": "MmR0sNlVQCe81s6EivR-WdalLSNO52e06B5mVSqbrn0"
+    },
+    "device-facts": {
+      "hashRevision": "brewmdm.device-facts/v4",
+      "platform": "macos",
+      "collectedAt": "2026-04-01T12:00:00Z",
+      "operatingSystem": {
+        "name": "macOS",
+        "version": "27.0.0",
+        "build": "26A100"
+      },
+      "hardware": {
+        "modelIdentifier": "VirtualMac2,1",
+        "marketingName": null,
+        "architecture": "arm64",
+        "chip": null,
+        "physicalMemoryBytes": null,
+        "storageCapacityBytes": null,
+        "storageFreeBytes": null,
+        "serialNumber": null
+      },
+      "runtime": {
+        "uptimeSeconds": null,
+        "lastBootAt": null,
+        "locale": null,
+        "timeZone": null
+      },
+      "security": {
+        "systemIntegrityProtectionEnabled": true,
+        "fileVaultEnabled": null,
+        "gatekeeperEnabled": null,
+        "firewallEnabled": null,
+        "secureBoot": null,
+        "xprotectVersion": null
+      },
+      "configurationProfiles": [],
+      "homebrewPrefixObservations": {
+        "optHomebrew": "present",
+        "usrLocal": "present"
+      },
+      "commandLineTools": {
+        "state": "installed",
+        "version": "27.0.0.0.1.1000000000",
+        "path": "/Library/Developer/CommandLineTools"
+      }
+    },
+    "definitions": {
+      "hashRevision": "brewmdm.custom-attribute-definitions/v1",
+      "revision": 1,
+      "issuedAt": "2026-04-01T12:00:00Z",
+      "definitions": [
+        {
+          "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+          "name": "Asset cohort",
+          "valueType": "string"
+        }
+      ]
+    },
+    "values": {
+      "hashRevision": "brewmdm.custom-attribute-values/v1",
+      "collectedAt": "2026-08-11T12:01:00Z",
+      "values": [
+        {
+          "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+          "valueType": "string",
+          "value": "studio-a"
+        }
+      ]
+    },
+    "dependency-edges": {
+      "hashRevision": "brewmdm.homebrew-dependency-edges/v1",
+      "collectedAt": "2026-04-01T12:00:00Z",
+      "packages": []
+    }
+  },
+  "cases": [
+    {
+      "name": "matched-outdated-formula-and-cask",
+      "record": "homebrew-snapshot",
+      "valid": true,
+      "overrides": {}
+    },
+    {
+      "name": "orphan-outdated-formula",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "content": {
+          "installed": {
+            "formulae": []
+          }
+        },
+        "contentHash": "OHWoH97fFqJEwIl3-NQ3JwaccDwUkb_IXwtfVP3K_KE"
+      }
+    },
+    {
+      "name": "orphan-outdated-cask",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "content": {
+          "installed": {
+            "casks": []
+          }
+        },
+        "contentHash": "eh3sS86_PGWnBPQdNFlWSpOg9KHHizhrzaa2DHF48t0"
+      }
+    },
+    {
+      "name": "formula-pin-matches-installed-version",
+      "record": "homebrew-snapshot",
+      "valid": true,
+      "overrides": {
+        "content": {
+          "installed": {
+            "formulae": [
+              {
+                "identity": {
+                  "kind": "formula",
+                  "tap": "homebrew/core",
+                  "token": "lua"
+                },
+                "installed": [
+                  {
+                    "version": "5.5.0",
+                    "installedOnRequest": true
+                  }
+                ],
+                "linkedVersion": "5.5.0",
+                "kegOnly": false,
+                "pinned": true,
+                "outdated": true,
+                "license": null,
+                "licenseTruncated": false
+              }
+            ]
+          },
+          "outdated": {
+            "formulae": [
+              {
+                "identity": {
+                  "kind": "formula",
+                  "tap": "homebrew/core",
+                  "token": "lua"
+                },
+                "installedVersions": ["5.5.0"],
+                "currentVersion": "5.5.1",
+                "pinned": true,
+                "pinnedVersion": "5.5.0"
+              }
+            ]
+          }
+        },
+        "contentHash": "b2wJUazgE3yb_5iSpjNeH2pHLKZCdHrCYkbtupeFxVs"
+      }
+    },
+    {
+      "name": "formula-pin-not-installed",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "content": {
+          "installed": {
+            "formulae": [
+              {
+                "identity": {
+                  "kind": "formula",
+                  "tap": "homebrew/core",
+                  "token": "lua"
+                },
+                "installed": [
+                  {
+                    "version": "5.5.0",
+                    "installedOnRequest": true
+                  }
+                ],
+                "linkedVersion": "5.5.0",
+                "kegOnly": false,
+                "pinned": true,
+                "outdated": true,
+                "license": null,
+                "licenseTruncated": false
+              }
+            ]
+          },
+          "outdated": {
+            "formulae": [
+              {
+                "identity": {
+                  "kind": "formula",
+                  "tap": "homebrew/core",
+                  "token": "lua"
+                },
+                "installedVersions": ["5.5.0"],
+                "currentVersion": "5.5.1",
+                "pinned": true,
+                "pinnedVersion": "1.0"
+              }
+            ]
+          }
+        },
+        "contentHash": "iUpHrH__xIvci19lPTEFwV7yxQhpywXRal6LVKWE22E"
+      }
+    },
+    {
+      "name": "snapshot-requires-milliseconds",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-08-04T20:00:00Z"
+      }
+    },
+    {
+      "name": "snapshot-requires-zulu-time",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-08-04T21:00:00.000+01:00"
+      }
+    },
+    {
+      "name": "whole-seconds-device-facts",
+      "record": "device-facts",
+      "valid": true,
+      "overrides": {}
+    },
+    {
+      "name": "fractional-device-facts",
+      "record": "device-facts",
+      "valid": true,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.123Z"
+      }
+    },
+    {
+      "name": "offset-boot-before-collection",
+      "record": "device-facts",
+      "valid": true,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.123000002Z",
+        "runtime": {
+          "lastBootAt": "2026-04-01T06:30:00.123000001-05:30"
+        }
+      }
+    },
+    {
+      "name": "boot-after-collection-within-millisecond",
+      "record": "device-facts",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.123000001Z",
+        "runtime": {
+          "lastBootAt": "2026-04-01T06:30:00.123000002-05:30"
+        }
+      }
+    },
+    {
+      "name": "device-facts-without-zone",
+      "record": "device-facts",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.123"
+      }
+    },
+    {
+      "name": "device-facts-invalid-calendar-date",
+      "record": "device-facts",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-02-29T12:00:00.123Z"
+      }
+    },
+    {
+      "name": "device-facts-comma-fraction",
+      "record": "device-facts",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00,123Z"
+      }
+    },
+    {
+      "name": "whole-seconds-definition-issue-time",
+      "record": "definitions",
+      "valid": true,
+      "overrides": {}
+    },
+    {
+      "name": "fractional-definition-issue-time",
+      "record": "definitions",
+      "valid": true,
+      "overrides": {
+        "issuedAt": "2026-04-01T12:00:00.123Z"
+      }
+    },
+    {
+      "name": "malformed-definition-issue-time",
+      "record": "definitions",
+      "valid": false,
+      "overrides": {
+        "issuedAt": "2026-04-01T12:00:00.Z"
+      }
+    },
+    {
+      "name": "uppercase-rfc-variant-in-definition",
+      "record": "definitions",
+      "valid": true,
+      "overrides": {
+        "issuedAt": "2026-08-11T12:00:00Z",
+        "definitions": [
+          {
+            "definitionId": "018F3F66-2BD9-7B70-B000-000000000001",
+            "name": "Asset cohort",
+            "valueType": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "non-rfc-variant-in-definition",
+      "record": "definitions",
+      "valid": false,
+      "overrides": {
+        "issuedAt": "2026-08-11T12:00:00Z",
+        "definitions": [
+          {
+            "definitionId": "018f3f66-2bd9-7b70-c000-000000000001",
+            "name": "Asset cohort",
+            "valueType": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fractional-values-collection-time",
+      "record": "values",
+      "valid": true,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.123Z"
+      }
+    },
+    {
+      "name": "malformed-values-collection-time",
+      "record": "values",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.Z"
+      }
+    },
+    {
+      "name": "whole-seconds-attribute-value",
+      "record": "values",
+      "valid": true,
+      "overrides": {
+        "values": [
+          {
+            "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+            "valueType": "date-time",
+            "value": "2026-04-01T12:00:00Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "fractional-attribute-value",
+      "record": "values",
+      "valid": true,
+      "overrides": {
+        "values": [
+          {
+            "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+            "valueType": "date-time",
+            "value": "2026-04-01T12:00:00.123Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "malformed-date-time-attribute-value",
+      "record": "values",
+      "valid": false,
+      "overrides": {
+        "values": [
+          {
+            "definitionId": "018f3f66-2bd9-7b70-8000-000000000001",
+            "valueType": "date-time",
+            "value": "2026-04-01T12:00:00.Z"
+          }
+        ]
+      }
+    },
+    {
+      "name": "uppercase-rfc-variant-in-value",
+      "record": "values",
+      "valid": true,
+      "overrides": {
+        "values": [
+          {
+            "definitionId": "018F3F66-2BD9-7B70-B000-000000000001",
+            "valueType": "string",
+            "value": "studio-a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "non-rfc-variant-in-value",
+      "record": "values",
+      "valid": false,
+      "overrides": {
+        "values": [
+          {
+            "definitionId": "018f3f66-2bd9-7b70-c000-000000000001",
+            "valueType": "string",
+            "value": "studio-a"
+          }
+        ]
+      }
+    },
+    {
+      "name": "whole-seconds-dependency-edges",
+      "record": "dependency-edges",
+      "valid": true,
+      "overrides": {}
+    },
+    {
+      "name": "fractional-dependency-edges",
+      "record": "dependency-edges",
+      "valid": true,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.123Z"
+      }
+    },
+    {
+      "name": "malformed-dependency-edge-collection-time",
+      "record": "dependency-edges",
+      "valid": false,
+      "overrides": {
+        "collectedAt": "2026-04-01T12:00:00.Z"
+      }
+    }
+  ]
+}

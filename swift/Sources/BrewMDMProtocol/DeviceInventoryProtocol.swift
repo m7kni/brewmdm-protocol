@@ -22,7 +22,42 @@ private func inventoryDependencyPackages(_ value: Any?) -> Bool {
             && inventoryExactArray($0["installedDependencies"], Set(["tap", "token"])) != nil
     })
 }
-private func inventoryDate(_ value: String) -> Date? { ISO8601DateFormatter().date(from: value) }
+private typealias InventoryInstant = (second: Int64, nanosecond: Int64)
+
+private func inventoryDate(_ value: String) -> InventoryInstant? {
+    guard fullyMatches(value, #"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])"#)
+    else { return nil }
+    let bytes = Array(value.utf8)
+    func decimal(_ range: Range<Int>) -> Int64 {
+        bytes[range].reduce(0) { $0 * 10 + Int64($1 - 0x30) }
+    }
+    let year = decimal(0..<4)
+    let month = Int(decimal(5..<7))
+    let day = decimal(8..<10)
+    let hour = decimal(11..<13)
+    let minute = decimal(14..<16)
+    let second = decimal(17..<19)
+    guard (1...12).contains(month), hour < 24, minute < 60, second < 60 else { return nil }
+    let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)
+    let monthDays: [Int64] = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    guard (1...monthDays[month - 1]).contains(day) else { return nil }
+
+    // Count days from year zero in the proleptic Gregorian calendar, then apply the offset.
+    // Keep nanoseconds separate so neighbouring instants do not round to the same Date.
+    let earlierYears = year * 365 + (year + 3) / 4 - (year + 99) / 100 + (year + 399) / 400
+    let days = earlierYears + monthDays.prefix(month - 1).reduce(0, +) + day - 1
+    let isUTC = bytes.last == 0x5a
+    let zone = bytes.count - (isUTC ? 1 : 6)
+    let offset = isUTC ? 0 : (decimal((zone + 1)..<(zone + 3)) * 60 + decimal((zone + 4)..<(zone + 6))) * (bytes[zone] == 0x2b ? 1 : -1)
+    let seconds = ((days * 24 + hour) * 60 + minute - offset) * 60 + second
+    var nanos: Int64 = 0
+    if zone > 19 {
+        let end = min(zone, 29)  // Only the first nine fractional digits affect comparisons.
+        nanos = decimal(20..<end)
+        for _ in end..<29 { nanos *= 10 }
+    }
+    return (seconds, nanos)
+}
 private func inventoryText(_ value: String?, _ maximum: UInt64) -> Bool { value == nil || (!(value?.isEmpty ?? true) && UInt64(value!.utf8.count) <= maximum) }
 private func inventoryPreflight(_ data: Data, _ bytes: UInt64, _ depth: UInt64, _ nodes: UInt64) throws -> [String: Any] {
     do {
@@ -250,7 +285,7 @@ public enum DeviceFactsProtocolV3 {
         if let free = h.storageFreeBytes, let capacity = h.storageCapacityBytes, free > capacity { return false }
         return true
     }
-    private static func valid(_ r: DeviceRuntimeV1, _ collected: Date) -> Bool {
+    private static func valid(_ r: DeviceRuntimeV1, _ collected: InventoryInstant) -> Bool {
         guard inventoryText(r.locale, DeviceFactsLimitsV1.localeUtf8Bytes), inventoryText(r.timeZone, DeviceFactsLimitsV1.timeZoneUtf8Bytes) else { return false }
         if let n = r.uptimeSeconds, n > DeviceFactsLimitsV1.maximumUptimeSeconds { return false }
         guard let boot = r.lastBootAt else { return true }
@@ -303,6 +338,10 @@ public enum DeviceFactsProtocolV4 {
     }
 }
 private let attributeTypes: Set<CustomAttributeValueTypeV1> = [.string, .integer, .boolean, .dateTime]
+private func validDefinitionID(_ value: String) -> Bool {
+    fullyMatches(value, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}")
+}
+
 public enum CustomAttributesProtocolV1 {
     public static func decodeDefinitions(_ data: Data) throws -> CustomAttributeDefinitionsV1 {
         let root = try inventoryPreflight(data, CustomAttributesLimitsV1.outerIngressBytes, CustomAttributesLimitsV1.nestingDepth, CustomAttributesLimitsV1.aggregateJsonNodes)
@@ -315,7 +354,7 @@ public enum CustomAttributesProtocolV1 {
             guard v.hashRevision == "brewmdm.custom-attribute-definitions/v1", v.revision <= CustomAttributesLimitsV1.maximumRevision, inventoryDate(v.issuedAt) != nil,
                 UInt64(v.definitions.count) <= CustomAttributesLimitsV1.maximumDefinitions,
                 v.definitions.allSatisfy({
-                    UUID(uuidString: $0.definitionId) != nil && ids.insert($0.definitionId).inserted && inventoryText($0.name, CustomAttributesLimitsV1.definitionNameUtf8Bytes)
+                    validDefinitionID($0.definitionId) && ids.insert($0.definitionId).inserted && inventoryText($0.name, CustomAttributesLimitsV1.definitionNameUtf8Bytes)
                         && attributeTypes.contains($0.valueType)
                 })
             else { throw DeviceInventoryProtocolError.invalidRecord }
@@ -331,7 +370,7 @@ public enum CustomAttributesProtocolV1 {
             let v = try JSONDecoder().decode(CustomAttributeValuesV1.self, from: data)
             var ids = Set<String>()
             guard v.hashRevision == "brewmdm.custom-attribute-values/v1", inventoryDate(v.collectedAt) != nil, UInt64(v.values.count) <= CustomAttributesLimitsV1.maximumValues,
-                v.values.allSatisfy({ UUID(uuidString: $0.definitionId) != nil && ids.insert($0.definitionId).inserted && valid($0) })
+                v.values.allSatisfy({ validDefinitionID($0.definitionId) && ids.insert($0.definitionId).inserted && valid($0) })
             else { throw DeviceInventoryProtocolError.invalidRecord }
             return v
         } catch { throw DeviceInventoryProtocolError.invalidRecord }

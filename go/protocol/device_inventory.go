@@ -14,6 +14,7 @@ import (
 
 var ErrInvalidDeviceInventory = errors.New("invalid device inventory protocol record")
 var uuidV1 = regexp.MustCompile(`(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+var inventoryTimestampPattern = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$`)
 
 func strictInventoryDecode(raw []byte, maximumBytes, maximumDepth, maximumNodes uint64, out any) error {
 	if uint64(len(raw)) > maximumBytes || !utf8.Valid(raw) {
@@ -39,6 +40,15 @@ func textBound(v *string, max uint64) bool {
 	return v == nil || (*v != "" && uint64(len([]byte(*v))) <= max)
 }
 func timestamp(v string) (time.Time, bool) { t, e := time.Parse(time.RFC3339, v); return t, e == nil }
+
+// The inventory wire grammar excludes time.Parse extensions such as comma fractions.
+func inventoryTimestamp(v string) (time.Time, bool) {
+	if !inventoryTimestampPattern.MatchString(v) {
+		return time.Time{}, false
+	}
+	return timestamp(v)
+}
+
 func exactObject(raw json.RawMessage, keys ...string) bool {
 	var o map[string]json.RawMessage
 	if json.Unmarshal(raw, &o) != nil || len(o) != len(keys) {
@@ -97,7 +107,7 @@ func validConfigurationProfiles(raw json.RawMessage, profiles *[]ConfigurationPr
 			return false
 		}
 		if p.InstalledAt != nil {
-			at, valid := timestamp(*p.InstalledAt)
+			at, valid := inventoryTimestamp(*p.InstalledAt)
 			if !valid || at.After(collected) {
 				return false
 			}
@@ -149,7 +159,7 @@ func DecodeDeviceFactsV1(raw []byte) (DeviceFactsV1, error) {
 	if !exactObjectOptional(raw, []string{"hashRevision", "collectedAt", "operatingSystem", "hardware", "runtime", "security"}, []string{"configurationProfiles"}) || !exactObject(rawField(raw, "operatingSystem"), "name", "version", "build") || !exactObject(rawField(raw, "hardware"), "modelIdentifier", "marketingName", "architecture", "chip", "physicalMemoryBytes", "storageCapacityBytes", "storageFreeBytes", "serialNumber") || !exactObject(rawField(raw, "runtime"), "uptimeSeconds", "lastBootAt", "locale", "timeZone") || !exactObjectOptional(rawField(raw, "security"), []string{"systemIntegrityProtectionEnabled", "fileVaultEnabled", "gatekeeperEnabled", "firewallEnabled", "secureBoot", "xprotectVersion"}, []string{"daemonPrivacyGrants"}) || (v.Security.DaemonPrivacyGrants != nil && (!exactObject(rawField(rawField(raw, "security"), "daemonPrivacyGrants"), "fullDiskAccess", "appManagement") || !grantState(v.Security.DaemonPrivacyGrants.FullDiskAccess) || !grantState(v.Security.DaemonPrivacyGrants.AppManagement))) {
 		return v, ErrInvalidDeviceInventory
 	}
-	collected, ok := timestamp(v.CollectedAt)
+	collected, ok := inventoryTimestamp(v.CollectedAt)
 	if v.HashRevision != "brewmdm.device-facts/v1" || !ok || v.OperatingSystem.Name != "macOS" || v.OperatingSystem.Version == "" || uint64(len(v.OperatingSystem.Version)) > DeviceFactsV1OsVersionUtf8Bytes || v.OperatingSystem.Build == "" || uint64(len(v.OperatingSystem.Build)) > DeviceFactsV1OsBuildUtf8Bytes || !textBound(v.Hardware.ModelIdentifier, DeviceFactsV1ModelIdentifierUtf8Bytes) || !textBound(v.Hardware.MarketingName, DeviceFactsV1MarketingNameUtf8Bytes) || !textBound(v.Hardware.Chip, DeviceFactsV1ChipUtf8Bytes) || !textBound(v.Hardware.SerialNumber, DeviceFactsV1SerialNumberUtf8Bytes) || (v.Hardware.Architecture != "arm64" && v.Hardware.Architecture != "x86_64") || !textBound(v.Runtime.Locale, DeviceFactsV1LocaleUtf8Bytes) || !textBound(v.Runtime.TimeZone, DeviceFactsV1TimeZoneUtf8Bytes) || !textBound(v.Security.XprotectVersion, DeviceFactsV1XprotectVersionUtf8Bytes) {
 		return v, ErrInvalidDeviceInventory
 	}
@@ -165,7 +175,7 @@ func DecodeDeviceFactsV1(raw []byte) (DeviceFactsV1, error) {
 		return v, ErrInvalidDeviceInventory
 	}
 	if v.Runtime.LastBootAt != nil {
-		boot, valid := timestamp(*v.Runtime.LastBootAt)
+		boot, valid := inventoryTimestamp(*v.Runtime.LastBootAt)
 		if !valid || boot.After(collected) {
 			return v, ErrInvalidDeviceInventory
 		}
@@ -191,7 +201,7 @@ func DecodeDeviceFactsV2(raw []byte) (DeviceFactsV2, error) {
 			return v, ErrInvalidDeviceInventory
 		}
 	}
-	collected, ok := timestamp(v.CollectedAt)
+	collected, ok := inventoryTimestamp(v.CollectedAt)
 	if v.HashRevision != "brewmdm.device-facts/v2" || !ok || v.OperatingSystem.Name != "macOS" || v.OperatingSystem.Version == "" || uint64(len(v.OperatingSystem.Version)) > DeviceFactsV1OsVersionUtf8Bytes || v.OperatingSystem.Build == "" || uint64(len(v.OperatingSystem.Build)) > DeviceFactsV1OsBuildUtf8Bytes || !textBound(v.Hardware.ModelIdentifier, DeviceFactsV1ModelIdentifierUtf8Bytes) || !textBound(v.Hardware.MarketingName, DeviceFactsV1MarketingNameUtf8Bytes) || !textBound(v.Hardware.Chip, DeviceFactsV1ChipUtf8Bytes) || !textBound(v.Hardware.SerialNumber, DeviceFactsV1SerialNumberUtf8Bytes) || (v.Hardware.Architecture != "arm64" && v.Hardware.Architecture != "x86_64") || !textBound(v.Runtime.Locale, DeviceFactsV1LocaleUtf8Bytes) || !textBound(v.Runtime.TimeZone, DeviceFactsV1TimeZoneUtf8Bytes) || !textBound(v.Security.XprotectVersion, DeviceFactsV1XprotectVersionUtf8Bytes) {
 		return v, ErrInvalidDeviceInventory
 	}
@@ -207,7 +217,7 @@ func DecodeDeviceFactsV2(raw []byte) (DeviceFactsV2, error) {
 		return v, ErrInvalidDeviceInventory
 	}
 	if v.Runtime.LastBootAt != nil {
-		boot, valid := timestamp(*v.Runtime.LastBootAt)
+		boot, valid := inventoryTimestamp(*v.Runtime.LastBootAt)
 		if !valid || boot.After(collected) {
 			return v, ErrInvalidDeviceInventory
 		}
@@ -228,7 +238,7 @@ func DecodeCustomAttributeDefinitionsV1(raw []byte) (CustomAttributeDefinitionsV
 	if strictInventoryDecode(raw, CustomAttributesV1OuterIngressBytes, CustomAttributesV1NestingDepth, CustomAttributesV1AggregateJsonNodes, &v) != nil || !exactObject(raw, "hashRevision", "revision", "issuedAt", "definitions") || !exactObjectArray(rawField(raw, "definitions"), "definitionId", "name", "valueType") || v.HashRevision != "brewmdm.custom-attribute-definitions/v1" || v.Revision > CustomAttributesV1MaximumRevision || uint64(len(v.Definitions)) > CustomAttributesV1MaximumDefinitions {
 		return v, ErrInvalidDeviceInventory
 	}
-	if _, ok := timestamp(v.IssuedAt); !ok {
+	if _, ok := inventoryTimestamp(v.IssuedAt); !ok {
 		return v, ErrInvalidDeviceInventory
 	}
 	seen := map[string]bool{}
@@ -248,7 +258,7 @@ func DecodeCustomAttributeValuesV1(raw []byte) (CustomAttributeValuesV1, error) 
 	if strictInventoryDecode(raw, CustomAttributesV1OuterIngressBytes, CustomAttributesV1NestingDepth, CustomAttributesV1AggregateJsonNodes, &v) != nil || !exactObject(raw, "hashRevision", "collectedAt", "values") || !exactObjectArray(rawField(raw, "values"), "definitionId", "valueType", "value") || v.HashRevision != "brewmdm.custom-attribute-values/v1" || uint64(len(v.Values)) > CustomAttributesV1MaximumValues {
 		return v, ErrInvalidDeviceInventory
 	}
-	if _, ok := timestamp(v.CollectedAt); !ok {
+	if _, ok := inventoryTimestamp(v.CollectedAt); !ok {
 		return v, ErrInvalidDeviceInventory
 	}
 	seen := map[string]bool{}
@@ -273,7 +283,7 @@ func validAttributeValue(x CustomAttributeValueV1) bool {
 		if !ok {
 			return false
 		}
-		_, valid := timestamp(v)
+		_, valid := inventoryTimestamp(v)
 		return valid && uint64(len(v)) <= CustomAttributesV1StringValueUtf8Bytes
 	case "boolean":
 		_, ok := x.Value.(bool)
@@ -293,7 +303,7 @@ func DecodeHomebrewDependencyEdgesV1(raw []byte) (HomebrewDependencyEdgesV1, err
 	if strictInventoryDecode(raw, HomebrewDependencyEdgesV1OuterIngressBytes, HomebrewDependencyEdgesV1NestingDepth, HomebrewDependencyEdgesV1AggregateJsonNodes, &v) != nil || !exactObject(raw, "hashRevision", "collectedAt", "packages") || !exactDependencyPackages(rawField(raw, "packages")) || v.HashRevision != "brewmdm.homebrew-dependency-edges/v1" || uint64(len(v.Packages)) > HomebrewDependencyEdgesV1MaximumPackageRecords {
 		return v, ErrInvalidDeviceInventory
 	}
-	if _, ok := timestamp(v.CollectedAt); !ok {
+	if _, ok := inventoryTimestamp(v.CollectedAt); !ok {
 		return v, ErrInvalidDeviceInventory
 	}
 	seen := map[string]bool{}

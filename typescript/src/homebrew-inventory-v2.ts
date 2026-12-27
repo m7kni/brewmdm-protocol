@@ -260,24 +260,32 @@ function reconcile(content: HomebrewInventoryContentV2): void {
   const caskRecord = (identity: HomebrewInventoryIdentityV1) =>
     content.outdated.casks.find((record) => sameIdentity(record.identity, identity));
 
+  // The lists are already unique by identity, so each match accounts for one entry.
+  let matchedFormulae = 0;
   content.installed.formulae.forEach((formula, index) => {
     const record = formulaRecord(formula.identity);
     if (formula.outdated !== (record !== undefined))
       fail(["installed", "formulae", index, "outdated"]);
     if (record === undefined) return;
+    matchedFormulae++;
     const versions = formula.installed.map(({ version }) => version);
     if (
       record.pinned !== formula.pinned ||
+      (record.pinned &&
+        (record.pinnedVersion === null || !versions.includes(record.pinnedVersion))) ||
       record.installedVersions.length !== versions.length ||
       record.installedVersions.some((version, position) => version !== versions[position])
     ) {
       fail(["outdated", "formulae"]);
     }
   });
+  if (matchedFormulae !== content.outdated.formulae.length) fail(["outdated", "formulae"]);
+  let matchedCasks = 0;
   content.installed.casks.forEach((cask, index) => {
     const record = caskRecord(cask.identity);
     if (cask.outdated !== (record !== undefined)) fail(["installed", "casks", index, "outdated"]);
     if (record === undefined) return;
+    matchedCasks++;
     if (
       record.installedVersions.length !== 1 ||
       record.installedVersions[0] !== cask.installedVersion ||
@@ -287,6 +295,7 @@ function reconcile(content: HomebrewInventoryContentV2): void {
       fail(["outdated", "casks"]);
     }
   });
+  if (matchedCasks !== content.outdated.casks.length) fail(["outdated", "casks"]);
 }
 
 export function parseHomebrewInventoryContentV2(input: unknown): HomebrewInventoryContentV2 {

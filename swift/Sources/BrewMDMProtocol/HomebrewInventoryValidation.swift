@@ -15,6 +15,8 @@ enum HomebrewInventoryValidator {
         try validateOutdated(content.outdated.casks, expectedKind: .cask, path: ["outdated", "casks"])
         try validateCatalogueMetadata(content.catalogueMetadata)
 
+        // The lists are already unique by identity, so each match accounts for one entry.
+        var matchedFormulae = 0
         for (index, formula) in content.installed.formulae.enumerated() {
             let record = content.outdated.formulae.first(where: {
                 sameIdentity($0.identity, formula.identity)
@@ -23,6 +25,7 @@ enum HomebrewInventoryValidator {
                 throw invalid(path: ["installed", "formulae", String(index), "outdated"])
             }
             guard let record else { continue }
+            matchedFormulae += 1
             let installedVersions = formula.installed.map(\.version)
             guard record.installedVersions == installedVersions,
                 record.pinned == formula.pinned,
@@ -31,6 +34,10 @@ enum HomebrewInventoryValidator {
                 throw invalid(path: ["outdated", "formulae"])
             }
         }
+        guard matchedFormulae == content.outdated.formulae.count else {
+            throw invalid(path: ["outdated", "formulae"])
+        }
+        var matchedCasks = 0
         for (index, cask) in content.installed.casks.enumerated() {
             let record = content.outdated.casks.first(where: {
                 sameIdentity($0.identity, cask.identity)
@@ -39,12 +46,16 @@ enum HomebrewInventoryValidator {
                 throw invalid(path: ["installed", "casks", String(index), "outdated"])
             }
             guard let record else { continue }
+            matchedCasks += 1
             guard record.installedVersions == [cask.installedVersion],
                 record.pinned == cask.pinned,
                 record.pinnedVersion == cask.pinnedVersion
             else {
                 throw invalid(path: ["outdated", "casks"])
             }
+        }
+        guard matchedCasks == content.outdated.casks.count else {
+            throw invalid(path: ["outdated", "casks"])
         }
         if checkCanonicalSize {
             _ = try HomebrewInventoryCanonicalWriter.write(content, collect: false)
