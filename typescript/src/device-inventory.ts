@@ -47,9 +47,34 @@ const profileScopes = ["device", "user"];
 const bytes = (v: unknown, max: number, nullable = false): v is string | null =>
   (nullable && v === null) ||
   (typeof v === "string" && v.length > 0 && new TextEncoder().encode(v).length <= max);
-const date = (v: unknown, nullable = false): v is string | null =>
-  (nullable && v === null) ||
-  (typeof v === "string" && /^\d{4}-\d{2}-\d{2}T/u.test(v) && Number.isFinite(Date.parse(v)));
+const inventoryTimestampPattern =
+  /^([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])(?:\.([0-9]+))?(Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])$/u;
+
+function inventoryInstant(value: unknown): readonly [number, number] | undefined {
+  if (typeof value !== "string") return undefined;
+  const match = inventoryTimestampPattern.exec(value);
+  if (match === null || match[0] !== value) return undefined;
+  const [, whole, fraction, zone] = match;
+  const utc = Date.parse(`${whole}Z`);
+  // Check the local calendar fields before applying the offset: Date.parse rolls invalid days over.
+  if (!Number.isFinite(utc) || new Date(utc).toISOString() !== `${whole}.000Z`) return undefined;
+  const milliseconds = zone === "Z" ? utc : Date.parse(`${whole}${zone}`);
+  // Compare whole seconds and their fraction separately to preserve nanosecond precision.
+  return [milliseconds, Number((fraction ?? "").slice(0, 9).padEnd(9, "0"))];
+}
+
+const date = (value: unknown): value is string => inventoryInstant(value) !== undefined;
+
+function notAfter(value: unknown, collectedAt: string): boolean {
+  if (value === null) return true;
+  const stamp = inventoryInstant(value);
+  const collected = inventoryInstant(collectedAt);
+  return (
+    stamp !== undefined &&
+    collected !== undefined &&
+    (stamp[0] < collected[0] || (stamp[0] === collected[0] && stamp[1] <= collected[1]))
+  );
+}
 const uint = (v: unknown, max: number, nullable = false): v is number | null =>
   (nullable && v === null) ||
   (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= max);
@@ -113,11 +138,9 @@ export function decodeDeviceFactsV1(raw: Uint8Array): DeviceFactsV1 {
       (h.storageFreeBytes as number) > (h.storageCapacityBytes as number)) ||
     !exact(r, ["uptimeSeconds", "lastBootAt", "locale", "timeZone"]) ||
     !uint(r.uptimeSeconds, df.maximumUptimeSeconds, true) ||
-    !date(r.lastBootAt, true) ||
+    !notAfter(r.lastBootAt, v.collectedAt) ||
     !bytes(r.locale, df.localeUtf8Bytes, true) ||
     !bytes(r.timeZone, df.timeZoneUtf8Bytes, true) ||
-    (r.lastBootAt !== null &&
-      Date.parse(r.lastBootAt as string) > Date.parse(v.collectedAt as string)) ||
     !exactOptional(
       s,
       [
@@ -186,11 +209,9 @@ export function decodeDeviceFactsV2(raw: Uint8Array): DeviceFactsV2 {
       (h.storageFreeBytes as number) > (h.storageCapacityBytes as number)) ||
     !exact(r, ["uptimeSeconds", "lastBootAt", "locale", "timeZone"]) ||
     !uint(r.uptimeSeconds, df.maximumUptimeSeconds, true) ||
-    !date(r.lastBootAt, true) ||
+    !notAfter(r.lastBootAt, v.collectedAt) ||
     !bytes(r.locale, df.localeUtf8Bytes, true) ||
     !bytes(r.timeZone, df.timeZoneUtf8Bytes, true) ||
-    (r.lastBootAt !== null &&
-      Date.parse(r.lastBootAt as string) > Date.parse(v.collectedAt as string)) ||
     !exactOptional(
       s,
       [
@@ -260,10 +281,9 @@ const validHardwareV3 = (h: unknown): h is Record<string, unknown> =>
 const validRuntimeV3 = (r: unknown, collectedAt: string): boolean =>
   exact(r, ["uptimeSeconds", "lastBootAt", "locale", "timeZone"]) &&
   uint(r.uptimeSeconds, df.maximumUptimeSeconds, true) &&
-  date(r.lastBootAt, true) &&
   bytes(r.locale, df.localeUtf8Bytes, true) &&
   bytes(r.timeZone, df.timeZoneUtf8Bytes, true) &&
-  (r.lastBootAt === null || Date.parse(r.lastBootAt as string) <= Date.parse(collectedAt));
+  notAfter(r.lastBootAt, collectedAt);
 const validMacOSFactsBody = (v: Record<string, unknown>, required: readonly string[]): boolean => {
   const os = v.operatingSystem,
     s = v.security,
@@ -395,8 +415,7 @@ function configurationProfiles(v: unknown, collectedAt: string): boolean {
       !bytes(p.uuid, df.profileUuidUtf8Bytes) ||
       !bytes(p.displayName, df.profileDisplayNameUtf8Bytes, true) ||
       !bytes(p.organization, df.profileOrganizationUtf8Bytes, true) ||
-      !date(p.installedAt, true) ||
-      (p.installedAt !== null && Date.parse(p.installedAt as string) > Date.parse(collectedAt)) ||
+      !notAfter(p.installedAt, collectedAt) ||
       !profileScopes.includes(p.scope as string)
     )
       return false;

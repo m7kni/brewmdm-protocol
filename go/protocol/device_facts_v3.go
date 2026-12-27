@@ -124,7 +124,7 @@ func validMacOSDeviceFactsBody(raw []byte, v MacOSDeviceFactsV3, requiredMembers
 			return false
 		}
 	}
-	collected, ok := timestamp(v.CollectedAt)
+	collected, ok := inventoryTimestamp(v.CollectedAt)
 	if !ok ||
 		v.OperatingSystem.Name != "macOS" ||
 		v.OperatingSystem.Version == "" || uint64(len(v.OperatingSystem.Version)) > DeviceFactsV1OsVersionUtf8Bytes ||
@@ -150,7 +150,7 @@ func decodeLinuxDeviceFactsV3(raw []byte) (LinuxDeviceFactsV3, error) {
 		!exactObject(rawField(raw, "security"), "uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption") {
 		return v, ErrInvalidDeviceInventory
 	}
-	collected, ok := timestamp(v.CollectedAt)
+	collected, ok := inventoryTimestamp(v.CollectedAt)
 	if v.HashRevision != "brewmdm.device-facts/v3" || v.Platform != DeviceFactsPlatformV3Linux || !ok ||
 		v.OperatingSystem.Name != "Linux" ||
 		!textBound(v.OperatingSystem.DistributionID, DeviceFactsV3DistributionIdUtf8Bytes) ||
@@ -193,7 +193,7 @@ func validDeviceRuntimeV3(raw json.RawMessage, r DeviceRuntimeV1, collected time
 	if r.LastBootAt == nil {
 		return true
 	}
-	boot, ok := timestamp(*r.LastBootAt)
+	boot, ok := inventoryTimestamp(*r.LastBootAt)
 	return ok && !boot.After(collected)
 }
 

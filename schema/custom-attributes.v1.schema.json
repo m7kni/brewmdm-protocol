@@ -5,12 +5,18 @@
   "oneOf": [{ "$ref": "#/$defs/definitionsRecord" }, { "$ref": "#/$defs/valuesRecord" }],
   "$defs": {
     "valueType": { "enum": ["string", "integer", "boolean", "date-time"] },
+    "definitionId": {
+      "description": "Case-insensitive RFC UUID variant, with no restriction on the version nibble.",
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
     "definition": {
       "type": "object",
       "additionalProperties": false,
       "required": ["definitionId", "name", "valueType"],
       "properties": {
-        "definitionId": { "type": "string", "format": "uuid" },
+        "definitionId": { "$ref": "#/$defs/definitionId" },
         "name": { "type": "string", "minLength": 1 },
         "valueType": { "$ref": "#/$defs/valueType" }
       }
@@ -20,7 +26,7 @@
       "additionalProperties": false,
       "required": ["definitionId", "valueType", "value"],
       "properties": {
-        "definitionId": { "type": "string", "format": "uuid" },
+        "definitionId": { "$ref": "#/$defs/definitionId" },
         "valueType": { "$ref": "#/$defs/valueType" },
         "value": {
           "oneOf": [
