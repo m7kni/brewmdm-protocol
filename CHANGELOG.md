@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.3.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.2.1...v4.3.0) (2026-12-27)
+
+
+### Features
+
+* **protocol:** describe Linux formula locks per platform ([#441](https://github.com/m7kni/brewmdm-protocol/issues/441)) ([384f119](https://github.com/m7kni/brewmdm-protocol/commit/384f11988f07270ef20ac6654c9056a9c6facf99))
+
 ## [4.2.1](https://github.com/m7kni/brewmdm-protocol/compare/v4.2.0...v4.2.1) (2026-12-27)
 
 
