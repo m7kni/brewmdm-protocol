@@ -197,7 +197,7 @@ public enum DeviceFactsProtocolV3 {
                 guard valid(facts) else { throw DeviceInventoryProtocolError.invalidRecord }
                 return .macos(facts)
             case .linux:
-                guard linuxShape(root) else { throw DeviceInventoryProtocolError.invalidRecord }
+                guard linuxShape(root, required: requiredMembers) else { throw DeviceInventoryProtocolError.invalidRecord }
                 let facts = try JSONDecoder().decode(LinuxDeviceFactsV3.self, from: data)
                 guard valid(facts) else { throw DeviceInventoryProtocolError.invalidRecord }
                 return .linux(facts)
@@ -227,8 +227,8 @@ public enum DeviceFactsProtocolV3 {
         }
         return true
     }
-    private static func linuxShape(_ root: [String: Any]) -> Bool {
-        inventoryExact(root, requiredMembers) != nil
+    fileprivate static func linuxShape(_ root: [String: Any], required: Set<String>) -> Bool {
+        inventoryExact(root, required) != nil
             && inventoryExact(root["operatingSystem"], Set(["name", "distributionId", "version", "kernelRelease"])) != nil
             && inventoryExact(root["security"], Set(["uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption"])) != nil
     }
@@ -260,15 +260,18 @@ public enum DeviceFactsProtocolV3 {
         return true
     }
     private static func valid(_ v: LinuxDeviceFactsV3) -> Bool {
-        guard v.hashRevision == "brewmdm.device-facts/v3", v.platform == .linux, let collected = inventoryDate(v.collectedAt),
-            v.operatingSystem.name == "Linux",
-            inventoryText(v.operatingSystem.distributionId, DeviceFactsLimitsV3.distributionIdUtf8Bytes),
-            inventoryText(v.operatingSystem.version, DeviceFactsLimitsV1.osVersionUtf8Bytes),
-            inventoryText(v.operatingSystem.kernelRelease, DeviceFactsLimitsV3.kernelReleaseUtf8Bytes),
-            valid(v.hardware), v.hardware.marketingName == nil, v.hardware.serialNumber == nil,
-            valid(v.runtime, collected)
+        guard v.hashRevision == "brewmdm.device-facts/v3", v.platform == .linux, let collected = inventoryDate(v.collectedAt) else { return false }
+        return validLinuxBody(v.operatingSystem, v.hardware, v.runtime, collected)
+    }
+    fileprivate static func validLinuxBody(_ os: LinuxOperatingSystemV1, _ hardware: DeviceHardwareV1, _ runtime: DeviceRuntimeV1, _ collected: InventoryInstant) -> Bool {
+        guard os.name == "Linux",
+            inventoryText(os.distributionId, DeviceFactsLimitsV3.distributionIdUtf8Bytes),
+            inventoryText(os.version, DeviceFactsLimitsV1.osVersionUtf8Bytes),
+            inventoryText(os.kernelRelease, DeviceFactsLimitsV3.kernelReleaseUtf8Bytes),
+            valid(hardware), hardware.marketingName == nil, hardware.serialNumber == nil,
+            valid(runtime, collected)
         else { return false }
-        return v.operatingSystem.distributionId?.utf8.allSatisfy(distributionIdByte) ?? true
+        return os.distributionId?.utf8.allSatisfy(distributionIdByte) ?? true
     }
     private static func distributionIdByte(_ byte: UInt8) -> Bool {
         (0x61...0x7a).contains(byte) || (0x30...0x39).contains(byte) || byte == 0x2d || byte == 0x2e || byte == 0x5f
@@ -337,6 +340,78 @@ public enum DeviceFactsProtocolV4 {
         }
     }
 }
+
+/// Linux facts with a read-only Ubuntu security assessment.
+public enum DeviceFactsProtocolV5 {
+    private typealias Limits = DeviceFactsLimitsV5
+
+    /// Checks the original wire bytes before decoding the closed assessment and Linux facts.
+    public static func decode(_ data: Data) throws -> DeviceFactsV5 {
+        let root = try inventoryPreflight(data, Limits.outerIngressBytes, Limits.nestingDepth, Limits.aggregateJsonNodes)
+        guard DeviceFactsProtocolV3.commonShape(root),
+            DeviceFactsProtocolV3.linuxShape(root, required: DeviceFactsProtocolV3.requiredMembers.union(["ubuntuSecurityUpdates"])),
+            assessmentShape(root["ubuntuSecurityUpdates"]),
+            let facts = try? JSONDecoder().decode(DeviceFactsV5.self, from: data),
+            facts.hashRevision == "brewmdm.device-facts/v5", facts.platform == .linux,
+            facts.operatingSystem.distributionId == "ubuntu", facts.operatingSystem.version == "24.04",
+            let collected = utcSecond(facts.collectedAt),
+            DeviceFactsProtocolV3.validLinuxBody(facts.operatingSystem, facts.hardware, facts.runtime, collected),
+            valid(facts.ubuntuSecurityUpdates, collected: collected.second)
+        else { throw DeviceInventoryProtocolError.invalidRecord }
+        return facts
+    }
+
+    /// Refuses to write facts that a V5 reader would reject.
+    public static func encode(_ value: DeviceFactsV5) throws -> Data {
+        let data = try JSONEncoder().encode(value)
+        _ = try decode(data)
+        return data
+    }
+
+    private static func assessmentShape(_ value: Any?) -> Bool {
+        guard let assessment = value as? [String: Any], let state = assessment["state"] as? String else { return false }
+        switch state {
+        case "stale", "unavailable":
+            return inventoryExact(assessment, ["state"]) != nil
+        case "complete":
+            guard inventoryExact(assessment, ["state", "observedAt", "indexExpiresAt", "updates"]) != nil,
+                let rows = inventoryExactArray(assessment["updates"], ["name", "architecture", "installed", "candidate", "eligibility"])
+            else { return false }
+            return UInt64(rows.count) <= Limits.maximumUpdates
+        default:
+            return false
+        }
+    }
+
+    private static func utcSecond(_ text: String?) -> InventoryInstant? {
+        guard let text, text.utf8.count == 20, text.hasSuffix("Z"), !text.hasPrefix("0000-") else { return nil }
+        return inventoryDate(text)
+    }
+
+    private static func valid(_ assessment: UbuntuSecurityUpdatesV5, collected: Int64) -> Bool {
+        guard assessment.state == "complete" else { return true }  // Only state is present for the other two shapes.
+        guard let observed = utcSecond(assessment.observedAt)?.second, let expires = utcSecond(assessment.indexExpiresAt)?.second,
+            observed <= collected, collected - observed <= Int64(Limits.maximumAssessmentAgeSeconds),
+            expires > collected, expires - observed <= Int64(Limits.maximumIndexLifetimeSeconds),
+            let updates = assessment.updates
+        else { return false }
+        var seen = Set<String>()
+        for row in updates {
+            guard inventoryText(row.name, Limits.packageNameUtf8Bytes), fullyMatches(row.name, "[a-z0-9][a-z0-9+.-]+"),
+                inventoryText(row.architecture, Limits.packageArchitectureUtf8Bytes), fullyMatches(row.architecture, "[a-z0-9-]+"),
+                validVersion(row.installed), validVersion(row.candidate), row.installed != row.candidate,
+                ["eligible", "held", "blocked"].contains(row.eligibility),
+                seen.insert(row.name + ":" + row.architecture).inserted
+            else { return false }
+        }
+        return true
+    }
+
+    private static func validVersion(_ text: String) -> Bool {
+        inventoryText(text, Limits.packageVersionUtf8Bytes) && fullyMatches(text, "[A-Za-z0-9.+:~-]+")
+    }
+}
+
 private let attributeTypes: Set<CustomAttributeValueTypeV1> = [.string, .integer, .boolean, .dateTime]
 private func validDefinitionID(_ value: String) -> Bool {
     fullyMatches(value, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}")

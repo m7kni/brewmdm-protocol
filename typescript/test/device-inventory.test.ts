@@ -8,6 +8,9 @@ import {
   decodeDeviceFactsV2,
   decodeDeviceFactsV3,
   decodeDeviceFactsV4,
+  decodeDeviceFactsV5,
+  encodeDeviceFactsV5,
+  deviceFactsLimitsV5,
   decodeHomebrewDependencyEdgesV1,
   encodeDeviceFactsV4,
 } from "../src/device-inventory.js";
@@ -469,5 +472,48 @@ describe("closed Mac facts V4", () => {
         commandLineTools: { ...facts.commandLineTools, path: null },
       }),
     ).toThrow();
+  });
+});
+
+describe("Ubuntu device facts V5", () => {
+  test("all shared valid and invalid wire records, including duplicate members", () => {
+    const corpus = JSON.parse(
+      readFileSync(new URL("../../vectors/device-facts-v5-cases.json", import.meta.url), "utf8"),
+    );
+    for (const { id, accept, raw } of corpus.cases) {
+      const bytes = new TextEncoder().encode(raw);
+      if (!accept) {
+        expect(() => decodeDeviceFactsV5(bytes), id).toThrow();
+        continue;
+      }
+      const facts = decodeDeviceFactsV5(bytes);
+      expect(decodeDeviceFactsV5(encodeDeviceFactsV5(facts)), id).toEqual(JSON.parse(raw));
+      expect(() => decodeDeviceFactsV3(bytes), id).toThrow();
+    }
+    expect(() => decodeDeviceFactsV5(vector("device-facts-linux-v3.json"))).toThrow();
+  });
+  test("row and ASCII bounds are inclusive and a large list is never truncated", () => {
+    const facts = JSON.parse(new TextDecoder().decode(vector("device-facts-linux-v5.json")));
+    const row = facts.ubuntuSecurityUpdates.updates[0];
+    for (const [field, limit] of [
+      ["name", deviceFactsLimitsV5.packageNameUtf8Bytes],
+      ["architecture", deviceFactsLimitsV5.packageArchitectureUtf8Bytes],
+      ["installed", deviceFactsLimitsV5.packageVersionUtf8Bytes],
+    ] as const) {
+      const original = row[field];
+      row[field] = "a".repeat(limit);
+      expect(() => encodeDeviceFactsV5(facts)).not.toThrow();
+      row[field] += "z";
+      expect(() => encodeDeviceFactsV5(facts)).toThrow();
+      row[field] = original;
+    }
+    const rows = Array.from({ length: deviceFactsLimitsV5.maximumUpdates }, (_, i) => ({
+      ...row,
+      name: `package${i}`,
+    }));
+    facts.ubuntuSecurityUpdates.updates = rows;
+    expect(() => encodeDeviceFactsV5(facts)).not.toThrow();
+    rows.push({ ...row, name: "extra" });
+    expect(() => encodeDeviceFactsV5(facts)).toThrow();
   });
 });

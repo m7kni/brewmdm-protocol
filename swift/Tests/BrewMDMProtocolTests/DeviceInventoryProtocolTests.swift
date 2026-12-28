@@ -343,6 +343,139 @@ extension DeviceInventoryProtocolTests {
         XCTAssertThrowsError(try DeviceFactsProtocolV4.encode(invalid))
     }
 }
+extension DeviceInventoryProtocolTests {
+    private typealias V5Limits = DeviceFactsLimitsV5
+
+    func testV5SharedWireCases() throws {
+        for testCase in try v3Cases("vectors/device-facts-v5-cases.json") {
+            let id = try XCTUnwrap(testCase["id"] as? String)
+            let input = Data(try XCTUnwrap(testCase["raw"] as? String).utf8)
+            if try XCTUnwrap(testCase["accept"] as? Bool) {
+                let facts = try DeviceFactsProtocolV5.decode(input)
+                let encoded = try DeviceFactsProtocolV5.encode(facts)
+                XCTAssertEqual(try DeviceFactsProtocolV5.decode(encoded), facts, id)
+                XCTAssertEqual(try JSONSerialization.jsonObject(with: encoded) as? NSDictionary, try JSONSerialization.jsonObject(with: input) as? NSDictionary, id)
+            } else {
+                XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(input), id)
+            }
+        }
+    }
+
+    func testV5StrictWireAndRevisionIsolation() throws {
+        let raw = try vector("device-facts-linux-v5.json")
+        XCTAssertThrowsError(try DeviceFactsProtocolV3.decode(raw))
+        XCTAssertThrowsError(try DeviceFactsProtocolV4.decode(raw))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(vector("device-facts-linux-v3.json")))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(vector("device-facts-macos-v4.json")))
+        let text = String(decoding: raw, as: UTF8.self)
+        for (from, to) in [
+            (#""candidate":"#, #""cand\u0069date":"2","candidate":"#),
+            (#""serialNumber":"#, #""SerialNumber":"#),
+            (#""en_GB""#, #""\ud800""#),
+            (#""eligible""#, #""eligible\n""#),
+        ] {
+            let changed = text.replacingOccurrences(of: from, with: to)
+            XCTAssertNotEqual(changed, text)
+            XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(Data(changed.utf8)), to)
+        }
+        var malformed = raw
+        let package = try XCTUnwrap(raw.range(of: Data(#""jq""#.utf8)))
+        malformed[package.lowerBound + 1] = 0xff
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(malformed))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(Data([0xef, 0xbb, 0xbf]) + raw))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(raw + Data("{}".utf8)))
+
+        var object = try v3Object("vectors/valid/device-facts-linux-v5.json")
+        for key in ["observedAt", "indexExpiresAt", "updates"] {
+            object["ubuntuSecurityUpdates"] = ["state": "stale", key: NSNull()] as [String: Any]
+            XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(JSONSerialization.data(withJSONObject: object)), key)
+        }
+        var value = try DeviceFactsProtocolV5.decode(raw)
+        value.hardware.serialNumber = "unexpected"
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(value))
+        value.hardware.serialNumber = nil
+        value.ubuntuSecurityUpdates = UbuntuSecurityUpdatesV5(state: "unavailable", updates: [])
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(value))
+    }
+
+    func testV5UTCAndFreshnessBoundaries() throws {
+        var facts = try DeviceFactsProtocolV5.decode(vector("device-facts-linux-v5.json"))
+        facts.runtime.lastBootAt = nil
+        let formatter = ISO8601DateFormatter()
+        let instant = try XCTUnwrap(formatter.date(from: facts.collectedAt))
+        let age = TimeInterval(V5Limits.maximumAssessmentAgeSeconds)
+        let lifetime = TimeInterval(V5Limits.maximumIndexLifetimeSeconds)
+        let observed = instant.addingTimeInterval(-age)
+        facts.ubuntuSecurityUpdates.observedAt = formatter.string(from: observed)
+        facts.ubuntuSecurityUpdates.indexExpiresAt = formatter.string(from: observed.addingTimeInterval(lifetime))
+        XCTAssertNoThrow(try DeviceFactsProtocolV5.encode(facts))
+        facts.ubuntuSecurityUpdates.indexExpiresAt = formatter.string(from: observed.addingTimeInterval(lifetime + 1))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(facts))
+        facts.ubuntuSecurityUpdates.indexExpiresAt = formatter.string(from: instant.addingTimeInterval(1))
+        facts.ubuntuSecurityUpdates.observedAt = formatter.string(from: observed.addingTimeInterval(-1))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(facts))
+        facts.ubuntuSecurityUpdates.observedAt = facts.collectedAt
+        XCTAssertNoThrow(try DeviceFactsProtocolV5.encode(facts))
+        facts.ubuntuSecurityUpdates = UbuntuSecurityUpdatesV5(state: "stale")
+        for time in ["0000-01-01T00:00:00Z", "2026-02-29T00:00:00Z", "2026-11-30T12:00:00.0Z", "2026-11-30T12:00:00+00:00"] {
+            facts.collectedAt = time
+            XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(facts), time)
+        }
+    }
+
+    func testV5PackageIdentityAndByteBounds() throws {
+        var facts = try DeviceFactsProtocolV5.decode(vector("device-facts-linux-v5.json"))
+        let row = try XCTUnwrap(facts.ubuntuSecurityUpdates.updates?.first)
+        var foreign = row
+        foreign.architecture = "all"
+        foreign.eligibility = "blocked"
+        facts.ubuntuSecurityUpdates.updates = [row, foreign]
+        XCTAssertNoThrow(try DeviceFactsProtocolV5.encode(facts))
+        for invalid in [row.architecture, "ARM64", "arm64\n"] {
+            foreign.architecture = invalid
+            facts.ubuntuSecurityUpdates.updates = [row, foreign]
+            XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(facts), invalid)
+        }
+        let fields: [(WritableKeyPath<UbuntuPackageUpdateV5, String>, UInt64)] = [
+            (\.name, V5Limits.packageNameUtf8Bytes), (\.architecture, V5Limits.packageArchitectureUtf8Bytes),
+            (\.installed, V5Limits.packageVersionUtf8Bytes), (\.candidate, V5Limits.packageVersionUtf8Bytes),
+        ]
+        for (key, limit) in fields {
+            var changed = row
+            changed[keyPath: key] = String(repeating: "a", count: Int(limit))
+            facts.ubuntuSecurityUpdates.updates = [changed]
+            XCTAssertNoThrow(try DeviceFactsProtocolV5.encode(facts))
+            changed[keyPath: key].append("a")
+            facts.ubuntuSecurityUpdates.updates = [changed]
+            XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(facts))
+        }
+    }
+
+    func testV5AuthoritativeLimitsAndCapacity() throws {
+        let source = try v3Object("schema/device-facts-v5-limits.v1.json")
+        let generated = [
+            "outerIngressBytes": V5Limits.outerIngressBytes, "nestingDepth": V5Limits.nestingDepth, "aggregateJsonNodes": V5Limits.aggregateJsonNodes,
+            "maximumUpdates": V5Limits.maximumUpdates, "packageNameUtf8Bytes": V5Limits.packageNameUtf8Bytes, "packageArchitectureUtf8Bytes": V5Limits.packageArchitectureUtf8Bytes,
+            "packageVersionUtf8Bytes": V5Limits.packageVersionUtf8Bytes, "maximumAssessmentAgeSeconds": V5Limits.maximumAssessmentAgeSeconds,
+            "maximumIndexLifetimeSeconds": V5Limits.maximumIndexLifetimeSeconds,
+        ]
+        XCTAssertEqual(generated, try source.mapValues { try XCTUnwrap($0 as? NSNumber).uint64Value })
+        let raw = try vector("device-facts-linux-v5.json")
+        let atLimit = raw + Data(repeating: 0x20, count: Int(V5Limits.outerIngressBytes) - raw.count)
+        XCTAssertNoThrow(try DeviceFactsProtocolV5.decode(atLimit))
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.decode(atLimit + Data([0x20])))
+        var facts = try DeviceFactsProtocolV5.decode(raw)
+        let template = try XCTUnwrap(facts.ubuntuSecurityUpdates.updates?.first)
+        facts.ubuntuSecurityUpdates.updates = (0..<Int(V5Limits.maximumUpdates)).map { number in
+            var row = template
+            row.name = "package-\(number)"
+            return row
+        }
+        XCTAssertNoThrow(try DeviceFactsProtocolV5.encode(facts))
+        facts.ubuntuSecurityUpdates.updates?.append(template)
+        XCTAssertThrowsError(try DeviceFactsProtocolV5.encode(facts))
+    }
+}
 final class DeviceInventoryProtocolTests: XCTestCase {
     func testFutureSkewBoundMatchesAuthoritativeLimits() throws {
         let url = URL(fileURLWithPath: "../../../schema/device-facts-limits.v1.json", relativeTo: URL(fileURLWithPath: #filePath).deletingLastPathComponent())

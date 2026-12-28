@@ -10,6 +10,7 @@ const sources = ["device-facts", "custom-attributes", "homebrew-dependency-edges
 sources.push("schema/device-facts.v2.schema.json");
 sources.push("schema/device-facts.v3.schema.json", "schema/device-facts-v3-limits.v1.json");
 sources.push("schema/device-facts.v4.schema.json", "schema/device-facts-v4-limits.v1.json");
+sources.push("schema/device-facts.v5.schema.json", "schema/device-facts-v5-limits.v1.json");
 const documents = Object.fromEntries(
   sources.map((path) => [path, JSON.parse(readFileSync(resolve(root, path), "utf8"))]),
 );
@@ -248,6 +249,37 @@ ${goRootV3
   .replace("type MacOSDeviceFactsV3", "type DeviceFactsV4")
   .replace("DeviceFactsPlatformV3", "DeviceFactsPlatformV4")
   .replace(/ \}$/u, '; CommandLineTools CommandLineToolsV4 `json:"commandLineTools"` }')}
+`;
+// V5 carries the same Linux fields, plus a read-only Ubuntu security assessment.
+typescript += `
+export const deviceFactsLimitsV5 = Object.freeze(${limits("device-facts-v5")} as const);
+export interface UbuntuPackageUpdateV5 { readonly name: string; readonly architecture: string; readonly installed: string; readonly candidate: string; readonly eligibility: "eligible" | "held" | "blocked" }
+export type UbuntuSecurityUpdatesV5 = { readonly state: "stale" | "unavailable" } | { readonly state: "complete"; readonly observedAt: string; readonly indexExpiresAt: string; readonly updates: readonly UbuntuPackageUpdateV5[] };
+export interface DeviceFactsV5 extends Omit<LinuxDeviceFactsV3, "hashRevision"> { readonly hashRevision: "brewmdm.device-facts/v5"; readonly ubuntuSecurityUpdates: UbuntuSecurityUpdatesV5 }
+`;
+swift += `
+${swiftLimits("device-facts-v5", "DeviceFactsLimitsV5")}
+public struct UbuntuPackageUpdateV5: Codable, Equatable, Sendable {
+  public var name: String; public var architecture: String; public var installed: String; public var candidate: String; public var eligibility: String
+  public init(name: String, architecture: String, installed: String, candidate: String, eligibility: String) { self.name = name; self.architecture = architecture; self.installed = installed; self.candidate = candidate; self.eligibility = eligibility }
+}
+public struct UbuntuSecurityUpdatesV5: Codable, Equatable, Sendable {
+  public var state: String; public var observedAt: String?; public var indexExpiresAt: String?; public var updates: [UbuntuPackageUpdateV5]?
+  public init(state: String, observedAt: String? = nil, indexExpiresAt: String? = nil, updates: [UbuntuPackageUpdateV5]? = nil) { self.state = state; self.observedAt = observedAt; self.indexExpiresAt = indexExpiresAt; self.updates = updates }
+}
+public struct DeviceFactsV5: Codable, Equatable, Sendable {
+  public var hashRevision: String; public var platform: DeviceFactsPlatformV3; public var collectedAt: String; public var operatingSystem: LinuxOperatingSystemV1; public var hardware: DeviceHardwareV1; public var runtime: DeviceRuntimeV1; public var security: LinuxSecurityV1
+  public var ubuntuSecurityUpdates: UbuntuSecurityUpdatesV5
+  public init(linux: LinuxDeviceFactsV3, ubuntuSecurityUpdates: UbuntuSecurityUpdatesV5) {
+    hashRevision = "brewmdm.device-facts/v5"; platform = linux.platform; collectedAt = linux.collectedAt; operatingSystem = linux.operatingSystem; hardware = linux.hardware; runtime = linux.runtime; security = linux.security; self.ubuntuSecurityUpdates = ubuntuSecurityUpdates
+  }
+}
+`;
+go += `
+const (\n${goConsts("device-facts-v5", "DeviceFactsV5")}\n)
+type UbuntuPackageUpdateV5 struct { Name string \`json:"name"\`; Architecture string \`json:"architecture"\`; Installed string \`json:"installed"\`; Candidate string \`json:"candidate"\`; Eligibility string \`json:"eligibility"\` }
+type UbuntuSecurityUpdatesV5 struct { State string \`json:"state"\`; ObservedAt *string \`json:"observedAt,omitempty"\`; IndexExpiresAt *string \`json:"indexExpiresAt,omitempty"\`; Updates *[]UbuntuPackageUpdateV5 \`json:"updates,omitempty"\` }
+type DeviceFactsV5 struct { LinuxDeviceFactsV3; UbuntuSecurityUpdates UbuntuSecurityUpdatesV5 \`json:"ubuntuSecurityUpdates"\` }
 `;
 const formattedTypescript = execFileSync(
   "pnpm",

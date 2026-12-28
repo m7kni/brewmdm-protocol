@@ -142,16 +142,22 @@ func validMacOSDeviceFactsBody(raw []byte, v MacOSDeviceFactsV3, requiredMembers
 
 func decodeLinuxDeviceFactsV3(raw []byte) (LinuxDeviceFactsV3, error) {
 	var v LinuxDeviceFactsV3
-	if decodeDeviceFactsV3JSON(raw, &v) != nil {
-		return v, ErrInvalidDeviceInventory
-	}
-	if !exactObject(raw, deviceFactsV3RequiredMembers()...) ||
-		!exactObject(rawField(raw, "operatingSystem"), "name", "distributionId", "version", "kernelRelease") ||
-		!exactObject(rawField(raw, "security"), "uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption") {
+	if decodeDeviceFactsV3JSON(raw, &v) != nil || v.HashRevision != "brewmdm.device-facts/v3" ||
+		!exactObject(raw, deviceFactsV3RequiredMembers()...) {
 		return v, ErrInvalidDeviceInventory
 	}
 	collected, ok := inventoryTimestamp(v.CollectedAt)
-	if v.HashRevision != "brewmdm.device-facts/v3" || v.Platform != DeviceFactsPlatformV3Linux || !ok ||
+	if !ok || !validLinuxDeviceFactsBody(raw, v, collected) {
+		return v, ErrInvalidDeviceInventory
+	}
+	return v, nil
+}
+
+// Each Linux revision checks its own discriminator, root members and collection time.
+func validLinuxDeviceFactsBody(raw []byte, v LinuxDeviceFactsV3, collected time.Time) bool {
+	if v.Platform != DeviceFactsPlatformV3Linux ||
+		!exactObject(rawField(raw, "operatingSystem"), "name", "distributionId", "version", "kernelRelease") ||
+		!exactObject(rawField(raw, "security"), "uefiSecureBoot", "kernelLockdown", "selinux", "appArmor", "rootVolumeEncryption") ||
 		v.OperatingSystem.Name != "Linux" ||
 		!textBound(v.OperatingSystem.DistributionID, DeviceFactsV3DistributionIdUtf8Bytes) ||
 		(v.OperatingSystem.DistributionID != nil && !linuxDistributionIDV1.MatchString(*v.OperatingSystem.DistributionID)) ||
@@ -161,9 +167,9 @@ func decodeLinuxDeviceFactsV3(raw []byte) (LinuxDeviceFactsV3, error) {
 		v.Hardware.MarketingName != nil || v.Hardware.SerialNumber != nil ||
 		!validDeviceRuntimeV3(rawField(raw, "runtime"), v.Runtime, collected) ||
 		!validLinuxSecurityV1(v.Security) {
-		return v, ErrInvalidDeviceInventory
+		return false
 	}
-	return v, nil
+	return true
 }
 
 func validDeviceHardwareV3(raw json.RawMessage, h DeviceHardwareV1) bool {
