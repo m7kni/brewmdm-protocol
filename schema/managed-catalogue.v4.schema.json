@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:managed-catalogue:v4",
+  "title": "BrewMDM Managed Mac catalogue v4",
+  "$comment": "Select a definition by route and direction. The v4 query records add what the server knows about the installed app to both kinds of item. Signed-package selection records stay in managed-catalogue v1 and licensed-store selection records in v3. Numeric bounds are normative in catalogue-limits.v1.json. Enforce UTF-8 byte lengths, icon bytes and pixel dimensions, combined page length, raw frame size, cursor scope and strict decoding separately from this structural schema.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/queryRequest"
+    },
+    {
+      "$ref": "#/$defs/queryResponse"
+    }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "const": 4
+    },
+    "localUser": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/localUser"
+    },
+    "uuid": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/uuid"
+    },
+    "cursor": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/cursor"
+    },
+    "text": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/text"
+    },
+    "description": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/description"
+    },
+    "category": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/category"
+    },
+    "iconPng": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v2#/$defs/iconPng"
+    },
+    "approval": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/approval"
+    },
+    "requestSummary": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v1#/$defs/requestSummary"
+    },
+    "appStoreId": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v3#/$defs/appStoreId"
+    },
+    "storeRequestSummary": {
+      "$ref": "urn:brewmdm:protocol:managed-catalogue:v3#/$defs/storeRequestSummary"
+    },
+    "installState": {
+      "enum": ["not-installed", "up-to-date", "update-available", "installed", "unknown"]
+    },
+    "queryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "localUser"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "localUser": {
+          "$ref": "#/$defs/localUser"
+        },
+        "search": {
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "cursor": {
+          "$ref": "#/$defs/cursor"
+        }
+      }
+    },
+    "queryResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "items", "storeItems", "nextCursor"],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        },
+        "storeItems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/storeItem"
+          }
+        },
+        "nextCursor": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cursor"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemId",
+        "displayName",
+        "offerId",
+        "revisionId",
+        "targetVersion",
+        "approval",
+        "installState",
+        "requestAvailable",
+        "request"
+      ],
+      "properties": {
+        "itemId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "displayName": {
+          "$ref": "#/$defs/text"
+        },
+        "offerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "revisionId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "targetVersion": {
+          "$ref": "#/$defs/text"
+        },
+        "approval": {
+          "$ref": "#/$defs/approval"
+        },
+        "installState": {
+          "$ref": "#/$defs/installState"
+        },
+        "installedVersion": {
+          "$ref": "#/$defs/text"
+        },
+        "requestAvailable": {
+          "type": "boolean"
+        },
+        "request": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/requestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "iconPng": {
+          "$ref": "#/$defs/iconPng"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "installState": {
+                "enum": ["not-installed", "unknown"]
+              }
+            },
+            "required": ["installState"]
+          },
+          "then": {
+            "properties": {
+              "installedVersion": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "installState": {
+                "enum": ["up-to-date", "installed"]
+              }
+            },
+            "required": ["installState"]
+          },
+          "then": {
+            "properties": {
+              "requestAvailable": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "storeItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "itemId",
+        "displayName",
+        "offerId",
+        "appStoreId",
+        "installState",
+        "requestAvailable",
+        "request"
+      ],
+      "properties": {
+        "itemId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "displayName": {
+          "$ref": "#/$defs/text"
+        },
+        "offerId": {
+          "$ref": "#/$defs/uuid"
+        },
+        "appStoreId": {
+          "$ref": "#/$defs/appStoreId"
+        },
+        "installState": {
+          "$ref": "#/$defs/installState"
+        },
+        "installedVersion": {
+          "$ref": "#/$defs/text"
+        },
+        "requestAvailable": {
+          "type": "boolean"
+        },
+        "request": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/storeRequestSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "category": {
+          "$ref": "#/$defs/category"
+        },
+        "iconPng": {
+          "$ref": "#/$defs/iconPng"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "installState": {
+                "enum": ["not-installed", "unknown"]
+              }
+            },
+            "required": ["installState"]
+          },
+          "then": {
+            "properties": {
+              "installedVersion": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "installState": {
+                "enum": ["up-to-date", "installed"]
+              }
+            },
+            "required": ["installState"]
+          },
+          "then": {
+            "properties": {
+              "requestAvailable": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
