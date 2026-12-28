@@ -30,6 +30,7 @@ type Member = {
   statusUpdates?: Bound;
   statusRequiredUpgrades?: Bound;
   resultPackages?: Bound;
+  resultPackagesWorstCase?: Bound;
 };
 type Envelope = {
   id: string;
@@ -116,6 +117,24 @@ function replacement(member: Member, seed: unknown): unknown {
       ...base,
       name: `pkg-${pad4(index)}`,
       architecture: "amd64",
+    }));
+  }
+  if (member.resultPackagesWorstCase) {
+    const base = (seed as { packages: UbuntuSecurityUpdatePackageOutcomeV1[] }).packages[0];
+    if (base === undefined) throw new Error("missing result package");
+    const arch = "a".repeat(limits.packageArchitectureUtf8Bytes);
+    const installed = "1".repeat(limits.packageVersionUtf8Bytes);
+    const candidate = "2".repeat(limits.packageVersionUtf8Bytes);
+    const namePad = "a".repeat(limits.packageNameUtf8Bytes - 9);
+    return rows(member.resultPackagesWorstCase, (index) => ({
+      ...base,
+      name: `pkg-${pad4(index)}-${namePad}`,
+      architecture: arch,
+      expectedInstalled: installed,
+      expectedCandidate: candidate,
+      observedBefore: installed,
+      observedAfter: candidate,
+      status: "upgraded",
     }));
   }
   return member.value;

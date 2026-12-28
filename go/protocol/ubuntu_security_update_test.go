@@ -25,17 +25,18 @@ type ubuntuSecurityUpdateVectors struct {
 	Trust   UbuntuSecurityUpdateTrustV1
 	Valid   map[string]json.RawMessage
 	Members []struct {
-		ID                     string
-		Seed                   string
-		Path                   []any
-		Value                  json.RawMessage
-		Text                   *ubuntuUpdateText
-		Number                 *ubuntuUpdateCount
-		PlanPackages           *ubuntuUpdateCount
-		StatusUpdates          *ubuntuUpdateCount
-		StatusRequiredUpgrades *ubuntuUpdateCount
-		ResultPackages         *ubuntuUpdateCount
-		Accept                 bool
+		ID                      string
+		Seed                    string
+		Path                    []any
+		Value                   json.RawMessage
+		Text                    *ubuntuUpdateText
+		Number                  *ubuntuUpdateCount
+		PlanPackages            *ubuntuUpdateCount
+		StatusUpdates           *ubuntuUpdateCount
+		StatusRequiredUpgrades  *ubuntuUpdateCount
+		ResultPackages          *ubuntuUpdateCount
+		ResultPackagesWorstCase *ubuntuUpdateCount
+		Accept                  bool
 	}
 	Raw   []struct{ ID, Seed, Raw string }
 	Sized []struct {
@@ -189,6 +190,25 @@ func TestUbuntuSecurityUpdateVectors(t *testing.T) {
 					row := parse(vectors.Valid[test.Seed]).(map[string]any)["packages"].([]any)[0].(map[string]any)
 					row["name"] = fmt.Sprintf("pkg-%04d", i)
 					row["architecture"] = "amd64"
+					rows = append(rows, row)
+				}
+				value = encode(rows)
+			case test.ResultPackagesWorstCase != nil:
+				var rows []any
+				count := limits[test.ResultPackagesWorstCase.Limit] + test.ResultPackagesWorstCase.Plus
+				arch := strings.Repeat("a", limits["packageArchitectureUtf8Bytes"])
+				installed := strings.Repeat("1", limits["packageVersionUtf8Bytes"])
+				candidate := strings.Repeat("2", limits["packageVersionUtf8Bytes"])
+				namePad := strings.Repeat("a", limits["packageNameUtf8Bytes"]-9)
+				for i := range count {
+					row := parse(vectors.Valid[test.Seed]).(map[string]any)["packages"].([]any)[0].(map[string]any)
+					row["name"] = fmt.Sprintf("pkg-%04d-%s", i, namePad)
+					row["architecture"] = arch
+					row["expectedInstalled"] = installed
+					row["expectedCandidate"] = candidate
+					row["observedBefore"] = installed
+					row["observedAfter"] = candidate
+					row["status"] = "upgraded"
 					rows = append(rows, row)
 				}
 				value = encode(rows)

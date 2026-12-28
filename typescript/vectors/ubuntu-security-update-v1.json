@@ -1283,19 +1283,25 @@
       "accept": true
     },
     {
-      "id": "result-succeeded-dpkg-exit-code-255",
+      "id": "result-succeeded-dpkg-exit-code-at-limit",
       "seed": "resultSucceeded",
       "path": ["dpkgExitCode"],
-      "value": 255,
+      "number": {
+        "limit": "dpkgExitCode",
+        "plus": 0
+      },
       "schema": true,
       "accept": true
     },
     {
-      "id": "result-succeeded-dpkg-exit-code-256",
+      "id": "result-succeeded-dpkg-exit-code-over-limit",
       "seed": "resultSucceeded",
       "path": ["dpkgExitCode"],
-      "value": 256,
-      "schema": false,
+      "number": {
+        "limit": "dpkgExitCode",
+        "plus": 1
+      },
+      "schema": true,
       "accept": false
     },
     {
@@ -1565,6 +1571,17 @@
       },
       "schema": true,
       "accept": false
+    },
+    {
+      "id": "result-packages-worst-case-at-limit",
+      "seed": "resultSucceeded",
+      "path": ["packages"],
+      "resultPackagesWorstCase": {
+        "limit": "maximumPackagesPerPlan",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
     },
     {
       "id": "result-packages-unsorted",

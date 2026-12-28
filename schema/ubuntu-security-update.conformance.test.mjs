@@ -77,6 +77,23 @@ function replacement(member, seed) {
       architecture: "amd64",
     }));
   }
+  if (member.resultPackagesWorstCase) {
+    const base = seed.packages[0];
+    const arch = "a".repeat(limits.packageArchitectureUtf8Bytes);
+    const installed = "1".repeat(limits.packageVersionUtf8Bytes);
+    const candidate = "2".repeat(limits.packageVersionUtf8Bytes);
+    const namePad = "a".repeat(limits.packageNameUtf8Bytes - 9);
+    return rows(member.resultPackagesWorstCase, (index) => ({
+      ...base,
+      name: `pkg-${pad4(index)}-${namePad}`,
+      architecture: arch,
+      expectedInstalled: installed,
+      expectedCandidate: candidate,
+      observedBefore: installed,
+      observedAfter: candidate,
+      status: "upgraded",
+    }));
+  }
   return member.value;
 }
 

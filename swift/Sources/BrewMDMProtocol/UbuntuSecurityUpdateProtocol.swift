@@ -851,7 +851,7 @@ public enum UbuntuSecurityUpdateProtocolV1 {
         if !started {
             guard value.dpkgExitCode == nil else { return false }
         } else if let exitCode = value.dpkgExitCode {
-            guard exitCode <= UInt64(UInt8.max) else { return false }
+            guard exitCode <= L.dpkgExitCode else { return false }
         }
         guard !value.packages.isEmpty,
             UInt64(value.packages.count) <= L.maximumPackagesPerPlan

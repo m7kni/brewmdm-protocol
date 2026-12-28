@@ -74,10 +74,12 @@ the closed `refusalReason` vocabulary.
   its persisted signed request via `runId`, `instanceId`, `deviceId`, `deviceKeySha256` and
   `requestDigest`. `refusalReason` is required if and only if `outcome` is `refused` or
   `unavailable`. `startedAt` is present if and only if APT commit started (`succeeded`, `failed` or
-  `outcome-unknown`), with `startedAt <= finishedAt`. `dpkgExitCode` (0 to 255) is permitted only
-  when APT commit started. `rebootRequiredBefore`, `rebootRequiredAfter`, `observedBefore` and
-  `observedAfter` are required nullable members. `packages` lists one to `maximumPackagesPerPlan`
-  entries in strictly sorted plan order.
+  `outcome-unknown`), with `startedAt <= finishedAt`. `dpkgExitCode` (0 to `dpkgExitCode` in the
+  limits file) is permitted only when APT commit started. `rebootRequiredBefore`,
+  `rebootRequiredAfter`, `observedBefore` and `observedAfter` are required nullable members.
+  `packages` lists one to `maximumPackagesPerPlan` entries in strictly sorted plan order, and
+  `resultBytes` (1 MiB) budgets worst-case `maximumPackagesPerPlan` results carrying max-length
+  versions across all four version fields per package.
 
 ## Vectors
 

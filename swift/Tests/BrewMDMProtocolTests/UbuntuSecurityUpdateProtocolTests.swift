@@ -109,7 +109,8 @@ final class UbuntuSecurityUpdateProtocolTests: XCTestCase {
             let base = updates[2]
             var deps: [Object] = []
             var refs: [Object] = []
-            for index in 0..<try count(rule) {
+            let total = try count(rule)
+            for index in 0..<total {
                 let name = "dep-\(pad4(index))"
                 var dep = base
                 dep["name"] = name
@@ -130,6 +131,29 @@ final class UbuntuSecurityUpdateProtocolTests: XCTestCase {
                 var copy = base
                 copy["name"] = "pkg-\(pad4(index))"
                 copy["architecture"] = "amd64"
+                return copy
+            }
+        }
+        if let rule = member["resultPackagesWorstCase"] as? Object {
+            let base = try XCTUnwrap((seed["packages"] as? [Object])?.first)
+            let arch = String(
+                repeating: "a", count: try XCTUnwrap(limits["packageArchitectureUtf8Bytes"] as? Int)
+            )
+            let versionLen = try XCTUnwrap(limits["packageVersionUtf8Bytes"] as? Int)
+            let installed = String(repeating: "1", count: versionLen)
+            let candidate = String(repeating: "2", count: versionLen)
+            let namePad = String(
+                repeating: "a", count: try XCTUnwrap(limits["packageNameUtf8Bytes"] as? Int) - 9)
+            let total = try count(rule)
+            return (0..<total).map { index -> Object in
+                var copy = base
+                copy["name"] = "pkg-\(pad4(index))-\(namePad)"
+                copy["architecture"] = arch
+                copy["expectedInstalled"] = installed
+                copy["expectedCandidate"] = candidate
+                copy["observedBefore"] = installed
+                copy["observedAfter"] = candidate
+                copy["status"] = "upgraded"
                 return copy
             }
         }

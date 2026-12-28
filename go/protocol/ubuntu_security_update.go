@@ -6,7 +6,6 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
-	"math"
 	"reflect"
 	"regexp"
 	"slices"
@@ -569,7 +568,7 @@ func validUbuntuSecurityUpdateResult(value UbuntuSecurityUpdateResultV1) bool {
 	if !started && value.DpkgExitCode != nil {
 		return false
 	}
-	if value.DpkgExitCode != nil && *value.DpkgExitCode > math.MaxUint8 {
+	if value.DpkgExitCode != nil && *value.DpkgExitCode > UbuntuSecurityUpdateV1DpkgExitCode {
 		return false
 	}
 	if len(value.Packages) == 0 || uint64(len(value.Packages)) > UbuntuSecurityUpdateV1MaximumPackagesPerPlan {

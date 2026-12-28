@@ -586,7 +586,7 @@ export function decodeUbuntuSecurityUpdateResultV1(raw: Uint8Array): UbuntuSecur
     if (started) {
       integer(result.startedAt, 0, finishedAt);
       if (Object.hasOwn(result, "dpkgExitCode")) {
-        integer(result.dpkgExitCode, 0, 255);
+        integer(result.dpkgExitCode, 0, limits.dpkgExitCode);
       }
     } else {
       check(!Object.hasOwn(result, "dpkgExitCode"));

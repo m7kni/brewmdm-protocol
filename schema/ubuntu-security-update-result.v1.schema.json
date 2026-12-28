@@ -59,8 +59,7 @@
     "dpkgExitCode": {
       "type": "integer",
       "minimum": 0,
-      "maximum": 255,
-      "$comment": "POSIX 8-bit exit status, present when APT/dpkg ran and exited cleanly."
+      "$comment": "Bounded by dpkgExitCode in ubuntu-security-update-limits.v1.json; present when APT/dpkg ran and exited cleanly."
     },
     "packages": {
       "type": "array",

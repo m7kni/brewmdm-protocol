@@ -3,7 +3,7 @@
   "envelopeBytes": 524288,
   "payloadBytes": 393216,
   "statusBytes": 1572864,
-  "resultBytes": 262144,
+  "resultBytes": 1048576,
   "nestingDepth": 6,
   "aggregateJsonNodes": 32768,
   "maximumInteger": 9007199254740991,
@@ -21,5 +21,6 @@
   "minimumRequestLifetimeMilliseconds": 300000,
   "futureSkewMilliseconds": 300000,
   "resultRetentionMilliseconds": 2419200000,
-  "executionTimeoutSeconds": 900
+  "executionTimeoutSeconds": 900,
+  "dpkgExitCode": 255
 }
