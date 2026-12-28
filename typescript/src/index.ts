@@ -31,6 +31,7 @@ export {
 export * from "./managed-catalogue-generated.js";
 export * from "./managed-catalogue-v2-generated.js";
 export * from "./managed-catalogue-v3-generated.js";
+export * from "./managed-catalogue-v4-generated.js";
 export * from "./managed-script.js";
 export { companionAppRuntimeLimitsV1 } from "./companion-app-runtime-limits-v1-generated.js";
 export * from "./script-work.js";

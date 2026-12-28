@@ -26,5 +26,6 @@
   "managedIconDimensionPixelsMaximum": 128,
   "managedPageV2ResponseBytesMaximum": 4194304,
   "managedAppStoreIdUtf8BytesMaximum": 20,
-  "managedPageV3ResponseBytesMaximum": 4194304
+  "managedPageV3ResponseBytesMaximum": 4194304,
+  "managedPageV4ResponseBytesMaximum": 4194304
 }
