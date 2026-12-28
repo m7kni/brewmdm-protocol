@@ -81,7 +81,7 @@ BrewMDM consumers pin a released protocol by its **full 40-character Git commit 
 
 - **Go** - require module `github.com/m7kni/brewmdm-protocol/go` pinned to the exact release revision in `go.mod`.
 - **SwiftPM** - depend on this repository URL with `.revision("<full-40-char-commit>")` and the `BrewMDMProtocol` library product (never a floating branch or tag).
-- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-4.3.0.tgz`](artifacts/brewmdm-protocol-4.3.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-4.3.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
+- **TypeScript** - install the committed [`artifacts/brewmdm-protocol-4.4.0.tgz`](artifacts/brewmdm-protocol-4.4.0.tgz) via `https://raw.githubusercontent.com/m7kni/brewmdm-protocol/<full-40-char-commit>/artifacts/brewmdm-protocol-4.4.0.tgz` with lockfile SHA-512 integrity. Root exports and fixed vector subpaths are documented in [`typescript/README.md`](typescript/README.md).
 
 The `v0.1.0` through `v4.0.0` release lines remain immutable historical compatibility evidence at their exact release commits.
 
