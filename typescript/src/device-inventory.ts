@@ -10,6 +10,8 @@ import {
   type DeviceFactsV2,
   type DeviceFactsV3,
   type DeviceFactsV4,
+  type DeviceFactsV5,
+  deviceFactsLimitsV5 as df5,
   deviceFactsLimitsV3 as df3,
   deviceFactsLimitsV4 as df4,
   homebrewDependencyEdgesLimitsV1 as de,
@@ -326,13 +328,12 @@ const validMacOSFactsBody = (v: Record<string, unknown>, required: readonly stri
         ["present", "absent", "undetermined"].includes(p.usrLocal as string)))
   );
 };
-const validLinuxFactsV3 = (v: Record<string, unknown>): boolean => {
+const validLinuxFactsBody = (v: Record<string, unknown>, members: readonly string[]): boolean => {
   const os = v.operatingSystem,
     h = v.hardware,
     s = v.security;
   return (
-    exact(v, requiredMembersV3) &&
-    v.hashRevision === "brewmdm.device-facts/v3" &&
+    exact(v, members) &&
     date(v.collectedAt) &&
     exact(os, ["name", "distributionId", "version", "kernelRelease"]) &&
     os.name === "Linux" &&
@@ -361,7 +362,12 @@ export function decodeDeviceFactsV3(raw: Uint8Array): DeviceFactsV3 {
     validMacOSFactsBody(v, requiredMembersV3)
   )
     return v as unknown as DeviceFactsV3;
-  if (v.platform === "linux" && validLinuxFactsV3(v)) return v as unknown as DeviceFactsV3;
+  if (
+    v.platform === "linux" &&
+    v.hashRevision === "brewmdm.device-facts/v3" &&
+    validLinuxFactsBody(v, requiredMembersV3)
+  )
+    return v as unknown as DeviceFactsV3;
   throw new DeviceInventoryProtocolError();
 }
 const requiredMembersV4 = [...requiredMembersV3, "commandLineTools"];
@@ -401,6 +407,90 @@ export function decodeDeviceFactsV4(raw: Uint8Array): DeviceFactsV4 {
 export function encodeDeviceFactsV4(facts: DeviceFactsV4): Uint8Array {
   const raw = new TextEncoder().encode(JSON.stringify(facts));
   decodeDeviceFactsV4(raw);
+  return raw;
+}
+
+function ubuntuTime(value: unknown): number {
+  if (
+    typeof value !== "string" ||
+    value.startsWith("0000") ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/u.test(value)
+  )
+    return NaN;
+  const instant = inventoryInstant(value);
+  return instant ? instant[0] / 1000 : NaN;
+}
+
+function validUbuntuAssessment(v: unknown, collected: number): boolean {
+  if (exact(v, ["state"])) return v.state === "stale" || v.state === "unavailable";
+  if (
+    !exact(v, ["state", "observedAt", "indexExpiresAt", "updates"]) ||
+    v.state !== "complete" ||
+    !Array.isArray(v.updates) ||
+    v.updates.length > df5.maximumUpdates
+  )
+    return false;
+  const observed = ubuntuTime(v.observedAt);
+  const expires = ubuntuTime(v.indexExpiresAt);
+  if (
+    !(
+      observed <= collected &&
+      collected - observed <= df5.maximumAssessmentAgeSeconds &&
+      collected < expires &&
+      expires - observed <= df5.maximumIndexLifetimeSeconds
+    )
+  )
+    return false;
+  const identities = new Set<string>();
+  const version = (s: unknown) =>
+    typeof s === "string" &&
+    s.length <= df5.packageVersionUtf8Bytes &&
+    /^[A-Za-z0-9.+:~-]+$/u.test(s);
+  for (const row of v.updates) {
+    if (
+      !exact(row, ["name", "architecture", "installed", "candidate", "eligibility"]) ||
+      typeof row.name !== "string" ||
+      row.name.length > df5.packageNameUtf8Bytes ||
+      !/^[a-z0-9][a-z0-9+.-]+$/u.test(row.name) ||
+      typeof row.architecture !== "string" ||
+      row.architecture.length > df5.packageArchitectureUtf8Bytes ||
+      !/^[a-z0-9-]+$/u.test(row.architecture) ||
+      !version(row.installed) ||
+      !version(row.candidate) ||
+      row.installed === row.candidate ||
+      !["eligible", "held", "blocked"].includes(row.eligibility as string)
+    )
+      return false;
+    const key = `${row.name}:${row.architecture}`;
+    if (identities.has(key)) return false;
+    identities.add(key);
+  }
+  return true;
+}
+
+/** Decode an Ubuntu assessment without treating missing or expired evidence as an empty list. */
+export function decodeDeviceFactsV5(raw: Uint8Array): DeviceFactsV5 {
+  const v = decode(raw, df5);
+  const collected = ubuntuTime(v.collectedAt);
+  if (
+    v.hashRevision !== "brewmdm.device-facts/v5" ||
+    v.platform !== "linux" ||
+    !validLinuxFactsBody(v, [...requiredMembersV3, "ubuntuSecurityUpdates"]) ||
+    !exact(v.operatingSystem, ["name", "distributionId", "version", "kernelRelease"]) ||
+    v.operatingSystem.distributionId !== "ubuntu" ||
+    v.operatingSystem.version !== "24.04" ||
+    !Number.isFinite(collected) ||
+    !validUbuntuAssessment(v.ubuntuSecurityUpdates, collected)
+  ) {
+    throw new DeviceInventoryProtocolError();
+  }
+  return v as unknown as DeviceFactsV5;
+}
+
+/** Encode all the required Linux members, including nulls. */
+export function encodeDeviceFactsV5(facts: DeviceFactsV5): Uint8Array {
+  const raw = new TextEncoder().encode(JSON.stringify(facts));
+  decodeDeviceFactsV5(raw);
   return raw;
 }
 

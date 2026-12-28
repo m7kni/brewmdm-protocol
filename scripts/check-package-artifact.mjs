@@ -188,6 +188,8 @@ try {
           decodeDeviceFactsV2,
           decodeDeviceFactsV3,
           decodeDeviceFactsV4,
+          decodeDeviceFactsV5,
+          encodeDeviceFactsV5,
           decodeOperationV1,
           decodeReaderCapabilityCandidateV4,
           decodeReaderCapabilityCandidateV5,
@@ -299,6 +301,11 @@ try {
         const duplicatePlatform = factsV3Bytes.toString("utf8").replace('"platform":', '"platform":"macos","platform":');
         assert.throws(() => decodeDeviceFactsV3(new TextEncoder().encode(duplicatePlatform)), "installed V3 decoder accepted duplicate platform keys");
         console.log("installed package: Linux V3 accepted; V2, crossed platform and duplicate keys refused");
+        const linuxBytes = readFileSync(process.argv[5]);
+        const linux = decodeDeviceFactsV5(linuxBytes);
+        assert.deepEqual(decodeDeviceFactsV5(encodeDeviceFactsV5(linux)), JSON.parse(linuxBytes.toString("utf8")));
+        assert.equal(linux.ubuntuSecurityUpdates.updates[0].name, "jq");
+        assert.throws(() => decodeDeviceFactsV3(linuxBytes));
         const factsV4Bytes = readFileSync(process.argv[3]);
         const factsV4 = decodeDeviceFactsV4(factsV4Bytes);
         assert.deepEqual(factsV4, JSON.parse(factsV4Bytes.toString("utf8")));
@@ -431,6 +438,7 @@ try {
       path.join(root, "vectors", "brew-configuration-v3.json"),
       path.join(root, "vectors", "valid", "device-facts-macos-v4.json"),
       path.join(root, "vectors", "device-facts-v4-cases.json"),
+      path.join(root, "vectors", "valid", "device-facts-linux-v5.json"),
     ],
     { cwd: consumerDirectory, stdio: "inherit" },
   );

@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:device-facts:v5",
+  "title": "BrewMDM Ubuntu device facts v5",
+  "$ref": "#/$defs/linuxDeviceFacts",
+  "$defs": {
+    "linuxDeviceFacts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hashRevision",
+        "platform",
+        "collectedAt",
+        "operatingSystem",
+        "hardware",
+        "runtime",
+        "security",
+        "ubuntuSecurityUpdates"
+      ],
+      "properties": {
+        "hashRevision": {
+          "const": "brewmdm.device-facts/v5"
+        },
+        "platform": {
+          "const": "linux"
+        },
+        "collectedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "operatingSystem": {
+          "$ref": "#/$defs/linuxOperatingSystem"
+        },
+        "hardware": {
+          "$ref": "#/$defs/linuxHardware"
+        },
+        "runtime": {
+          "$ref": "#/$defs/runtime"
+        },
+        "security": {
+          "$ref": "#/$defs/linuxSecurity"
+        },
+        "ubuntuSecurityUpdates": {
+          "$ref": "#/$defs/ubuntuSecurityUpdates"
+        }
+      }
+    },
+    "nullableString": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableInteger": {
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableBoolean": {
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "nullableDateTime": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date-time"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["uptimeSeconds", "lastBootAt", "locale", "timeZone"],
+      "properties": {
+        "uptimeSeconds": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "lastBootAt": {
+          "$ref": "#/$defs/nullableDateTime"
+        },
+        "locale": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "timeZone": {
+          "$ref": "#/$defs/nullableString"
+        }
+      }
+    },
+    "linuxOperatingSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "distributionId", "version", "kernelRelease"],
+      "properties": {
+        "name": {
+          "const": "Linux"
+        },
+        "distributionId": {
+          "const": "ubuntu"
+        },
+        "version": {
+          "const": "24.04"
+        },
+        "kernelRelease": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "linuxHardware": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "modelIdentifier",
+        "marketingName",
+        "architecture",
+        "chip",
+        "physicalMemoryBytes",
+        "storageCapacityBytes",
+        "storageFreeBytes",
+        "serialNumber"
+      ],
+      "properties": {
+        "modelIdentifier": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "marketingName": {
+          "type": "null"
+        },
+        "architecture": {
+          "enum": ["arm64", "x86_64"]
+        },
+        "chip": {
+          "$ref": "#/$defs/nullableString"
+        },
+        "physicalMemoryBytes": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "storageCapacityBytes": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "storageFreeBytes": {
+          "$ref": "#/$defs/nullableInteger"
+        },
+        "serialNumber": {
+          "type": "null"
+        }
+      }
+    },
+    "linuxUefiSecureBootState": {
+      "enum": ["enabled", "disabled", "not-uefi", "unknown"]
+    },
+    "linuxKernelLockdownState": {
+      "enum": ["none", "integrity", "confidentiality", "unknown"]
+    },
+    "linuxSelinuxState": {
+      "enum": ["enforcing", "permissive", "not-active", "unknown"]
+    },
+    "linuxAppArmorState": {
+      "enum": ["enabled", "not-active", "unknown"]
+    },
+    "linuxRootVolumeEncryptionState": {
+      "enum": ["dm-crypt", "none", "unknown"]
+    },
+    "linuxSecurity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "uefiSecureBoot",
+        "kernelLockdown",
+        "selinux",
+        "appArmor",
+        "rootVolumeEncryption"
+      ],
+      "properties": {
+        "uefiSecureBoot": {
+          "$ref": "#/$defs/linuxUefiSecureBootState"
+        },
+        "kernelLockdown": {
+          "$ref": "#/$defs/linuxKernelLockdownState"
+        },
+        "selinux": {
+          "$ref": "#/$defs/linuxSelinuxState"
+        },
+        "appArmor": {
+          "$ref": "#/$defs/linuxAppArmorState"
+        },
+        "rootVolumeEncryption": {
+          "$ref": "#/$defs/linuxRootVolumeEncryptionState"
+        }
+      }
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[A-Za-z0-9.+:~-]+$"
+    },
+    "ubuntuPackageUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "architecture", "installed", "candidate", "eligibility"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^[a-z0-9][a-z0-9+.-]+$"
+        },
+        "architecture": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "installed": {
+          "$ref": "#/$defs/version"
+        },
+        "candidate": {
+          "$ref": "#/$defs/version"
+        },
+        "eligibility": {
+          "enum": ["eligible", "held", "blocked"]
+        }
+      }
+    },
+    "ubuntuSecurityUpdates": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": {
+              "enum": ["stale", "unavailable"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state", "observedAt", "indexExpiresAt", "updates"],
+          "properties": {
+            "state": {
+              "const": "complete"
+            },
+            "observedAt": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "indexExpiresAt": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "updates": {
+              "type": "array",
+              "maxItems": 1024,
+              "items": {
+                "$ref": "#/$defs/ubuntuPackageUpdate"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -137,3 +137,33 @@ for (const [schema, vector] of [
       JSON.stringify(validate.errors),
     );
   });
+
+test("Ubuntu v5 separates complete, unavailable and missing assessments", () => {
+  const ajv = new Ajv2020({ strict: true }).addFormat("date-time", true);
+  const schema = read("device-facts.v5.schema.json");
+  const limits = read("device-facts-v5-limits.v1.json");
+  const validate = ajv.compile(schema);
+  const facts = read("../vectors/valid/device-facts-linux-v5.json");
+  assert.equal(validate(facts), true, JSON.stringify(validate.errors));
+  const assessment = facts.ubuntuSecurityUpdates;
+  for (const state of ["unavailable", "stale"]) {
+    assert.equal(validate({ ...facts, ubuntuSecurityUpdates: { state } }), true);
+    assert.equal(validate({ ...facts, ubuntuSecurityUpdates: { state, updates: [] } }), false);
+  }
+  assert.equal(validate({ ...facts, ubuntuSecurityUpdates: { ...assessment, updates: [] } }), true);
+  assert.equal(validate({ ...facts, ubuntuSecurityUpdates: null }), false);
+  assert.equal(validate({ ...facts, platform: "macos" }), false);
+  assert.equal(
+    schema.$defs.ubuntuSecurityUpdates.oneOf[1].properties.updates.maxItems,
+    limits.maximumUpdates,
+  );
+  assert.equal(schema.$defs.version.maxLength, limits.packageVersionUtf8Bytes);
+  assert.equal(
+    schema.$defs.ubuntuPackageUpdate.properties.name.maxLength,
+    limits.packageNameUtf8Bytes,
+  );
+  assert.equal(
+    schema.$defs.ubuntuPackageUpdate.properties.architecture.maxLength,
+    limits.packageArchitectureUtf8Bytes,
+  );
+});
