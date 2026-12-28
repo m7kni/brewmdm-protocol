@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.5.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.4.0...v4.5.0) (2026-12-28)
+
+
+### Features
+
+* add Ubuntu 24.04 security update protocol v1 ([#450](https://github.com/m7kni/brewmdm-protocol/issues/450)) ([4d56f23](https://github.com/m7kni/brewmdm-protocol/commit/4d56f233acaa0124aa5ae044938b71155c57920d))
+
 ## [4.4.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.3.0...v4.4.0) (2026-12-28)
 
 
