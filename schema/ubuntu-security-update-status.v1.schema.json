@@ -1,0 +1,251 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:ubuntu-security-update-status:v1",
+  "title": "BrewMDM Ubuntu 24.04 security update host status v1",
+  "$comment": "Host readiness, local switch state, pinned key state and verified noble-security assessment sent on the device session. It is unsigned evidence and grants no execution authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runnerVersion",
+    "switchState",
+    "trustState",
+    "rebootRequired",
+    "assessment"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/schemaVersion"
+    },
+    "runnerVersion": {
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$",
+      "$comment": "Packaged updater release version, bounded by runnerVersionUtf8Bytes."
+    },
+    "switchState": {
+      "$ref": "#/$defs/switchState"
+    },
+    "trustState": {
+      "$ref": "#/$defs/trustState"
+    },
+    "keyEpoch": {
+      "type": "integer",
+      "minimum": 1,
+      "$comment": "Present iff trustState is ready; bounded by maximumInteger."
+    },
+    "keyFingerprint": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/digest",
+      "$comment": "Present iff trustState is ready; SHA-256 of the pinned 65-byte P-256 public key."
+    },
+    "lastRefusal": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-result:v1#/$defs/refusalReason"
+    },
+    "rebootRequired": {
+      "type": ["boolean", "null"]
+    },
+    "assessment": {
+      "$ref": "#/$defs/assessment"
+    }
+  },
+  "if": {
+    "properties": {
+      "trustState": {
+        "const": "ready"
+      }
+    },
+    "required": ["trustState"]
+  },
+  "then": {
+    "required": ["keyEpoch", "keyFingerprint"]
+  },
+  "else": {
+    "not": {
+      "anyOf": [
+        {
+          "required": ["keyEpoch"]
+        },
+        {
+          "required": ["keyFingerprint"]
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "switchState": {
+      "enum": ["enabled", "disabled-not-granted", "disabled-stop-file"]
+    },
+    "trustState": {
+      "enum": [
+        "ready",
+        "key-missing",
+        "key-invalid",
+        "identity-unavailable",
+        "unsupported-host",
+        "state-damaged"
+      ]
+    },
+    "assessmentState": {
+      "enum": ["complete", "stale", "unavailable"]
+    },
+    "eligibility": {
+      "enum": ["eligible", "held", "blocked"]
+    },
+    "planStatus": {
+      "enum": ["ready", "requires-additional-changes", "held", "blocked"]
+    },
+    "blockReason": {
+      "enum": [
+        "dpkg-hold",
+        "incomplete-install",
+        "architecture-change",
+        "requires-new-package",
+        "requires-removal",
+        "requires-downgrade",
+        "requires-non-security-package",
+        "requires-held-package",
+        "phased-deferred",
+        "solver-failed",
+        "plan-too-large"
+      ]
+    },
+    "packageRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "architecture"],
+      "properties": {
+        "name": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageName"
+        },
+        "architecture": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageArchitecture"
+        }
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "architecture",
+        "installed",
+        "candidate",
+        "component",
+        "sha256",
+        "eligibility",
+        "planStatus",
+        "requiredUpgrades"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageName"
+        },
+        "architecture": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageArchitecture"
+        },
+        "installed": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageVersion"
+        },
+        "candidate": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageVersion"
+        },
+        "component": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/component"
+        },
+        "sha256": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/sha256Hex"
+        },
+        "eligibility": {
+          "$ref": "#/$defs/eligibility"
+        },
+        "planStatus": {
+          "$ref": "#/$defs/planStatus"
+        },
+        "requiredUpgrades": {
+          "type": "array",
+          "$comment": "Strictly sorted unique (name, architecture) excluding self; empty unless planStatus is ready; upper bound is maximumRequiredUpgradesPerPackage.",
+          "items": {
+            "$ref": "#/$defs/packageRef"
+          }
+        },
+        "blockReason": {
+          "$ref": "#/$defs/blockReason"
+        }
+      },
+      "if": {
+        "properties": {
+          "planStatus": {
+            "const": "ready"
+          }
+        },
+        "required": ["planStatus"]
+      },
+      "then": {
+        "properties": {
+          "eligibility": {
+            "const": "eligible"
+          }
+        },
+        "not": {
+          "required": ["blockReason"]
+        }
+      },
+      "else": {
+        "properties": {
+          "requiredUpgrades": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    "assessment": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["state"],
+          "properties": {
+            "state": {
+              "enum": ["stale", "unavailable"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "observationId",
+            "observedAt",
+            "indexDate",
+            "indexExpiresAt",
+            "updates"
+          ],
+          "properties": {
+            "state": {
+              "const": "complete"
+            },
+            "observationId": {
+              "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/uuid"
+            },
+            "observedAt": {
+              "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/utcSecond"
+            },
+            "indexDate": {
+              "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/utcSecond"
+            },
+            "indexExpiresAt": {
+              "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/utcSecond"
+            },
+            "updates": {
+              "type": "array",
+              "$comment": "Unique (name, architecture) candidates; upper bound is maximumUpdatesInStatus.",
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

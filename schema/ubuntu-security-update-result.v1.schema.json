@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:brewmdm:protocol:ubuntu-security-update-result:v1",
+  "title": "BrewMDM Ubuntu 24.04 security update execution result v1",
+  "$comment": "Unsigned evidence of one signed Ubuntu security update request. It grants no authority; the server matches runId, instanceId, deviceId, deviceKeySha256 and requestDigest against its persisted signed request under device-session authentication.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "runId",
+    "instanceId",
+    "deviceId",
+    "deviceKeySha256",
+    "requestDigest",
+    "outcome",
+    "finishedAt",
+    "rebootRequiredBefore",
+    "rebootRequiredAfter",
+    "packages"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/schemaVersion"
+    },
+    "runId": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/uuid"
+    },
+    "instanceId": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/uuid"
+    },
+    "deviceId": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/uuid"
+    },
+    "deviceKeySha256": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/digest"
+    },
+    "requestDigest": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/digest",
+      "$comment": "Unpadded base64url SHA-256 of the exact signed payload bytes."
+    },
+    "outcome": {
+      "$ref": "#/$defs/outcome"
+    },
+    "refusalReason": {
+      "$ref": "#/$defs/refusalReason"
+    },
+    "startedAt": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/milliseconds"
+    },
+    "finishedAt": {
+      "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/milliseconds"
+    },
+    "rebootRequiredBefore": {
+      "type": ["boolean", "null"]
+    },
+    "rebootRequiredAfter": {
+      "type": ["boolean", "null"]
+    },
+    "dpkgExitCode": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255,
+      "$comment": "POSIX 8-bit exit status, present when APT/dpkg ran and exited cleanly."
+    },
+    "packages": {
+      "type": "array",
+      "minItems": 1,
+      "$comment": "Per-package transaction record in strictly sorted plan order; upper bound is maximumPackagesPerPlan.",
+      "items": {
+        "$ref": "#/$defs/packageOutcome"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": ["refused", "unavailable"]
+          }
+        },
+        "required": ["outcome"]
+      },
+      "then": {
+        "required": ["refusalReason"]
+      },
+      "else": {
+        "not": {
+          "required": ["refusalReason"]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "enum": ["succeeded", "failed", "outcome-unknown"]
+          }
+        },
+        "required": ["outcome"]
+      },
+      "then": {
+        "required": ["startedAt"]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": ["startedAt"]
+            },
+            {
+              "required": ["dpkgExitCode"]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "outcome": {
+      "enum": [
+        "succeeded",
+        "already-installed",
+        "refused",
+        "unavailable",
+        "failed",
+        "outcome-unknown"
+      ]
+    },
+    "refusalReason": {
+      "enum": [
+        "host-not-enabled",
+        "host-stopped",
+        "trust-unavailable",
+        "malformed",
+        "signature-invalid",
+        "wrong-server",
+        "wrong-host",
+        "issued-in-future",
+        "expired",
+        "unsupported-host",
+        "stale-index",
+        "index-untrusted",
+        "package-lock-busy",
+        "package-held",
+        "package-phased-or-pinned",
+        "installed-version-changed",
+        "candidate-changed",
+        "plan-changed",
+        "removal-in-plan",
+        "downgrade-in-plan",
+        "download-failed",
+        "archive-hash-mismatch",
+        "state-damaged"
+      ]
+    },
+    "packageOutcomeStatus": {
+      "enum": ["upgraded", "already-installed", "unchanged", "failed", "unknown"]
+    },
+    "packageOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "architecture",
+        "expectedInstalled",
+        "expectedCandidate",
+        "observedBefore",
+        "observedAfter",
+        "status"
+      ],
+      "properties": {
+        "name": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageName"
+        },
+        "architecture": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageArchitecture"
+        },
+        "expectedInstalled": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageVersion"
+        },
+        "expectedCandidate": {
+          "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageVersion"
+        },
+        "observedBefore": {
+          "oneOf": [
+            {
+              "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observedAfter": {
+          "oneOf": [
+            {
+              "$ref": "urn:brewmdm:protocol:ubuntu-security-update-request:v1#/$defs/packageVersion"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/packageOutcomeStatus"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1960 @@
+{
+  "trust": {
+    "instanceId": "11111111-1111-4111-8111-111111111111",
+    "signingKeyEpoch": 3,
+    "publicKey": "BFsHSBHpV7hMDd473gkRKDelRBeFSs1z1lCZPDjgtOqEnTuG0xycMa_Hvn1mZUoYdZ-rnRVoAUFSxcgiDlyMxbM",
+    "deviceId": "22222222-2222-4222-8222-222222222222",
+    "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs"
+  },
+  "valid": {
+    "requestPayload": {
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "signingKeyEpoch": 3,
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "observationId": "44444444-4444-4444-8444-444444444444",
+      "indexExpiresAt": "2026-12-29T22:00:00Z",
+      "distribution": "ubuntu",
+      "release": "24.04",
+      "suite": "noble-security",
+      "origin": "Ubuntu",
+      "issuedAt": 1798416000000,
+      "expiresAt": 1798502400000,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        },
+        {
+          "name": "libjq1",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "selection": "linked"
+        }
+      ]
+    },
+    "statusComplete": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.4.0",
+      "switchState": "enabled",
+      "trustState": "ready",
+      "keyEpoch": 3,
+      "keyFingerprint": "3y82LSf35ZWcbd776lE81uRGoRQcvKYRsrsPvH3eIOU",
+      "rebootRequired": false,
+      "assessment": {
+        "state": "complete",
+        "observationId": "44444444-4444-4444-8444-444444444444",
+        "observedAt": "2026-12-28T00:00:00Z",
+        "indexDate": "2026-12-27T22:00:00Z",
+        "indexExpiresAt": "2026-12-29T22:00:00Z",
+        "updates": [
+          {
+            "name": "curl",
+            "architecture": "amd64",
+            "installed": "8.5.0-2ubuntu10.1",
+            "candidate": "8.5.0-2ubuntu10.6",
+            "component": "main",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "eligibility": "held",
+            "planStatus": "held",
+            "requiredUpgrades": [],
+            "blockReason": "dpkg-hold"
+          },
+          {
+            "name": "jq",
+            "architecture": "amd64",
+            "installed": "1.7.1-3build1",
+            "candidate": "1.7.1-3ubuntu0.24.04.1",
+            "component": "universe",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "eligibility": "eligible",
+            "planStatus": "ready",
+            "requiredUpgrades": [
+              {
+                "name": "libjq1",
+                "architecture": "amd64"
+              }
+            ]
+          },
+          {
+            "name": "libjq1",
+            "architecture": "amd64",
+            "installed": "1.7.1-3build1",
+            "candidate": "1.7.1-3ubuntu0.24.04.1",
+            "component": "universe",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "eligibility": "eligible",
+            "planStatus": "ready",
+            "requiredUpgrades": []
+          },
+          {
+            "name": "openssl",
+            "architecture": "amd64",
+            "installed": "3.0.13-0ubuntu3.1",
+            "candidate": "3.0.13-0ubuntu3.5",
+            "component": "main",
+            "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "eligibility": "eligible",
+            "planStatus": "requires-additional-changes",
+            "requiredUpgrades": [],
+            "blockReason": "requires-new-package"
+          },
+          {
+            "name": "zlib1g",
+            "architecture": "amd64",
+            "installed": "1:1.3.dfsg-3.1ubuntu2",
+            "candidate": "1:1.3.dfsg-3.1ubuntu2.1",
+            "component": "main",
+            "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "eligibility": "blocked",
+            "planStatus": "blocked",
+            "requiredUpgrades": [],
+            "blockReason": "phased-deferred"
+          }
+        ]
+      }
+    },
+    "statusStale": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.4.0",
+      "switchState": "disabled-not-granted",
+      "trustState": "key-missing",
+      "lastRefusal": "host-not-enabled",
+      "rebootRequired": null,
+      "assessment": {
+        "state": "stale"
+      }
+    },
+    "statusUnavailable": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.4.0",
+      "switchState": "disabled-stop-file",
+      "trustState": "state-damaged",
+      "lastRefusal": "host-stopped",
+      "rebootRequired": true,
+      "assessment": {
+        "state": "unavailable"
+      }
+    },
+    "statusEmptyComplete": {
+      "schemaVersion": 1,
+      "runnerVersion": "1.4.0",
+      "switchState": "enabled",
+      "trustState": "ready",
+      "keyEpoch": 3,
+      "keyFingerprint": "3y82LSf35ZWcbd776lE81uRGoRQcvKYRsrsPvH3eIOU",
+      "rebootRequired": false,
+      "assessment": {
+        "state": "complete",
+        "observationId": "44444444-4444-4444-8444-444444444444",
+        "observedAt": "2026-12-28T00:00:00Z",
+        "indexDate": "2026-12-28T00:00:00Z",
+        "indexExpiresAt": "2026-12-29T22:00:00Z",
+        "updates": []
+      }
+    },
+    "resultSucceeded": {
+      "schemaVersion": 1,
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "outcome": "succeeded",
+      "startedAt": 1798416001000,
+      "finishedAt": 1798416012000,
+      "rebootRequiredBefore": false,
+      "rebootRequiredAfter": true,
+      "dpkgExitCode": 0,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "upgraded"
+        },
+        {
+          "name": "libjq1",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "upgraded"
+        }
+      ]
+    },
+    "resultAlreadyInstalled": {
+      "schemaVersion": 1,
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "outcome": "already-installed",
+      "finishedAt": 1798416002000,
+      "rebootRequiredBefore": false,
+      "rebootRequiredAfter": false,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3ubuntu0.24.04.1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "already-installed"
+        }
+      ]
+    },
+    "resultRefused": {
+      "schemaVersion": 1,
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "outcome": "refused",
+      "refusalReason": "plan-changed",
+      "finishedAt": 1798416001500,
+      "rebootRequiredBefore": null,
+      "rebootRequiredAfter": null,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": null,
+          "observedAfter": null,
+          "status": "unchanged"
+        }
+      ]
+    },
+    "resultUnavailable": {
+      "schemaVersion": 1,
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "outcome": "unavailable",
+      "refusalReason": "package-lock-busy",
+      "finishedAt": 1798416001500,
+      "rebootRequiredBefore": false,
+      "rebootRequiredAfter": false,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3build1",
+          "status": "unchanged"
+        }
+      ]
+    },
+    "resultFailed": {
+      "schemaVersion": 1,
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "outcome": "failed",
+      "startedAt": 1798416001000,
+      "finishedAt": 1798416009000,
+      "rebootRequiredBefore": false,
+      "rebootRequiredAfter": null,
+      "dpkgExitCode": 100,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": null,
+          "status": "failed"
+        }
+      ]
+    },
+    "resultOutcomeUnknown": {
+      "schemaVersion": 1,
+      "runId": "33333333-3333-4333-8333-333333333333",
+      "instanceId": "11111111-1111-4111-8111-111111111111",
+      "deviceId": "22222222-2222-4222-8222-222222222222",
+      "deviceKeySha256": "qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs",
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "outcome": "outcome-unknown",
+      "startedAt": 1798416001000,
+      "finishedAt": 1798416901000,
+      "rebootRequiredBefore": false,
+      "rebootRequiredAfter": null,
+      "packages": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": null,
+          "status": "unknown"
+        }
+      ]
+    }
+  },
+  "members": [
+    {
+      "id": "payload-epoch-zero",
+      "seed": "requestPayload",
+      "path": ["signingKeyEpoch"],
+      "value": 0,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-epoch-one",
+      "seed": "requestPayload",
+      "path": ["signingKeyEpoch"],
+      "value": 1,
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-epoch-max",
+      "seed": "requestPayload",
+      "path": ["signingKeyEpoch"],
+      "number": {
+        "limit": "maximumInteger",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-epoch-over-max",
+      "seed": "requestPayload",
+      "path": ["signingKeyEpoch"],
+      "number": {
+        "limit": "maximumInteger",
+        "plus": 1
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-nil-instance-id",
+      "seed": "requestPayload",
+      "path": ["instanceId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-uppercase-device-id",
+      "seed": "requestPayload",
+      "path": ["deviceId"],
+      "value": "22222222-2222-4222-8222-22222222222A",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-nil-run-id",
+      "seed": "requestPayload",
+      "path": ["runId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-nil-observation-id",
+      "seed": "requestPayload",
+      "path": ["observationId"],
+      "value": "00000000-0000-0000-0000-000000000000",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-bad-device-key-sha256",
+      "seed": "requestPayload",
+      "path": ["deviceKeySha256"],
+      "value": "short",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-index-expires-offset",
+      "seed": "requestPayload",
+      "path": ["indexExpiresAt"],
+      "value": "2026-12-29T22:00:00+00:00",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-index-expires-fractional",
+      "seed": "requestPayload",
+      "path": ["indexExpiresAt"],
+      "value": "2026-12-29T22:00:00.000Z",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-index-expires-unreal-date",
+      "seed": "requestPayload",
+      "path": ["indexExpiresAt"],
+      "value": "2026-02-30T00:00:00Z",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-index-expires-year-zero",
+      "seed": "requestPayload",
+      "path": ["indexExpiresAt"],
+      "value": "0000-01-01T00:00:00Z",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-wrong-distribution",
+      "seed": "requestPayload",
+      "path": ["distribution"],
+      "value": "debian",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-wrong-release",
+      "seed": "requestPayload",
+      "path": ["release"],
+      "value": "22.04",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-wrong-suite",
+      "seed": "requestPayload",
+      "path": ["suite"],
+      "value": "noble-updates",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-wrong-origin",
+      "seed": "requestPayload",
+      "path": ["origin"],
+      "value": "Debian",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-expires-equal-issued",
+      "seed": "requestPayload",
+      "path": ["expiresAt"],
+      "value": 1798416000000,
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-expires-one-ms",
+      "seed": "requestPayload",
+      "path": ["expiresAt"],
+      "value": 1798416000001,
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-expires-over-max-lifetime",
+      "seed": "requestPayload",
+      "path": ["expiresAt"],
+      "value": 1798502400001,
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-packages-empty",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "value": [],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-packages-at-limit",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "planPackages": {
+        "limit": "maximumPackagesPerPlan",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-packages-over-limit",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "planPackages": {
+        "limit": "maximumPackagesPerPlan",
+        "plus": 1
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-packages-unsorted-name",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "selection": "linked"
+        },
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-packages-duplicate",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "value": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        },
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-packages-same-name-sorted-arch",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "value": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        },
+        {
+          "name": "jq",
+          "architecture": "arm64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        }
+      ],
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-packages-same-name-unsorted-arch",
+      "seed": "requestPayload",
+      "path": ["packages"],
+      "value": [
+        {
+          "name": "jq",
+          "architecture": "arm64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        },
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "selection": "requested"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-name-at-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "name"],
+      "text": {
+        "limit": "packageNameUtf8Bytes",
+        "plus": 0,
+        "unit": "a",
+        "prefix": "a"
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-pkg-name-over-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "name"],
+      "text": {
+        "limit": "packageNameUtf8Bytes",
+        "plus": 1,
+        "unit": "a",
+        "prefix": "a"
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-arch-at-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "architecture"],
+      "text": {
+        "limit": "packageArchitectureUtf8Bytes",
+        "plus": 0,
+        "unit": "a"
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-pkg-arch-over-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "architecture"],
+      "text": {
+        "limit": "packageArchitectureUtf8Bytes",
+        "plus": 1,
+        "unit": "a"
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-installed-at-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "installed"],
+      "text": {
+        "limit": "packageVersionUtf8Bytes",
+        "plus": 0,
+        "unit": "1"
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-pkg-installed-over-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "installed"],
+      "text": {
+        "limit": "packageVersionUtf8Bytes",
+        "plus": 1,
+        "unit": "1"
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-candidate-at-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "candidate"],
+      "text": {
+        "limit": "packageVersionUtf8Bytes",
+        "plus": 0,
+        "unit": "2"
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "payload-pkg-candidate-over-limit",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "candidate"],
+      "text": {
+        "limit": "packageVersionUtf8Bytes",
+        "plus": 1,
+        "unit": "2"
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-same-version",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "candidate"],
+      "value": "1.7.1-3build1",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-invalid-component",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "component"],
+      "value": "contrib",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-uppercase-sha256",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "sha256"],
+      "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "payload-pkg-invalid-selection",
+      "seed": "requestPayload",
+      "path": ["packages", 0, "selection"],
+      "value": "automatic",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-schema-version-two",
+      "seed": "statusComplete",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-runner-version-at-limit",
+      "seed": "statusComplete",
+      "path": ["runnerVersion"],
+      "text": {
+        "limit": "runnerVersionUtf8Bytes",
+        "plus": 0,
+        "unit": "1"
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-runner-version-over-limit",
+      "seed": "statusComplete",
+      "path": ["runnerVersion"],
+      "text": {
+        "limit": "runnerVersionUtf8Bytes",
+        "plus": 1,
+        "unit": "1"
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-runner-version-bad-prefix",
+      "seed": "statusComplete",
+      "path": ["runnerVersion"],
+      "value": "-1.0",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-invalid-switch",
+      "seed": "statusComplete",
+      "path": ["switchState"],
+      "value": "on",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-invalid-trust",
+      "seed": "statusComplete",
+      "path": ["trustState"],
+      "value": "unknown",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-ready-missing-epoch",
+      "seed": "statusComplete",
+      "path": ["keyEpoch"],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-ready-missing-fingerprint",
+      "seed": "statusComplete",
+      "path": ["keyFingerprint"],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-key-epoch-zero",
+      "seed": "statusComplete",
+      "path": ["keyEpoch"],
+      "value": 0,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-key-epoch-max",
+      "seed": "statusComplete",
+      "path": ["keyEpoch"],
+      "number": {
+        "limit": "maximumInteger",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-key-epoch-over-max",
+      "seed": "statusComplete",
+      "path": ["keyEpoch"],
+      "number": {
+        "limit": "maximumInteger",
+        "plus": 1
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-not-ready-with-epoch",
+      "seed": "statusStale",
+      "path": ["keyEpoch"],
+      "value": 1,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-not-ready-with-fingerprint",
+      "seed": "statusStale",
+      "path": ["keyFingerprint"],
+      "value": "3y82LSf35ZWcbd776lE81uRGoRQcvKYRsrsPvH3eIOU",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-invalid-last-refusal",
+      "seed": "statusStale",
+      "path": ["lastRefusal"],
+      "value": "not-a-reason",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-stale-extra-field",
+      "seed": "statusStale",
+      "path": ["assessment", "observationId"],
+      "value": "44444444-4444-4444-8444-444444444444",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-complete-missing-index-date",
+      "seed": "statusComplete",
+      "path": ["assessment", "indexDate"],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-complete-index-date-after-observed",
+      "seed": "statusComplete",
+      "path": ["assessment", "indexDate"],
+      "value": "2026-12-28T00:00:01Z",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-complete-index-expires-equal-observed",
+      "seed": "statusComplete",
+      "path": ["assessment", "indexExpiresAt"],
+      "value": "2026-12-28T00:00:00Z",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-complete-unreal-observed",
+      "seed": "statusComplete",
+      "path": ["assessment", "observedAt"],
+      "value": "2026-04-31T00:00:00Z",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-updates-at-limit",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates"],
+      "statusUpdates": {
+        "limit": "maximumUpdatesInStatus",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-updates-over-limit",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates"],
+      "statusUpdates": {
+        "limit": "maximumUpdatesInStatus",
+        "plus": 1
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-updates-duplicate-pkg",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "eligibility": "eligible",
+          "planStatus": "ready",
+          "requiredUpgrades": []
+        },
+        {
+          "name": "libjq1",
+          "architecture": "amd64",
+          "installed": "1.7.1-3build1",
+          "candidate": "1.7.1-3ubuntu0.24.04.1",
+          "component": "universe",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "eligibility": "eligible",
+          "planStatus": "ready",
+          "requiredUpgrades": []
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-candidate-same-version",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 2, "candidate"],
+      "value": "1.7.1-3build1",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-candidate-ready-not-eligible",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 0, "planStatus"],
+      "value": "ready",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-candidate-ready-with-block-reason",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 2, "blockReason"],
+      "value": "solver-failed",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-candidate-held-without-block-reason",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 0, "blockReason"],
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-candidate-held-with-required-upgrades",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 0, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "status-required-upgrades-self",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 2, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-required-upgrades-missing-target",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 1, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "libmissing1",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-required-upgrades-ineligible-target",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 1, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "curl",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-required-upgrades-sorted-pair",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 1, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64"
+        },
+        {
+          "name": "openssl",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-required-upgrades-unsorted",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 1, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "openssl",
+          "architecture": "amd64"
+        },
+        {
+          "name": "libjq1",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-required-upgrades-duplicate",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 1, "requiredUpgrades"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64"
+        },
+        {
+          "name": "libjq1",
+          "architecture": "amd64"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-required-upgrades-at-limit",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates"],
+      "statusRequiredUpgrades": {
+        "limit": "maximumRequiredUpgradesPerPackage",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-required-upgrades-over-limit",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates"],
+      "statusRequiredUpgrades": {
+        "limit": "maximumRequiredUpgradesPerPackage",
+        "plus": 1
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "status-block-reason-dpkg-hold",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "dpkg-hold",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-incomplete-install",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "incomplete-install",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-architecture-change",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "architecture-change",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-requires-new-package",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "requires-new-package",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-requires-removal",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "requires-removal",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-requires-downgrade",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "requires-downgrade",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-requires-non-security-package",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "requires-non-security-package",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-requires-held-package",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "requires-held-package",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-phased-deferred",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "phased-deferred",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-solver-failed",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "solver-failed",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-plan-too-large",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "plan-too-large",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "status-block-reason-invalid",
+      "seed": "statusComplete",
+      "path": ["assessment", "updates", 3, "blockReason"],
+      "value": "unknown-reason",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-schema-version-two",
+      "seed": "resultSucceeded",
+      "path": ["schemaVersion"],
+      "value": 2,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-bad-request-digest",
+      "seed": "resultSucceeded",
+      "path": ["requestDigest"],
+      "value": "short",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-succeeded-with-refusal-reason",
+      "seed": "resultSucceeded",
+      "path": ["refusalReason"],
+      "value": "plan-changed",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-succeeded-missing-started-at",
+      "seed": "resultSucceeded",
+      "path": ["startedAt"],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-succeeded-started-after-finished",
+      "seed": "resultSucceeded",
+      "path": ["startedAt"],
+      "value": 1798416012001,
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "result-succeeded-started-equal-finished",
+      "seed": "resultSucceeded",
+      "path": ["startedAt"],
+      "value": 1798416012000,
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-succeeded-without-dpkg-exit-code",
+      "seed": "resultSucceeded",
+      "path": ["dpkgExitCode"],
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-succeeded-dpkg-exit-code-255",
+      "seed": "resultSucceeded",
+      "path": ["dpkgExitCode"],
+      "value": 255,
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-succeeded-dpkg-exit-code-256",
+      "seed": "resultSucceeded",
+      "path": ["dpkgExitCode"],
+      "value": 256,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-refused-missing-reason",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-refused-with-started-at",
+      "seed": "resultRefused",
+      "path": ["startedAt"],
+      "value": 1798416000000,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-refused-with-dpkg-exit-code",
+      "seed": "resultRefused",
+      "path": ["dpkgExitCode"],
+      "value": 0,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-unavailable-missing-reason",
+      "seed": "resultUnavailable",
+      "path": ["refusalReason"],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-already-installed-with-started-at",
+      "seed": "resultAlreadyInstalled",
+      "path": ["startedAt"],
+      "value": 1798416000000,
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-already-installed-with-refusal",
+      "seed": "resultAlreadyInstalled",
+      "path": ["refusalReason"],
+      "value": "plan-changed",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-refusal-reason-host-not-enabled",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "host-not-enabled",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-host-stopped",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "host-stopped",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-trust-unavailable",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "trust-unavailable",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-malformed",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "malformed",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-signature-invalid",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "signature-invalid",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-wrong-server",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "wrong-server",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-wrong-host",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "wrong-host",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-issued-in-future",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "issued-in-future",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-expired",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "expired",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-unsupported-host",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "unsupported-host",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-stale-index",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "stale-index",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-index-untrusted",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "index-untrusted",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-package-lock-busy",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "package-lock-busy",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-package-held",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "package-held",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-package-phased-or-pinned",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "package-phased-or-pinned",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-installed-version-changed",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "installed-version-changed",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-candidate-changed",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "candidate-changed",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-plan-changed",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "plan-changed",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-removal-in-plan",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "removal-in-plan",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-downgrade-in-plan",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "downgrade-in-plan",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-download-failed",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "download-failed",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-archive-hash-mismatch",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "archive-hash-mismatch",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-state-damaged",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "state-damaged",
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-refusal-reason-invalid",
+      "seed": "resultRefused",
+      "path": ["refusalReason"],
+      "value": "unknown-refusal",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-packages-empty",
+      "seed": "resultSucceeded",
+      "path": ["packages"],
+      "value": [],
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-packages-at-limit",
+      "seed": "resultSucceeded",
+      "path": ["packages"],
+      "resultPackages": {
+        "limit": "maximumPackagesPerPlan",
+        "plus": 0
+      },
+      "schema": true,
+      "accept": true
+    },
+    {
+      "id": "result-packages-over-limit",
+      "seed": "resultSucceeded",
+      "path": ["packages"],
+      "resultPackages": {
+        "limit": "maximumPackagesPerPlan",
+        "plus": 1
+      },
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "result-packages-unsorted",
+      "seed": "resultSucceeded",
+      "path": ["packages"],
+      "value": [
+        {
+          "name": "libjq1",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "upgraded"
+        },
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "upgraded"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "result-packages-duplicate",
+      "seed": "resultSucceeded",
+      "path": ["packages"],
+      "value": [
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "upgraded"
+        },
+        {
+          "name": "jq",
+          "architecture": "amd64",
+          "expectedInstalled": "1.7.1-3build1",
+          "expectedCandidate": "1.7.1-3ubuntu0.24.04.1",
+          "observedBefore": "1.7.1-3build1",
+          "observedAfter": "1.7.1-3ubuntu0.24.04.1",
+          "status": "upgraded"
+        }
+      ],
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "result-package-same-expected-versions",
+      "seed": "resultSucceeded",
+      "path": ["packages", 0, "expectedCandidate"],
+      "value": "1.7.1-3build1",
+      "schema": true,
+      "accept": false
+    },
+    {
+      "id": "result-package-bad-observed-before",
+      "seed": "resultSucceeded",
+      "path": ["packages", 0, "observedBefore"],
+      "value": "bad version",
+      "schema": false,
+      "accept": false
+    },
+    {
+      "id": "result-package-bad-status",
+      "seed": "resultSucceeded",
+      "path": ["packages", 0, "status"],
+      "value": "skipped",
+      "schema": false,
+      "accept": false
+    }
+  ],
+  "raw": [
+    {
+      "id": "payload-duplicate-key",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "payload-escaped-member-name",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"\\u0072elease\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "payload-fractional-epoch",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3.0,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "payload-exponent-issued-at",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1e12,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "payload-leading-zero-epoch",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":03,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "payload-bom-prefix",
+      "seed": "requestPayload",
+      "raw": "﻿{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "payload-trailing-garbage",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}{}"
+    },
+    {
+      "id": "payload-unknown-member",
+      "seed": "requestPayload",
+      "raw": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"extra\":1,\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}"
+    },
+    {
+      "id": "status-duplicate-key",
+      "seed": "statusStale",
+      "raw": "{\"schemaVersion\":1,\"schemaVersion\":1,\"runnerVersion\":\"1.4.0\",\"switchState\":\"disabled-not-granted\",\"trustState\":\"key-missing\",\"lastRefusal\":\"host-not-enabled\",\"rebootRequired\":null,\"assessment\":{\"state\":\"stale\"}}"
+    },
+    {
+      "id": "status-null-key-epoch",
+      "seed": "statusStale",
+      "raw": "{\"schemaVersion\":1,\"runnerVersion\":\"1.4.0\",\"switchState\":\"disabled-not-granted\",\"trustState\":\"key-missing\",\"keyEpoch\":null,\"lastRefusal\":\"host-not-enabled\",\"rebootRequired\":null,\"assessment\":{\"state\":\"stale\"}}"
+    },
+    {
+      "id": "status-null-last-refusal",
+      "seed": "statusComplete",
+      "raw": "{\"schemaVersion\":1,\"runnerVersion\":\"1.4.0\",\"switchState\":\"enabled\",\"trustState\":\"ready\",\"keyEpoch\":3,\"keyFingerprint\":\"3y82LSf35ZWcbd776lE81uRGoRQcvKYRsrsPvH3eIOU\",\"rebootRequired\":false,\"lastRefusal\":null,\"assessment\":{\"state\":\"complete\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"observedAt\":\"2026-12-28T00:00:00Z\",\"indexDate\":\"2026-12-27T22:00:00Z\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"updates\":[{\"name\":\"curl\",\"architecture\":\"amd64\",\"installed\":\"8.5.0-2ubuntu10.1\",\"candidate\":\"8.5.0-2ubuntu10.6\",\"component\":\"main\",\"sha256\":\"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\"eligibility\":\"held\",\"planStatus\":\"held\",\"requiredUpgrades\":[],\"blockReason\":\"dpkg-hold\"},{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"eligibility\":\"eligible\",\"planStatus\":\"ready\",\"requiredUpgrades\":[{\"name\":\"libjq1\",\"architecture\":\"amd64\"}]},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"eligibility\":\"eligible\",\"planStatus\":\"ready\",\"requiredUpgrades\":[]},{\"name\":\"openssl\",\"architecture\":\"amd64\",\"installed\":\"3.0.13-0ubuntu3.1\",\"candidate\":\"3.0.13-0ubuntu3.5\",\"component\":\"main\",\"sha256\":\"dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\",\"eligibility\":\"eligible\",\"planStatus\":\"requires-additional-changes\",\"requiredUpgrades\":[],\"blockReason\":\"requires-new-package\"},{\"name\":\"zlib1g\",\"architecture\":\"amd64\",\"installed\":\"1:1.3.dfsg-3.1ubuntu2\",\"candidate\":\"1:1.3.dfsg-3.1ubuntu2.1\",\"component\":\"main\",\"sha256\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"eligibility\":\"blocked\",\"planStatus\":\"blocked\",\"requiredUpgrades\":[],\"blockReason\":\"phased-deferred\"}]}}"
+    },
+    {
+      "id": "status-missing-reboot-required",
+      "seed": "statusStale",
+      "raw": "{\"schemaVersion\":1,\"runnerVersion\":\"1.4.0\",\"switchState\":\"disabled-not-granted\",\"trustState\":\"key-missing\",\"lastRefusal\":\"host-not-enabled\",\"assessment\":{\"state\":\"stale\"}}"
+    },
+    {
+      "id": "status-null-updates",
+      "seed": "statusStale",
+      "raw": "{\"schemaVersion\":1,\"runnerVersion\":\"1.4.0\",\"switchState\":\"disabled-not-granted\",\"trustState\":\"key-missing\",\"lastRefusal\":\"host-not-enabled\",\"rebootRequired\":null,\"assessment\":{\"state\":\"stale\",\"updates\":null}}"
+    },
+    {
+      "id": "result-duplicate-key",
+      "seed": "resultSucceeded",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"requestDigest\":\"2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y\",\"outcome\":\"succeeded\",\"startedAt\":1798416001000,\"finishedAt\":1798416012000,\"rebootRequiredBefore\":false,\"rebootRequiredAfter\":true,\"dpkgExitCode\":0,\"dpkgExitCode\":0,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":\"1.7.1-3build1\",\"observedAfter\":\"1.7.1-3ubuntu0.24.04.1\",\"status\":\"upgraded\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":\"1.7.1-3build1\",\"observedAfter\":\"1.7.1-3ubuntu0.24.04.1\",\"status\":\"upgraded\"}]}"
+    },
+    {
+      "id": "result-null-started-at",
+      "seed": "resultRefused",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"requestDigest\":\"2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y\",\"outcome\":\"refused\",\"startedAt\":null,\"refusalReason\":\"plan-changed\",\"finishedAt\":1798416001500,\"rebootRequiredBefore\":null,\"rebootRequiredAfter\":null,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":null,\"observedAfter\":null,\"status\":\"unchanged\"}]}"
+    },
+    {
+      "id": "result-null-dpkg-exit-code",
+      "seed": "resultSucceeded",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"requestDigest\":\"2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y\",\"outcome\":\"succeeded\",\"startedAt\":1798416001000,\"finishedAt\":1798416012000,\"rebootRequiredBefore\":false,\"rebootRequiredAfter\":true,\"dpkgExitCode\":null,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":\"1.7.1-3build1\",\"observedAfter\":\"1.7.1-3ubuntu0.24.04.1\",\"status\":\"upgraded\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":\"1.7.1-3build1\",\"observedAfter\":\"1.7.1-3ubuntu0.24.04.1\",\"status\":\"upgraded\"}]}"
+    },
+    {
+      "id": "result-missing-reboot-before",
+      "seed": "resultRefused",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"requestDigest\":\"2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y\",\"outcome\":\"refused\",\"refusalReason\":\"plan-changed\",\"finishedAt\":1798416001500,\"rebootRequiredAfter\":null,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":null,\"observedAfter\":null,\"status\":\"unchanged\"}]}"
+    },
+    {
+      "id": "result-missing-observed-before",
+      "seed": "resultRefused",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"requestDigest\":\"2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y\",\"outcome\":\"refused\",\"refusalReason\":\"plan-changed\",\"finishedAt\":1798416001500,\"rebootRequiredBefore\":null,\"rebootRequiredAfter\":null,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedAfter\":null,\"status\":\"unchanged\"}]}"
+    },
+    {
+      "id": "result-negative-zero-exit-code",
+      "seed": "resultSucceeded",
+      "raw": "{\"schemaVersion\":1,\"runId\":\"33333333-3333-4333-8333-333333333333\",\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"requestDigest\":\"2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y\",\"outcome\":\"succeeded\",\"startedAt\":1798416001000,\"finishedAt\":1798416012000,\"rebootRequiredBefore\":false,\"rebootRequiredAfter\":true,\"dpkgExitCode\":-0,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":\"1.7.1-3build1\",\"observedAfter\":\"1.7.1-3ubuntu0.24.04.1\",\"status\":\"upgraded\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"expectedInstalled\":\"1.7.1-3build1\",\"expectedCandidate\":\"1.7.1-3ubuntu0.24.04.1\",\"observedBefore\":\"1.7.1-3build1\",\"observedAfter\":\"1.7.1-3ubuntu0.24.04.1\",\"status\":\"upgraded\"}]}"
+    }
+  ],
+  "sized": [
+    {
+      "id": "payload-exact-byte-limit",
+      "seed": "requestPayload",
+      "limit": "payloadBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "payload-over-byte-limit",
+      "seed": "requestPayload",
+      "limit": "payloadBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "status-exact-byte-limit",
+      "seed": "statusComplete",
+      "limit": "statusBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "status-over-byte-limit",
+      "seed": "statusComplete",
+      "limit": "statusBytes",
+      "plus": 1,
+      "accept": false
+    },
+    {
+      "id": "result-exact-byte-limit",
+      "seed": "resultSucceeded",
+      "limit": "resultBytes",
+      "plus": 0,
+      "accept": true
+    },
+    {
+      "id": "result-over-byte-limit",
+      "seed": "resultSucceeded",
+      "limit": "resultBytes",
+      "plus": 1,
+      "accept": false
+    }
+  ],
+  "envelopes": [
+    {
+      "id": "valid-signed-envelope",
+      "refusal": null,
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "valid-at-future-skew-boundary",
+      "refusal": null,
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "now": 1798415700000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "refused-issued-in-future",
+      "refusal": "issued-in-future",
+      "now": 1798415699999,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "valid-just-before-expiry",
+      "refusal": null,
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "now": 1798502399999,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "refused-expired-at-boundary",
+      "refusal": "expired",
+      "now": 1798502400000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "refused-wrong-server-instance",
+      "refusal": "wrong-server",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111112\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "8bCe4ccT9PpXkIDJuZ1S8JvUUW82uVo1evvWHA4K02RqOgyWmINNo03gGO5kvWNr_zHJ9MxbnRzB41n0MRMapg"
+    },
+    {
+      "id": "refused-wrong-server-epoch",
+      "refusal": "wrong-server",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":4,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "stnt7Qw8mzb_n2Igfw1wBl3TnEuFY8LtPZBr3rUVCA1VSr57pr6aYaiGt8a7og4ExgiZdB8PK6i94Ashk5Meuw"
+    },
+    {
+      "id": "refused-wrong-host-device-id",
+      "refusal": "wrong-host",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222223\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "4_BaSKQbeY4yxrjiG9zrbMxvAyMXOoR4sMzegUGJcixQf4whD_p_N3cE_DliF176mTdRORSz6_1UpvuOGA8Wlg"
+    },
+    {
+      "id": "refused-wrong-host-device-key",
+      "refusal": "wrong-host",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "Hi2_GRFRRgYcJGnh5DNUSM-tMOIa2npbzB878DguEa5yxWxdhafArSNIaobuhNnRACASs_wuxFBXotHPPeoQ5w"
+    },
+    {
+      "id": "refused-signature-invalid-wrong-key",
+      "refusal": "signature-invalid",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "rNuzzSQHSua_4XL4te8gyTdVKhgAJKq9ghRU6JPnYdZ8j15jisYWwGLi-RRkqw73Zxa9-sfLAdgQauu30So9-w"
+    },
+    {
+      "id": "refused-signature-invalid-altered-payload",
+      "refusal": "signature-invalid",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.2\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "refused-signature-invalid-before-json-parse",
+      "refusal": "signature-invalid",
+      "now": 1798416001000,
+      "payload": "{not valid json",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg"
+    },
+    {
+      "id": "refused-malformed-json-after-valid-signature",
+      "refusal": "malformed",
+      "now": 1798416001000,
+      "payload": "{not valid json",
+      "signature": "Pt0ylHIuSL_s8jF-4_HDxdj2HVlYy-PiH8w2_O6F2nILT2_MRbFUp6LhiOLQ-BxmZX0sU0GhxscqkQ53LVweEg"
+    },
+    {
+      "id": "refused-high-s-signature",
+      "refusal": "signature-invalid",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "B9e2Ko3IosGJkpcjuV1CUkug8Oc0XMhj5PIAPqRIhca_X5YmlLxARvIiUfht_UjVKODZm7iZ0APWyY2-6jTnBQ"
+    },
+    {
+      "id": "refused-wrong-domain-script-work",
+      "refusal": "signature-invalid",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "4ELjqKSVP641JBAh8hT53q5ozmoRUmOSgeu_YfXpvSoC5cn8A9m0YQeZZ5eaolVHTLD7utkqrvSlQmjXXJcB5Q"
+    },
+    {
+      "id": "valid-envelope-at-byte-limit",
+      "refusal": null,
+      "requestDigest": "2hGDF1dhLjwADnUKSb03ECyI7U-pszl8_dNWp0O8h5Y",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg",
+      "pad": {
+        "limit": "envelopeBytes",
+        "plus": 0
+      }
+    },
+    {
+      "id": "refused-envelope-over-byte-limit",
+      "refusal": "malformed",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg",
+      "pad": {
+        "limit": "envelopeBytes",
+        "plus": 1
+      }
+    },
+    {
+      "id": "valid-payload-over-64kib-four-byte-frame",
+      "refusal": null,
+      "requestDigest": "r7NsaOMKE668hpJo3B3uAJH3-BwOqvn_qJbn2wDDTd4",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}/*PAD*/",
+      "signature": "vj1sfPIaeM_Y6djDjx55qe35fhxVwg38RYWt1eZsn2ofmlnAUggvmcDVJ6viqvt6ysefkubka-aw_TuAdw2uRA",
+      "fill": {
+        "marker": "/*PAD*/",
+        "unit": " ",
+        "count": 69071
+      }
+    },
+    {
+      "id": "refused-envelope-wrong-version",
+      "refusal": "malformed",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg",
+      "edit": {
+        "find": "\"schemaVersion\":1",
+        "replace": "\"schemaVersion\":2"
+      }
+    },
+    {
+      "id": "refused-envelope-unknown-member",
+      "refusal": "malformed",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg",
+      "edit": {
+        "find": "\"schemaVersion\":1",
+        "replace": "\"schemaVersion\":1,\"extra\":true"
+      }
+    },
+    {
+      "id": "refused-envelope-padded-base64",
+      "refusal": "malformed",
+      "now": 1798416001000,
+      "payload": "{\"instanceId\":\"11111111-1111-4111-8111-111111111111\",\"signingKeyEpoch\":3,\"deviceId\":\"22222222-2222-4222-8222-222222222222\",\"deviceKeySha256\":\"qpHwpy6hfk-OjB42SN5X7W0_uYCF57hOFkc7aaNkxEs\",\"runId\":\"33333333-3333-4333-8333-333333333333\",\"observationId\":\"44444444-4444-4444-8444-444444444444\",\"indexExpiresAt\":\"2026-12-29T22:00:00Z\",\"distribution\":\"ubuntu\",\"release\":\"24.04\",\"suite\":\"noble-security\",\"origin\":\"Ubuntu\",\"issuedAt\":1798416000000,\"expiresAt\":1798502400000,\"packages\":[{\"name\":\"jq\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"selection\":\"requested\"},{\"name\":\"libjq1\",\"architecture\":\"amd64\",\"installed\":\"1.7.1-3build1\",\"candidate\":\"1.7.1-3ubuntu0.24.04.1\",\"component\":\"universe\",\"sha256\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"selection\":\"linked\"}]}",
+      "signature": "82F44CFC8ayzsMwVxZfEA8a4PIcM8sFpmOZnYicypmEgtinQ0-AnC7QOFeXQQc_ISUo0PY8mcHAErywiGNy7wg",
+      "edit": {
+        "find": "\",\"signature\"",
+        "replace": "=\",\"signature\""
+      }
+    }
+  ]
+}
