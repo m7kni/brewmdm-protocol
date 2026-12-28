@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.3.0...v4.4.0) (2026-12-28)
+
+
+### Features
+
+* report Ubuntu security updates in Linux device facts ([#447](https://github.com/m7kni/brewmdm-protocol/issues/447)) ([087738e](https://github.com/m7kni/brewmdm-protocol/commit/087738e51afdc6de92669c58c7682cdad8d5537e))
+
 ## [4.3.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.2.1...v4.3.0) (2026-12-27)
 
 
