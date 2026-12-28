@@ -166,6 +166,37 @@ order. Generated booleans and other cask/formula fields retain their golden valu
 recipes deliberately avoid storing tens of megabytes or a million-node document in Git while
 still producing identical boundary inputs in each implementation.
 
+## Inventory v2 reconciliation
+
+In Homebrew inventory v2, every outdated formula or cask must match an installed record of the
+same identity and kind. An installed record is marked `outdated` exactly when that match exists.
+The outdated record's installed versions and `pinned` value must match the installed record. For a
+pinned formula, its `pinnedVersion` must be one of its installed versions. For a cask, the
+`pinnedVersion` values must match. The snapshot's `collectedAt` uses the timestamp format described
+in [Validated data model](#validated-data-model).
+
+Before repinning a producer or consumer to this revision, correct any orphaned outdated entries or
+formula pins that do not name an installed version. The strict readers reject those snapshots.
+
+## Device inventory timestamps and identifiers
+
+Device facts timestamps, custom attribute definition and value timestamps, `date-time` attribute
+values and Homebrew dependency edge timestamps use a calendar-valid RFC 3339 date and time. Use
+uppercase `T` and either uppercase `Z` or a numeric `+HH:MM` or `-HH:MM` offset. Seconds are
+required and range from `00` to `59`; leap seconds are rejected. A fractional second is optional
+and uses a dot followed by one or more digits. For timestamp comparisons, the readers retain the
+first nine fractional digits and discard the rest. The `observedAt` and `indexExpiresAt` values of
+the Ubuntu security update observation in device facts v5 are narrower: whole seconds with `Z`
+only. A device fact's `lastBootAt` and a configuration profile's `installedAt`, when present, cannot
+be later than `collectedAt`.
+
+Custom attribute definitions and values use a `definitionId` with the RFC UUID variant: the first
+hexadecimal digit in the fourth group is `8`, `9`, `a` or `b`, in either case. The version digit
+has no additional restriction.
+
+Before repinning, update producers to use these timestamp and identifier formats. Strict readers
+reject malformed timestamps and identifiers outside the RFC UUID variant.
+
 ## Device enrollment and authentication v1
 
 `schema/device-enrollment.v1.schema.json` and
