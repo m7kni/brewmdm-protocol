@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.5.0...v4.6.0) (2026-12-28)
+
+
+### Features
+
+* add install state to the managed Mac catalogue in schema v4 ([#453](https://github.com/m7kni/brewmdm-protocol/issues/453)) ([b70daac](https://github.com/m7kni/brewmdm-protocol/commit/b70daaca04874fb0f493227d286cbd7aff6dabf9))
+
 ## [4.5.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.4.0...v4.5.0) (2026-12-28)
 
 
