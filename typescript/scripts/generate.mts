@@ -9,6 +9,7 @@ import { renderCompanionNoticesBindings } from "./generate-companion-notices.mjs
 import { renderDefinitionFilesBindings } from "./generate-definition-files.mjs";
 import { renderManagedCatalogueBindings } from "./generate-managed-catalogue.mjs";
 import { renderScriptWorkBindings } from "./generate-script-work.mjs";
+import { renderUbuntuSecurityUpdateBindings } from "./generate-ubuntu-security-update.mjs";
 import { renderHomebrewInventoryGoSource } from "./generate-homebrew-inventory-go.mjs";
 import { renderHomebrewDependencyPlanBindings } from "./generate-homebrew-dependency-plan.mjs";
 import {
@@ -136,6 +137,23 @@ const sourcePaths = {
   scriptWorkRunSchema: resolve(repositoryRoot, "schema/script-work-run.v1.schema.json"),
   scriptWorkStatusSchema: resolve(repositoryRoot, "schema/script-work-status.v1.schema.json"),
   scriptWorkVector: resolve(repositoryRoot, "vectors/script-work-v1.json"),
+  ubuntuSecurityUpdateLimits: resolve(
+    repositoryRoot,
+    "schema/ubuntu-security-update-limits.v1.json",
+  ),
+  ubuntuSecurityUpdateRequestSchema: resolve(
+    repositoryRoot,
+    "schema/ubuntu-security-update-request.v1.schema.json",
+  ),
+  ubuntuSecurityUpdateStatusSchema: resolve(
+    repositoryRoot,
+    "schema/ubuntu-security-update-status.v1.schema.json",
+  ),
+  ubuntuSecurityUpdateResultSchema: resolve(
+    repositoryRoot,
+    "schema/ubuntu-security-update-result.v1.schema.json",
+  ),
+  ubuntuSecurityUpdateVector: resolve(repositoryRoot, "vectors/ubuntu-security-update-v1.json"),
   companionNoticesLimits: resolve(repositoryRoot, "schema/companion-notices-limits.v1.json"),
   companionNoticesSchema: resolve(repositoryRoot, "schema/companion-notices.v1.schema.json"),
   companionNoticesVector: resolve(repositoryRoot, "vectors/companion-notices-v1.json"),
@@ -709,6 +727,14 @@ const scriptWorkOutputs = {
   swift: resolve(repositoryRoot, "swift/Sources/BrewMDMProtocol/Generated/ScriptWorkV1.swift"),
   go: resolve(repositoryRoot, "go/protocol/script_work_generated.go"),
 } as const;
+const ubuntuSecurityUpdateOutputs = {
+  typescript: resolve(typescriptRoot, "src/ubuntu-security-update-generated.ts"),
+  swift: resolve(
+    repositoryRoot,
+    "swift/Sources/BrewMDMProtocol/Generated/UbuntuSecurityUpdateV1.swift",
+  ),
+  go: resolve(repositoryRoot, "go/protocol/ubuntu_security_update_generated.go"),
+} as const;
 const companionNoticesOutputs = {
   typescript: resolve(typescriptRoot, "src/companion-notices-generated.ts"),
   swift: resolve(
@@ -784,6 +810,7 @@ const vectorOutputs = {
   appObservationV2: resolve(typescriptRoot, "vectors/app-observation-receipts-v2.json"),
   definitionFiles: resolve(typescriptRoot, "vectors/definition-files-v1.json"),
   scriptWork: resolve(typescriptRoot, "vectors/script-work-v1.json"),
+  ubuntuSecurityUpdate: resolve(typescriptRoot, "vectors/ubuntu-security-update-v1.json"),
   companionNotices: resolve(typescriptRoot, "vectors/companion-notices-v1.json"),
   managedCatalogue: resolve(typescriptRoot, "vectors/managed-catalogue-v1.json"),
   managedCatalogueV2: resolve(typescriptRoot, "vectors/managed-catalogue-v2.json"),
@@ -3229,6 +3256,12 @@ const generatedScriptWork = renderScriptWorkBindings({
   run: readSource(sourcePaths.scriptWorkRunSchema).json,
   status: readSource(sourcePaths.scriptWorkStatusSchema).json,
 });
+const generatedUbuntuSecurityUpdate = renderUbuntuSecurityUpdateBindings({
+  limits: readSource(sourcePaths.ubuntuSecurityUpdateLimits).json,
+  request: readSource(sourcePaths.ubuntuSecurityUpdateRequestSchema).json,
+  status: readSource(sourcePaths.ubuntuSecurityUpdateStatusSchema).json,
+  result: readSource(sourcePaths.ubuntuSecurityUpdateResultSchema).json,
+});
 const generatedCompanionNotices = renderCompanionNoticesBindings(
   readSource(sourcePaths.companionNoticesLimits).json,
   readSource(sourcePaths.companionNoticesSchema).json,
@@ -3246,6 +3279,7 @@ const vectorCopies = {
   [vectorOutputs.appObservationV2]: readFileSync(sourcePaths.appObservationVectorV2),
   [vectorOutputs.definitionFiles]: readFileSync(sourcePaths.definitionFilesVector),
   [vectorOutputs.scriptWork]: readFileSync(sourcePaths.scriptWorkVector),
+  [vectorOutputs.ubuntuSecurityUpdate]: readFileSync(sourcePaths.ubuntuSecurityUpdateVector),
   [vectorOutputs.companionNotices]: readFileSync(sourcePaths.companionNoticesVector),
   [vectorOutputs.managedCatalogue]: readFileSync(sourcePaths.managedCatalogueVector),
   [vectorOutputs.managedCatalogueV2]: readFileSync(sourcePaths.managedCatalogueV2Vector),
@@ -3728,6 +3762,17 @@ if (invokedAsScript && process.argv.includes("--check")) {
       throw new Error(`Generated script work source is stale at ${path}; run pnpm generate`);
     }
   }
+  for (const [language, path] of Object.entries(ubuntuSecurityUpdateOutputs)) {
+    const expected =
+      language === "go"
+        ? execFileSync("gofmt", [], { input: generatedUbuntuSecurityUpdate.go }).toString("utf8")
+        : generatedUbuntuSecurityUpdate[language as keyof typeof generatedUbuntuSecurityUpdate];
+    if (readFileSync(path, "utf8") !== expected) {
+      throw new Error(
+        `Generated ubuntu security update source is stale at ${path}; run pnpm generate`,
+      );
+    }
+  }
   for (const [language, path] of Object.entries(companionNoticesOutputs)) {
     const expected =
       language === "go"
@@ -3978,6 +4023,14 @@ if (invokedAsScript && process.argv.includes("--check")) {
   for (const [language, path] of Object.entries(scriptWorkOutputs)) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, generatedScriptWork[language as keyof typeof generatedScriptWork]);
+    if (language === "go") execFileSync("gofmt", ["-w", path]);
+  }
+  for (const [language, path] of Object.entries(ubuntuSecurityUpdateOutputs)) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(
+      path,
+      generatedUbuntuSecurityUpdate[language as keyof typeof generatedUbuntuSecurityUpdate],
+    );
     if (language === "go") execFileSync("gofmt", ["-w", path]);
   }
   for (const [language, path] of Object.entries(companionNoticesOutputs)) {
