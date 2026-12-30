@@ -401,15 +401,41 @@ test("endpoint log limits remain the only named numeric source", () => {
     "outerIngressBytes",
     "p1363SignatureBytes",
     "p256PublicKeyBytes",
+    "perDeviceRefusedReceipts",
+    "perDeviceRefusedReceiptsMaximum",
+    "perDeviceRefusedReceiptsMinimum",
+    "perDeviceStorageMaximumMiB",
+    "perDeviceStorageMiB",
+    "perDeviceStorageMinimumMiB",
+    "perInstanceRefusedReceipts",
+    "perInstanceRefusedReceiptsMaximum",
+    "perInstanceRefusedReceiptsMinimum",
+    "perInstanceStorageMaximumMiB",
+    "perInstanceStorageMiB",
+    "perInstanceStorageMinimumMiB",
     "perTenantStorageBytes",
     "queryMaximumWindowSeconds",
     "retryInitialDelaySeconds",
     "retryMaximumDelaySeconds",
     "signedEnvelopeFrames",
+    "storageMiBBytes",
     "unsignedIntegerFrameBytes",
   ]);
   assert.equal(limits.retryInitialDelaySeconds < limits.retryMaximumDelaySeconds, true);
   assert.equal(limits.diagnosticRetentionSeconds < limits.auditRetentionSeconds, true);
+  assert.equal(limits.perInstanceStorageMiB * limits.storageMiBBytes, limits.perTenantStorageBytes);
+  assert.ok(
+    limits.perDeviceStorageMinimumMiB * limits.storageMiBBytes >= limits.batchBytes,
+    "minimum device storage must fit a full batch",
+  );
+  assert.ok(
+    limits.perDeviceStorageMiB < limits.perInstanceStorageMiB,
+    "device storage default must be below the instance default",
+  );
+  assert.ok(
+    limits.perDeviceRefusedReceipts < limits.perInstanceRefusedReceipts,
+    "device refused-receipt default must be below the instance default",
+  );
   assert.match(batchSchema.$comment, /tenant- and device-scoped/u);
   assert.match(batchSchema.$comment, /metrics labels/u);
   assert.equal(batchSchema.$defs.endpointLogRecord.oneOf.length, 3);
