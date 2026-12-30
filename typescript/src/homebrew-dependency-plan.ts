@@ -17,6 +17,7 @@ import {
   effectivePolicyProtocolSchemaPatternsV2,
 } from "./effective-policy-generated.js";
 import { EffectivePolicyProtocolError } from "./effective-policy.js";
+import { encodeFrames } from "./wire-codecs.js";
 
 const encoder = new TextEncoder();
 const identityPattern = new RegExp(
@@ -49,21 +50,7 @@ function validTapIdentity(value: string): boolean {
 }
 
 function frame(values: readonly Uint8Array[]): Uint8Array {
-  const width = effectivePolicyProtocolLimitsV2.frameLengthBytes;
-  const maximum = 2 ** (width * 8) - 1;
-  const output = new Uint8Array(values.reduce((total, value) => total + width + value.length, 0));
-  let offset = 0;
-  for (const value of values) {
-    if (value.length > maximum) invalid();
-    let length = value.length;
-    for (let index = width - 1; index >= 0; index -= 1) {
-      output[offset + index] = length & 0xff;
-      length >>>= 8;
-    }
-    output.set(value, offset + width);
-    offset += width + value.length;
-  }
-  return output;
+  return encodeFrames(values, effectivePolicyProtocolLimitsV2.frameLengthBytes, invalid);
 }
 
 export function buildHomebrewDependencyPlanBytesV1(

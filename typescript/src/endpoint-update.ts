@@ -1,4 +1,6 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeFrames, encodeUnsignedBE, uuidToBytes } from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
   validateP256PublicKeyV1,
@@ -586,13 +588,11 @@ function digest(value: string): Uint8Array {
 }
 function uuidBytes(value: string): Uint8Array {
   if (!string(value, uuid, endpointUpdateLimitsV1.uuidTextBytes)) fail("invalid-envelope");
-  return Uint8Array.from(Buffer.from(value.replaceAll("-", ""), "hex"));
+  return Uint8Array.from(uuidToBytes(value));
 }
 function unsigned(value: number): Uint8Array {
   if (!integer(value)) fail("invalid-envelope");
-  const bytes = new Uint8Array(endpointUpdateLimitsV1.unsignedIntegerFrameBytes);
-  new DataView(bytes.buffer).setBigUint64(0, BigInt(value));
-  return bytes;
+  return encodeUnsignedBE(value, endpointUpdateLimitsV1.unsignedIntegerFrameBytes);
 }
 function frame(parts: readonly Uint8Array[]): Uint8Array {
   if (
@@ -600,36 +600,14 @@ function frame(parts: readonly Uint8Array[]): Uint8Array {
     parts.length !== endpointUpdateLimitsV1.rollbackDirectiveSignedFrames
   )
     fail("invalid-envelope");
-  const bytes = new Uint8Array(parts.reduce((size, part) => size + 2 + part.byteLength, 0));
-  let offset = 0;
-  for (const part of parts) {
-    if (part.byteLength > 0xffff) fail("invalid-envelope");
-    new DataView(bytes.buffer).setUint16(offset, part.byteLength);
-    offset += 2;
-    bytes.set(part, offset);
-    offset += part.byteLength;
-  }
-  return bytes;
+  return encodeFrames(parts, 2, () => fail("invalid-envelope"));
 }
 function verifySigned(bytes: Uint8Array, signature: string, publicKey: string): boolean {
   try {
-    const key = validateP256PublicKeyV1(publicKey);
+    const point = validateP256PublicKeyV1(publicKey);
     const signatureBytes = validateP1363SignatureV1(signature);
-    const publicKeyObject = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: Buffer.from(key.subarray(1, 33)).toString("base64url"),
-        y: Buffer.from(key.subarray(33)).toString("base64url"),
-      },
-      format: "jwk",
-    });
-    return verify(
-      "sha256",
-      bytes,
-      { key: publicKeyObject, dsaEncoding: "ieee-p1363" },
-      signatureBytes,
-    );
+    const key = loadP256PublicKey(point);
+    return verifyP256P1363(key, bytes, signatureBytes);
   } catch {
     fail("invalid-signature");
   }

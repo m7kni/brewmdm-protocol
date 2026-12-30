@@ -1,7 +1,8 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeFrames } from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
-  encodeCanonicalBase64urlV1,
   validateP256PublicKeyV1,
   validateP1363SignatureV1,
 } from "./device-authentication.js";
@@ -269,29 +270,15 @@ function decode(raw: Uint8Array, bytes: number, body: (object: Json) => void): J
 export function buildUbuntuSecurityUpdateSignedBytesV1(payload: Uint8Array): Uint8Array {
   check(payload.byteLength > 0 && payload.byteLength <= limits.payloadBytes);
   const domain = encoder.encode(ubuntuSecurityUpdateSignatureDomainV1);
-  const output = new Uint8Array(8 + domain.byteLength + payload.byteLength);
-  const view = new DataView(output.buffer);
-  view.setUint32(0, domain.byteLength);
-  output.set(domain, 4);
-  view.setUint32(4 + domain.byteLength, payload.byteLength);
-  output.set(payload, 8 + domain.byteLength);
-  return output;
+  return encodeFrames([domain, payload], 4, fail);
 }
 
 function verifySignature(publicKey: string, signature: string, signed: Uint8Array): boolean {
   try {
     const point = validateP256PublicKeyV1(publicKey);
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 33)),
-        y: encodeCanonicalBase64urlV1(point.subarray(33)),
-      },
-      format: "jwk",
-    });
+    const key = loadP256PublicKey(point);
     const bytes = validateP1363SignatureV1(signature);
-    return verify("sha256", signed, { key, dsaEncoding: "ieee-p1363" }, bytes);
+    return verifyP256P1363(key, signed, bytes);
   } catch {
     return false;
   }

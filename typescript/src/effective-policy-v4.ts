@@ -1,4 +1,6 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeBufferFrames16, encodeBufferUint64, uuidToBytes } from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
   validateP256PublicKeyV1,
@@ -264,17 +266,12 @@ export function buildEffectivePolicySignedBytesV4(
   capabilities: readonly string[],
 ): Uint8Array {
   validateBundle(value, capabilities);
-  const uuid = (s: string) => Buffer.from(s.replaceAll("-", ""), "hex");
-  const u64 = (n: number) => {
-    const b = Buffer.alloc(limits.unsignedIntegerFrameBytes);
-    b.writeBigUInt64BE(BigInt(n));
-    return b;
-  };
+  const u64 = (n: number) => encodeBufferUint64(n, limits.unsignedIntegerFrameBytes);
   const parts = [
     encoder.encode(effectivePolicyDomainV2),
     Uint8Array.of(4),
-    uuid(value.instanceId),
-    uuid(value.deviceId),
+    uuidToBytes(value.instanceId),
+    uuidToBytes(value.deviceId),
     u64(value.baselineRevision),
     u64(value.effectiveRevision),
     u64(value.signingKeyEpoch),
@@ -282,13 +279,7 @@ export function buildEffectivePolicySignedBytesV4(
     decodeCanonicalBase64urlV1(value.canonicalPayloadSha256, limits.payloadDigestBytes),
     u64(value.canonicalPayloadLength),
   ];
-  return Buffer.concat(
-    parts.map((p) => {
-      const header = Buffer.alloc(limits.frameLengthBytes);
-      header.writeUInt16BE(p.length);
-      return Buffer.concat([header, p]);
-    }),
-  );
+  return encodeBufferFrames16(parts, limits.frameLengthBytes);
 }
 
 export function verifyEffectivePolicySignatureV4(
@@ -303,16 +294,8 @@ export function verifyEffectivePolicySignatureV4(
     fail();
   const point = validateP256PublicKeyV1(publicKey);
   const signatureBytes = validateP1363SignatureV1(signature);
-  const key = createPublicKey({
-    format: "jwk",
-    key: {
-      kty: "EC",
-      crv: "P-256",
-      x: Buffer.from(point.slice(1, 33)).toString("base64url"),
-      y: Buffer.from(point.slice(33)).toString("base64url"),
-    },
-  });
-  return verify("sha256", signed, { key, dsaEncoding: "ieee-p1363" }, signatureBytes);
+  const key = loadP256PublicKey(point);
+  return verifyP256P1363(key, signed, signatureBytes);
 }
 
 // Fixed ASCII schema member names sort identically in UTF-16 and UTF-8. The

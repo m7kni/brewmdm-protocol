@@ -1,4 +1,6 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeBufferFrames16, encodeBufferUint64, uuidToBytes } from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
   validateP1363SignatureV1,
@@ -284,17 +286,12 @@ export function decodeEffectivePolicyTransportV10(
 }
 
 function signedBytes(value: TierBundle): Uint8Array {
-  const uuid = (text: string) => Buffer.from(text.replaceAll("-", ""), "hex");
-  const u64 = (number: number) => {
-    const bytes = Buffer.alloc(limits.unsignedIntegerFrameBytes);
-    bytes.writeBigUInt64BE(BigInt(number));
-    return bytes;
-  };
+  const u64 = (number: number) => encodeBufferUint64(number, limits.unsignedIntegerFrameBytes);
   const parts = [
     encoder.encode(effectivePolicyDomainV2),
     Uint8Array.of(value.protocolVersion),
-    uuid(value.instanceId),
-    uuid(value.deviceId),
+    uuidToBytes(value.instanceId),
+    uuidToBytes(value.deviceId),
     u64(value.baselineRevision),
     u64(value.effectiveRevision),
     u64(value.signingKeyEpoch),
@@ -302,13 +299,7 @@ function signedBytes(value: TierBundle): Uint8Array {
     decodeCanonicalBase64urlV1(value.canonicalPayloadSha256, limits.payloadDigestBytes),
     u64(value.canonicalPayloadLength),
   ];
-  return Buffer.concat(
-    parts.map((part) => {
-      const header = Buffer.alloc(limits.frameLengthBytes);
-      header.writeUInt16BE(part.length);
-      return Buffer.concat([header, part]);
-    }),
-  );
+  return encodeBufferFrames16(parts, limits.frameLengthBytes);
 }
 
 /** Build the full v8 signature input; empty signatures are legal only at this step. */
@@ -344,26 +335,9 @@ function verifyIdentity(
   )
     fail();
   const point = validateP256PublicKeyV1(context.publicKey);
-  const coordinates = (point.length - 1) / 2;
-  const key = createPublicKey({
-    format: "jwk",
-    key: {
-      kty: "EC",
-      crv: "P-256",
-      x: Buffer.from(point.slice(1, 1 + coordinates)).toString("base64url"),
-      y: Buffer.from(point.slice(1 + coordinates)).toString("base64url"),
-    },
-  });
+  const key = loadP256PublicKey(point);
   const bytes = signedBytes(value);
-  if (
-    !verify(
-      "sha256",
-      bytes,
-      { key, dsaEncoding: "ieee-p1363" },
-      validateP1363SignatureV1(signature.signature),
-    )
-  )
-    fail();
+  if (!verifyP256P1363(key, bytes, validateP1363SignatureV1(signature.signature))) fail();
   const identity = {
     effectiveRevision: value.effectiveRevision,
     authenticatedEnvelopeDigest: createHash("sha256")

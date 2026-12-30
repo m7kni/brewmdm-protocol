@@ -1,4 +1,6 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeFrames, formatUuid, frameReader, uuidToBytes } from "./wire-codecs.js";
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import {
   deviceAuthenticationLimitsV2,
@@ -211,18 +213,9 @@ function boundedText(x: unknown, maximumUtf8Bytes: number): string {
 /** A validated uncompressed P-256 point, not merely 65 canonical bytes. */
 function point(x: unknown): Uint8Array {
   const b = raw(x, deviceAuthenticationLimitsV2.publicKeyBytes);
-  const half = (b.length - 1) / 2;
   if (b[0] !== 4) bad();
   try {
-    createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(b.subarray(1, 1 + half)),
-        y: encodeCanonicalBase64urlV1(b.subarray(1 + half)),
-      },
-      format: "jwk",
-    });
+    loadP256PublicKey(b);
   } catch {
     bad();
   }
@@ -270,34 +263,15 @@ function canonicalJson(frame: Uint8Array): unknown {
   return value;
 }
 function framed(values: readonly Uint8Array[]): Uint8Array {
-  let n = 0;
-  for (const v of values) {
-    if (v.length > 65535) bad();
-    n += 2 + v.length;
-  }
-  const out = new Uint8Array(n);
-  let p = 0;
-  for (const v of values) {
-    out[p++] = v.length >>> 8;
-    out[p++] = v.length & 255;
-    out.set(v, p);
-    p += v.length;
-  }
-  return out;
+  if (values.some((value) => value.length > 65535)) bad();
+  return encodeFrames(values, 2, bad);
 }
 function frames(input: Uint8Array, count: number): Uint8Array[] {
-  const a: Uint8Array[] = [];
-  let p = 0;
-  while (p < input.length) {
-    if (p + 2 > input.length) bad();
-    const n = (input[p]! << 8) | input[p + 1]!;
-    p += 2;
-    if (p + n > input.length) bad();
-    a.push(input.slice(p, p + n));
-    p += n;
-  }
-  if (a.length !== count) bad();
-  return a;
+  const { next, done } = frameReader(input, 2, bad);
+  const values: Uint8Array[] = [];
+  while (!done()) values.push(next());
+  if (values.length !== count) bad();
+  return values;
 }
 function at(a: readonly Uint8Array[], i: number): Uint8Array {
   const v = a[i];
@@ -326,13 +300,11 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 function uuidBytes(x: unknown): Uint8Array {
-  const s = id(x);
-  return Uint8Array.from(Buffer.from(s.replaceAll("-", ""), "hex"));
+  return Uint8Array.from(uuidToBytes(id(x)));
 }
 function uuidText(x: Uint8Array): string {
   if (x.length !== deviceAuthenticationLimitsV2.uuidBytes) bad();
-  const h = Buffer.from(x).toString("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  return formatUuid(x);
 }
 function fixedText(x: Uint8Array, n: number): string {
   if (x.length !== n) bad();
@@ -622,21 +594,8 @@ export function verifyPreauthorisedRequestV2(request: PreauthorisedRequestV2): b
   try {
     const p = point(request.publicKey);
     const sig = signature(request.signature);
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(p.slice(1, 33)),
-        y: encodeCanonicalBase64urlV1(p.slice(33)),
-      },
-      format: "jwk",
-    });
-    return verify(
-      "sha256",
-      buildPreauthorisedRequestSignedBytesV2(request),
-      { key, dsaEncoding: "ieee-p1363" },
-      sig,
-    );
+    const key = loadP256PublicKey(p);
+    return verifyP256P1363(key, buildPreauthorisedRequestSignedBytesV2(request), sig);
   } catch {
     return false;
   }
@@ -649,21 +608,8 @@ export function verifyPreauthorisedResponseV2(
   try {
     const p = point(publicKey);
     const sig = signature(response.serverSignature);
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(p.slice(1, 33)),
-        y: encodeCanonicalBase64urlV1(p.slice(33)),
-      },
-      format: "jwk",
-    });
-    return verify(
-      "sha256",
-      buildPreauthorisedResponseSignedBytesV2(response),
-      { key, dsaEncoding: "ieee-p1363" },
-      sig,
-    );
+    const key = loadP256PublicKey(p);
+    return verifyP256P1363(key, buildPreauthorisedResponseSignedBytesV2(response), sig);
   } catch {
     return false;
   }

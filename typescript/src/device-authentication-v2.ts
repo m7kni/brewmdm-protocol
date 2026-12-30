@@ -1,4 +1,13 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import {
+  encodeFrames,
+  encodeUnsignedBE,
+  formatUuid,
+  frameReader,
+  readUnsignedBE,
+  uuidToBytes,
+} from "./wire-codecs.js";
 
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
@@ -126,22 +135,8 @@ export function verifyDeviceAuthenticationSignatureV2(
   try {
     const point = validateP256PublicKeyV2(publicKey);
     const signatureBytes = validateP1363SignatureV2(signature);
-    const coordinateBytes = (point.length - 1) / 2;
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 1 + coordinateBytes)),
-        y: encodeCanonicalBase64urlV1(point.subarray(1 + coordinateBytes)),
-      },
-      format: "jwk",
-    });
-    return verify(
-      "sha256",
-      buildDeviceAuthenticationSignedBytesV2(envelope),
-      { key, dsaEncoding: "ieee-p1363" },
-      signatureBytes,
-    );
+    const key = loadP256PublicKey(point);
+    return verifyP256P1363(key, buildDeviceAuthenticationSignedBytesV2(envelope), signatureBytes);
   } catch {
     return false;
   }
@@ -260,58 +255,30 @@ function validateEnvelope(envelope: DeviceAuthenticationSignedEnvelopeV2): void 
 }
 
 function frame(values: readonly Uint8Array[]): Uint8Array {
-  const length = values.reduce(
-    (total, value) => total + deviceAuthenticationLimitsV2.frameLengthBytes + value.length,
-    0,
+  return encodeFrames(values, deviceAuthenticationLimitsV2.frameLengthBytes, () =>
+    fail("invalid-envelope"),
   );
-  const output = new Uint8Array(length);
-  let offset = 0;
-  let largest = 0n;
-  for (let index = 0; index < deviceAuthenticationLimitsV2.frameLengthBytes; index += 1) {
-    largest = (largest << 8n) | 0xffn;
-  }
-  for (const value of values) {
-    if (BigInt(value.length) > largest) fail("invalid-envelope");
-    let remaining = BigInt(value.length);
-    for (let index = deviceAuthenticationLimitsV2.frameLengthBytes - 1; index >= 0; index -= 1) {
-      output[offset + index] = Number(remaining & 0xffn);
-      remaining >>= 8n;
-    }
-    output.set(value, offset + deviceAuthenticationLimitsV2.frameLengthBytes);
-    offset += deviceAuthenticationLimitsV2.frameLengthBytes + value.length;
-  }
-  return output;
 }
 
 function parseFrames(bytes: Uint8Array): Uint8Array[] {
+  const { next, done } = frameReader(bytes, deviceAuthenticationLimitsV2.frameLengthBytes, () =>
+    fail("invalid-envelope"),
+  );
   const result: Uint8Array[] = [];
-  let offset = 0;
-  while (offset < bytes.length) {
-    if (offset + deviceAuthenticationLimitsV2.frameLengthBytes > bytes.length)
-      fail("invalid-envelope");
-    let length = 0;
-    for (let index = 0; index < deviceAuthenticationLimitsV2.frameLengthBytes; index += 1) {
-      length = length * 256 + Number(bytes[offset + index]);
-    }
-    offset += deviceAuthenticationLimitsV2.frameLengthBytes;
-    if (offset + length > bytes.length) fail("invalid-envelope");
-    result.push(bytes.slice(offset, offset + length));
-    offset += length;
-  }
+  while (!done()) result.push(next());
   return result;
 }
 
 function decodeUUID(value: string): Uint8Array {
   if (!uuidPattern.test(value)) fail("invalid-envelope");
-  const bytes = Buffer.from(value.replaceAll("-", ""), "hex");
+  const bytes = uuidToBytes(value);
   if (bytes.length !== deviceAuthenticationLimitsV2.uuidBytes) fail("invalid-envelope");
   return bytes;
 }
 
 function encodeUUID(value: Uint8Array): string {
   if (value.length !== deviceAuthenticationLimitsV2.uuidBytes) fail("invalid-envelope");
-  const hex = Buffer.from(value).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return formatUuid(value);
 }
 
 function fixed(value: Uint8Array, length: number): string {
@@ -322,17 +289,8 @@ function fixed(value: Uint8Array, length: number): string {
 function validateP256PublicKeyV2(value: string): Uint8Array {
   const point = decodeCanonicalBase64urlV1(value, deviceAuthenticationLimitsV2.publicKeyBytes);
   if (point[0] !== 4 || point.length < 3 || (point.length - 1) % 2 !== 0) fail("invalid-envelope");
-  const coordinateBytes = (point.length - 1) / 2;
   try {
-    createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 1 + coordinateBytes)),
-        y: encodeCanonicalBase64urlV1(point.subarray(1 + coordinateBytes)),
-      },
-      format: "jwk",
-    });
+    loadP256PublicKey(point);
   } catch {
     fail("invalid-envelope");
   }
@@ -357,20 +315,13 @@ function bytesToBigInt(value: Uint8Array): bigint {
 }
 
 function uint64(value: number): Uint8Array {
-  const output = new Uint8Array(deviceAuthenticationLimitsV2.unsignedIntegerFrameBytes);
-  let remaining = BigInt(value);
-  for (let index = output.length - 1; index >= 0; index -= 1) {
-    output[index] = Number(remaining & 0xffn);
-    remaining >>= 8n;
-  }
-  return output;
+  return encodeUnsignedBE(value, deviceAuthenticationLimitsV2.unsignedIntegerFrameBytes);
 }
 
 function readUint64(value: Uint8Array): number {
   if (value.length !== deviceAuthenticationLimitsV2.unsignedIntegerFrameBytes)
     fail("invalid-envelope");
-  let result = 0n;
-  for (const byte of value) result = (result << 8n) | BigInt(byte);
+  const result = readUnsignedBE(value);
   if (result > BigInt(deviceAuthenticationLimitsV2.maximumSafeInteger)) fail("invalid-envelope");
   return Number(result);
 }

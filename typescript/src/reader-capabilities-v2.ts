@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { encodeBufferFrameLength16, encodeBufferFrames16 } from "./wire-codecs.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { deviceAuthenticationLimitsV2 as limits } from "./device-authentication-v2-generated.js";
 import {
@@ -190,14 +191,9 @@ function decodeTagged<T extends SchemaId>(raw: Uint8Array, schemaId: T): TaggedC
 
 function taggedSetDigest(capabilities: readonly string[], schemaId: SchemaId): string {
   validateSet(capabilities, schemaId);
-  const frame = (text: string): Uint8Array => {
-    const bytes = encoder.encode(text);
-    const header = Buffer.alloc(limits.frameLengthBytes);
-    header.writeUInt16BE(bytes.length);
-    return Buffer.concat([header, bytes]);
-  };
+  const bytes = [domain, ...capabilities].map((text) => encoder.encode(text));
   return createHash("sha256")
-    .update(Buffer.concat([frame(domain), ...capabilities.map(frame)]))
+    .update(encodeBufferFrames16(bytes, limits.frameLengthBytes))
     .digest("hex");
 }
 
@@ -392,9 +388,7 @@ function tierSetDigest(capabilities: readonly string[], id: ReaderTierSchemaId):
   const sha = createHash("sha256");
   for (const token of [domain, ...capabilities]) {
     const bytes = encoder.encode(token);
-    const frame = Buffer.alloc(limits.frameLengthBytes);
-    frame.writeUInt16BE(bytes.length);
-    sha.update(frame).update(bytes);
+    sha.update(encodeBufferFrameLength16(bytes.length, limits.frameLengthBytes)).update(bytes);
   }
   return sha.digest("hex");
 }

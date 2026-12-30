@@ -1,4 +1,13 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import {
+  encodeFramesWithCheck,
+  encodeUnsignedBE,
+  formatUuid,
+  frameReader,
+  readUnsignedBE,
+  uuidToBytes,
+} from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
   encodeCanonicalBase64urlV1,
@@ -1017,21 +1026,8 @@ function verifySignature(publicKey: string, signature: string, signedBytes: Uint
   try {
     const point = validateP256PublicKeyV1(publicKey);
     const signatureBytes = validateP1363SignatureV1(signature);
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 33)),
-        y: encodeCanonicalBase64urlV1(
-          point.subarray(
-            1 + (effectivePolicyProtocolLimitsV2.publicKeyBytes - 1) / 2,
-            effectivePolicyProtocolLimitsV2.publicKeyBytes,
-          ),
-        ),
-      },
-      format: "jwk",
-    });
-    return verify("sha256", signedBytes, { key, dsaEncoding: "ieee-p1363" }, signatureBytes);
+    const key = loadP256PublicKey(point);
+    return verifyP256P1363(key, signedBytes, signatureBytes);
   } catch {
     return false;
   }
@@ -1057,61 +1053,37 @@ function decodeRawJson(bytes: Uint8Array): Record<string, unknown> {
 }
 
 function parseFrames(bytes: Uint8Array, count: number): Uint8Array[] {
-  let offset = 0;
-  const values: Uint8Array[] = [];
-  while (values.length < count) {
-    if (offset + 2 > bytes.length) fail("invalid-envelope");
-    const length = (Number(bytes[offset]) << 8) | Number(bytes[offset + 1]);
-    offset += 2;
-    if (offset + length > bytes.length) fail("invalid-envelope");
-    values.push(bytes.slice(offset, offset + length));
-    offset += length;
-  }
-  if (offset !== bytes.length) fail("invalid-envelope");
+  const { next, done } = frameReader(bytes, 2, () => fail("invalid-envelope"));
+  const values = Array.from({ length: count }, next);
+  if (!done()) fail("invalid-envelope");
   return values;
 }
 
 function concatenateFrames(values: readonly Uint8Array[]): Uint8Array {
-  const length = values.reduce((total, value) => total + 2 + value.length, 0);
-  const output = new Uint8Array(length);
-  let offset = 0;
-  for (const value of values) {
+  return encodeFramesWithCheck(values, 2, (value) => {
     if (value.length > maximumFrameBytes) fail("invalid-envelope");
-    output[offset] = value.length >>> 8;
-    output[offset + 1] = value.length & 0xff;
-    output.set(value, offset + 2);
-    offset += 2 + value.length;
-  }
-  return output;
+  });
 }
 
 function decodeUuid(value: string): Uint8Array {
   if (!effectivePolicyUuidPattern.test(value)) fail("invalid-envelope");
-  return Uint8Array.from(Buffer.from(value.replaceAll("-", ""), "hex"));
+  return Uint8Array.from(uuidToBytes(value));
 }
 
 function encodeUuid(value: Uint8Array): string {
   if (value.length !== effectivePolicyProtocolLimitsV2.uuidBytes) fail("invalid-envelope");
-  const hex = Buffer.from(value).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return formatUuid(value);
 }
 
 function encodeUnsigned64(value: number): Uint8Array {
   validateSafeInteger(value, "invalid-envelope");
-  const output = new Uint8Array(effectivePolicyProtocolLimitsV2.unsignedIntegerFrameBytes);
-  let remaining = BigInt(value);
-  for (let index = 7; index >= 0; index -= 1) {
-    output[index] = Number(remaining & 0xffn);
-    remaining >>= 8n;
-  }
-  return output;
+  return encodeUnsignedBE(value, effectivePolicyProtocolLimitsV2.unsignedIntegerFrameBytes);
 }
 
 function decodeUnsigned64(value: Uint8Array): number {
   if (value.length !== effectivePolicyProtocolLimitsV2.unsignedIntegerFrameBytes)
     fail("invalid-envelope");
-  let number = 0n;
-  for (const byte of value) number = (number << 8n) | BigInt(byte);
+  const number = readUnsignedBE(value);
   if (number > BigInt(maximumSafeInteger)) fail("invalid-envelope");
   return Number(number);
 }
