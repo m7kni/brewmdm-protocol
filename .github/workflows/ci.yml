@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
   # No `edited`: the checks that read the live pull request run in pr-metadata.yml under their
   # own required sentinel, so a title or body edit no longer restarts this workflow.
   pull_request:
@@ -16,7 +14,7 @@ permissions:
   contents: read
 
 # A newer revision of a pull request supersedes that pull request's older run. Every other run (a
-# push to main or to a tag, a manual dispatch) gets a group of its own, so none is cancelled and
+# push to main or a manual dispatch) gets a group of its own, so none is cancelled and
 # none is replaced while it waits: consumers pin this repository by exact commit, and a release
 # needs a finished run for that commit. One shared group for main would keep only one waiting
 # run, so the middle of three quick merges would still be dropped.
@@ -120,12 +118,12 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
       - name: Restore Node modules
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -150,7 +148,7 @@ jobs:
       - name: Restore Go module and build cache
         if: ${{ !cancelled() && steps.go.outcome == 'success' }}
         id: go-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/go/pkg/mod
@@ -190,7 +188,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
@@ -202,7 +200,7 @@ jobs:
           swift --version
 
       - name: Restore Node modules
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -245,14 +243,14 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Install Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
 
       - uses: ./.github/actions/linux-just
 
       - name: Restore Node modules
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             node_modules
@@ -316,7 +314,7 @@ jobs:
           printf 'cache-key=%s\n' "$(swift --version | shasum -a 256 | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Restore Swift build cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0 # zizmor: ignore[cache-poisoning] dependency caches only, keyed by lockfile hash, never published
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             .build
