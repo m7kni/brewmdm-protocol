@@ -14,11 +14,13 @@ const truncated = JSON.parse(
     "utf8",
   ),
 );
+const maximumCount = read("../vectors/valid/brew-command-telemetry-maximum-count-v1.json");
 const invalid = read("../vectors/invalid/brew-command-telemetry-v1.json");
 test("brew command telemetry v1 is closed and bounded", () => {
   const validate = new Ajv2020({ strict: true }).addFormat("date-time", true).compile(schema);
   assert.equal(validate(valid), true, JSON.stringify(validate.errors));
   assert.equal(validate(truncated), true, JSON.stringify(validate.errors));
+  assert.equal(validate(maximumCount), true, JSON.stringify(validate.errors));
   assert.equal(
     validate({
       ...valid,
@@ -28,7 +30,7 @@ test("brew command telemetry v1 is closed and bounded", () => {
   );
   // Window ordering and duration are arithmetic rules enforced by each strict
   // decoder; JSON Schema deliberately cannot express them.
-  assert.equal(invalid.cases.length, 10);
+  assert.equal(invalid.cases.length, 11);
   for (const item of invalid.cases) {
     const deferred = [
       "ended-not-after-started",

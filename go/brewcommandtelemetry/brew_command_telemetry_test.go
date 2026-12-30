@@ -13,6 +13,7 @@ func TestStrictTelemetryV1(t *testing.T) {
 	for _, name := range []string{
 		"brew-command-telemetry-v1.json",
 		"brew-command-telemetry-truncated-v1.json",
+		"brew-command-telemetry-maximum-count-v1.json",
 	} {
 		raw, err := os.ReadFile(filepath.Join("..", "..", "vectors", "valid", name))
 		if err != nil {
@@ -80,8 +81,8 @@ func TestSharedInvalidTelemetryVectorsV1(t *testing.T) {
 	if err := json.Unmarshal(raw, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if len(manifest.Cases) != 10 {
-		t.Fatalf("invalid telemetry vector count = %d, want 10", len(manifest.Cases))
+	if len(manifest.Cases) != 11 {
+		t.Fatalf("invalid telemetry vector count = %d, want 11", len(manifest.Cases))
 	}
 	for _, item := range manifest.Cases {
 		if len(item.Value) == 0 {

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import invalid from "../../vectors/invalid/brew-command-telemetry-v1.json" with { type: "json" };
+import maximumCount from "../../vectors/valid/brew-command-telemetry-maximum-count-v1.json" with {
+  type: "json",
+};
 import valid from "../../vectors/valid/brew-command-telemetry-v1.json" with { type: "json" };
 import truncated from "../../vectors/valid/brew-command-telemetry-truncated-v1.json" with {
   type: "json",
@@ -21,6 +24,11 @@ describe("brew command telemetry v1", () => {
         encodeBrewCommandTelemetryV1(truncated as BrewCommandTelemetryV1),
       ),
     ).toEqual(truncated);
+    expect(
+      decodeBrewCommandTelemetryV1(
+        encodeBrewCommandTelemetryV1(maximumCount as BrewCommandTelemetryV1),
+      ),
+    ).toEqual(maximumCount);
     expect([...brewSubcommandsV1]).toHaveLength(35);
     expect(valid.counters.find((counter) => counter.subcommand === "other")).toEqual({
       subcommand: "other",
@@ -30,7 +38,7 @@ describe("brew command telemetry v1", () => {
     });
   });
   it("refuses every published invalid vector and over-limit counters", () => {
-    expect(invalid.cases).toHaveLength(10);
+    expect(invalid.cases).toHaveLength(11);
     const tooMany = invalid.cases.find((item) => item.name === "too-many-counter-records");
     expect(tooMany?.value.counters).toHaveLength(
       brewCommandTelemetryLimitsV1.maximumCounterRecords + 1,
