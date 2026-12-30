@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.0.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.6.0...v5.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* retire obsolete browser authentication limits ([#478](https://github.com/m7kni/brewmdm-protocol/issues/478))
+
+### Features
+
+* **endpoint-log:** publish storage and receipt settings limits ([#472](https://github.com/m7kni/brewmdm-protocol/issues/472)) ([353e7a8](https://github.com/m7kni/brewmdm-protocol/commit/353e7a8590b1753f6c3b3986fef4f1860015e8e0))
+* retire obsolete browser authentication limits ([#478](https://github.com/m7kni/brewmdm-protocol/issues/478)) ([d851715](https://github.com/m7kni/brewmdm-protocol/commit/d8517158ac8040e8ce6940874ccb26b4b8e71160))
+
+
+### Bug Fixes
+
+* **inventory:** reconcile sorted package projections in one pass ([#474](https://github.com/m7kni/brewmdm-protocol/issues/474)) ([dd0be49](https://github.com/m7kni/brewmdm-protocol/commit/dd0be49feca3c422ce506dab46d9bd9f74744686))
+* **telemetry:** align codecs with the invocation count bound ([#470](https://github.com/m7kni/brewmdm-protocol/issues/470)) ([9ccc620](https://github.com/m7kni/brewmdm-protocol/commit/9ccc62084be368d7c939bbb686ce8c2e331cc0f5))
+
 ## [4.6.0](https://github.com/m7kni/brewmdm-protocol/compare/v4.5.0...v4.6.0) (2026-12-28)
 
 
