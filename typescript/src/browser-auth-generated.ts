@@ -5,11 +5,7 @@ export const browserAuthLimitsV1 = Object.freeze({
   webauthnChallengeLifetimeSeconds: 300,
   generalSessionIdleLifetimeSeconds: 1800,
   generalSessionAbsoluteLifetimeSeconds: 43200,
-  recoverySessionIdleLifetimeSeconds: 300,
-  recoverySessionAbsoluteLifetimeSeconds: 600,
   freshAuthenticationLifetimeSeconds: 300,
   generalSessionTokenBytes: 32,
   generalSessionCsrfTokenBytes: 32,
-  recoverySessionTokenBytes: 32,
-  recoverySessionCsrfTokenBytes: 32,
 } as const);

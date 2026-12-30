@@ -17,18 +17,14 @@ func TestGeneratedLimitsMatchBrowserAuthLimitsSource(t *testing.T) {
 		t.Fatal(err)
 	}
 	generated := map[string]uint64{
-		"formatVersion":                          BrowserAuthFormatVersion,
-		"outerIngressBytes":                      BrowserAuthOuterIngressBytes,
-		"webauthnChallengeLifetimeSeconds":       BrowserAuthWebauthnChallengeLifetimeSeconds,
-		"generalSessionIdleLifetimeSeconds":      BrowserAuthGeneralSessionIdleLifetimeSeconds,
-		"generalSessionAbsoluteLifetimeSeconds":  BrowserAuthGeneralSessionAbsoluteLifetimeSeconds,
-		"recoverySessionIdleLifetimeSeconds":     BrowserAuthRecoverySessionIdleLifetimeSeconds,
-		"recoverySessionAbsoluteLifetimeSeconds": BrowserAuthRecoverySessionAbsoluteLifetimeSeconds,
-		"freshAuthenticationLifetimeSeconds":     BrowserAuthFreshAuthenticationLifetimeSeconds,
-		"generalSessionTokenBytes":               BrowserAuthGeneralSessionTokenBytes,
-		"generalSessionCsrfTokenBytes":           BrowserAuthGeneralSessionCsrfTokenBytes,
-		"recoverySessionTokenBytes":              BrowserAuthRecoverySessionTokenBytes,
-		"recoverySessionCsrfTokenBytes":          BrowserAuthRecoverySessionCsrfTokenBytes,
+		"formatVersion":                         BrowserAuthFormatVersion,
+		"outerIngressBytes":                     BrowserAuthOuterIngressBytes,
+		"webauthnChallengeLifetimeSeconds":      BrowserAuthWebauthnChallengeLifetimeSeconds,
+		"generalSessionIdleLifetimeSeconds":     BrowserAuthGeneralSessionIdleLifetimeSeconds,
+		"generalSessionAbsoluteLifetimeSeconds": BrowserAuthGeneralSessionAbsoluteLifetimeSeconds,
+		"freshAuthenticationLifetimeSeconds":    BrowserAuthFreshAuthenticationLifetimeSeconds,
+		"generalSessionTokenBytes":              BrowserAuthGeneralSessionTokenBytes,
+		"generalSessionCsrfTokenBytes":          BrowserAuthGeneralSessionCsrfTokenBytes,
 	}
 	if len(limits) != len(generated) {
 		t.Fatalf("generated binding key count differs from source")
