@@ -65,18 +65,24 @@ function compareText(left: string, right: string): number {
   return leftBytes.length < rightBytes.length ? -1 : leftBytes.length > rightBytes.length ? 1 : 0;
 }
 
-function sameIdentity(left: HomebrewInventoryIdentityV1, right: HomebrewInventoryIdentityV1) {
-  return left.kind === right.kind && left.tap === right.tap && left.token === right.token;
-}
-
-function compareIdentity(left: HomebrewInventoryIdentityV1, right: HomebrewInventoryIdentityV1) {
+function compareIdentity(
+  left: HomebrewInventoryIdentityV1,
+  right: HomebrewInventoryIdentityV1,
+  compare = compareText,
+) {
   if (left.tap === null && right.tap !== null) return -1;
   if (left.tap !== null && right.tap === null) return 1;
   if (left.tap !== null && right.tap !== null) {
-    const tap = compareText(left.tap, right.tap);
+    const tap = compare(left.tap, right.tap);
     if (tap !== 0) return tap;
   }
-  return compareText(left.token, right.token);
+  return compare(left.token, right.token);
+}
+
+function compareMatchingText(left: string, right: string): number {
+  if (left === right) return 0;
+  // UTF-8 encoding alone can conflate distinct strings containing lone surrogates.
+  return compareText(left, right) || (left < right ? -1 : 1);
 }
 
 function parseRecord(
@@ -254,48 +260,63 @@ function parseCatalogueMetadata(
   });
 }
 
-function reconcile(content: HomebrewInventoryContentV2): void {
-  const formulaRecord = (identity: HomebrewInventoryIdentityV1) =>
-    content.outdated.formulae.find((record) => sameIdentity(record.identity, identity));
-  const caskRecord = (identity: HomebrewInventoryIdentityV1) =>
-    content.outdated.casks.find((record) => sameIdentity(record.identity, identity));
+function reconcileKind<
+  Package extends { identity: HomebrewInventoryIdentityV1; outdated: boolean },
+>(
+  installed: readonly Package[],
+  outdated: readonly HomebrewInventoryOutdatedRecordV2[],
+  kind: "formulae" | "casks",
+  matches: (item: Package, record: HomebrewInventoryOutdatedRecordV2) => boolean,
+): void {
+  let next = 0;
+  let hasOrphan = false;
+  // Advance through both sorted lists. Report unmatched records after installed checks.
+  installed.forEach((item, index) => {
+    let match: HomebrewInventoryOutdatedRecordV2 | undefined;
+    let record = outdated[next];
+    while (record !== undefined) {
+      const order = compareIdentity(item.identity, record.identity, compareMatchingText);
+      if (order < 0) break;
+      next++;
+      if (order === 0) {
+        match = record;
+        break;
+      }
+      hasOrphan = true;
+      record = outdated[next];
+    }
+    if (item.outdated !== (match !== undefined)) fail(["installed", kind, index, "outdated"]);
+    if (match !== undefined && !matches(item, match)) fail(["outdated", kind]);
+  });
+  if (hasOrphan || next !== outdated.length) fail(["outdated", kind]);
+}
 
-  // The lists are already unique by identity, so each match accounts for one entry.
-  let matchedFormulae = 0;
-  content.installed.formulae.forEach((formula, index) => {
-    const record = formulaRecord(formula.identity);
-    if (formula.outdated !== (record !== undefined))
-      fail(["installed", "formulae", index, "outdated"]);
-    if (record === undefined) return;
-    matchedFormulae++;
-    const versions = formula.installed.map(({ version }) => version);
-    if (
-      record.pinned !== formula.pinned ||
-      (record.pinned &&
-        (record.pinnedVersion === null || !versions.includes(record.pinnedVersion))) ||
-      record.installedVersions.length !== versions.length ||
-      record.installedVersions.some((version, position) => version !== versions[position])
-    ) {
-      fail(["outdated", "formulae"]);
-    }
-  });
-  if (matchedFormulae !== content.outdated.formulae.length) fail(["outdated", "formulae"]);
-  let matchedCasks = 0;
-  content.installed.casks.forEach((cask, index) => {
-    const record = caskRecord(cask.identity);
-    if (cask.outdated !== (record !== undefined)) fail(["installed", "casks", index, "outdated"]);
-    if (record === undefined) return;
-    matchedCasks++;
-    if (
-      record.installedVersions.length !== 1 ||
-      record.installedVersions[0] !== cask.installedVersion ||
-      record.pinned !== cask.pinned ||
-      record.pinnedVersion !== cask.pinnedVersion
-    ) {
-      fail(["outdated", "casks"]);
-    }
-  });
-  if (matchedCasks !== content.outdated.casks.length) fail(["outdated", "casks"]);
+function reconcile(content: HomebrewInventoryContentV2): void {
+  reconcileKind(
+    content.installed.formulae,
+    content.outdated.formulae,
+    "formulae",
+    (formula, record) => {
+      const versions = formula.installed.map(({ version }) => version);
+      return (
+        record.pinned === formula.pinned &&
+        (!record.pinned ||
+          (record.pinnedVersion !== null && versions.includes(record.pinnedVersion))) &&
+        record.installedVersions.length === versions.length &&
+        record.installedVersions.every((version, position) => version === versions[position])
+      );
+    },
+  );
+  reconcileKind(
+    content.installed.casks,
+    content.outdated.casks,
+    "casks",
+    (cask, record) =>
+      record.installedVersions.length === 1 &&
+      record.installedVersions[0] === cask.installedVersion &&
+      record.pinned === cask.pinned &&
+      record.pinnedVersion === cask.pinnedVersion,
+  );
 }
 
 export function parseHomebrewInventoryContentV2(input: unknown): HomebrewInventoryContentV2 {

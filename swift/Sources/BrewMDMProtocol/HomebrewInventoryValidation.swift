@@ -15,50 +15,61 @@ enum HomebrewInventoryValidator {
         try validateOutdated(content.outdated.casks, expectedKind: .cask, path: ["outdated", "casks"])
         try validateCatalogueMetadata(content.catalogueMetadata)
 
-        // The lists are already unique by identity, so each match accounts for one entry.
-        var matchedFormulae = 0
-        for (index, formula) in content.installed.formulae.enumerated() {
-            let record = content.outdated.formulae.first(where: {
-                sameIdentity($0.identity, formula.identity)
-            })
-            guard formula.outdated == (record != nil) else {
-                throw invalid(path: ["installed", "formulae", String(index), "outdated"])
-            }
-            guard let record else { continue }
-            matchedFormulae += 1
+        try reconcile(
+            content.installed.formulae, content.outdated.formulae, kind: "formulae",
+            identity: \.identity, outdatedFlag: \.outdated
+        ) { formula, record in
             let installedVersions = formula.installed.map(\.version)
-            guard record.installedVersions == installedVersions,
-                record.pinned == formula.pinned,
-                !record.pinned || record.pinnedVersion.map(installedVersions.contains) == true
-            else {
-                throw invalid(path: ["outdated", "formulae"])
-            }
+            return record.installedVersions == installedVersions
+                && record.pinned == formula.pinned
+                && (!record.pinned || record.pinnedVersion.map(installedVersions.contains) == true)
         }
-        guard matchedFormulae == content.outdated.formulae.count else {
-            throw invalid(path: ["outdated", "formulae"])
-        }
-        var matchedCasks = 0
-        for (index, cask) in content.installed.casks.enumerated() {
-            let record = content.outdated.casks.first(where: {
-                sameIdentity($0.identity, cask.identity)
-            })
-            guard cask.outdated == (record != nil) else {
-                throw invalid(path: ["installed", "casks", String(index), "outdated"])
-            }
-            guard let record else { continue }
-            matchedCasks += 1
-            guard record.installedVersions == [cask.installedVersion],
-                record.pinned == cask.pinned,
-                record.pinnedVersion == cask.pinnedVersion
-            else {
-                throw invalid(path: ["outdated", "casks"])
-            }
-        }
-        guard matchedCasks == content.outdated.casks.count else {
-            throw invalid(path: ["outdated", "casks"])
+        try reconcile(
+            content.installed.casks, content.outdated.casks, kind: "casks",
+            identity: \.identity, outdatedFlag: \.outdated
+        ) { cask, record in
+            record.installedVersions == [cask.installedVersion]
+                && record.pinned == cask.pinned
+                && record.pinnedVersion == cask.pinnedVersion
         }
         if checkCanonicalSize {
             _ = try HomebrewInventoryCanonicalWriter.write(content, collect: false)
+        }
+    }
+
+    private static func reconcile<Package>(
+        _ installed: [Package],
+        _ outdated: [HomebrewInventoryOutdatedRecordV2],
+        kind: String,
+        identity: KeyPath<Package, HomebrewInventoryIdentityV1>,
+        outdatedFlag: KeyPath<Package, Bool>,
+        matches: (Package, HomebrewInventoryOutdatedRecordV2) -> Bool
+    ) throws {
+        var next = 0
+        var hasOrphan = false
+        // Advance through both sorted lists. Report unmatched records after installed checks.
+        for (index, item) in installed.enumerated() {
+            var match: HomebrewInventoryOutdatedRecordV2?
+            while next < outdated.count {
+                let record = outdated[next]
+                let order = compareIdentity(item[keyPath: identity], record.identity)
+                if order < 0 { break }
+                next += 1
+                if order == 0 {
+                    match = record
+                    break
+                }
+                hasOrphan = true
+            }
+            guard item[keyPath: outdatedFlag] == (match != nil) else {
+                throw invalid(path: ["installed", kind, String(index), "outdated"])
+            }
+            if let match, !matches(item, match) {
+                throw invalid(path: ["outdated", kind])
+            }
+        }
+        guard !hasOrphan, next == outdated.count else {
+            throw invalid(path: ["outdated", kind])
         }
     }
 
@@ -280,13 +291,6 @@ enum HomebrewInventoryValidator {
         guard let tag = availability.bottleTag, tag != "all" else { return true }
         if availability.platform == "linux" { return tag == availability.architecture + "_linux" }
         return availability.architecture == "arm64" && tag.hasPrefix("arm64_") && tag != "arm64_linux"
-    }
-
-    private static func sameIdentity(
-        _ left: HomebrewInventoryIdentityV1,
-        _ right: HomebrewInventoryIdentityV1
-    ) -> Bool {
-        left.kind == right.kind && left.tap == right.tap && left.token == right.token
     }
 
     private static func validateIdentity(
