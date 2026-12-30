@@ -38,7 +38,8 @@ func valid(v TelemetryV1) bool {
 		return false
 	}
 	for _, c := range v.Counters {
-		if !validSubcommand(c.Subcommand) || !validShape(c.ArgumentShape) || c.InvocationCount == 0 {
+		if !validSubcommand(c.Subcommand) || !validShape(c.ArgumentShape) ||
+			c.InvocationCount == 0 || c.InvocationCount > BrewCommandTelemetryV1MaximumInvocationCount {
 			return false
 		}
 		if _, e := time.Parse(time.RFC3339, c.LastRunAt); e != nil {
