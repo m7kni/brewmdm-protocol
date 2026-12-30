@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public let tapOperationDomainV1 = "brewmdm.tap-operation"
 public let tapConnectionTrustV1 = "https-system-pki-same-origin/v1"
 public let tapCredentialHandoffV1 = "none"
@@ -182,17 +176,5 @@ private func tapIntegerV1(_ value: Any?) -> UInt64? {
 }
 private func jsonObjectV1<T: Encodable>(_ value: T) throws -> Any { try JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) }
 private func frameTapOperationV1(_ values: [Data]) throws -> Data {
-    var result = Data()
-    for value in values {
-        var length = UInt64(value.count)
-        var prefix = Data(repeating: 0, count: Int(CommandLimitsV1.frameLengthBytes))
-        for index in prefix.indices.reversed() {
-            prefix[index] = UInt8(truncatingIfNeeded: length)
-            length >>= 8
-        }
-        guard length == 0 else { throw TapOperationProtocolError.invalidProtocol }
-        result.append(prefix)
-        result.append(value)
-    }
-    return result
+    try WireCodec.frame(values, lengthBytes: Int(CommandLimitsV1.frameLengthBytes), invalid: TapOperationProtocolError.invalidProtocol)
 }

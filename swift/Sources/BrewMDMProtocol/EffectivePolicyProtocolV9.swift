@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 /// The ordinary negotiated policy plus a deny-only restriction on forwarded local writes.
 public struct EffectivePolicyPayloadV9: Codable, Equatable, Sendable {
     public var schemaRevision: String
@@ -180,11 +174,9 @@ public enum EffectivePolicyProtocolV9 {
         _ = try encodeEffectivePolicyV9(value, capabilities: capabilities)
         let bytes = try buildEffectivePolicySignedBytesV9(value, capabilities: capabilities)
         guard let signature = value.signatures.last else { throw invalid() }
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey))
-        let parsed = try P256.Signing.ECDSASignature(
-            rawRepresentation: DeviceAuthenticationProtocolV2.validateP1363Signature(signature.signature))
-        return key.isValidSignature(parsed, for: bytes)
+        return try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV2.validateP1363Signature(signature.signature), signedBytes: bytes)
     }
 
     private static func boundPayload(

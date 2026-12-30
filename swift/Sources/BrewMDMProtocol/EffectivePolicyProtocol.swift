@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum EffectivePolicyProtocolError: String, Error, Equatable, Sendable {
     case invalidJSON = "invalid-json"
     case duplicateKey = "duplicate-key"
@@ -798,48 +792,25 @@ public enum EffectivePolicyProtocolV2 {
     }
 
     private static func verify(publicKey: String, signature: String, signedBytes: Data) throws -> Bool {
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey))
-        let p1363 = try P256.Signing.ECDSASignature(
-            rawRepresentation: DeviceAuthenticationProtocolV1.validateP1363Signature(signature))
-        return key.isValidSignature(p1363, for: signedBytes)
+        try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV1.validateP1363Signature(signature), signedBytes: signedBytes)
     }
 
     private static func framed(_ frames: [Data]) throws -> Data {
-        var output = Data()
-        for frame in frames {
-            guard frame.count <= Int(UInt16.max) else {
-                throw EffectivePolicyProtocolError.invalidEnvelope
-            }
-            output.append(UInt8(frame.count >> 8))
-            output.append(UInt8(frame.count & 0xFF))
-            output.append(frame)
-        }
-        return output
+        try WireCodec.frame(frames, lengthBytes: 2, invalid: EffectivePolicyProtocolError.invalidEnvelope)
     }
 
     private static func unsigned64(_ value: UInt64) -> Data {
-        Data(stride(from: 56, through: 0, by: -8).map { UInt8((value >> UInt64($0)) & 0xFF) })
+        WireCodec.unsigned(value)
     }
 
     private static func uuidBytes(_ value: String) throws -> Data {
-        let bytes = Array(value.utf8)
         guard matchesSchemaPattern(value, EffectivePolicyV2SchemaV2.effectivePolicyUuidPattern),
-            bytes.count == EffectivePolicyV2Generated.uuidTextBytes
+            value.utf8.count == EffectivePolicyV2Generated.uuidTextBytes,
+            let uuid = UUID(uuidString: value)
         else { throw EffectivePolicyProtocolError.invalidEnvelope }
-        let hexadecimal = bytes.enumerated().compactMap { index, byte in
-            [8, 13, 18, 23].contains(index) ? nil : byte
-        }
-        var output = Data()
-        output.reserveCapacity(EffectivePolicyV2Generated.uuidBytes)
-        for offset in stride(from: 0, to: hexadecimal.count, by: 2) {
-            let high = hexadecimal[offset]
-            let low = hexadecimal[offset + 1]
-            let highValue = high <= 0x39 ? high - 0x30 : high - 0x61 + 10
-            let lowValue = low <= 0x39 ? low - 0x30 : low - 0x61 + 10
-            output.append(highValue << 4 | lowValue)
-        }
-        return output
+        return WireCodec.uuidBytes(uuid)
     }
 
     /// Applies the existing bootstrap schema grammar and limits without normalization.

@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum VersionLockProtocolError: Error, Equatable, Sendable { case invalidProtocol }
 public struct VersionLockPlatformV1: Codable, Equatable, Sendable {
     public var os: String
@@ -249,13 +243,10 @@ public enum VersionLockProtocolV1 {
         guard let signature = value.signatures.last, signature.epoch == value.signingKeyEpoch else {
             throw VersionLockProtocolError.invalidProtocol
         }
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey))
-        let parsed = try P256.Signing.ECDSASignature(
-            rawRepresentation: DeviceAuthenticationProtocolV1.validateP1363Signature(
-                signature.signature))
-        return key.isValidSignature(
-            parsed, for: try buildEffectivePolicySignedBytesV3(value, capabilities: capabilities))
+        return try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV1.validateP1363Signature(signature.signature),
+            signedBytes: buildEffectivePolicySignedBytesV3(value, capabilities: capabilities))
     }
     public static func canonicalManifestBytes(_ input: VersionLockVisibilityManifestV1) throws -> Data {
         var value = input
@@ -323,9 +314,10 @@ public enum VersionLockProtocolV1 {
         } catch { throw VersionLockProtocolError.invalidProtocol }
     }
     public static func verifyReceipt(_ value: VersionLockApplicationReceiptV1, publicKey: String) throws -> Bool {
-        let key = try P256.Signing.PublicKey(x963Representation: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey))
-        let sig = try P256.Signing.ECDSASignature(rawRepresentation: DeviceAuthenticationProtocolV1.validateP1363Signature(value.signature.value))
-        return key.isValidSignature(sig, for: try buildReceiptSignedBytes(value))
+        try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV1.validateP1363Signature(value.signature.value),
+            signedBytes: buildReceiptSignedBytes(value))
     }
     private static func validate(_ v: VersionLockVisibilityManifestV1) throws {
         guard v.schemaId == "urn:brewmdm:protocol:version-lock-visibility-manifest:v1",
@@ -407,25 +399,16 @@ public enum VersionLockProtocolV1 {
     }
     private static func framed(_ parts: [Data]) throws -> Data {
         let maximum = (1 << (Int(VersionLockVisibilityLimitsV1.frameLengthBytes) * 8)) - 1
-        var out = Data()
-        for p in parts {
-            guard p.count <= maximum else { throw VersionLockProtocolError.invalidProtocol }
-            out.append(UInt8(p.count >> 8))
-            out.append(UInt8(p.count & 255))
-            out.append(p)
-        }
-        return out
+        guard parts.allSatisfy({ $0.count <= maximum }) else { throw VersionLockProtocolError.invalidProtocol }
+        return try WireCodec.frame(parts, lengthBytes: 2, invalid: VersionLockProtocolError.invalidProtocol)
     }
     private static func uuid(_ s: String) throws -> Data {
-        guard let u = UUID(uuidString: s), u.uuidString.lowercased() == s else { throw VersionLockProtocolError.invalidProtocol }
-        var x = u.uuid
-        let data = withUnsafeBytes(of: &x) { Data($0) }
-        guard data.count == Int(VersionLockVisibilityLimitsV1.uuidBytes) else { throw VersionLockProtocolError.invalidProtocol }
+        guard let data = WireCodec.canonicalUUID(s), data.count == Int(VersionLockVisibilityLimitsV1.uuidBytes)
+        else { throw VersionLockProtocolError.invalidProtocol }
         return data
     }
     private static func unsigned(_ n: UInt64) throws -> Data {
-        var x = n.bigEndian
-        let data = withUnsafeBytes(of: &x) { Data($0) }
+        let data = WireCodec.unsigned(n)
         guard data.count == Int(VersionLockVisibilityLimitsV1.unsignedIntegerFrameBytes) else { throw VersionLockProtocolError.invalidProtocol }
         return data
     }

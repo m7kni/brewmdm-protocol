@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public struct DeviceEnrollmentCommitmentSignedEnvelopeV1: Codable, Equatable, Sendable {
     public var protocolVersion: UInt8 = UInt8(DeviceEnrollmentCommitmentV1Limits.protocolVersion)
     public var instanceId: String
@@ -108,10 +102,9 @@ public enum DeviceEnrollmentCommitmentProtocolV1 {
     }
 
     static func verifyFramedSignature(publicKey: String, signature: String, preimage: @autoclosure () throws -> Data) throws -> Bool {
-        let key = try P256.Signing.PublicKey(x963Representation: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey))
-        let raw = try DeviceAuthenticationProtocolV2.validateP1363Signature(signature)
-        let value = try P256.Signing.ECDSASignature(rawRepresentation: raw)
-        return key.isValidSignature(value, for: try preimage())
+        try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV2.validateP1363Signature(signature), signedBytes: preimage())
     }
 
     public static func decodeChallengeTransport(_ data: Data) throws -> [String: Any] { try decode(data, challenge: true) }
@@ -228,44 +221,30 @@ public enum DeviceEnrollmentCommitmentProtocolV1 {
     }
     static func uuid(_ value: String) throws -> Data {
         let pattern = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
-        guard fullyMatches(value, pattern) else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-        return try Data(hex: value.replacingOccurrences(of: "-", with: ""))
+        guard fullyMatches(value, pattern), let uuid = UUID(uuidString: value) else {
+            throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol
+        }
+        return WireCodec.uuidBytes(uuid)
     }
     static func uuidText(_ data: Data) throws -> String {
         guard data.count == Int(DeviceEnrollmentCommitmentV1Limits.uuidBytes) else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-        let h = data.map { String(format: "%02x", $0) }.joined()
-        return "\(h.prefix(8))-\(h.dropFirst(8).prefix(4))-\(h.dropFirst(12).prefix(4))-\(h.dropFirst(16).prefix(4))-\(h.dropFirst(20))"
+        return WireCodec.uuidText(data)
     }
     static func integer(_ value: UInt64) throws -> Data {
-        var output = Data(repeating: 0, count: Int(DeviceEnrollmentCommitmentV1Limits.unsignedIntegerFrameBytes))
-        var value = value
-        for index in output.indices.reversed() {
-            output[index] = UInt8(truncatingIfNeeded: value)
-            value >>= 8
-        }
-        guard value == 0 else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-        return output
+        try WireCodec.unsigned(
+            value, width: Int(DeviceEnrollmentCommitmentV1Limits.unsignedIntegerFrameBytes),
+            invalid: DeviceEnrollmentCommitmentProtocolError.invalidProtocol)
     }
     static func readInteger(_ data: Data) throws -> UInt64 {
         guard data.count == Int(DeviceEnrollmentCommitmentV1Limits.unsignedIntegerFrameBytes) else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-        let value = data.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        let value = WireCodec.readUnsigned(data)
         guard value <= DeviceEnrollmentCommitmentV1Limits.maximumSafeInteger else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
         return value
     }
     static func frame(_ values: [Data]) throws -> Data {
-        var output = Data()
-        for value in values {
-            var length = value.count
-            var encoded = Data(repeating: 0, count: Int(DeviceEnrollmentCommitmentV1Limits.frameLengthBytes))
-            for index in encoded.indices.reversed() {
-                encoded[index] = UInt8(truncatingIfNeeded: length)
-                length >>= 8
-            }
-            guard length == 0 else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-            output.append(encoded)
-            output.append(value)
-        }
-        return output
+        try WireCodec.frame(
+            values, lengthBytes: Int(DeviceEnrollmentCommitmentV1Limits.frameLengthBytes),
+            invalid: DeviceEnrollmentCommitmentProtocolError.invalidProtocol)
     }
     static func parseFrames(_ data: Data, maximumCount: Int = Int(DeviceEnrollmentCommitmentV1Limits.signedFrames)) throws -> [Data] {
         var output: [Data] = []
@@ -523,19 +502,5 @@ public enum DeviceEnrollmentCommitmentProtocolV2 {
         let homebrewPrefix: String
         let bodyDigest: String
         let signature: String
-    }
-}
-
-extension Data {
-    fileprivate init(hex: String) throws {
-        guard hex.count.isMultiple(of: 2) else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-        self.init()
-        var index = hex.startIndex
-        while index < hex.endIndex {
-            let next = hex.index(index, offsetBy: 2)
-            guard let byte = UInt8(hex[index..<next], radix: 16) else { throw DeviceEnrollmentCommitmentProtocolError.invalidProtocol }
-            append(byte)
-            index = next
-        }
     }
 }

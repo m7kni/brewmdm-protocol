@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 extension ReaderCapabilityCandidateV9 {
     /// This constructs a claim only. Authentication must bind these exact bytes to the session.
     public init(deviceId: String, keyId: String) {
@@ -284,13 +278,11 @@ public enum EffectivePolicyProtocolV11 {
         _ active: EffectivePolicySignatureV2, effectiveRevision: UInt64,
         preimage: Data, publicKey: String
     ) throws -> PolicyIdentityV1 {
-        let key = try P256.Signing.PublicKey(
-            x963Representation:
-                DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey))
-        let signature = try P256.Signing.ECDSASignature(
-            rawRepresentation:
-                DeviceAuthenticationProtocolV2.validateP1363Signature(active.signature))
-        guard key.isValidSignature(signature, for: preimage) else { throw EffectivePolicyProtocolError.invalidSignature }
+        guard
+            try P256Verification.verify(
+                publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey),
+                signature: DeviceAuthenticationProtocolV2.validateP1363Signature(active.signature), signedBytes: preimage)
+        else { throw EffectivePolicyProtocolError.invalidSignature }
         let signatures = try V4JSON.canonical([V4JSON.object(active)])
         return PolicyIdentityV1(
             effectiveRevision: effectiveRevision,
