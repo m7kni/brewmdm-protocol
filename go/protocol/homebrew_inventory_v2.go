@@ -149,49 +149,39 @@ func catalogueOptionalTextV2(value *string, maximum uint64) bool {
 	return value == nil || catalogueTextV2(*value, maximum)
 }
 func reconcileOutdated(v HomebrewInventoryContentV2) error {
-	formulae, casks := v.Installed.Formulae, v.Installed.Casks
-	if !validOutdatedList(v.Outdated.Formulae, "formula") || !validOutdatedList(v.Outdated.Casks, "cask") {
+	formulae, casks := v.Outdated.Formulae, v.Outdated.Casks
+	if !validOutdatedList(formulae, "formula") || !validOutdatedList(casks, "cask") {
 		return ErrInvalidProtocol
 	}
-	for _, r := range v.Outdated.Formulae {
-		found := false
-		for _, f := range formulae {
-			if sameIdentity(r.Identity, f.Identity) {
-				found = true
-				if !f.Outdated || !sameStrings(r.InstalledVersions, versions(f.Installed)) || r.Pinned != f.Pinned || (r.Pinned && !containsString(r.InstalledVersions, *r.PinnedVersion)) {
-					return ErrInvalidProtocol
-				}
-				break
-			}
+	// Each sorted projection must be exactly the installed entries marked outdated.
+	for _, f := range v.Installed.Formulae {
+		if !f.Outdated {
+			continue
 		}
-		if !found {
+		if len(formulae) == 0 {
 			return ErrInvalidProtocol
 		}
+		r := formulae[0]
+		if compareIdentity(f.Identity, r.Identity) != 0 || !sameStrings(r.InstalledVersions, versions(f.Installed)) || r.Pinned != f.Pinned || (r.Pinned && !containsString(r.InstalledVersions, *r.PinnedVersion)) {
+			return ErrInvalidProtocol
+		}
+		formulae = formulae[1:]
 	}
-	for _, r := range v.Outdated.Casks {
-		found := false
-		for _, c := range casks {
-			if sameIdentity(r.Identity, c.Identity) {
-				found = true
-				if !c.Outdated || len(r.InstalledVersions) != 1 || r.InstalledVersions[0] != c.InstalledVersion || r.Pinned != c.Pinned || !samePtr(r.PinnedVersion, c.PinnedVersion) {
-					return ErrInvalidProtocol
-				}
-				break
-			}
+	for _, c := range v.Installed.Casks {
+		if !c.Outdated {
+			continue
 		}
-		if !found {
+		if len(casks) == 0 {
 			return ErrInvalidProtocol
 		}
+		r := casks[0]
+		if compareIdentity(c.Identity, r.Identity) != 0 || len(r.InstalledVersions) != 1 || r.InstalledVersions[0] != c.InstalledVersion || r.Pinned != c.Pinned || !samePtr(r.PinnedVersion, c.PinnedVersion) {
+			return ErrInvalidProtocol
+		}
+		casks = casks[1:]
 	}
-	for _, f := range formulae {
-		if f.Outdated != hasIdentity(v.Outdated.Formulae, f.Identity) {
-			return ErrInvalidProtocol
-		}
-	}
-	for _, c := range casks {
-		if c.Outdated != hasIdentity(v.Outdated.Casks, c.Identity) {
-			return ErrInvalidProtocol
-		}
+	if len(formulae) != 0 || len(casks) != 0 {
+		return ErrInvalidProtocol
 	}
 	return nil
 }
@@ -288,18 +278,7 @@ func compareIdentity(a, b HomebrewInventoryIdentityV1) int {
 	}
 	return compareText(a.Token, b.Token)
 }
-func sameIdentity(a, b HomebrewInventoryIdentityV1) bool {
-	return a.Kind == b.Kind && a.Token == b.Token && samePtr(a.Tap, b.Tap)
-}
 func samePtr(a, b *string) bool { return (a == nil && b == nil) || (a != nil && b != nil && *a == *b) }
-func hasIdentity(r []HomebrewInventoryOutdatedRecordV2, i HomebrewInventoryIdentityV1) bool {
-	for _, x := range r {
-		if sameIdentity(x.Identity, i) {
-			return true
-		}
-	}
-	return false
-}
 func versions(v []HomebrewInventoryInstalledVersionV1) []string {
 	r := make([]string, len(v))
 	for i, x := range v {

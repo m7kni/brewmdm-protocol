@@ -189,6 +189,152 @@
       }
     },
     {
+      "name": "sparse-sorted-outdated-casks",
+      "record": "homebrew-snapshot",
+      "valid": true,
+      "overrides": {
+        "content": {
+          "installed": {
+            "casks": [
+              {
+                "identity": { "kind": "cask", "tap": null, "token": "z" },
+                "installedVersion": "1.0",
+                "pinned": false,
+                "pinnedVersion": null,
+                "autoUpdates": null,
+                "outdated": false
+              },
+              {
+                "identity": { "kind": "cask", "tap": "example/tools", "token": "a" },
+                "installedVersion": "1.0",
+                "pinned": true,
+                "pinnedVersion": "1.0",
+                "autoUpdates": null,
+                "outdated": true
+              },
+              {
+                "identity": { "kind": "cask", "tap": "example/tools", "token": "b" },
+                "installedVersion": "1.0",
+                "pinned": false,
+                "pinnedVersion": null,
+                "autoUpdates": null,
+                "outdated": false
+              },
+              {
+                "identity": { "kind": "cask", "tap": "example/tools", "token": "\u00e9" },
+                "installedVersion": "1.0",
+                "pinned": false,
+                "pinnedVersion": null,
+                "autoUpdates": null,
+                "outdated": true
+              },
+              {
+                "identity": { "kind": "cask", "tap": "example/tools", "token": "\u7d42" },
+                "installedVersion": "1.0",
+                "pinned": false,
+                "pinnedVersion": null,
+                "autoUpdates": null,
+                "outdated": false
+              }
+            ]
+          },
+          "outdated": {
+            "casks": [
+              {
+                "identity": { "kind": "cask", "tap": "example/tools", "token": "a" },
+                "installedVersions": ["1.0"],
+                "currentVersion": "2.0",
+                "pinned": true,
+                "pinnedVersion": "1.0"
+              },
+              {
+                "identity": { "kind": "cask", "tap": "example/tools", "token": "\u00e9" },
+                "installedVersions": ["1.0"],
+                "currentVersion": "2.0",
+                "pinned": false,
+                "pinnedVersion": null
+              }
+            ]
+          }
+        },
+        "contentHash": "5cz0FEevBZJgnef8FEo-EUVX97tnf0tsLzrW_3jpAL8"
+      }
+    },
+    {
+      "name": "orphan-before-matched-cask",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "content": {
+          "outdated": {
+            "casks": [
+              {
+                "identity": { "kind": "cask", "tap": null, "token": "earlier" },
+                "installedVersions": ["1.0"],
+                "currentVersion": "2.0",
+                "pinned": false,
+                "pinnedVersion": null
+              },
+              {
+                "identity": { "kind": "cask", "tap": null, "token": "terminal" },
+                "installedVersions": ["1.0"],
+                "currentVersion": "2.0",
+                "pinned": false,
+                "pinnedVersion": null
+              }
+            ]
+          }
+        },
+        "contentHash": "mWRAL5luNO0WoKuTmB1gz09nfUSoGkczpyaGJS1ZvCM"
+      }
+    },
+    {
+      "name": "marked-outdated-without-projection",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "content": {
+          "outdated": {
+            "formulae": []
+          }
+        },
+        "contentHash": "tyipq2oCdBtlrwmSNKCHgyvHF1vE-FUjZqCaWaAJk0o"
+      }
+    },
+    {
+      "name": "cask-identities-compare-by-utf8",
+      "record": "homebrew-snapshot",
+      "valid": false,
+      "overrides": {
+        "content": {
+          "installed": {
+            "casks": [
+              {
+                "identity": { "kind": "cask", "tap": null, "token": "caf\u00e9" },
+                "installedVersion": "1.0",
+                "pinned": false,
+                "pinnedVersion": null,
+                "autoUpdates": null,
+                "outdated": true
+              }
+            ]
+          },
+          "outdated": {
+            "casks": [
+              {
+                "identity": { "kind": "cask", "tap": null, "token": "cafe\u0301" },
+                "installedVersions": ["1.0"],
+                "currentVersion": "2.0",
+                "pinned": false,
+                "pinnedVersion": null
+              }
+            ]
+          }
+        },
+        "contentHash": "eBNdz1lR67ckw4kXNT3POcxUXPqwcbffFSN-D7I176g"
+      }
+    },
+    {
       "name": "formula-pin-matches-installed-version",
       "record": "homebrew-snapshot",
       "valid": true,

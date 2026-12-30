@@ -235,6 +235,29 @@ describe("Homebrew inventory v2", () => {
     if (reads > 5 * count) throw new Error("outdated identity reads exceeded the linear budget");
   });
 
+  it("matches exact identity text even when UTF-8 encoding replaces a code unit", async () => {
+    const { content: raw } = await golden();
+    const content = parseHomebrewInventoryContentV2(raw);
+    const installed = content.installed.formulae[0];
+    const outdated = content.outdated.formulae[0];
+    if (installed === undefined || outdated === undefined)
+      throw new Error("missing formula vector");
+
+    expect(() =>
+      parseHomebrewInventoryContentV2({
+        ...content,
+        installed: {
+          ...content.installed,
+          formulae: [{ ...installed, identity: { ...installed.identity, token: "\uFFFD" } }],
+        },
+        outdated: {
+          ...content.outdated,
+          formulae: [{ ...outdated, identity: { ...outdated.identity, token: "\uD800" } }],
+        },
+      }),
+    ).toThrow(expect.objectContaining({ code: "invalid-content" }));
+  });
+
   it("rejects duplicate JSON members before decode", async () => {
     const vector = await golden();
     const raw = JSON.stringify(vector.snapshot).replace(
