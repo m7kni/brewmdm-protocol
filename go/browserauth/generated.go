@@ -3,16 +3,12 @@
 package browserauth
 
 const (
-	BrowserAuthFormatVersion                          uint64 = 1
-	BrowserAuthOuterIngressBytes                      uint64 = 65536
-	BrowserAuthWebauthnChallengeLifetimeSeconds       uint64 = 300
-	BrowserAuthGeneralSessionIdleLifetimeSeconds      uint64 = 1800
-	BrowserAuthGeneralSessionAbsoluteLifetimeSeconds  uint64 = 43200
-	BrowserAuthRecoverySessionIdleLifetimeSeconds     uint64 = 300
-	BrowserAuthRecoverySessionAbsoluteLifetimeSeconds uint64 = 600
-	BrowserAuthFreshAuthenticationLifetimeSeconds     uint64 = 300
-	BrowserAuthGeneralSessionTokenBytes               uint64 = 32
-	BrowserAuthGeneralSessionCsrfTokenBytes           uint64 = 32
-	BrowserAuthRecoverySessionTokenBytes              uint64 = 32
-	BrowserAuthRecoverySessionCsrfTokenBytes          uint64 = 32
+	BrowserAuthFormatVersion                         uint64 = 1
+	BrowserAuthOuterIngressBytes                     uint64 = 65536
+	BrowserAuthWebauthnChallengeLifetimeSeconds      uint64 = 300
+	BrowserAuthGeneralSessionIdleLifetimeSeconds     uint64 = 1800
+	BrowserAuthGeneralSessionAbsoluteLifetimeSeconds uint64 = 43200
+	BrowserAuthFreshAuthenticationLifetimeSeconds    uint64 = 300
+	BrowserAuthGeneralSessionTokenBytes              uint64 = 32
+	BrowserAuthGeneralSessionCsrfTokenBytes          uint64 = 32
 )
