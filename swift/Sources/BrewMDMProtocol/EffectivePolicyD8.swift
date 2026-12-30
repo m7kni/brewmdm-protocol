@@ -252,10 +252,11 @@ public enum D8EffectivePolicyCodec {
         else { throw EffectivePolicyProtocolError.invalidTrust }
         let signature = try activeSignature(value)
         let preimage = try frame(value, digest: digestBytes(value.canonicalPayloadSha256))
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV2.validateP256PublicKey(
-                pinned.policyRootPublicKey))
-        guard key.isValidSignature(signature, for: preimage) else {
+        guard
+            try P256Verification.verify(
+                publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(pinned.policyRootPublicKey),
+                parsedSignature: signature, signedBytes: preimage)
+        else {
             throw EffectivePolicyProtocolError.invalidSignature
         }
         // The sole signature has already been checked. The exact canonical array has epoch first.

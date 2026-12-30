@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum ManagedScriptProtocolError: Error, Equatable, Sendable {
     case invalidProtocol
 }
@@ -331,11 +325,9 @@ public enum EffectivePolicyProtocolV6 {
     ) throws -> Bool {
         let bytes = try buildEffectivePolicySignedBytesV6(value, capabilities: capabilities)
         guard let signature = value.signatures.last else { throw invalid() }
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey))
-        let parsed = try P256.Signing.ECDSASignature(
-            rawRepresentation: DeviceAuthenticationProtocolV2.validateP1363Signature(signature.signature))
-        return key.isValidSignature(parsed, for: bytes)
+        return try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV2.validateP1363Signature(signature.signature), signedBytes: bytes)
     }
 
     private static func validatedCanonicalPayload(

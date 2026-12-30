@@ -1131,18 +1131,5 @@ private func operationOutputSchemaV1(_ schemaId: String) -> Bool {
 private func operationFrameLengthBytesV1(_ schemaId: String) -> UInt64 { operationOutputSchemaV1(schemaId) ? OperationOutputLimitsV1.frameLengthBytes : CommandLimitsV1.frameLengthBytes }
 private func frameOperationV1(_ values: [Data], frameLengthBytes: UInt64) throws -> Data {
     guard frameLengthBytes > 0 && frameLengthBytes <= 8 else { throw OperationProtocolError.invalidProtocol }
-    let maximum = frameLengthBytes == 8 ? UInt64.max : (UInt64(1) << (frameLengthBytes * 8)) - 1
-    var result = Data()
-    for value in values {
-        guard UInt64(value.count) <= maximum else { throw OperationProtocolError.invalidProtocol }
-        var length = UInt64(value.count)
-        var prefix = Data(repeating: 0, count: Int(frameLengthBytes))
-        for index in prefix.indices.reversed() {
-            prefix[index] = UInt8(truncatingIfNeeded: length)
-            length >>= 8
-        }
-        result.append(prefix)
-        result.append(value)
-    }
-    return result
+    return try WireCodec.frame(values, lengthBytes: Int(frameLengthBytes), invalid: OperationProtocolError.invalidProtocol)
 }

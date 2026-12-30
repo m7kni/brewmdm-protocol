@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 /// Strict V4 data codecs. These APIs do not authenticate a reader, select trust,
 /// persist a revision floor, or authorize execution of any package operation.
 public enum EffectivePolicyProtocolV4 {
@@ -109,11 +103,9 @@ public enum EffectivePolicyProtocolV4 {
     ) throws -> Bool {
         let bytes = try buildEffectivePolicySignedBytesV4(value, capabilities: capabilities)
         guard let signature = value.signatures.last else { throw invalid() }
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey))
-        let parsed = try P256.Signing.ECDSASignature(
-            rawRepresentation: DeviceAuthenticationProtocolV2.validateP1363Signature(signature.signature))
-        return key.isValidSignature(parsed, for: bytes)
+        return try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV2.validateP1363Signature(signature.signature), signedBytes: bytes)
     }
 
     private static let emptyRules = EffectivePolicyRulesV2(
@@ -386,20 +378,14 @@ enum V4JSON {
     static func uuid(
         _ text: String, byteCount: Int = EffectivePolicyV2Generated.uuidBytes
     ) throws -> Data {
-        guard let value = UUID(uuidString: text),
-            Data(value.uuidString.lowercased().utf8) == Data(text.utf8)
-        else { throw EffectivePolicyProtocolError.invalidEnvelope }
-        var uuid = value.uuid
-        let bytes = withUnsafeBytes(of: &uuid) { Data($0) }
-        guard bytes.count == byteCount else {
+        guard let bytes = WireCodec.canonicalUUID(text), bytes.count == byteCount else {
             throw EffectivePolicyProtocolError.invalidEnvelope
         }
         return bytes
     }
 
     static func unsigned(_ value: UInt64) throws -> Data {
-        var bigEndian = value.bigEndian
-        let bytes = withUnsafeBytes(of: &bigEndian) { Data($0) }
+        let bytes = WireCodec.unsigned(value)
         guard bytes.count == EffectivePolicyV2Generated.unsignedIntegerFrameBytes else {
             throw EffectivePolicyProtocolError.invalidEnvelope
         }
@@ -409,16 +395,10 @@ enum V4JSON {
     static func frame(
         _ parts: [Data], lengthBytes: Int = EffectivePolicyV2Generated.frameLengthBytes
     ) throws -> Data {
-        var output = Data()
-        for part in parts {
-            guard lengthBytes > 0, lengthBytes < MemoryLayout<Int>.size,
-                part.count < (1 << (lengthBytes * 8))
-            else { throw EffectivePolicyProtocolError.invalidEnvelope }
-            for byte in (0..<lengthBytes).reversed() {
-                output.append(UInt8((part.count >> (byte * 8)) & 255))
-            }
-            output.append(part)
+        if parts.isEmpty { return Data() }
+        guard lengthBytes > 0, lengthBytes < MemoryLayout<Int>.size else {
+            throw EffectivePolicyProtocolError.invalidEnvelope
         }
-        return output
+        return try WireCodec.frame(parts, lengthBytes: lengthBytes, invalid: EffectivePolicyProtocolError.invalidEnvelope)
     }
 }

@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum HomebrewContainmentOutcomeV1: String, Codable, Equatable, Sendable {
     case policyUnavailableOrCorrupt = "policy-unavailable-or-corrupt"
     case targetDenied = "target-denied"
@@ -334,20 +328,10 @@ private func containmentUUIDBytes(_ value: String) throws -> Data {
         throw HomebrewContainmentReportProtocolError.invalidProtocol
     }
     let range = NSRange(value.startIndex..<value.endIndex, in: value)
-    guard expression.firstMatch(in: value, range: range)?.range == range else {
+    guard expression.firstMatch(in: value, range: range)?.range == range, let uuid = UUID(uuidString: value) else {
         throw HomebrewContainmentReportProtocolError.invalidProtocol
     }
-    let hexadecimal = value.replacingOccurrences(of: "-", with: "")
-    var bytes = Data()
-    var index = hexadecimal.startIndex
-    while index < hexadecimal.endIndex {
-        let next = hexadecimal.index(index, offsetBy: 2)
-        guard let byte = UInt8(hexadecimal[index..<next], radix: 16) else {
-            throw HomebrewContainmentReportProtocolError.invalidProtocol
-        }
-        bytes.append(byte)
-        index = next
-    }
+    let bytes = WireCodec.uuidBytes(uuid)
     guard bytes.count == Int(HomebrewContainmentReportV1Limits.uuidBytes) else {
         throw HomebrewContainmentReportProtocolError.invalidProtocol
     }
@@ -362,35 +346,13 @@ private func containmentDigestBytes(_ value: String) throws -> Data {
 }
 
 private func containmentUnsignedInteger(_ value: UInt64) -> Data {
-    var remaining = value
-    var bytes = Data(
-        repeating: 0,
-        count: Int(HomebrewContainmentReportV1Limits.unsignedIntegerFrameBytes)
-    )
-    for index in bytes.indices.reversed() {
-        bytes[index] = UInt8(truncatingIfNeeded: remaining)
-        remaining >>= UInt8.bitWidth
-    }
-    return bytes
+    WireCodec.truncatingUnsigned(value, width: Int(HomebrewContainmentReportV1Limits.unsignedIntegerFrameBytes))
 }
 
 private func frameContainmentReport(_ frames: [Data]) throws -> Data {
-    let width = Int(HomebrewContainmentReportV1Limits.frameLengthBytes)
-    var output = Data()
-    for frame in frames {
-        var remaining = frame.count
-        var prefix = Data(repeating: 0, count: width)
-        for index in prefix.indices.reversed() {
-            prefix[index] = UInt8(truncatingIfNeeded: remaining)
-            remaining >>= UInt8.bitWidth
-        }
-        guard remaining == 0 else {
-            throw HomebrewContainmentReportProtocolError.invalidProtocol
-        }
-        output.append(prefix)
-        output.append(frame)
-    }
-    return output
+    try WireCodec.frame(
+        frames, lengthBytes: Int(HomebrewContainmentReportV1Limits.frameLengthBytes),
+        invalid: HomebrewContainmentReportProtocolError.invalidProtocol)
 }
 
 private func exactContainmentKeys(

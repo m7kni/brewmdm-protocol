@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum DeviceLifecycleProofKindV1: String, Sendable {
     case deviceKeyRotationAuthorize = "device-key-rotation-authorize"
     case deviceKeyRotationPossession = "device-key-rotation-possession"
@@ -122,21 +116,11 @@ public enum DeviceLifecycleProtocolV1 {
                 expectedByteCount: 32
             ),
         ]
-        var output = Data()
-        output.reserveCapacity(frames.reduce(0) { $0 + 2 + $1.count })
-        for frame in frames {
-            guard frame.count <= Int(UInt16.max) else {
-                throw DeviceLifecycleProtocolError.invalidEnvelope
-            }
-            output.append(UInt8(frame.count >> 8))
-            output.append(UInt8(frame.count & 0xFF))
-            output.append(frame)
-        }
-        return output
+        return try WireCodec.frame(frames, lengthBytes: 2, invalid: DeviceLifecycleProtocolError.invalidEnvelope)
     }
 
     public static func parseSignedBytes(_ bytes: Data) throws -> DeviceLifecycleSignedEnvelopeV1 {
-        var reader = LifecycleFrameReader(data: bytes)
+        var reader = TwoByteFrameReader(data: bytes, invalid: DeviceLifecycleProtocolError.invalidEnvelope)
         var frames: [Data] = []
         frames.reserveCapacity(17)
         for _ in 0..<17 { frames.append(try reader.next()) }
@@ -185,9 +169,8 @@ public enum DeviceLifecycleProtocolV1 {
         do {
             let keyBytes = try DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey)
             let signatureBytes = try DeviceAuthenticationProtocolV1.validateP1363Signature(signature)
-            let key = try P256.Signing.PublicKey(x963Representation: keyBytes)
-            let p1363 = try P256.Signing.ECDSASignature(rawRepresentation: signatureBytes)
-            return key.isValidSignature(p1363, for: try buildSignedBytes(envelope))
+            return try P256Verification.verify(
+                publicKey: keyBytes, signature: signatureBytes, signedBytes: buildSignedBytes(envelope))
         } catch {
             return false
         }
@@ -601,40 +584,22 @@ public enum DeviceLifecycleProtocolV1 {
     }
 
     private static func decodeUUID(_ value: String) throws -> Data {
-        let bytes = Array(value.utf8)
-        guard bytes.count == 36,
-            [8, 13, 18, 23].allSatisfy({ bytes[$0] == 0x2D }),
-            bytes.enumerated().allSatisfy({ index, byte in
-                [8, 13, 18, 23].contains(index)
-                    || (byte >= 0x30 && byte <= 0x39)
-                    || (byte >= 0x61 && byte <= 0x66)
-            })
-        else { throw DeviceLifecycleProtocolError.invalidEnvelope }
-        return try lifecycleHexData(value.replacingOccurrences(of: "-", with: ""))
+        guard let bytes = WireCodec.canonicalUUID(value) else { throw DeviceLifecycleProtocolError.invalidEnvelope }
+        return bytes
     }
 
     private static func encodeUUID(_ bytes: Data) throws -> String {
         guard bytes.count == 16 else { throw DeviceLifecycleProtocolError.invalidEnvelope }
-        let hex = bytes.map { String(format: "%02x", $0) }.joined()
-        return [
-            String(hex.prefix(8)),
-            String(hex.dropFirst(8).prefix(4)),
-            String(hex.dropFirst(12).prefix(4)),
-            String(hex.dropFirst(16).prefix(4)),
-            String(hex.dropFirst(20)),
-        ].joined(separator: "-")
+        return WireCodec.uuidText(bytes)
     }
 
     private static func encodeUnsigned64(_ value: UInt64) -> Data {
-        Data(
-            stride(from: 56, through: 0, by: -8).map { shift in
-                UInt8((value >> UInt64(shift)) & 0xFF)
-            })
+        WireCodec.unsigned(value)
     }
 
     private static func decodeUnsigned64(_ bytes: Data) throws -> UInt64 {
         guard bytes.count == 8 else { throw DeviceLifecycleProtocolError.invalidEnvelope }
-        let value = bytes.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        let value = WireCodec.readUnsigned(bytes)
         guard value <= maximumSafeInteger else {
             throw DeviceLifecycleProtocolError.invalidEnvelope
         }
@@ -653,41 +618,4 @@ public enum DeviceLifecycleProtocolV1 {
         else { throw DeviceLifecycleProtocolError.invalidEnvelope }
         return value
     }
-}
-
-private struct LifecycleFrameReader {
-    let data: Data
-    private(set) var offset = 0
-    var isAtEnd: Bool { offset == data.count }
-
-    mutating func next() throws -> Data {
-        guard offset + 2 <= data.count else {
-            throw DeviceLifecycleProtocolError.invalidEnvelope
-        }
-        let length = Int(data[offset]) << 8 | Int(data[offset + 1])
-        offset += 2
-        guard offset + length <= data.count else {
-            throw DeviceLifecycleProtocolError.invalidEnvelope
-        }
-        defer { offset += length }
-        return data.subdata(in: offset..<(offset + length))
-    }
-}
-
-private func lifecycleHexData(_ value: String) throws -> Data {
-    guard value.count.isMultiple(of: 2) else {
-        throw DeviceLifecycleProtocolError.invalidEnvelope
-    }
-    var data = Data()
-    data.reserveCapacity(value.count / 2)
-    var index = value.startIndex
-    while index < value.endIndex {
-        let next = value.index(index, offsetBy: 2)
-        guard let byte = UInt8(value[index..<next], radix: 16) else {
-            throw DeviceLifecycleProtocolError.invalidEnvelope
-        }
-        data.append(byte)
-        index = next
-    }
-    return data
 }

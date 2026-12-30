@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 /// One-use pre-authorised enrollment transport and dedicated frame codecs.
 ///
 /// The dedicated request codec carries 16 two-byte-length-framed fields and the response codec
@@ -427,11 +421,9 @@ public enum PreauthorisedEnrollmentProtocolV2 {
     /// Verifies a canonical low-S P1363 signature over exactly these bytes. Substituted frames, a
     /// substituted domain, route or mode, and non-canonical epoch bytes all change the signed input.
     public static func verify(publicKeyText: String, signatureText: String, signedBytes: Data) throws -> Bool {
-        let key = try P256.Signing.PublicKey(
-            x963Representation: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKeyText))
-        let signature = try P256.Signing.ECDSASignature(
-            rawRepresentation: DeviceAuthenticationProtocolV2.validateP1363Signature(signatureText))
-        return key.isValidSignature(signature, for: signedBytes)
+        try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV2.validateP256PublicKey(publicKeyText),
+            signature: DeviceAuthenticationProtocolV2.validateP1363Signature(signatureText), signedBytes: signedBytes)
     }
 
     // MARK: - Epochs
@@ -469,19 +461,12 @@ public enum PreauthorisedEnrollmentProtocolV2 {
         guard let epoch = integer(value), epoch >= minimumEpoch, epoch <= maximumEpoch else {
             throw invalid
         }
-        var bytes = Data(repeating: 0, count: DeviceAuthenticationV2Limits.unsignedIntegerFrameBytes)
-        var remaining = epoch
-        for index in bytes.indices.reversed() {
-            bytes[index] = UInt8(remaining & 0xff)
-            remaining >>= 8
-        }
-        return bytes
+        return WireCodec.truncatingUnsigned(epoch, width: DeviceAuthenticationV2Limits.unsignedIntegerFrameBytes)
     }
 
     private static func epoch(fromFrame bytes: Data) throws -> NSNumber {
         guard bytes.count == DeviceAuthenticationV2Limits.unsignedIntegerFrameBytes else { throw invalid }
-        var epoch: UInt64 = 0
-        for byte in bytes { epoch = (epoch << 8) | UInt64(byte) }
+        let epoch = WireCodec.readUnsigned(bytes)
         guard epoch >= minimumEpoch, epoch <= maximumEpoch else { throw invalid }
         return NSNumber(value: epoch)
     }
@@ -604,14 +589,7 @@ public enum PreauthorisedEnrollmentProtocolV2 {
     // MARK: - Frames
 
     private static func frame(_ frames: [Data]) throws -> Data {
-        var output = Data()
-        for value in frames {
-            guard value.count <= 0xffff else { throw invalid }
-            output.append(UInt8(value.count >> 8))
-            output.append(UInt8(value.count & 0xff))
-            output.append(value)
-        }
-        return output
+        try WireCodec.frame(frames, lengthBytes: 2, invalid: invalid)
     }
 
     /// A frame is a two-byte unsigned big-endian length followed by exactly that many bytes. A
@@ -685,15 +663,12 @@ public enum PreauthorisedEnrollmentProtocolV2 {
             fullyMatches(text, "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"),
             let parsed = UUID(uuidString: text)
         else { throw invalid }
-        var raw = parsed.uuid
-        return withUnsafeBytes(of: &raw) { Data($0) }
+        return WireCodec.uuidBytes(parsed)
     }
 
     private static func uuidText(_ bytes: Data) throws -> String {
         guard bytes.count == DeviceAuthenticationV2Limits.uuidBytes else { throw invalid }
-        let hex = bytes.map { String(format: "%02x", $0) }.joined()
-        return "\(hex.prefix(8))-\(hex.dropFirst(8).prefix(4))-\(hex.dropFirst(12).prefix(4))"
-            + "-\(hex.dropFirst(16).prefix(4))-\(hex.dropFirst(20))"
+        return WireCodec.uuidText(bytes)
     }
 
     private static func fixed(_ value: Any?, _ count: Int) throws -> Data {

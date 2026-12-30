@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public struct ReaderCapabilityCandidateV1: Equatable, Sendable {
     public let deviceId: String
     public let keyId: String
@@ -61,16 +55,9 @@ public enum ReaderCapabilitiesProtocolV1 {
         guard validReaderCapabilitySet(capabilities) else {
             throw DeviceAuthenticationProtocolError.invalidTransport
         }
-        var bytes = Data()
-        for value in [domain] + capabilities {
-            let valueBytes = Data(value.utf8)
-            guard valueBytes.count <= Int(UInt16.max) else {
-                throw DeviceAuthenticationProtocolError.invalidTransport
-            }
-            bytes.append(UInt8(valueBytes.count >> 8))
-            bytes.append(UInt8(valueBytes.count & 0xff))
-            bytes.append(valueBytes)
-        }
+        let bytes = try WireCodec.frame(
+            ([domain] + capabilities).map { Data($0.utf8) }, lengthBytes: 2,
+            invalid: DeviceAuthenticationProtocolError.invalidTransport)
         return SHA256.hash(bytes).map { String(format: "%02x", $0) }.joined()
     }
 

@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 /// Why a script work document or record was refused. `code` is one of
 /// `ScriptWorkVocabularyV1.refusalValues`.
 public struct ScriptWorkRefusalV1: Error, Equatable, Sendable {
@@ -352,12 +346,7 @@ public enum ScriptWorkProtocolV1 {
     /// Frames the domain and the exact payload bytes, each after its four-byte big-endian length.
     public static func signedBytes(payload: Data) throws -> Data {
         guard !payload.isEmpty, UInt64(payload.count) <= L.payloadBytes else { throw malformed }
-        var output = Data()
-        for field in [Data(V.signatureDomain.utf8), payload] {
-            withUnsafeBytes(of: UInt32(field.count).bigEndian) { output.append(contentsOf: $0) }
-            output.append(field)
-        }
-        return output
+        return try WireCodec.frame([Data(V.signatureDomain.utf8), payload], lengthBytes: 4, invalid: malformed)
     }
 
     /// Checks the signature over the received payload bytes before it parses them, then the server,
@@ -492,11 +481,9 @@ public enum ScriptWorkProtocolV1 {
 
     private static func verify(_ signed: Data, signature: String, publicKey: String) -> Bool {
         guard let point = try? Base64.validateP256PublicKey(publicKey),
-            let raw = try? Base64.validateP1363Signature(signature),
-            let key = try? P256.Signing.PublicKey(x963Representation: point),
-            let parsed = try? P256.Signing.ECDSASignature(rawRepresentation: raw)
+            let raw = try? Base64.validateP1363Signature(signature)
         else { return false }
-        return key.isValidSignature(parsed, for: signed)
+        return (try? P256Verification.verify(publicKey: point, signature: raw, signedBytes: signed)) ?? false
     }
 
     private static func leaves(

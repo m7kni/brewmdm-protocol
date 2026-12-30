@@ -180,11 +180,9 @@ public enum DeviceAuthenticationProtocolV2 {
     public static func verifySignature(
         publicKey: String, signature: String, envelope: DeviceAuthenticationSignedEnvelopeV2
     ) throws -> Bool {
-        let key = try P256.Signing.PublicKey(
-            x963Representation: validateP256PublicKey(publicKey))
-        let signature = try P256.Signing.ECDSASignature(
-            rawRepresentation: validateP1363Signature(signature))
-        return key.isValidSignature(signature, for: try buildSignedBytes(envelope))
+        try P256Verification.verify(
+            publicKey: validateP256PublicKey(publicKey), signature: validateP1363Signature(signature),
+            signedBytes: buildSignedBytes(envelope))
     }
 
     public static func isFresh(
@@ -525,32 +523,17 @@ public enum DeviceAuthenticationProtocolV2 {
     }
 
     private static func frame(_ frames: [Data]) throws -> Data {
-        var output = Data()
         let width = Int(DeviceAuthenticationV2Limits.frameLengthBytes)
         guard width > 0 else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-        for value in frames {
-            var remaining = value.count
-            var length = Data(repeating: 0, count: width)
-            for index in length.indices.reversed() {
-                length[index] = UInt8(remaining & 0xff)
-                remaining >>= 8
-            }
-            guard remaining == 0 else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-            output.append(length)
-            output.append(value)
-        }
-        return output
+        return try WireCodec.frame(frames, lengthBytes: width, invalid: DeviceAuthenticationProtocolError.invalidEnvelope)
     }
     private static func uuid(_ value: String) throws -> Data {
-        guard let parsed = UUID(uuidString: value), parsed.uuidString.lowercased() == value
-        else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-        var raw = parsed.uuid
-        return withUnsafeBytes(of: &raw) { Data($0) }
+        guard let bytes = WireCodec.canonicalUUID(value) else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
+        return bytes
     }
     private static func uuidText(_ value: Data) throws -> String {
         guard value.count == DeviceAuthenticationV2Limits.uuidBytes else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-        let hex = value.map { String(format: "%02x", $0) }.joined()
-        return "\(hex.prefix(8))-\(hex.dropFirst(8).prefix(4))-\(hex.dropFirst(12).prefix(4))-\(hex.dropFirst(16).prefix(4))-\(hex.dropFirst(20))"
+        return WireCodec.uuidText(value)
     }
     private static func fixed(_ value: Data, _ count: Int) throws -> String {
         guard value.count == count else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
@@ -559,14 +542,7 @@ public enum DeviceAuthenticationProtocolV2 {
     private static func uint64(_ value: UInt64) throws -> Data {
         let width = Int(DeviceAuthenticationV2Limits.unsignedIntegerFrameBytes)
         guard width > 0 else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-        var remaining = value
-        var output = Data(repeating: 0, count: width)
-        for index in output.indices.reversed() {
-            output[index] = UInt8(remaining & 0xff)
-            remaining >>= 8
-        }
-        guard remaining == 0 else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
-        return output
+        return try WireCodec.unsigned(value, width: width, invalid: DeviceAuthenticationProtocolError.invalidEnvelope)
     }
     private static func readUInt64(_ value: Data) throws -> UInt64 {
         guard value.count == DeviceAuthenticationV2Limits.unsignedIntegerFrameBytes else { throw DeviceAuthenticationProtocolError.invalidEnvelope }

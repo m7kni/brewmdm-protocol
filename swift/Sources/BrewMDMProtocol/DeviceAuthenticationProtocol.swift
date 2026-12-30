@@ -174,21 +174,11 @@ public enum DeviceAuthenticationProtocolV1 {
             encodeUnsigned64(envelope.expiresAt),
             decodeCanonicalBase64URL(envelope.bodyDigest, expectedByteCount: 32),
         ]
-        var output = Data()
-        output.reserveCapacity(frames.reduce(0) { $0 + 2 + $1.count })
-        for frame in frames {
-            guard frame.count <= Int(UInt16.max) else {
-                throw DeviceAuthenticationProtocolError.invalidEnvelope
-            }
-            output.append(UInt8(frame.count >> 8))
-            output.append(UInt8(frame.count & 0xFF))
-            output.append(frame)
-        }
-        return output
+        return try WireCodec.frame(frames, lengthBytes: 2, invalid: DeviceAuthenticationProtocolError.invalidEnvelope)
     }
 
     public static func parseSignedBytes(_ bytes: Data) throws -> DeviceAuthenticationSignedEnvelopeV1 {
-        var reader = FrameReader(data: bytes)
+        var reader = TwoByteFrameReader(data: bytes, invalid: DeviceAuthenticationProtocolError.invalidEnvelope)
         let domainFrame = try reader.next()
         let version = try reader.next()
         let proofKindFrame = try reader.next()
@@ -246,10 +236,8 @@ public enum DeviceAuthenticationProtocolV1 {
         do {
             let keyBytes = try validateP256PublicKey(publicKey)
             let signatureBytes = try validateP1363Signature(signature)
-            let key = try P256.Signing.PublicKey(x963Representation: keyBytes)
-            let p1363 = try P256.Signing.ECDSASignature(rawRepresentation: signatureBytes)
-            let signedBytes = try buildSignedBytes(envelope)
-            return key.isValidSignature(p1363, for: signedBytes)
+            return try P256Verification.verify(
+                publicKey: keyBytes, signature: signatureBytes, signedBytes: buildSignedBytes(envelope))
         } catch DeviceAuthenticationProtocolError.invalidEnvelope {
             return false
         }
@@ -470,44 +458,26 @@ public enum DeviceAuthenticationProtocolV1 {
     }
 
     private static func decodeUUID(_ value: String) throws -> Data {
-        let bytes = Array(value.utf8)
-        guard bytes.count == 36,
-            [8, 13, 18, 23].allSatisfy({ bytes[$0] == 0x2D }),
-            bytes.enumerated().allSatisfy({ index, byte in
-                [8, 13, 18, 23].contains(index) || isLowerHexByte(byte)
-            })
-        else {
-            throw DeviceAuthenticationProtocolError.invalidEnvelope
-        }
-        return try Data(strictHex: value.replacingOccurrences(of: "-", with: ""))
+        guard let bytes = WireCodec.canonicalUUID(value) else { throw DeviceAuthenticationProtocolError.invalidEnvelope }
+        return bytes
     }
 
     private static func encodeUUID(_ bytes: Data) throws -> String {
         guard bytes.count == 16 else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
-        let hex = bytes.map { String(format: "%02x", $0) }.joined()
-        return [
-            String(hex.prefix(8)),
-            String(hex.dropFirst(8).prefix(4)),
-            String(hex.dropFirst(12).prefix(4)),
-            String(hex.dropFirst(16).prefix(4)),
-            String(hex.dropFirst(20)),
-        ].joined(separator: "-")
+        return WireCodec.uuidText(bytes)
     }
 
     private static func encodeUnsigned64(_ value: UInt64) -> Data {
-        Data(
-            stride(from: 56, through: 0, by: -8).map { shift in
-                UInt8((value >> UInt64(shift)) & 0xFF)
-            })
+        WireCodec.unsigned(value)
     }
 
     private static func decodeUnsigned64(_ bytes: Data) throws -> UInt64 {
         guard bytes.count == 8 else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
-        let value = bytes.reduce(UInt64(0)) { ($0 << 8) | UInt64($1) }
+        let value = WireCodec.readUnsigned(bytes)
         guard value <= maximumUnixSeconds else {
             throw DeviceAuthenticationProtocolError.invalidEnvelope
         }
@@ -535,10 +505,6 @@ public enum DeviceAuthenticationProtocolV1 {
             || (byte >= 0x61 && byte <= 0x7A)
             || (byte >= 0x30 && byte <= 0x39)
             || byte == 0x2D || byte == 0x5F
-    }
-
-    private static func isLowerHexByte(_ byte: UInt8) -> Bool {
-        (byte >= 0x30 && byte <= 0x39) || (byte >= 0x61 && byte <= 0x66)
     }
 
     private static func isRouteByte(_ byte: UInt8) -> Bool {
@@ -577,25 +543,6 @@ public enum DeviceAuthenticationProtocolV1 {
         }
         precondition(borrow == 0)
         return Data(result)
-    }
-}
-
-private struct FrameReader {
-    let data: Data
-    private(set) var offset = 0
-    var isAtEnd: Bool { offset == data.count }
-
-    mutating func next() throws -> Data {
-        guard offset + 2 <= data.count else {
-            throw DeviceAuthenticationProtocolError.invalidEnvelope
-        }
-        let length = Int(data[offset]) << 8 | Int(data[offset + 1])
-        offset += 2
-        guard offset + length <= data.count else {
-            throw DeviceAuthenticationProtocolError.invalidEnvelope
-        }
-        defer { offset += length }
-        return data.subdata(in: offset..<(offset + length))
     }
 }
 

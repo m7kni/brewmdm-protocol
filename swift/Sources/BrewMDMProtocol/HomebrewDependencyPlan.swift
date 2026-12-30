@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public func buildHomebrewDependencyPlanBytesV1(
     operation: HomebrewPolicyOperationV1,
     target: String,
@@ -191,19 +185,5 @@ private func frameHomebrewDependencyPlan(_ frames: [Data]) throws -> Data {
     guard width <= MemoryLayout<UInt64>.size else {
         throw EffectivePolicyProtocolError.invalidEnvelope
     }
-    var output = Data()
-    for frame in frames {
-        var remainingLength = frame.count
-        var encodedLength = Data(repeating: 0, count: width)
-        for index in encodedLength.indices.reversed() {
-            encodedLength[index] = UInt8(truncatingIfNeeded: remainingLength)
-            remainingLength >>= UInt8.bitWidth
-        }
-        guard remainingLength == 0 else {
-            throw EffectivePolicyProtocolError.invalidEnvelope
-        }
-        output.append(encodedLength)
-        output.append(frame)
-    }
-    return output
+    return try WireCodec.frame(frames, lengthBytes: width, invalid: EffectivePolicyProtocolError.invalidEnvelope)
 }

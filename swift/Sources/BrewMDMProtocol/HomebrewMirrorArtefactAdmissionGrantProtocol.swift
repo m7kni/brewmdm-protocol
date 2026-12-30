@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum HomebrewMirrorArtefactAdmissionGrantProtocolError: String, Error, Equatable, Sendable {
     case invalidEnvelope = "invalid-envelope"
     case invalidSignature = "invalid-signature"
@@ -142,9 +136,8 @@ public enum HomebrewMirrorArtefactAdmissionGrantProtocolV1 {
         }
         let signedBytes = try buildSignedBytes(value)
         do {
-            let key = try P256.Signing.PublicKey(x963Representation: publicKeyBytes)
-            let signature = try P256.Signing.ECDSASignature(rawRepresentation: signatureBytes)
-            return key.isValidSignature(signature, for: signedBytes)
+            return try P256Verification.verify(
+                publicKey: publicKeyBytes, signature: signatureBytes, signedBytes: signedBytes)
         } catch {
             throw HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidSignature
         }
@@ -284,14 +277,10 @@ public enum HomebrewMirrorArtefactAdmissionGrantProtocolV1 {
     }
 
     private static func decodeUUIDBytes(_ value: String) throws -> Data {
-        guard validUUID(value) else {
+        guard validUUID(value), let uuid = UUID(uuidString: value) else {
             throw HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidEnvelope
         }
-        let bytes = Array(value.utf8)
-        let hexBytes = bytes.enumerated().compactMap { index, byte in
-            [8, 13, 18, 23].contains(index) ? nil : byte
-        }
-        let output = try decodeLowercaseHexBytes(hexBytes)
+        let output = WireCodec.uuidBytes(uuid)
         guard output.count == Int(HomebrewMirrorArtefactAdmissionGrantLimitsV1.uuidBytes) else {
             throw HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidEnvelope
         }
@@ -371,7 +360,7 @@ public enum HomebrewMirrorArtefactAdmissionGrantProtocolV1 {
         guard HomebrewMirrorArtefactAdmissionGrantLimitsV1.unsignedIntegerFrameBytes == 8 else {
             throw HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidEnvelope
         }
-        return Data(stride(from: 56, through: 0, by: -8).map { UInt8((value >> UInt64($0)) & 0xFF) })
+        return WireCodec.unsigned(value)
     }
 
     private static func framed(_ frames: [Data]) throws -> Data {
@@ -380,16 +369,9 @@ public enum HomebrewMirrorArtefactAdmissionGrantProtocolV1 {
         else {
             throw HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidEnvelope
         }
-        var output = Data()
-        for frame in frames {
-            guard frame.count <= Int(UInt16.max) else {
-                throw HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidEnvelope
-            }
-            output.append(UInt8((frame.count >> 8) & 0xFF))
-            output.append(UInt8(frame.count & 0xFF))
-            output.append(frame)
-        }
-        return output
+        return try WireCodec.frame(
+            frames, lengthBytes: Int(HomebrewMirrorArtefactAdmissionGrantLimitsV1.frameLengthBytes),
+            invalid: HomebrewMirrorArtefactAdmissionGrantProtocolError.invalidEnvelope)
     }
 
     private static func encodeJSONString(_ value: String) throws -> String {

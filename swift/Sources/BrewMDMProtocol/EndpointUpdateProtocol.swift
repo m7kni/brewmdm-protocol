@@ -1,11 +1,5 @@
 import Foundation
 
-#if canImport(CryptoKit)
-import CryptoKit
-#else
-import Crypto
-#endif
-
 public enum EndpointUpdateProtocolError: Error, Equatable, Sendable {
     case invalidEnvelope
     case invalidSignature
@@ -336,48 +330,23 @@ public enum EndpointUpdateProtocolV1 {
     private static func validSignature(_ value: String) -> Bool { (try? DeviceAuthenticationProtocolV1.validateP1363Signature(value)) != nil }
     private static func digest(_ value: String) throws -> Data { try DeviceAuthenticationProtocolV1.decodeCanonicalBase64URL(value, expectedByteCount: EndpointUpdateLimitsV1.digestBytes) }
     private static func uuid(_ value: String) throws -> Data {
-        guard validUUID(value) else { throw EndpointUpdateProtocolError.invalidEnvelope }
-        var text = value
-        text.removeAll { $0 == "-" }
-        guard let data = Data(hex: text), data.count == EndpointUpdateLimitsV1.uuidBytes else { throw EndpointUpdateProtocolError.invalidEnvelope }
-        return data
+        guard validUUID(value), let uuid = UUID(uuidString: value) else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        let bytes = WireCodec.uuidBytes(uuid)
+        guard bytes.count == EndpointUpdateLimitsV1.uuidBytes else { throw EndpointUpdateProtocolError.invalidEnvelope }
+        return bytes
     }
     private static func unsigned(_ value: UInt64) -> Data {
-        var number = value.bigEndian
-        return Data(bytes: &number, count: EndpointUpdateLimitsV1.unsignedIntegerFrameBytes)
+        WireCodec.unsigned(value).prefix(EndpointUpdateLimitsV1.unsignedIntegerFrameBytes)
     }
     private static func frame(_ parts: [Data]) throws -> Data {
         guard parts.count == EndpointUpdateLimitsV1.endpointUpdateManifestSignedFrames || parts.count == EndpointUpdateLimitsV1.rollbackDirectiveSignedFrames else {
             throw EndpointUpdateProtocolError.invalidEnvelope
         }
-        var output = Data()
-        for part in parts {
-            guard part.count <= UInt16.max else { throw EndpointUpdateProtocolError.invalidEnvelope }
-            var count = UInt16(part.count).bigEndian
-            output.append(Data(bytes: &count, count: 2))
-            output.append(part)
-        }
-        return output
+        return try WireCodec.frame(parts, lengthBytes: 2, invalid: EndpointUpdateProtocolError.invalidEnvelope)
     }
     private static func verify(signature: String, signedBytes: Data, publicKey: String) throws -> Bool {
-        let keyData = try DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey)
-        let key = try P256.Signing.PublicKey(x963Representation: keyData)
-        let p1363 = try P256.Signing.ECDSASignature(rawRepresentation: DeviceAuthenticationProtocolV1.validateP1363Signature(signature))
-        return key.isValidSignature(p1363, for: signedBytes)
-    }
-}
-
-extension Data {
-    fileprivate init?(hex: String) {
-        guard hex.count.isMultiple(of: 2) else { return nil }
-        var value = Data()
-        var index = hex.startIndex
-        while index < hex.endIndex {
-            let end = hex.index(index, offsetBy: 2)
-            guard let byte = UInt8(hex[index..<end], radix: 16) else { return nil }
-            value.append(byte)
-            index = end
-        }
-        self = value
+        try P256Verification.verify(
+            publicKey: DeviceAuthenticationProtocolV1.validateP256PublicKey(publicKey),
+            signature: DeviceAuthenticationProtocolV1.validateP1363Signature(signature), signedBytes: signedBytes)
     }
 }
