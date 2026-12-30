@@ -12,6 +12,7 @@ import {
   type HomebrewPolicyOperationV1,
 } from "./homebrew-dependency-plan-generated.js";
 import { tapOperationLimitsV1 } from "./tap-operation-generated.js";
+import { encodeFrames, encodeUnsignedBE, uuidToBytes } from "./wire-codecs.js";
 
 export {
   homebrewContainmentReportLimitsV1,
@@ -73,7 +74,6 @@ export class HomebrewContainmentReportProtocolError extends Error {
 }
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder("utf-8", { fatal: true });
 const identityPattern = new RegExp(homebrewContainmentReportSchemaPatternsV1.packageIdentity);
 const uuidPattern = new RegExp(homebrewContainmentReportSchemaPatternsV1.uuid);
 
@@ -342,7 +342,7 @@ function compareChanges(
 
 function decodeUUID(value: string): Uint8Array {
   if (!uuidPattern.test(value)) invalid();
-  const bytes = Buffer.from(value.replaceAll("-", ""), "hex");
+  const bytes = uuidToBytes(value);
   if (bytes.length !== homebrewContainmentReportLimitsV1.uuidBytes) invalid();
   return bytes;
 }
@@ -356,32 +356,15 @@ function decodeDigest(value: string): Uint8Array {
 }
 
 function uint64(value: number): Uint8Array {
-  const output = new Uint8Array(homebrewContainmentReportLimitsV1.unsignedIntegerFrameBytes);
-  let remaining = BigInt(value);
-  for (let index = output.length - 1; index >= 0; index -= 1) {
-    output[index] = Number(remaining & 0xffn);
-    remaining >>= 8n;
-  }
-  if (remaining !== 0n) invalid();
-  return output;
+  return encodeUnsignedBE(
+    value,
+    homebrewContainmentReportLimitsV1.unsignedIntegerFrameBytes,
+    invalid,
+  );
 }
 
 function frame(values: readonly Uint8Array[]): Uint8Array {
-  const width = homebrewContainmentReportLimitsV1.frameLengthBytes;
-  const maximum = 2 ** (width * 8) - 1;
-  const output = new Uint8Array(values.reduce((total, value) => total + width + value.length, 0));
-  let offset = 0;
-  for (const value of values) {
-    if (value.length > maximum) invalid();
-    let length = value.length;
-    for (let index = width - 1; index >= 0; index -= 1) {
-      output[offset + index] = length & 0xff;
-      length >>>= 8;
-    }
-    output.set(value, offset + width);
-    offset += width + value.length;
-  }
-  return output;
+  return encodeFrames(values, homebrewContainmentReportLimitsV1.frameLengthBytes, invalid);
 }
 
 function text(value: Record<string, unknown>, key: string): string {

@@ -1,7 +1,8 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeFrames, encodeUnsignedBE, uuidToBytes } from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
-  encodeCanonicalBase64urlV1,
   validateP1363SignatureV1,
   validateP256PublicKeyV1,
 } from "./device-authentication.js";
@@ -263,7 +264,7 @@ export function encodeHomebrewMirrorArtefactAdmissionGrantV1(
 
 function decodeUuidBytes(value: string): Uint8Array {
   if (!validUuid(value)) fail("invalid-envelope");
-  const bytes = Uint8Array.from(Buffer.from(value.replaceAll("-", ""), "hex"));
+  const bytes = Uint8Array.from(uuidToBytes(value));
   if (bytes.byteLength !== limits.uuidBytes) fail("invalid-envelope");
   return bytes;
 }
@@ -279,9 +280,7 @@ function encodeUnsigned64(value: number): Uint8Array {
   if (!Number.isSafeInteger(value) || value < 0 || limits.unsignedIntegerFrameBytes !== 8) {
     fail("invalid-envelope");
   }
-  const output = new Uint8Array(limits.unsignedIntegerFrameBytes);
-  new DataView(output.buffer).setBigUint64(0, BigInt(value), false);
-  return output;
+  return encodeUnsignedBE(value, limits.unsignedIntegerFrameBytes);
 }
 
 function concatenateFrames(frames: readonly Uint8Array[]): Uint8Array {
@@ -289,20 +288,8 @@ function concatenateFrames(frames: readonly Uint8Array[]): Uint8Array {
     fail("invalid-envelope");
   }
   const maxFrameLength = 2 ** (limits.frameLengthBytes * 8) - 1;
-  let total = 0;
-  for (const frame of frames) {
-    if (frame.byteLength > maxFrameLength) fail("invalid-envelope");
-    total += limits.frameLengthBytes + frame.byteLength;
-  }
-  const output = new Uint8Array(total);
-  let offset = 0;
-  for (const frame of frames) {
-    output[offset] = (frame.byteLength >>> 8) & 0xff;
-    output[offset + 1] = frame.byteLength & 0xff;
-    output.set(frame, offset + limits.frameLengthBytes);
-    offset += limits.frameLengthBytes + frame.byteLength;
-  }
-  return output;
+  if (frames.some((frame) => frame.byteLength > maxFrameLength)) fail("invalid-envelope");
+  return encodeFrames(frames, limits.frameLengthBytes, () => fail("invalid-envelope"));
 }
 
 /**
@@ -354,16 +341,8 @@ export function verifyHomebrewMirrorArtefactAdmissionGrantSignatureV1(
     const signatureBytes = validateP1363SignatureV1(grant.signature);
     if (signatureBytes.byteLength !== limits.signatureBytes) return false;
     const signedBytes = buildHomebrewMirrorArtefactAdmissionGrantSignedBytesV1(grant);
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 33)),
-        y: encodeCanonicalBase64urlV1(point.subarray(33, 65)),
-      },
-      format: "jwk",
-    });
-    return verify("sha256", signedBytes, { key, dsaEncoding: "ieee-p1363" }, signatureBytes);
+    const key = loadP256PublicKey(point);
+    return verifyP256P1363(key, signedBytes, signatureBytes);
   } catch {
     return false;
   }

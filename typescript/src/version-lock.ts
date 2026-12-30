@@ -1,4 +1,6 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import { encodeFrames, encodeUnsignedBE, uuidToBytes } from "./wire-codecs.js";
 import { validateP256PublicKeyV1, validateP1363SignatureV1 } from "./device-authentication.js";
 import { decodeStrictJSONValue } from "./strict-json-preflight.js";
 import {
@@ -184,19 +186,10 @@ export function verifyEffectivePolicySignatureV3(
     fail();
   const sec1 = validateP256PublicKeyV1(publicKey);
   validateP1363SignatureV1(signature);
-  const key = createPublicKey({
-    key: {
-      kty: "EC",
-      crv: "P-256",
-      x: Buffer.from(sec1.slice(1, 33)).toString("base64url"),
-      y: Buffer.from(sec1.slice(33)).toString("base64url"),
-    },
-    format: "jwk",
-  });
-  return verify(
-    "sha256",
+  const key = loadP256PublicKey(sec1);
+  return verifyP256P1363(
+    key,
     buildEffectivePolicySignedBytesV3(value, capabilities),
-    { key, dsaEncoding: "ieee-p1363" },
     Buffer.from(signature, "base64url"),
   );
 }
@@ -428,19 +421,10 @@ export function verifyVersionLockReceiptV1(
   validateReceipt(v);
   validateP1363SignatureV1(v.signature.value);
   const sec1 = validateP256PublicKeyV1(publicKey);
-  const key = createPublicKey({
-    key: {
-      kty: "EC",
-      crv: "P-256",
-      x: Buffer.from(sec1.slice(1, 33)).toString("base64url"),
-      y: Buffer.from(sec1.slice(33)).toString("base64url"),
-    },
-    format: "jwk",
-  });
-  return verify(
-    "sha256",
+  const key = loadP256PublicKey(sec1);
+  return verifyP256P1363(
+    key,
     buildVersionLockReceiptSignedBytesV1(v),
-    { key, dsaEncoding: "ieee-p1363" },
     Buffer.from(v.signature.value, "base64url"),
   );
 }
@@ -539,31 +523,15 @@ function fixedBase64(s: string, n: number): Uint8Array {
 }
 function uuidBytes(s: string): Uint8Array {
   if (!uuid.test(s)) fail();
-  const bytes = Buffer.from(s.replaceAll("-", ""), "hex");
+  const bytes = uuidToBytes(s);
   if (bytes.length !== versionLockVisibilityLimitsV1.uuidBytes) fail();
   return bytes;
 }
 function u64(n: number): Uint8Array {
   if (!safe(n)) fail();
-  const b = new Uint8Array(versionLockVisibilityLimitsV1.unsignedIntegerFrameBytes);
-  new DataView(b.buffer).setBigUint64(0, BigInt(n));
-  return b;
+  return encodeUnsignedBE(n, versionLockVisibilityLimitsV1.unsignedIntegerFrameBytes);
 }
 function frame(parts: readonly Uint8Array[]): Uint8Array {
   if (versionLockVisibilityLimitsV1.frameLengthBytes !== 2) fail();
-  const n = parts.reduce(
-    (a, p) => a + versionLockVisibilityLimitsV1.frameLengthBytes + p.length,
-    0,
-  );
-  const out = new Uint8Array(n);
-  let o = 0;
-  for (const p of parts) {
-    const maximumFrameBytes = 2 ** (versionLockVisibilityLimitsV1.frameLengthBytes * 8) - 1;
-    if (p.length > maximumFrameBytes) fail();
-    new DataView(out.buffer).setUint16(o, p.length);
-    o += versionLockVisibilityLimitsV1.frameLengthBytes;
-    out.set(p, o);
-    o += p.length;
-  }
-  return out;
+  return encodeFrames(parts, versionLockVisibilityLimitsV1.frameLengthBytes, fail);
 }

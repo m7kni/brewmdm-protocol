@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { encodeFrames } from "./wire-codecs.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { deviceAuthenticationLimitsV2 } from "./device-authentication-v2-generated.js";
 
@@ -67,19 +68,15 @@ export function readerCapabilitySetDigestV1(capabilities: readonly string[]): st
   if (!validReaderCapabilitySetV1(capabilities)) {
     throw new Error("invalid reader capability set");
   }
-  const frame = (value: string) => {
-    const bytes = new TextEncoder().encode(value);
-    if (bytes.length > 0xffff) throw new Error("invalid reader capability set");
-    return new Uint8Array([bytes.length >>> 8, bytes.length & 255, ...bytes]);
-  };
-  return createHash("sha256")
-    .update(
-      Buffer.concat([
-        Buffer.from(frame(domain)),
-        ...capabilities.map((c) => Buffer.from(frame(c))),
-      ]),
-    )
-    .digest("hex");
+  const encoder = new TextEncoder();
+  const bytes = encodeFrames(
+    [encoder.encode(domain), ...capabilities.map((c) => encoder.encode(c))],
+    2,
+    () => {
+      throw new Error("invalid reader capability set");
+    },
+  );
+  return createHash("sha256").update(bytes).digest("hex");
 }
 
 function validReaderCapabilitySetV1(

@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { encodeFrames } from "./wire-codecs.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import {
   encodeOperationDigestV1,
@@ -331,16 +332,5 @@ function canonical(value: unknown): string {
     .join(",")}}`;
 }
 function frame(values: readonly Uint8Array[]): Uint8Array {
-  const output: number[] = [];
-  for (const value of values) {
-    let length = value.byteLength;
-    const prefix = new Array<number>(commandLimitsV1.frameLengthBytes).fill(0);
-    for (let index = prefix.length - 1; index >= 0; index -= 1) {
-      prefix[index] = length & 0xff;
-      length = Math.floor(length / 256);
-    }
-    if (length !== 0) fail();
-    output.push(...prefix, ...value);
-  }
-  return Uint8Array.from(output);
+  return encodeFrames(values, commandLimitsV1.frameLengthBytes, fail);
 }

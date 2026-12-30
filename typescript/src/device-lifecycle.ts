@@ -1,4 +1,13 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import {
+  encodeFrames,
+  encodeUnsignedBE,
+  formatUuid,
+  frameReader,
+  readUnsignedBE,
+  uuidToBytes,
+} from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
   encodeCanonicalBase64urlV1,
@@ -97,23 +106,14 @@ export function buildDeviceLifecycleSignedBytesV1(
 export function parseDeviceLifecycleSignedBytesV1(
   bytes: Uint8Array,
 ): DeviceLifecycleSignedEnvelopeV1 {
-  let offset = 0;
-  const frame = (): Uint8Array => {
-    if (offset + 2 > bytes.length) fail("invalid-envelope");
-    const length = (Number(bytes[offset]) << 8) | Number(bytes[offset + 1]);
-    offset += 2;
-    if (offset + length > bytes.length) fail("invalid-envelope");
-    const value = bytes.slice(offset, offset + length);
-    offset += length;
-    return value;
-  };
-  const frames = Array.from({ length: 17 }, frame);
+  const { next, done } = frameReader(bytes, 2, () => fail("invalid-envelope"));
+  const frames = Array.from({ length: 17 }, next);
   const requiredFrame = (index: number): Uint8Array => {
     const value = frames[index];
     if (value === undefined) fail("invalid-envelope");
     return value;
   };
-  if (offset !== bytes.length) fail("invalid-envelope");
+  if (!done()) fail("invalid-envelope");
   if (decodeAscii(requiredFrame(0)) !== deviceLifecycleDomainV1) fail("invalid-envelope");
   const version = requiredFrame(1);
   if (version.length !== 1 || version[0] !== 1) fail("invalid-envelope");
@@ -154,21 +154,8 @@ export function verifyDeviceLifecycleSignatureV1(
   try {
     const point = validateP256PublicKeyV1(publicKey);
     const signatureBytes = validateP1363SignatureV1(signature);
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 33)),
-        y: encodeCanonicalBase64urlV1(point.subarray(33, 65)),
-      },
-      format: "jwk",
-    });
-    return verify(
-      "sha256",
-      buildDeviceLifecycleSignedBytesV1(envelope),
-      { key, dsaEncoding: "ieee-p1363" },
-      signatureBytes,
-    );
+    const key = loadP256PublicKey(point);
+    return verifyP256P1363(key, buildDeviceLifecycleSignedBytesV1(envelope), signatureBytes);
   } catch {
     return false;
   }
@@ -640,47 +627,29 @@ function validateSafeInteger(value: number): void {
 }
 
 function concatenateFrames(values: readonly Uint8Array[]): Uint8Array {
-  const length = values.reduce((total, value) => total + 2 + value.length, 0);
-  const output = new Uint8Array(length);
-  let offset = 0;
-  for (const value of values) {
-    if (value.length > 0xffff) fail("invalid-envelope");
-    output[offset] = value.length >>> 8;
-    output[offset + 1] = value.length & 0xff;
-    output.set(value, offset + 2);
-    offset += 2 + value.length;
-  }
-  return output;
+  return encodeFrames(values, 2, () => fail("invalid-envelope"));
 }
 
 function encodeUnsigned64(value: number): Uint8Array {
   validateSafeInteger(value);
-  const output = new Uint8Array(8);
-  let remaining = BigInt(value);
-  for (let index = 7; index >= 0; index -= 1) {
-    output[index] = Number(remaining & 0xffn);
-    remaining >>= 8n;
-  }
-  return output;
+  return encodeUnsignedBE(value, 8);
 }
 
 function decodeUnsigned64(bytes: Uint8Array): number {
   if (bytes.length !== 8) fail("invalid-envelope");
-  let value = 0n;
-  for (const byte of bytes) value = (value << 8n) | BigInt(byte);
+  const value = readUnsignedBE(bytes);
   if (value > BigInt(maximumSafeInteger)) fail("invalid-envelope");
   return Number(value);
 }
 
 function decodeUuid(value: string): Uint8Array {
   if (!uuidPattern.test(value)) fail("invalid-envelope");
-  return Uint8Array.from(Buffer.from(value.replaceAll("-", ""), "hex"));
+  return Uint8Array.from(uuidToBytes(value));
 }
 
 function encodeUuid(bytes: Uint8Array): string {
   if (bytes.length !== 16) fail("invalid-envelope");
-  const hex = Buffer.from(bytes).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return formatUuid(bytes);
 }
 
 function decodeAscii(bytes: Uint8Array): string {

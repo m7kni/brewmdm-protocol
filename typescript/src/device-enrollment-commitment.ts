@@ -1,4 +1,13 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
+import { loadP256PublicKey, verifyP256P1363 } from "./p256.js";
+import {
+  encodeFrames,
+  encodeUnsignedBE,
+  formatUuid,
+  frameReader,
+  readUnsignedBE,
+  uuidToBytes,
+} from "./wire-codecs.js";
 import {
   decodeCanonicalBase64urlV1,
   encodeCanonicalBase64urlV1,
@@ -192,17 +201,8 @@ function verifyFramedSignature(
   try {
     const point = validateP256PublicKeyV1(publicKey);
     const rawSignature = validateP1363SignatureV1(signature);
-    const coordinateBytes = (point.length - 1) / 2;
-    const key = createPublicKey({
-      key: {
-        kty: "EC",
-        crv: "P-256",
-        x: encodeCanonicalBase64urlV1(point.subarray(1, 1 + coordinateBytes)),
-        y: encodeCanonicalBase64urlV1(point.subarray(1 + coordinateBytes)),
-      },
-      format: "jwk",
-    });
-    return verify("sha256", preimage(), { key, dsaEncoding: "ieee-p1363" }, rawSignature);
+    const key = loadP256PublicKey(point);
+    return verifyP256P1363(key, preimage(), rawSignature);
   } catch {
     return false;
   }
@@ -612,29 +612,20 @@ function exactKeys(value: Record<string, unknown>, keys: string[]): boolean {
 }
 function decodeUUID(value: string): Uint8Array {
   if (!uuidPattern.test(value)) invalid();
-  const bytes = Buffer.from(value.replaceAll("-", ""), "hex");
+  const bytes = uuidToBytes(value);
   if (bytes.length !== limits.uuidBytes) invalid();
   return bytes;
 }
 function encodeUUID(value: Uint8Array): string {
   if (value.length !== limits.uuidBytes) invalid();
-  const hex = Buffer.from(value).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  return formatUuid(value);
 }
 function uint64(value: number): Uint8Array {
-  const output = new Uint8Array(limits.unsignedIntegerFrameBytes);
-  let remaining = BigInt(value);
-  for (let i = output.length - 1; i >= 0; i--) {
-    output[i] = Number(remaining & 0xffn);
-    remaining >>= 8n;
-  }
-  if (remaining !== 0n) invalid();
-  return output;
+  return encodeUnsignedBE(value, limits.unsignedIntegerFrameBytes, invalid);
 }
 function readUint64(value: Uint8Array): number {
   if (value.length !== limits.unsignedIntegerFrameBytes) invalid();
-  let result = 0n;
-  for (const byte of value) result = (result << 8n) | BigInt(byte);
+  const result = readUnsignedBE(value);
   if (result > BigInt(limits.maximumSafeInteger)) invalid();
   return Number(result);
 }
@@ -648,35 +639,14 @@ function ascii(value: Uint8Array): string {
   return result;
 }
 function frame(values: readonly Uint8Array[]): Uint8Array {
-  const output = new Uint8Array(
-    values.reduce((sum, value) => sum + limits.frameLengthBytes + value.length, 0),
-  );
-  let offset = 0;
-  for (const value of values) {
-    let length = value.length;
-    for (let index = limits.frameLengthBytes - 1; index >= 0; index--) {
-      output[offset + index] = length & 0xff;
-      length >>>= 8;
-    }
-    if (length !== 0) invalid();
-    output.set(value, offset + limits.frameLengthBytes);
-    offset += limits.frameLengthBytes + value.length;
-  }
-  return output;
+  return encodeFrames(values, limits.frameLengthBytes, invalid);
 }
 function parseFrames(bytes: Uint8Array, maximumCount: number = limits.signedFrames): Uint8Array[] {
+  const { next, done } = frameReader(bytes, limits.frameLengthBytes, invalid);
   const result: Uint8Array[] = [];
-  let offset = 0;
-  while (offset < bytes.length) {
-    if (result.length === maximumCount || offset + limits.frameLengthBytes > bytes.length)
-      invalid();
-    let length = 0;
-    for (let index = 0; index < limits.frameLengthBytes; index++)
-      length = length * 256 + (bytes[offset + index] ?? 0);
-    offset += limits.frameLengthBytes;
-    if (offset + length > bytes.length) invalid();
-    result.push(bytes.slice(offset, offset + length));
-    offset += length;
+  while (!done()) {
+    if (result.length === maximumCount) invalid();
+    result.push(next());
   }
   return result;
 }

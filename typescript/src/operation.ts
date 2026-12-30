@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { encodeFrames } from "./wire-codecs.js";
 import { decodeCanonicalBase64urlV1, encodeCanonicalBase64urlV1 } from "./device-authentication.js";
 import { decodeStrictProtocolJSONObject } from "./device-authentication-v2.js";
 import { catalogueLimitsV1, type CatalogueRequestCreatorV1 } from "./catalogue-generated.js";
@@ -1245,21 +1246,7 @@ function operationFrameLengthBytesV1(schemaId: string): number {
 function frame(values: readonly Uint8Array[], frameLengthBytes: number): Uint8Array {
   if (!Number.isSafeInteger(frameLengthBytes) || frameLengthBytes < 1 || frameLengthBytes > 4)
     fail();
-  const maximum = 2 ** (frameLengthBytes * 8) - 1;
-  const size = values.reduce((total, value) => total + frameLengthBytes + value.byteLength, 0);
-  const result = new Uint8Array(size);
-  let offset = 0;
-  for (const value of values) {
-    if (value.byteLength > maximum) fail();
-    let remaining = value.byteLength;
-    for (let index = frameLengthBytes - 1; index >= 0; index -= 1) {
-      result[offset + index] = remaining & 255;
-      remaining = Math.floor(remaining / 256);
-    }
-    result.set(value, offset + frameLengthBytes);
-    offset += frameLengthBytes + value.byteLength;
-  }
-  return result;
+  return encodeFrames(values, frameLengthBytes, fail);
 }
 function record(value: unknown): Record<string, unknown> {
   if (value === null || typeof value !== "object" || Array.isArray(value)) fail();
