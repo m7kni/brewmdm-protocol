@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
   # No `edited`: the checks that read the live pull request run in pr-metadata.yml under their
   # own required sentinel, so a title or body edit no longer restarts this workflow.
   pull_request:
@@ -16,7 +14,7 @@ permissions:
   contents: read
 
 # A newer revision of a pull request supersedes that pull request's older run. Every other run (a
-# push to main or to a tag, a manual dispatch) gets a group of its own, so none is cancelled and
+# push to main or a manual dispatch) gets a group of its own, so none is cancelled and
 # none is replaced while it waits: consumers pin this repository by exact commit, and a release
 # needs a finished run for that commit. One shared group for main would keep only one waiting
 # run, so the middle of three quick merges would still be dropped.
