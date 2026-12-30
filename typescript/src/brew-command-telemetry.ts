@@ -55,8 +55,9 @@ export function validBrewCommandTelemetryV1(value: unknown): value is BrewComman
         typeof counter.argumentShape === "string" &&
         (brewArgumentShapesV1 as readonly string[]).includes(counter.argumentShape) &&
         typeof counter.invocationCount === "number" &&
-        Number.isSafeInteger(counter.invocationCount) &&
+        Number.isInteger(counter.invocationCount) &&
         counter.invocationCount >= 1 &&
+        counter.invocationCount <= brewCommandTelemetryLimitsV1.maximumInvocationCount &&
         date(counter.lastRunAt),
     )
   );

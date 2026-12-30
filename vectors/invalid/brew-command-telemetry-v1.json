@@ -48,6 +48,23 @@
       }
     },
     {
+      "name": "invocation-count-above-maximum",
+      "value": {
+        "hashRevision": "brewmdm.brew-command-telemetry/v1",
+        "windowStartedAt": "2026-08-10T09:00:00Z",
+        "windowEndedAt": "2026-08-10T10:00:00Z",
+        "truncated": false,
+        "counters": [
+          {
+            "subcommand": "install",
+            "argumentShape": "none",
+            "invocationCount": 9007199254740992,
+            "lastRunAt": "2026-08-10T09:30:00Z"
+          }
+        ]
+      }
+    },
+    {
       "name": "too-many-counter-records",
       "value": {
         "hashRevision": "brewmdm.brew-command-telemetry/v1",

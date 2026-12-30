@@ -25,6 +25,9 @@ public enum BrewCommandTelemetryProtocolV1 {
         else { return false }
         let seconds = end.timeIntervalSince(start)
         guard seconds >= Double(BrewCommandTelemetryLimitsV1.minimumWindowSeconds), seconds <= Double(BrewCommandTelemetryLimitsV1.maximumWindowSeconds) else { return false }
-        return value.counters.allSatisfy { $0.invocationCount > 0 && ISO8601DateFormatter().date(from: $0.lastRunAt) != nil }
+        return value.counters.allSatisfy {
+            $0.invocationCount > 0 && $0.invocationCount <= BrewCommandTelemetryLimitsV1.maximumInvocationCount
+                && ISO8601DateFormatter().date(from: $0.lastRunAt) != nil
+        }
     }
 }

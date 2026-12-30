@@ -6,7 +6,7 @@ import XCTest
 final class BrewCommandTelemetryProtocolTests: XCTestCase {
     func testValidAndInvalidVectors() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        for name in ["brew-command-telemetry-v1.json", "brew-command-telemetry-truncated-v1.json"] {
+        for name in ["brew-command-telemetry-v1.json", "brew-command-telemetry-truncated-v1.json", "brew-command-telemetry-maximum-count-v1.json"] {
             let data = try Data(contentsOf: root.appendingPathComponent("vectors/valid/\(name)"))
             XCTAssertNoThrow(try BrewCommandTelemetryProtocolV1.decode(data), name)
         }
@@ -14,7 +14,7 @@ final class BrewCommandTelemetryProtocolTests: XCTestCase {
         let invalidData = try Data(contentsOf: root.appendingPathComponent("vectors/invalid/brew-command-telemetry-v1.json"))
         let manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: invalidData) as? [String: Any])
         let cases = try XCTUnwrap(manifest["cases"] as? [[String: Any]])
-        XCTAssertEqual(cases.count, 10)
+        XCTAssertEqual(cases.count, 11)
         for item in cases {
             if item["name"] as? String == "too-many-counter-records" {
                 let counters = try XCTUnwrap((item["value"] as? [String: Any])?["counters"] as? [Any])

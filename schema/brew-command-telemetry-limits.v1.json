@@ -5,6 +5,7 @@
   "nestingDepth": 4,
   "aggregateJsonNodes": 1024,
   "maximumCounterRecords": 128,
+  "maximumInvocationCount": 9007199254740991,
   "minimumWindowSeconds": 300,
   "maximumWindowSeconds": 86400
 }
